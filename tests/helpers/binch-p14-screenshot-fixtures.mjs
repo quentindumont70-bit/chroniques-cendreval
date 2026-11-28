@@ -31,6 +31,10 @@ const cases={
  mage:{
   step:2,onboarded:true,race:'Gnome',classe:'Mage',jobs:['Alchimie','Ingénierie'],
   data:{...baseData,pseudo:'Archimède',level:'37',role:'DPS distance'},checks:[],map:0
+ },
+ rogue:{
+  step:2,onboarded:true,race:'MortVivant',classe:'Voleur',jobs:['Dépeçage','Travail du cuir'],
+  data:{...baseData,pseudo:'Corbeau-Nocturne',level:'38',role:'DPS mêlée'},checks:[],map:0
  }
 };
 for(const [name,profile] of Object.entries(cases)){
