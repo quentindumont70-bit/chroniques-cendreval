@@ -68,7 +68,7 @@ test('P17 Gnome Mage: exact saved race/class flag only, and no storage writes',(
 });
 test('P17 Gnome Mage: real character card, active actions, onboarding and preview carry the art',()=>{
  assert.ok(html.includes('./gnome-mage-library-p17.css?v=003'));
- assert.ok(html.includes('./visual-identity-compositor.js?v=009'));
+ assert.ok(html.includes('./visual-identity-compositor.js?v=010'));
  for(const phrase of [
   '#page-hub.binch-adventure-ready #binch-adventure-home .binch-character-card',
   'data-binch-mage-library="true"',
@@ -120,7 +120,7 @@ test('P17 desktop: full navigation remains operable in one horizontal ribbon abo
 });
 
 test('P17: four galleries compare independent worlds read-only on phone',()=>{
- assert.match(gallery,/<title>La Binch Renaissance — Quatre sanctuaires premium<\/title>/);
+ assert.match(gallery,/<title>La Binch Renaissance — Cinq sanctuaires premium<\/title>/);
  for(const key of ['tauren','forsaken','storm','mage'])assert.ok(gallery.includes('data-pick="'+key+'"'));
  assert.ok(gallery.includes('url("./gnome-mage-library-p17.webp")'));
  assert.ok(gallery.includes("mage:{mark:'Observatoire"));
