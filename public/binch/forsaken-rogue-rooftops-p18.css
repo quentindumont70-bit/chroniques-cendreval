@@ -1,0 +1,323 @@
+/* LA BINCH P18 — LES TOITS DU SILENCE
+ * Original cinematic slate rooftops, moon-rain, lanterns and inked contracts.
+ * TRUE saved identity only: MortVivant + Voleur. Distinct from the Forsaken
+ * warlock necropolis; never a colour swap or detached show-window.
+ */
+html[data-binch-rogue-roofs="true"]{
+ --rogue-slate:#10212c;--rogue-moon:#b6d0dc;--rogue-pewter:#c1b6ab;
+ --rogue-amber:#eed09f;--rogue-claret:#aa5969;
+ --p14-medal:#e3c18b;--p14-ink:#e0e9ed;--p14-edge:#a9c1c6;
+ --p14-glow:#789eab;--p14-tint:#101c2a;--p14-card:#121f2de8;
+ --p14-corner:6px 21px 5px 24px;
+ --p14-ornament:url("./forsaken-rogue-roof-sigil-p18.svg");
+}
+html[data-binch-rogue-roofs="true"] body{background-color:#060c13}
+html[data-binch-rogue-roofs="true"] #page-hub.binch-adventure-ready #binch-adventure-home{
+ gap:clamp(13px,1.9vw,22px);
+}
+html[data-binch-rogue-roofs="true"] #page-hub.binch-adventure-ready #binch-adventure-home .binch-character-card{
+ position:relative;isolation:isolate;overflow:hidden;
+ min-height:clamp(560px,52vw,785px);
+ border:2px solid #6b8190!important;
+ border-bottom:6px solid #88776a!important;
+ border-radius:4px 26px 4px 31px!important;
+ background-color:#0a131d;
+ clip-path:polygon(0 0,calc(100% - 24px) 0,100% 24px,100% 100%,24px 100%,0 calc(100% - 24px));
+ box-shadow:0 31px 103px #000e,inset 0 0 0 8px #95aaba0c;
+}
+html[data-binch-rogue-roofs="true"] #page-hub .binch-character-card:has(.binch-identity-composition)::before{background:none!important;filter:none!important}
+html[data-binch-rogue-roofs="true"] #page-hub .binch-character-card > .binch-identity-composition{
+ position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;
+}
+html[data-binch-rogue-roofs="true"][data-br-class="rogue"] #page-hub .binch-character-card > .binch-identity-composition .binch-identity-landscape{
+ background-image:
+  linear-gradient(90deg,#06111beb 0%,#091522cb 20%,#0714215e 45%,#07101b0a 70%),
+  linear-gradient(0deg,#07121def 0%,transparent 35%),
+  url("./forsaken-rogue-rooftops-p18.webp");
+ background-size:cover;
+ background-position:center,center,70% 43%;
+ background-repeat:no-repeat;
+ filter:contrast(1.05) saturate(.97);
+}
+html[data-binch-rogue-roofs="true"][data-br-race="forsaken"] #page-hub .binch-character-card > .binch-identity-composition .binch-identity-architecture{
+ background-image:url("./forsaken-rogue-roof-sigil-p18.svg");
+ background-size:clamp(200px,24vw,355px) auto;
+ background-position:left -105px top -102px;
+ background-repeat:no-repeat;
+ opacity:.24;mix-blend-mode:screen;
+ mask-image:linear-gradient(90deg,#000,transparent 90%);
+ filter:drop-shadow(0 5px 13px #000a);
+}
+html[data-binch-rogue-roofs="true"] #page-hub .binch-character-card > .binch-identity-composition .binch-identity-aura{
+ background:radial-gradient(ellipse at 68% 16%,#c2e0f41a,transparent 42%),
+            radial-gradient(ellipse at 86% 77%,#d89b6a24,transparent 36%);
+ opacity:.66;
+ animation:binch-rooftop-lantern 32s ease-in-out infinite;
+}
+@keyframes binch-rooftop-lantern{
+ 0%,63%,89%,100%{opacity:.64}72%,82%{opacity:.78}
+}
+html[data-binch-rogue-roofs="true"] #page-hub .binch-character-card > .binch-identity-composition .binch-identity-professions{
+ color:#d5c3a7;text-shadow:0 0 14px #738b9bbb;opacity:.67;
+}
+html[data-binch-rogue-roofs="true"] #page-hub .binch-character-card > .binch-identity-composition .binch-identity-professions::before{
+ content:var(--br-job-glyph);right:6%;bottom:8%;font-size:2.5rem;
+}
+html[data-binch-rogue-roofs="true"] #page-hub .binch-character-card > .binch-identity-composition .binch-identity-professions::after{
+ content:var(--br-second-glyph);right:15%;bottom:25%;font-size:1.55rem;
+}
+html[data-binch-rogue-roofs="true"] #page-hub .binch-character-card h1{
+ color:#f6e8ce;
+ font-family:Georgia,serif;
+ text-shadow:0 6px 26px #010811,0 0 13px #18283a;
+}
+html[data-binch-rogue-roofs="true"] #page-hub .binch-character-card .binch-kicker{
+ color:#bbd1da;letter-spacing:.18em;text-shadow:0 3px 12px #000;
+}
+html[data-binch-rogue-roofs="true"] #page-hub .binch-character-card #binch-home-meta{
+ color:#e4e6e3;text-shadow:0 2px 13px #000;
+}
+html[data-binch-rogue-roofs="true"] #page-hub .binch-character-card .binch-portrait{
+ border:2px solid #aeb8bf;
+ border-radius:3px 20px 3px 23px;
+ background:linear-gradient(145deg,#293441,#08111b);
+ box-shadow:0 0 0 4px #07111be9,0 0 0 7px #b1aa9880,0 0 30px #a5baca33;
+}
+html[data-binch-rogue-roofs="true"] #page-hub .binch-character-card .binch-level{
+ border:2px solid #a8b7bb;background:radial-gradient(circle at 30% 20%,#2b3a4b,#08131e 72%);
+ box-shadow:inset 0 0 0 7px #08131d,inset 0 0 0 8px #ae8c79,0 11px 32px #000d;
+}
+html[data-binch-rogue-roofs="true"] #page-hub .binch-character-card .binch-level strong{
+ color:#f8d3ad;text-shadow:0 3px 15px #000;
+}
+html[data-binch-rogue-roofs="true"] #page-hub .binch-character-card .binch-level small{color:#d7e8ee}
+/* Separate true-game panels: slate cuts, rivets and hanging lantern light.
+ * Not copied from the pentagrams and cogs of the Demoniste. */
+html[data-binch-rogue-roofs="true"] #page-hub #binch-adventure-home :is(.binch-priority-guard,.binch-route){
+ position:relative;
+ border:1px solid #6c8492;border-bottom:4px solid #98796c;
+ border-radius:3px 24px 4px 29px;
+ background:
+  linear-gradient(105deg,#0b1722f9,#102534f0 63%,#182b37dd),
+  url("./forsaken-rogue-roof-sigil-p18.svg") right -118px top -92px/265px auto no-repeat;
+ box-shadow:0 16px 42px #000b,inset 0 1px #e4d3b425;
+}
+html[data-binch-rogue-roofs="true"] #page-hub #binch-adventure-home :is(.binch-priority-guard,.binch-route)::before{
+ content:"";position:absolute;inset:0;pointer-events:none;opacity:.12;
+ background:repeating-linear-gradient(150deg,#8da2b81c 0 1px,transparent 1px 18px);
+}
+html[data-binch-rogue-roofs="true"] #page-hub #binch-adventure-home .binch-priority-guard .binch-guard-counter{
+ border:1px solid #9fa6a9;border-radius:4px 13px 4px 16px;
+ color:#f1d0a8;background:#0d1b28;
+}
+html[data-binch-rogue-roofs="true"] #page-hub #binch-adventure-home :is(.binch-guard-list>button,.binch-route-task){
+ border:1px solid #586f7c;border-bottom:3px solid #8e6e63;
+ border-radius:3px 13px 4px 14px;
+ background:linear-gradient(130deg,#1d3040e8,#0c1928ed);
+ box-shadow:0 9px 22px #0008,inset 0 1px #bdbcbc17;
+}
+html[data-binch-rogue-roofs="true"] #page-hub #binch-adventure-home .binch-route-step.pinned .binch-route-task{
+ border-color:#c3a381;box-shadow:inset 4px 0 #b18b6e,0 12px 25px #0009;
+}
+html[data-binch-rogue-roofs="true"] #page-hub #binch-adventure-home .binch-route h2{color:#e9ceb1}
+html[data-binch-rogue-roofs="true"] #page-hub #binch-adventure-home .binch-route-tools input{
+ min-height:44px;background:#0b1925;color:#f5e9d8;border:1px solid #829ba8;
+}
+html[data-binch-rogue-roofs="true"] #app nav.nav{
+ border:1px solid #718894;border-bottom:3px solid #9a8175;
+ border-radius:3px 24px 3px 24px;
+ background:linear-gradient(125deg,#142837f5,#0b1524fa);
+ box-shadow:0 13px 31px #000b,inset 0 1px #ccd7d424;
+}
+html[data-binch-rogue-roofs="true"] #app nav.nav button{
+ border:1px solid #78909c;border-radius:3px 15px 3px 15px;
+ background:linear-gradient(135deg,#243748,#0a1a2a);color:#e0e9e9;
+}
+html[data-binch-rogue-roofs="true"] #app nav.nav button.active{
+ border-color:#e4c29d;
+ background:linear-gradient(120deg,#a4b8bf,#ddbc98);color:#0a1620;
+ box-shadow:inset 0 1px #fff3d4,0 0 13px #7896a06b;
+}
+html[data-binch-rogue-roofs="true"] #app .app-head #binch-profile-trigger.identity{
+ border:1px solid #b6a99b;border-radius:3px 17px 3px 16px;
+ background:linear-gradient(130deg,#2c3a41,#111f2c);color:#f3dec2;
+ box-shadow:0 10px 24px #000b;
+}
+html[data-binch-rogue-roofs="true"] #app .app-head #binch-profile-trigger.identity::after{
+ content:"⌁";color:#c6a9aa;
+}
+html[data-binch-rogue-roofs="true"] #app :is(.tile,.panel.section,.binch-gm-watch){
+ border:1px solid #8394a0;border-bottom:4px solid #927d74;
+ border-radius:4px 20px 3px 24px;
+ background-image:
+  repeating-linear-gradient(149deg,#96a3b811 0 1px,transparent 1px 19px),
+  linear-gradient(120deg,#152838f9,#0d1b29f6 76%,#22333df2),
+  url("./forsaken-rogue-roof-sigil-p18.svg");
+ background-size:cover,cover,145px auto;
+ background-position:center,center,right -72px top -58px;
+ background-repeat:no-repeat;
+ box-shadow:inset 0 1px #dce1dc22,0 14px 35px #0008;
+}
+html[data-binch-rogue-roofs="true"] #page-hub .binch-renaissance-portal{
+ border-color:#94a9b0;
+ border-radius:4px 15px 3px 17px;
+ box-shadow:inset 0 1px #e4cbad2b,0 12px 34px #000a;
+}
+html[data-binch-rogue-roofs="true"] #app .panel.section h2{color:#f0d7b6}
+/* Reforge: only unsaved draft selection changes the ambient imagery. */
+.binch-reforge-preview[data-binch-rogue-roofs-preview="true"]{
+ min-height:clamp(245px,32vw,385px);
+ border:2px solid #8ca2ac;border-bottom:5px solid #c3a083;
+ border-radius:3px 22px 4px 26px;
+ background-image:
+  linear-gradient(90deg,#06131df8 0%,#102535b5 56%,#1229380d 95%),
+  url("./forsaken-rogue-rooftops-p18.webp");
+ background-position:center,71% 42%;
+ background-size:cover;background-repeat:no-repeat;
+ box-shadow:0 18px 43px #000c,inset 0 0 0 5px #d8c1aa1b;
+}
+.binch-reforge-preview[data-binch-rogue-roofs-preview="true"]::before{
+ background-image:url("./forsaken-rogue-roof-sigil-p18.svg");
+ background-position:right -64px top -61px;
+ background-size:190px auto;background-repeat:no-repeat;
+ opacity:.26;filter:none;mask-image:none;
+}
+.binch-reforge-preview[data-binch-rogue-roofs-preview="true"] .binch-reforge-summary{
+ color:#f5e9d6;text-shadow:0 3px 19px #000;
+ font-size:clamp(1.15rem,2.7vw,2.1rem);
+}
+.binch-reforge-dialog[data-binch-preview="rogue-roofs"]{
+ --p14-preview-metal:#c6a995;--p14-preview-tint:#142634;
+ --p14-preview-ornament:url("./forsaken-rogue-roof-sigil-p18.svg");
+ border:2px solid #94a5aa;border-bottom:5px solid #b38e7b;
+ border-radius:3px 26px 4px 24px;
+ background:linear-gradient(135deg,#233640,#0a1826 74%);
+}
+.binch-reforge-dialog[data-binch-preview="rogue-roofs"] .binch-reforge-frame{
+ background-image:var(--p14-preview-ornament),linear-gradient(136deg,#203443,#0b1728);
+ background-size:213px auto,cover;background-position:right -79px top -61px,center;
+ background-repeat:no-repeat;
+}
+.binch-reforge-dialog[data-binch-preview="rogue-roofs"] .binch-reforge-set legend{color:#d9c8b7}
+.binch-reforge-dialog[data-binch-preview="rogue-roofs"] .binch-reforge-choice.selected{
+ border-color:#d0b1a1;background:linear-gradient(125deg,#2f4852,#192b35);
+}
+/* Initial creator selects cinematic identity only when BOTH exact choices are active. */
+#onboarding:has(#race-choices [data-race="MortVivant"].selected):has(#class-choices [data-classe="Voleur"].selected){
+ --br-selected-world:url("./forsaken-rogue-rooftops-p18.webp");
+ background-image:linear-gradient(90deg,#091724f1,#0a1b29d7 45%,#122333b5 85%),var(--br-selected-world);
+ background-size:cover;background-position:center,70% center;
+}
+#onboarding:has(#race-choices [data-race="MortVivant"].selected) #class-choices [data-classe="Voleur"]{
+ --br-choice-art:url("./forsaken-rogue-rooftops-p18.webp");
+ --br-choice-accent:#a5c1ca;
+}
+#onboarding:has(#race-choices [data-race="MortVivant"].selected):has(#class-choices [data-classe="Voleur"].selected) .onboard-card{
+ border:2px solid #a5b4b5;border-radius:3px 25px 3px 28px;
+ box-shadow:0 26px 95px #000e,inset 0 0 0 4px #d1bdab18;
+}
+/* Real 1440px P17 regression: all original routes work; horizontal ribbon
+ * prevents first screen from being overtaken by three rows of tabs. */
+@media(min-width:761px){
+ html[data-binch-rogue-roofs="true"] #app nav.nav{
+  display:flex!important;flex-flow:row nowrap!important;align-items:center!important;
+  justify-content:flex-start!important;gap:9px!important;
+  min-height:68px!important;max-height:76px!important;
+  width:100%;margin-block:5px 12px!important;padding:9px 10px!important;
+  overflow-x:auto!important;overflow-y:hidden!important;
+  scrollbar-color:#a1a8ac #152430;scrollbar-width:thin;
+  scroll-snap-type:x proximity;overscroll-behavior-x:contain;
+ }
+ html[data-binch-rogue-roofs="true"] #app nav.nav button{
+  flex:0 0 auto!important;min-width:clamp(132px,11vw,175px)!important;
+  max-width:195px!important;width:auto!important;min-height:47px!important;
+  padding:9px 14px!important;white-space:normal!important;
+  line-height:1.18;scroll-snap-align:start;
+ }
+}
+/* 320px to 760px: portrait/character name and XP ring cannot compete with art. */
+@media(max-width:760px){
+ html[data-binch-rogue-roofs="true"] #page-hub.binch-adventure-ready #binch-adventure-home .binch-character-card{
+  display:flex!important;flex-direction:column!important;justify-content:flex-end!important;
+  align-items:stretch!important;gap:13px!important;
+  min-height:clamp(608px,151vw,748px)!important;
+  padding:clamp(255px,70vw,356px) 18px 22px!important;
+  clip-path:polygon(0 0,calc(100% - 15px) 0,100% 15px,100% 100%,15px 100%,0 calc(100% - 15px));
+ }
+ html[data-binch-rogue-roofs="true"] #page-hub .binch-character-card > .binch-portrait{
+  position:absolute!important;top:66px;left:19px;bottom:auto;right:auto;
+  width:69px!important;height:69px!important;min-width:69px!important;
+  grid-column:auto!important;grid-row:auto!important;z-index:3;
+ }
+ html[data-binch-rogue-roofs="true"] #page-hub .binch-character-card > .binch-portrait + div{
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  grid-column:auto!important;grid-row:auto!important;
+  order:1;align-self:stretch!important;text-align:left;
+ }
+ html[data-binch-rogue-roofs="true"] #page-hub .binch-character-card h1{
+  font:700 clamp(1.8rem,7.3vw,3rem)/1.07 Georgia,serif!important;
+  margin:5px 0 8px!important;max-width:100%;
+  word-break:normal!important;overflow-wrap:normal!important;
+  text-wrap:balance;
+ }
+ html[data-binch-rogue-roofs="true"] #page-hub .binch-character-card .binch-level{
+  position:relative!important;order:2;align-self:flex-start!important;
+  width:103px!important;height:103px!important;
+  min-width:103px!important;min-height:103px!important;
+  max-width:103px!important;max-height:103px!important;
+  border-radius:50%!important;padding:15px 10px!important;
+ }
+ html[data-binch-rogue-roofs="true"] #page-hub .binch-character-card .binch-level strong{font-size:2.55rem!important}
+ html[data-binch-rogue-roofs="true"] #page-hub .binch-character-card .binch-level small{font-size:.56rem!important}
+ html[data-binch-rogue-roofs="true"][data-br-class="rogue"] #page-hub .binch-character-card > .binch-identity-composition .binch-identity-landscape{
+  background-image:
+   linear-gradient(180deg,#06131ec0 0%,#08172413 29%,#07142153 45%,#061421e8 79%,#06111dfb 100%),
+   url("./forsaken-rogue-rooftops-p18.webp");
+  background-position:center,78% 39%;background-size:cover;
+ }
+ html[data-binch-rogue-roofs="true"] #page-hub .binch-character-card > .binch-identity-composition .binch-identity-architecture{
+  background-size:180px auto;background-position:left -67px top -48px;opacity:.18;
+ }
+ html[data-binch-rogue-roofs="true"] #page-hub #binch-adventure-home :is(.binch-route,.binch-priority-guard){
+  background-size:cover,180px auto;background-position:center,right -73px top -56px;
+ }
+ .binch-reforge-preview[data-binch-rogue-roofs-preview="true"]{
+  min-height:246px;background-position:center,79% center;
+ }
+ #onboarding:has(#race-choices [data-race="MortVivant"].selected):has(#class-choices [data-classe="Voleur"].selected){background-position:center,79% center}
+}
+@media(max-width:390px){
+ html[data-binch-rogue-roofs="true"] #page-hub.binch-adventure-ready #binch-adventure-home .binch-character-card{
+  min-height:596px!important;padding-top:240px!important;padding-inline:15px!important;
+ }
+ html[data-binch-rogue-roofs="true"][data-br-class="rogue"] #page-hub .binch-character-card > .binch-identity-composition .binch-identity-landscape{
+  background-position:center,83% 40%;
+ }
+ html[data-binch-rogue-roofs="true"] #page-hub .binch-character-card h1{
+  font-size:clamp(1.65rem,7.1vw,2.6rem)!important;
+ }
+}
+/* No strobe and no permanent FX in low-detail / assistive contexts. */
+@media(prefers-reduced-motion:reduce){
+ html[data-binch-rogue-roofs="true"] .binch-identity-aura,
+ html[data-binch-rogue-roofs="true"] :is(button,.binch-renaissance-portal){
+  animation:none!important;transition:none!important;
+ }
+}
+html[data-binch-detail="lite"][data-binch-rogue-roofs="true"] #page-hub .binch-identity-aura,
+html[data-binch-detail="lite"][data-binch-rogue-roofs="true"] #page-hub .binch-identity-professions{display:none}
+html[data-binch-detail="lite"][data-binch-rogue-roofs="true"] #page-hub .binch-identity-architecture{opacity:.06}
+html[data-binch-detail="lite"][data-binch-rogue-roofs="true"] #page-hub .binch-identity-landscape{filter:none}
+html[data-binch-rogue-roofs="true"] #page-hub #binch-adventure-home :is(button,a,input):focus-visible,
+html[data-binch-rogue-roofs="true"] #app nav.nav :is(button,a):focus-visible,
+.binch-reforge-dialog[data-binch-preview="rogue-roofs"] :is(button,select,input):focus-visible{
+ outline:3px solid #bde8ed!important;outline-offset:3px!important;
+ box-shadow:0 0 0 5px #071320e0,0 0 0 7px #d1aa8d8a!important;
+}
+@media(forced-colors:active){
+ html[data-binch-rogue-roofs="true"] #page-hub :is(.binch-character-card,.binch-priority-guard,.binch-route),
+ .binch-reforge-preview[data-binch-rogue-roofs-preview="true"]{
+  border:2px solid CanvasText!important;background:Canvas!important;color:CanvasText!important;
+ }
+ html[data-binch-rogue-roofs="true"] #page-hub .binch-identity-composition{display:none!important}
+}
