@@ -125,7 +125,7 @@ test('P17: four galleries compare independent worlds read-only on phone',()=>{
  assert.ok(gallery.includes('url("./gnome-mage-library-p17.webp")'));
  assert.ok(gallery.includes("mage:{mark:'Observatoire"));
  assert.ok(gallery.includes("tags:['Gnome','Mage','Alchimie','Ingénierie']"));
- assert.ok(gallery.includes("select(chosen==='mage'?'mage'"));
+ assert.ok(gallery.includes("select(chosen==='rogue'?'rogue':chosen==='mage'?'mage'"));
  assert.ok(gallery.includes('./index.html'));
  assert.ok(!gallery.includes('localStorage')&&!gallery.includes('fetch('));
 });
