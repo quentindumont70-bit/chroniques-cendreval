@@ -1,0 +1,67 @@
+name: La Binch — Revue graphique Renaissance isolée
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'public/binch/**'
+      - 'tests/binch-**'
+      - '.github/workflows/binch-visual-review.yml'
+  push:
+    branches:
+      - 'feature/binch-visual-renaissance-20261118'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: binch-art-review-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  identity-review:
+    name: Identités WoW P9–P18 · tests et captures
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.18.0'
+      - name: Tester La Binch sans les modules Big Cthou indépendants
+        run: |
+          node --test \
+            tests/binch-visual-identity-compositor.test.mjs \
+            tests/binch-shaaby-live.test.mjs \
+            tests/binch-forsaken-premium-live.test.mjs \
+            tests/binch-p14-real-front.test.mjs \
+            tests/binch-p15-iphone-professions.test.mjs \
+            tests/binch-p16-storm-flagship.test.mjs \
+            tests/binch-p17-gnome-mage-flagship.test.mjs \
+            tests/binch-p18-forsaken-rogue-flagship.test.mjs
+      - name: Valider les gravures originales SVG
+        run: |
+          python3 -c "import xml.etree.ElementTree as ET; [ET.parse('public/binch/'+x) for x in ['forsaken-rogue-roof-sigil-p18.svg','gnome-mage-astrolabe-p17.svg','tauren-shaman-storm-totem-p16.svg']]; print('3 original flagship ornaments valid')"
+      - name: Capturer le vrai compagnon Mort-vivant Voleur
+        shell: bash
+        run: |
+          CHROME="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME" ]; then echo "Chrome non disponible pour captures"; exit 0; fi
+          mkdir -p binch-visual-review
+          node tests/helpers/binch-p14-screenshot-fixtures.mjs
+          "$CHROME" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --hide-scrollbars --virtual-time-budget=4200 --window-size=1440,960 --screenshot="binch-visual-review/p18-rogue-desktop.png" "file://$PWD/public/binch/.p14-preview-rogue.html"
+          "$CHROME" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --hide-scrollbars --virtual-time-budget=4200 --window-size=430,860 --screenshot="binch-visual-review/p18-rogue-iphone.png" "file://$PWD/public/binch/.p14-preview-rogue.html"
+          "$CHROME" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --hide-scrollbars --virtual-time-budget=4200 --window-size=320,800 --screenshot="binch-visual-review/p18-rogue-320.png" "file://$PWD/public/binch/.p14-preview-rogue.html"
+          "$CHROME" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --hide-scrollbars --virtual-time-budget=4200 --window-size=430,860 --screenshot="binch-visual-review/p18-rogue-reforge.png" "file://$PWD/public/binch/.p14-preview-rogue.html?reforge=1"
+          "$CHROME" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --hide-scrollbars --virtual-time-budget=4200 --window-size=430,860 --screenshot="binch-visual-review/p18-rogue-metiers.png" "file://$PWD/public/binch/.p14-preview-rogue.html?page=metiers"
+          "$CHROME" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --hide-scrollbars --virtual-time-budget=3000 --window-size=430,860 --screenshot="binch-visual-review/p18-five-sanctuaries.png" "file://$PWD/public/binch/premium-sanctuaries-review.html?identity=rogue"
+          test -s binch-visual-review/p18-rogue-iphone.png
+      - name: Partager les images de revue sans profils
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: binch-p18-rogue-real-ui
+          path: binch-visual-review/*.png
+          retention-days: 7
+          if-no-files-found: warn
