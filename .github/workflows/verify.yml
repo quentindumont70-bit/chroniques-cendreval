@@ -92,6 +92,13 @@ jobs:
           "$CHROME" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --hide-scrollbars --virtual-time-budget=4800 --window-size=430,860 --screenshot="renaissance-captures/p17-mage-reforge-iphone.png" "file://$PWD/public/binch/.p14-preview-mage.html?reforge=1"
           "$CHROME" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --hide-scrollbars --virtual-time-budget=3000 --window-size=430,860 --screenshot="renaissance-captures/p17-four-sanctuaries-iphone.png" "file://$PWD/public/binch/premium-sanctuaries-review.html?identity=mage"
           "$CHROME" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --hide-scrollbars --virtual-time-budget=4300 --window-size=430,860 --screenshot="renaissance-captures/p17-mage-metiers-iphone.png" "file://$PWD/public/binch/.p14-preview-mage.html?page=metiers"
+          # P18: real active Forsaken Rogue home, focused art, no fake HTML overlay.
+          "$CHROME" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --hide-scrollbars --virtual-time-budget=4200 --window-size=1440,960 --screenshot="renaissance-captures/p18-rogue-real-desktop.png" "file://$PWD/public/binch/.p14-preview-rogue.html"
+          "$CHROME" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --hide-scrollbars --virtual-time-budget=4200 --window-size=430,860 --screenshot="renaissance-captures/p18-rogue-real-iphone.png" "file://$PWD/public/binch/.p14-preview-rogue.html"
+          "$CHROME" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --hide-scrollbars --virtual-time-budget=4200 --window-size=320,800 --screenshot="renaissance-captures/p18-rogue-real-320.png" "file://$PWD/public/binch/.p14-preview-rogue.html"
+          "$CHROME" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --hide-scrollbars --virtual-time-budget=4400 --window-size=430,860 --screenshot="renaissance-captures/p18-rogue-reforge-iphone.png" "file://$PWD/public/binch/.p14-preview-rogue.html?reforge=1"
+          "$CHROME" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --hide-scrollbars --virtual-time-budget=4200 --window-size=430,860 --screenshot="renaissance-captures/p18-rogue-metiers-iphone.png" "file://$PWD/public/binch/.p14-preview-rogue.html?page=metiers"
+          "$CHROME" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --hide-scrollbars --virtual-time-budget=3200 --window-size=430,860 --screenshot="renaissance-captures/p18-five-sanctuaries-iphone.png" "file://$PWD/public/binch/premium-sanctuaries-review.html?identity=rogue"
           ls -lh renaissance-captures/
       - name: Conserver les captures de revue (3 jours, sans publication Pages)
         if: github.event_name == 'pull_request' && github.head_ref == 'feature/binch-visual-renaissance-20261118'
@@ -129,6 +136,10 @@ jobs:
         run: |
           node --test tests/binch-p17-gnome-mage-flagship.test.mjs
           python3 -c "import xml.etree.ElementTree as ET; ET.parse('public/binch/gnome-mage-astrolabe-p17.svg'); print('P17 original armillary SVG valid XML')"
+      - name: P18 — vérifier la cinquième identité Mort-vivant Voleur
+        run: |
+          node --test tests/binch-p18-forsaken-rogue-flagship.test.mjs
+          python3 -c "import xml.etree.ElementTree as ET; ET.parse('public/binch/forsaken-rogue-roof-sigil-p18.svg'); print('P18 original slate roof sigil XML valid')"
       - name: Vérifier la présence de Big Cthu dans le paquet Pages
         run: |
           node scripts/stage-big-cthu-beta.mjs
