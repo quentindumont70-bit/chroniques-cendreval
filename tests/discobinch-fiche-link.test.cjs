@@ -60,3 +60,25 @@ test('affiche une pochette Apple vérifiée et complète une fiche sans modifier
  const y=boot({records:[{...album,cover:cover+'?tracker=yes'}]});
  assert.equal(y.get('ficheAdd').disabled,true);
 });
+
+test('les pochettes officielles et les métadonnées de l’édition sont conservées',()=>{
+ const cover='https://store.rocnation.com/cdn/shop/files/jay-zreasonabledoubttargetvinylfront.png';
+ const variant={...album,edition:'30e anniversaire (2026) · 2 LP blancs',label:'Roc Nation',catalog:'JAYZ30ALTLP',barcode:'840571800674',coul:'#e6ddd4',cover};
+ const x=boot({records:[variant]});
+ assert.match(x.get('ficheList').children[0].textContent,/2 LP blancs/);
+ assert.equal(x.get('ficheList').children[0].children[0].src,cover);
+ assert.equal(x.writes(),0);
+ x.get('ficheAdd').on.click();
+ for(const [k,v] of Object.entries(variant))assert.equal(x.read().d[0][k],v);
+ for(const bad of [{...variant,barcode:'=1+1'},{...variant,cover:cover+'?v=1'},{...variant,cover:'https://store.rocnation.com/cdn/shop/files/autre.png'}]){
+  assert.equal(boot({records:[bad]}).get('ficheAdd').disabled,true);
+ }
+});
+test('une pochette de variante ne modifie pas une autre édition existante',()=>{
+ const old={...stock,art:album.art,alb:album.alb,edition:'Édition précédente'};
+ const cover='https://djshadow.com/cdn/shop/files/Untitled_design_-_2026-09-16T132953.101_1200x1200.png';
+ const x=boot({records:[{...album,edition:'30e anniversaire',cover}],store:JSON.stringify({d:[old],wish:[]})});
+ x.get('ficheAdd').on.click();
+ assert.equal(x.writes(),0);
+ assert.deepEqual(x.read().d,[old]);
+});
