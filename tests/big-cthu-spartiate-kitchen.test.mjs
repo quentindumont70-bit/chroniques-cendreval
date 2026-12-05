@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const source=readFileSync(new URL('../big-cthu-beta/kitchen-shared.js',import.meta.url),'utf8');
+const env={};vm.runInNewContext(source,env);
+const B=env.BCKitchen;
+const day='2026-12-05',recipes=B.recipes;
+const plan={date:'2026-11-30',portions:6,meals:Array.from({length:7},()=>[recipes[0][0],'',recipes[1][0]])};
+test('catalog unique and macro totals are per person',()=>{assert.equal(new Set(recipes.map(r=>r[0])).size,recipes.length);const d=B.summarize(plan,day);assert.equal(d.status,'planned');assert.equal(d.entries.length,2);assert.equal(d.total[1],recipes[0][6][1]+recipes[1][6][1]);});
+test('missing, corrupt, outside, impossible date and empty plan',()=>{assert.equal(B.read({getItem:()=>null},day).status,'missing');assert.equal(B.read({getItem:()=>'{broken'},day).status,'unavailable');assert.equal(B.summarize(plan,'2026-12-07').status,'outside');assert.equal(B.summarize({...plan,date:'2026-02-30'},day).status,'invalid');assert.equal(B.summarize({...plan,meals:Array.from({length:7},()=>['','',''])},day).status,'empty');});
+test('shared script wired into public shell',()=>{for(const p of ['kitchen.html','spartiate.html','nutrition.html','sw.js'])assert.match(readFileSync(new URL('../big-cthu-beta/'+p,import.meta.url),'utf8'),/kitchen-shared\.js/);});
