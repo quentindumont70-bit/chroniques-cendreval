@@ -21,13 +21,13 @@ async function fixture({server='offline'}={}){
    return [...cached.entries()].find(([k])=>k.split('?')[0]===key)?.[1]||null;
   },
   async open(name){
-   return {async addAll(assets){for(const a of assets)cached.set(keyOf(a),{status:200,body:'CACHED '+a});},name};
+   return {async addAll(assets){for(const a of assets)cached.set(keyOf(a),{status:200,body:'CACHED ./'+urlOf(a).pathname.slice(new URL(scope).pathname.length)});},name};
   },
   async keys(){return ['big-cthu-public-v2-v99','big-cthu-public-v2-v102']},
   async delete(name){cleanup.push(name);return true}
  };
  const ctx={
-  URL,caches,
+  URL,Request,caches,
   fetch:async request=>{
    networkCalls++;
    if(server==='offline')throw Error('Network unreachable');
@@ -105,4 +105,12 @@ test('V101: activation supprime uniquement les anciens caches Big Cthu, conserve
  await f.install();
  await f.activate();
  assert.deepEqual(f.cleanup(),['big-cthu-public-v2-v99','big-cthu-public-v2-v102']);
+});
+
+test('Spartiate: hors ligne, le carnet photo ouvre sa page et non le cockpit',async()=>{
+ const f=await fixture();
+ await f.install();
+ const result=await f.navigate('spartiate-suivi.html?source=spartiate');
+ assert.equal(result.status,200);
+ assert.equal(result.body,'CACHED ./spartiate-suivi.html');
 });

@@ -64,7 +64,7 @@ test('iPhone: le service worker contient les ressources publiques requises',asyn
  const assets=sw.match(/const ASSETS=\[([\s\S]*?)\];/)[1];
  const names=[...assets.matchAll(/'\.\/([^']+)'/g)].map(x=>x[1]);
  assert.equal(names.length,new Set(names).size);
- for(const name of ['index.html','installation-iphone.html','mobile-boot.js','sauvegardes.html','voyages.html','cantine.html','manifest.webmanifest','icon.svg','apple-touch-icon.png']){
+ for(const name of ['index.html','installation-iphone.html','mobile-boot.js','sauvegardes.html','voyages.html','cantine.html','spartiate-suivi.html','manifest.webmanifest','icon.svg','apple-touch-icon.png']){
   assert.ok(names.includes(name),name+' missing');
   if(name.endsWith('.png'))await readFile(new URL(name,base));else await read(name);
  }
