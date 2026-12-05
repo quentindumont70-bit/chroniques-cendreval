@@ -6,17 +6,20 @@ const source=fs.readFileSync(require('node:path').join(__dirname,'../big-cthu-be
 const album={art:'The Chemical Brothers',alb:'Born in the Echoes',fmt:'Vinyle',an:'2015'};
 const stock={id:'prior',art:'Artiste existant',alb:'Disque existant',fmt:'Vinyle',fav:false};
 const hash=x=>'#fiche='+encodeURIComponent(JSON.stringify(x));
-function boot({records=[album],store=null,newHash}={}){
+function boot({records=[album],store=null,newHash,camera,reader}={}){
  const nodes={}, events={};let raw=store,writes=0;
  const node=()=>({value:'',children:[],style:{},dataset:{},on:{},setAttribute(){},addEventListener(e,cb){this.on[e]=cb},append(...a){this.children.push(...a)},appendChild(a){this.append(a);return a},replaceChildren(...a){this.children=a}});
  const get=id=>nodes[id]??=node();
  get('filter').value='all'; get('sort').value='artist';
  const location={origin:'https://discobinch.test',hash:newHash||hash({v:1,records}),pathname:'/discobinch.html',search:''};
- const sandbox={URL,document:{getElementById:get,createElement:node},window:{addEventListener:(e,cb)=>events[e]=cb},
+ const opened=[];
+ const sandbox={URL,navigator:{mediaDevices:{getUserMedia:camera}},
+ document:{getElementById:get,createElement:node,head:{append:lib=>lib.onload()}},
+ window:{ZXingBrowser:{BrowserMultiFormatOneDReader:function(){return reader}},open:(...args)=>opened.push(args),addEventListener:(e,cb)=>events[e]=cb},
  history:{replaceState(){location.hash=''}},location,crypto:{randomUUID:()=>String(Math.random())},
- localStorage:{getItem:()=>raw,setItem:(k,v)=>{writes++;raw=v}},alert(){},setTimeout(){}};
+ localStorage:{getItem:()=>raw,setItem:(k,v)=>{writes++;raw=v}},alert(){},setTimeout(){},clearTimeout(){}};
  vm.runInNewContext(source,sandbox);
- return {get,location,events,read:()=>JSON.parse(raw||'null'),writes:()=>writes};
+ return {get,location,events,opened,read:()=>JSON.parse(raw||'null'),writes:()=>writes};
 }
 test('aperçu puis ajout sans écraser la collection ni la wishlist',()=>{
  const wish=[{id:'wishlist',art:'Autre',alb:'A chercher'}];
@@ -81,4 +84,51 @@ test('une pochette de variante ne modifie pas une autre édition existante',()=>
  x.get('ficheAdd').on.click();
  assert.equal(x.writes(),0);
  assert.deepEqual(x.read().d,[old]);
+});
+
+test('un code EAN lu remplit le champ, arrête la caméra et ne crée aucune fiche',async()=>{
+ let stopped=0,stoppedControl=0,callback;
+ const x=boot({camera:async()=>({getTracks:()=>[{stop(){stopped++}}]}),
+  reader:{async decodeFromStream(_,video,cb){assert.equal(video.hidden,false);callback=cb;return {stop(){stoppedControl++}}}}});
+ await x.get('barcodeStart').on.click();
+ callback({getText:()=> '5400863210022'});
+ assert.equal(x.get('barcode').value,'');
+ callback({getText:()=> '5400863210021'});
+ assert.equal(x.get('barcode').value,'5400863210021');
+ assert.equal(stopped,1);
+ assert.equal(stoppedControl,1);
+ assert.equal(x.writes(),0);
+ assert.equal(x.opened.length,0);
+ x.get('barcodeSearch').on.click();
+ assert.match(x.opened[0][0],/musicbrainz\.org\/search\?query=barcode%3A5400863210021/);
+});
+test('un scan annulé libère aussi la caméra si la permission arrive trop tard',async()=>{
+ let grant,stopped=0;
+ const x=boot({camera:()=>new Promise(r=>grant=r)});
+ const task=x.get('barcodeStart').on.click();
+ x.get('barcodeStop').on.click();
+ grant({getTracks:()=>[{stop(){stopped++}}]});
+ await task;
+ assert.equal(stopped,1);
+ assert.equal(x.get('barcodeVideo').hidden,true);
+ assert.equal(x.writes(),0);
+});
+test('une photo est décodée sur place sans enregistrement ni recherche automatique',async()=>{
+ let used='';
+ const x=boot({reader:{async decodeFromImageUrl(url){used=url;return {getText:()=> '840571800674'}}}});
+ await x.get('barcodePhoto').on.change({currentTarget:{files:[new Blob(['test'],{type:'image/png'})]}});
+ assert.match(used,/^blob:/);
+ assert.equal(x.get('barcode').value,'840571800674');
+ assert.equal(x.writes(),0);
+ assert.equal(x.opened.length,0);
+});
+test('un lien refusé reste récupérable et ne déclenche aucun ajout',()=>{
+ const bad=hash({v:1,records:[{...album,cover:'https://invalid.test/non-verifie.jpg'}]});
+ const x=boot({newHash:bad});
+ assert.equal(x.location.hash,bad);
+ x.get('fichePaste').value='https://discobinch.test/discobinch.html'+bad;
+ x.get('fichePasteLoad').on.click();
+ assert.match(x.get('fichePaste').value,/#fiche=/);
+ assert.match(x.get('fichePasteStatus').textContent,/pas une fiche/);
+ assert.equal(x.writes(),0);
 });
