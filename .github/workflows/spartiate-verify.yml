@@ -4,10 +4,11 @@ on:
     branches: [main]
     paths:
       - 'big-cthu-beta/spartiate*.html'
+      - 'big-cthu-beta/force.html'
       - 'tests/big-cthu-spartiate-*.test.mjs'
       - '.github/workflows/spartiate-verify.yml'
   push:
-    branches: ['feature/spartiate-unification-v11']
+    branches: ['feature/spartiate-*']
 permissions:
   contents: read
 jobs:
@@ -20,4 +21,4 @@ jobs:
         with:
           node-version: '22.18.0'
       - name: Tests sportifs et chiffrement WebCrypto
-        run: node --test tests/big-cthu-spartiate-coach.test.mjs tests/big-cthu-spartiate-progression.test.mjs tests/big-cthu-spartiate-evolution.test.mjs tests/big-cthu-spartiate-vault.test.mjs tests/big-cthu-spartiate-unification.test.mjs
+        run: node --test tests/big-cthu-spartiate-coach.test.mjs tests/big-cthu-spartiate-progression.test.mjs tests/big-cthu-spartiate-evolution.test.mjs tests/big-cthu-spartiate-vault.test.mjs tests/big-cthu-spartiate-unification.test.mjs tests/big-cthu-spartiate-quick.test.mjs
