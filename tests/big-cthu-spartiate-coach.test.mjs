@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+const page=readFileSync(new URL('../big-cthu-beta/spartiate.html',import.meta.url),'utf8');
+const env={};vm.runInNewContext(page.match(/<script id="spartiate-coach-code">([\s\S]*?)<\/script>/)[1],env);
+const C=env.BCCoach;
+const d='2026-12-05',r={sleep:2,energy:3,sore:4,pain:'no'};
+const a=C.summarize(d,'2026-12-07',{[d]:{a:true,b:false},'2026-12-08':{c:true}},[{date:d,count:3},{date:d,count:2},{date:'2026-12-08',count:4}],{[d]:r});
+const checks=[C.week(d).number===1,C.week('2027-02-27').finished,C.week('2026-12-04')===null,C.week('2026-12-12').number===2,a.checkedDays===1,a.checkedExercises===1,a.forceDays===1,a.sets===5,a.checkins===1,a.sleep===2,a.dates.length===3,C.advice(r).includes('repos'),C.advice({...r,pain:'yes'}).includes('douloureux'),C.read({getItem:()=>'{x'},C.KEY,C.valid,{}).status==='blocked',C.summarize(d,d,null,null,null).sets===null,!C.validEntry({...r,sleep:0}),!C.dayOK('2026-02-30')];
+test('coach cycle, weekly aggregation, recovery and invalid storage',()=>{checks.forEach((v,i)=>assert.equal(v,true,'check '+i))});
+test('Spartiate has no nutrition editor or menu reader',()=>{assert.doesNotMatch(page,/id="sp-fuel"|id="bk-training-menu"|src="\.\/spartiate-fuel\.js"|src="\.\/kitchen-shared\.js"/);assert.match(page,/href="\.\/nutrition\.html"/)});
