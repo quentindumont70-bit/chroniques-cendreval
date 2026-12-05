@@ -1,0 +1,50 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const source=fs.readFileSync(require('node:path').join(__dirname,'../big-cthu-beta/discobinch.html'),'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+const album={art:'The Chemical Brothers',alb:'Born in the Echoes',fmt:'Vinyle',an:'2015'};
+const stock={id:'prior',art:'Artiste existant',alb:'Disque existant',fmt:'Vinyle',fav:false};
+const hash=x=>'#fiche='+encodeURIComponent(JSON.stringify(x));
+function boot({records=[album],store=null,newHash}={}){
+ const nodes={}, events={};let raw=store,writes=0;
+ const node=()=>({value:'',children:[],style:{},dataset:{},on:{},setAttribute(){},addEventListener(e,cb){this.on[e]=cb},append(...a){this.children.push(...a)},appendChild(a){this.append(a);return a},replaceChildren(...a){this.children=a}});
+ const get=id=>nodes[id]??=node();
+ get('filter').value='all'; get('sort').value='artist';
+ const location={origin:'https://discobinch.test',hash:newHash||hash({v:1,records}),pathname:'/discobinch.html',search:''};
+ const sandbox={URL,document:{getElementById:get,createElement:node},window:{addEventListener:(e,cb)=>events[e]=cb},
+ history:{replaceState(){location.hash=''}},location,crypto:{randomUUID:()=>String(Math.random())},
+ localStorage:{getItem:()=>raw,setItem:(k,v)=>{writes++;raw=v}},alert(){},setTimeout(){}};
+ vm.runInNewContext(source,sandbox);
+ return {get,location,events,read:()=>JSON.parse(raw||'null'),writes:()=>writes};
+}
+test('aperçu puis ajout sans écraser la collection ni la wishlist',()=>{
+ const wish=[{id:'wishlist',art:'Autre',alb:'A chercher'}];
+ const x=boot({store:JSON.stringify({d:[stock],wish})});
+ assert.equal(x.writes(),0);
+ assert.match(x.get('ficheList').children[0].textContent,/Born in the Echoes/);
+ assert.equal(x.location.hash,'');
+ x.get('ficheAdd').on.click();
+ assert.equal(x.writes(),1);
+ assert.deepEqual(x.read().wish,wish);
+ assert.deepEqual(x.read().d.map(y=>y.alb),[stock.alb,album.alb]);
+});
+test('les doubles clics et les liens répétés ne créent pas de doublon',()=>{
+ const x=boot();x.get('ficheAdd').on.click();x.get('ficheAdd').on.click();
+ x.location.hash=hash({v:1,records:[album]});x.events.hashchange();x.get('ficheAdd').on.click();
+ assert.equal(x.read().d.length,1);assert.equal(x.writes(),1);assert.match(x.get('ficheStatus').textContent,/1 doublon/);
+});
+test('pochettes, champs non autorisés et données existantes illisibles sont refusés',()=>{
+ const x=boot({records:[{...album,cover:'https://third-party.test/image'}]});
+ assert.equal(x.get('ficheAdd').disabled,true);assert.match(x.get('ficheStatus').textContent,/refusé/);assert.equal(x.writes(),0);
+ const y=boot({store:'{'});y.get('ficheAdd').on.click();assert.equal(y.writes(),0);
+});
+
+test('un lien collé depuis la PWA utilise la collection de cette PWA',()=>{
+ const x=boot({newHash:'#rien'});
+ x.get('fichePaste').value='https://other.invalid/discobinch.html'+hash({v:1,records:[album]});
+ x.get('fichePasteLoad').on.click();assert.match(x.get('fichePasteStatus').textContent,/pas une fiche/);
+ x.get('fichePaste').value='https://discobinch.test/discobinch.html'+hash({v:1,records:[album]});
+ x.get('fichePasteLoad').on.click(); assert.equal(x.writes(),0);
+ x.get('ficheAdd').on.click();assert.equal(x.read().d[0].alb,album.alb);
+});
