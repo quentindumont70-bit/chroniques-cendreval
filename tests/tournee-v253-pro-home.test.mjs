@@ -23,7 +23,7 @@ function fixture(opts={}){
   esc:s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),
   st:{get:(key,fallback)=>key==='swhint'?3:fallback,set(){}},
   remBanner:()=>'',tqPostitBlock:()=>'<section class="tq-sticky">Post-it du jeudi</section>',
-  ordoChip:()=>'',bkChip:()=>'',suspBlock:()=>'',absBanner:()=>'',bdayBanner:()=>'',veilleBanner:()=>'',tqWeekWarning:()=>'',vigilBlock:()=>'',endBlock:()=>'',tasksBlock:()=>'',memoBlock:()=>'',absDayList:()=>'',bilanCard:()=>'',chBlock:()=>'',tqChatBlock:()=>'<section class="tq-chat">Assistant</section>',tqWeekBlock:()=>'<section class="tq-week">Semaines</section>',dayBand:()=>'<div class="band">Météo</div>',
+  ordoChip:()=>'',bkChip:()=>'',suspBlock:()=>'',absBanner:()=>'',bdayBanner:()=>'',veilleBanner:()=>'',tqWeekWarning:()=>'',tourCommandWarning:()=>'',vigilBlock:()=>'',endBlock:()=>'',tasksBlock:()=>'',memoBlock:()=>'',absDayList:()=>'',bilanCard:()=>'',chBlock:()=>'',tqChatBlock:()=>'<section class="tq-chat">Assistant</section>',tqWeekBlock:()=>'<section class="tq-week">Semaines</section>',dayBand:()=>'<div class="band">Météo</div>',
   greet:()=> 'Bonjour',who:()=>'',greetName:()=>'',dateFor:()=>new Date(),
   IC:{nav:'',chk:'✓'},fn(){},P:[],nxT:()=>null,
   routeUrl:()=>'',qaForm(){},tqFocusSticky(){},tqOpenAssistant(){},

@@ -1034,8 +1034,144 @@ async function tqCyclePhaseSwitchById(pid){
 }
 function sx(p){return cyk(p,day)==="gr"&&p.soinsG?p.soinsG:p.soins}
 function cyTag(p){const k=cyk(p,day);return k==="gr"?`<span class="tag xt">💉 Semaine Granocytes</span>`:k==="ch"?`<span class="tag xt">🧪 Cure de chimio</span>`:""}
-function onDate(p,s){if(p.deb&&s<p.deb)return false;if(p.fin&&s>p.fin)return false;if(p.susp&&suspOf(p,s))return false;if(p.only)return p.only.includes(s);if(p.rm&&p.rm.includes(s))return false;const ov=tqOverride(p,s);if(ov)return ov.days.includes(DT(s).getDay());if(p.add&&p.add.includes(s))return true;return p.cyc?!!cyk(p,s):(p.j||ALL).includes(DT(s).getDay())}
-function daysOf(p){return p.j||ALL}
+/* Native roster command pilot; inactive without a verified owner transport. */
+/* Big Cthu, module de commandes non activé. Aucun transport ni accès au coffre. */
+function createTourneeCommandCore(){
+  const initial=()=>({version:0,rules:[]});
+  const dayPattern=/^\d{4}-\d{2}-\d{2}$/;
+  function dateOK(s){
+    if(typeof s!=="string"||!dayPattern.test(s))return false;
+    const d=new Date(s+"T12:00:00Z");
+    return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===s;
+  }
+  const idOK=s=>typeof s==="string"&&/^[a-zA-Z0-9_-]{1,128}$/.test(s);
+  const daysOK=x=>Array.isArray(x)&&x.length>=1&&x.length<=7&&
+    new Set(x).size===x.length&&x.every(n=>Number.isInteger(n)&&n>=0&&n<=6);
+  const ruleOK=r=>r&&idOK(r.id)&&idOK(r.target)&&dateOK(r.from)&&daysOK(r.days);
+  function checked(s){
+    if(!s||!Number.isSafeInteger(s.version)||s.version<0||!Array.isArray(s.rules)||
+      s.version!==s.rules.length||s.rules.length>2000||!s.rules.every(ruleOK)||
+      new Set(s.rules.map(r=>r.id)).size!==s.rules.length)throw Error("Historique des rythmes illisible.");
+    return s;
+  }
+  function recurring(state, target, date){
+    let chosen=null;
+    for(const r of state.rules)
+      if(r.target===target&&r.from<=date&&(!chosen||r.from>=chosen.from))chosen=r;
+    return chosen?chosen.days:null;
+  }
+  function prepare(state, command, patient, today){
+    const s=checked(state),c=command;
+    if(!c||Object.keys(c).sort().join()!=="days,from,id,op,target,version"||c.op!=="rythme-passages"||
+      !Number.isSafeInteger(c.version)||c.version<0||!ruleOK(c))throw Error("Commande de rythme invalide.");
+    const r={id:c.id,target:c.target,from:c.from,days:[...c.days].sort()};
+    const existing=s.rules.find(x=>x.id===r.id);
+    if(existing){
+      if(JSON.stringify(existing)!==JSON.stringify(r))throw Error("Identifiant déjà utilisé pour une autre commande.");
+      return s;
+    }
+    if(c.version!==s.version)throw Error("Version périmée : relire la tournée.");
+    if(s.rules.length===2000)throw Error("Historique plein : aucune modification.");
+    if(!dateOK(today)||c.from<today)throw Error("Pas de modification rétroactive.");
+    if(!patient||patient.id!==c.target)throw Error("Fiche cible non confirmée.");
+    if(patient.only||patient.cyc)throw Error("Planning spécial : vérifier dans Tournée.");
+    if((patient.deb&&c.from<patient.deb)||(patient.fin&&c.from>patient.fin))throw Error("Date hors période de prise en charge.");
+    if(s.rules.some(x=>x.target===c.target&&x.from>c.from))throw Error("Une règle ultérieure existe déjà.");
+    return {version:s.version+1,rules:[...s.rules,r]};
+  }
+  return {initial,checked,prepare,recurring};
+}
+
+function createTourneeCommandAdapter(core, port){
+  // The host supplies the authenticated owner session and an atomic vault write.
+  // This adapter deliberately does not expose a network listener.
+  let pending=null, epoch=0, committing=false;
+  async function stage(command){
+    if(committing)throw Error("Un enregistrement est en cours.");
+    const ticket=++epoch;
+    pending=null;
+    const input=structuredClone(command);
+    const ctx=await port.read(input?.target);
+    if(ticket!==epoch)throw Error("Cette proposition a été remplacée.");
+    if(!ctx?.owner)throw Error("Session titulaire requise.");
+    const next=core.prepare(ctx.state,input,ctx.patient,ctx.today);
+    if(next===ctx.state)return {status:"already-applied",version:ctx.state.version};
+    pending={input,revision:ctx.revision};
+    return {status:"awaiting-confirmation",version:ctx.state.version,from:input.from,days:[...input.days]};
+  }
+  async function confirm(){
+    if(committing)throw Error("Un enregistrement est en cours.");
+    const job=pending;
+    pending=null;
+    if(!job)throw Error("Aucune commande à confirmer.");
+    committing=true;
+    try{
+    const ctx=await port.read(job.input.target);
+    if(!ctx?.owner||ctx.revision!==job.revision)throw Error("La tournée a changé : prépare à nouveau la commande.");
+    const next=core.prepare(ctx.state,job.input,ctx.patient,ctx.today);
+    if(!await port.compareAndWrite(ctx.revision,next)){
+      throw Error("Écriture non confirmée : recharger le coffre.");
+    }
+    return {status:"saved",version:next.version};
+    }finally{committing=false}
+  }
+  function cancel(){epoch++;pending=null}
+  return {stage,confirm,cancel};
+}
+
+
+// Internal vault port for a future authenticated Tournée channel.
+// No listener, global API or browser-storage key is exposed for remote use.
+const TOUR_COMMAND_KEY='tidel_roster_command_rules_v1';
+const tourCommandCore=createTourneeCommandCore();
+let tourCommandCacheRaw, tourCommandCacheState;
+function tourCommandReadRules(){
+ const raw=TOUR_STORE.getItem(TOUR_COMMAND_KEY);
+ if(raw!==tourCommandCacheRaw){
+  const next=raw===null?tourCommandCore.initial():tourCommandCore.checked(JSON.parse(raw));
+  tourCommandCacheRaw=raw; tourCommandCacheState=next;
+ }
+ return tourCommandCacheState;
+}
+function tourCommandDays(p,date){
+ try{return tourCommandCore.recurring(tourCommandReadRules(),p.id,date)}
+ catch(_){return null}
+}
+function tourCommandWarning(){
+ try{tourCommandReadRules();return ''}
+ catch(_){return '<div class="warnbox" role="alert">Rythmes datés illisibles : le planning habituel est affiché. Vérifie le coffre avant de l’utiliser.</div>'}
+}
+function createTourneeNativeCommandSession(isVerifiedOwner){
+ // Vault opening is not a role check. The future host must authenticate the holder separately.
+ if(typeof isVerifiedOwner!=='function')throw Error('Vérification du titulaire requise.');
+ function canWrite(){
+  return isVerifiedOwner()===true&&secureBooted&&!!secureKey&&
+   !secureConflictDetected&&localStorage.getItem(SECURE_KEY)===secureLastWrittenRecord;
+ }
+ return createTourneeCommandAdapter(tourCommandCore,{
+  read(target){
+   if(!canWrite())return null;
+   const matches=P.filter(p=>p.id===target);
+   const p=matches.length===1?matches[0]:null;
+   const patient=p?{id:p.id,deb:p.deb,fin:p.fin,only:!!p.only,cyc:!!p.cyc}:null;
+   if(p)tqWeeks(true); // Do not change a route whose week exceptions cannot be read.
+   return {owner:true,revision:secureGen,state:JSON.parse(JSON.stringify(tourCommandReadRules())),
+    patient,today:new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())};
+  },
+  async compareAndWrite(expected,next){
+   if(!canWrite()||secureGen!==expected)return false;
+   const old=TOUR_STORE.getItem(TOUR_COMMAND_KEY);
+   const payload=JSON.stringify(tourCommandCore.checked(next));
+   await tqCommitVaultKey(TOUR_COMMAND_KEY,payload,old);
+   if(TOUR_STORE.getItem(TOUR_COMMAND_KEY)!==payload)return false;
+   try{render()}catch(_){/* A redraw failure does not invalidate a committed vault write. */}
+   return true;
+  }
+ });
+}
+
+function onDate(p,s){if(p.deb&&s<p.deb)return false;if(p.fin&&s>p.fin)return false;if(p.susp&&suspOf(p,s))return false;if(p.only)return p.only.includes(s);if(p.rm&&p.rm.includes(s))return false;const ov=tqOverride(p,s);if(ov)return ov.days.includes(DT(s).getDay());if(p.add&&p.add.includes(s))return true;return p.cyc?!!cyk(p,s):(tourCommandDays(p,s)||p.j||ALL).includes(DT(s).getDay())}
+function daysOf(p){return tourCommandDays(p,day)||p.j||ALL}
 function perDays(p){return PER.filter(s=>onDate(p,s))}
 function short(s){const d=DT(s);return JC[d.getDay()].toLowerCase()+" "+d.getDate()}
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")})();
@@ -1117,7 +1253,7 @@ function viewTour(){
  h+=tqProOverview(L,nd);
  h+=`${ROUT()?heroR(L,nx):`<div class="hero"><div class="ring" style="--p:${pct}"><b>${nd}/${L.length}</b></div><div style="min-width:0">${nx?`<div class="k">À suivre · ${nx.h.replace(" fin","")}</div><div class="big">${nx.n}</div><div class="sub">${nx.a}</div>${lateChip(nx)}`:L.length?`<div class="k">Terminé</div><div class="big">Tournée bouclée 🎉</div><div class="sub">Pense aux transmissions.</div>`:`<div class="k">Repos</div><div class="big">Aucun passage</div>`}</div></div>`}`;
  h+=tqPostitBlock();
- h+=`<div class="tq-pro-signals" aria-label="Alertes et suivis de la journée">${ordoChip()}${bkChip()}${suspBlock()}${absBanner()}${bdayBanner()}${veilleBanner()}${tqWeekWarning()}${vigilBlock()}${endBlock(L)||tasksBlock(L)}${memoBlock(L)}</div>`;
+ h+=`<div class="tq-pro-signals" aria-label="Alertes et suivis de la journée">${ordoChip()}${bkChip()}${suspBlock()}${absBanner()}${bdayBanner()}${veilleBanner()}${tqWeekWarning()}${tourCommandWarning()}${vigilBlock()}${endBlock(L)||tasksBlock(L)}${memoBlock(L)}</div>`;
  h+=`${!ROUT()&&st.get("swhint",0)<3&&L.length?(st.set("swhint",st.get("swhint",0)+1),`<div class="hint">Astuce : glisse une carte vers la droite pour la valider</div>`):""}<div class="row2"><span>${L.length} passages · journée sélectionnée</span></div>`;
  let last="",nowDone=day!==TODAY;
  L.forEach(p=>{const pm=mins(hOf(p));if(!nowDone&&pm!=null&&pm>nowMin()){nowDone=true;h+=`<div class="nowl"><span>${hm()}</span></div>`}
@@ -1901,7 +2037,7 @@ function edGrab(){
  const old=DR.taches||[],tk=document.getElementById("e_taches").value.split("\n").map(l=>l.trim()).filter(Boolean).map((l,i)=>{const m=l.match(/^(hebdo|mensuel)\s*:\s*(.+)$/i);const f=m?m[1].toLowerCase():"hebdo",txt=m?m[2]:l;const o=old.find(x=>x.txt===txt);return{k:o?o.k:"t"+i+Date.now().toString(36),txt,f}});if(tk.length)DR.taches=tk;else delete DR.taches;const et=document.getElementById("e_trt");if(et){const T=trtParse(et.value);if(T.length)DR.trt=T;else delete DR.trt;const pl=document.getElementById("e_pil").value.trim();if(pl)DR.pil=pl;else delete DR.pil;const H=hospParse(document.getElementById("e_hosp").value);if(H.length)DR.hosp=H;else delete DR.hosp}const fi=document.getElementById("e_fin");if(fi){if(fi.value)DR.fin=fi.value;else delete DR.fin}}
 function edEveryDay(){edGrab();if(DR.cyc){toast("Un patient avec cycle ne peut pas être converti ici sans vérification.");return}delete DR.only;delete DR.j;edForm()}
 function edDay(d){edGrab();if(DR.only)delete DR.only;if(DR.cyc){DR.j=DR.j||[];delete DR.cyc}let j=DR.j||ALL.slice();j=j.includes(d)?j.filter(x=>x!==d):j.concat(d);if(j.length===7)delete DR.j;else DR.j=j.sort();edForm()}
-function edDate(s){edGrab();const rm=a=>(DR[a]||[]).filter(x=>x!==s);if(DR.only){DR.only=DR.only.includes(s)?rm("only"):DR.only.concat(s)}else{const base=(DR.j||ALL).includes(DT(s).getDay());const on=onDate(DR,s);DR.add=rm("add");DR.rm=rm("rm");if(on&&base)DR.rm.push(s);else if(!on&&!base)DR.add.push(s);["add","rm"].forEach(k=>{if(!DR[k].length)delete DR[k]})}edForm()}
+function edDate(s){edGrab();const rm=a=>(DR[a]||[]).filter(x=>x!==s);if(DR.only){DR.only=DR.only.includes(s)?rm("only"):DR.only.concat(s)}else{const base=(tourCommandDays(DR,s)||DR.j||ALL).includes(DT(s).getDay());const on=onDate(DR,s);DR.add=rm("add");DR.rm=rm("rm");if(on&&base)DR.rm.push(s);else if(!on&&!base)DR.add.push(s);["add","rm"].forEach(k=>{if(!DR[k].length)delete DR[k]})}edForm()}
 async function edSave(){edGrab();if(!DR.n||!DR.a){toast("Il faut au moins un nom et une adresse");return}
  if(DR._new&&!DR.deb){toast("Indique la date du premier passage. Aucun enregistrement.");return}
  if(DR.deb&&!(/^\d{4}-\d{2}-\d{2}$/.test(DR.deb)&&!Number.isNaN(Date.parse(DR.deb+"T12:00:00Z")))){toast("Date de début invalide. Aucun enregistrement.");return}const isNew=DR._new;delete DR._new;if(!DR.h)DR.h="—";const i=P.findIndex(x=>x.id===DR.id);const prev=P.slice();const before=i>=0?P[i]:null;if(i<0)P=P.concat(DR);else{P=P.slice();P[i]=DR}if(await cfgSave(isNew?"Patient ajouté":"Fiche mise à jour")){const id=DR.id;try{fhLog(before,DR)}catch(e){}document.getElementById("sheet").classList.remove("ed");fiche(id,true)}else P=prev}
