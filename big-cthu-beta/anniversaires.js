@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const KEY='big-cthu-anniversaires-v1', MAX=250, MONTHS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const KEY='big-cthu-anniversaires-v1', MAX=250, BACKUP_LIMIT=100000, BACKUP_HEADER='BIG CTHU - ANNIVERSAIRES V1', MONTHS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const localDay=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',day:'numeric',month:'numeric',year:'numeric'});
 const now=()=>{const p=Object.fromEntries(localDay.formatToParts(new Date()).map(x=>[x.type,Number(x.value)]));return {year:p.year,month:p.month,day:p.day};};
 const epoch=(y,m,d)=>Date.UTC(y,m-1,d);
@@ -53,14 +53,29 @@ function parsePaste(input,source,today=now()){
  });
  return importCandidates({v:1,people},today);
 }
+function formatBackup(list){
+ const dd=n=>String(n).padStart(2,'0');
+ return [BACKUP_HEADER,...list.map(x=>x.name+'\t'+dd(x.day)+'/'+dd(x.month)+(x.year?'/'+x.year:''))].join('\n')+'\n';
+}
+function parseBackup(raw,today=now()){
+ if(typeof raw!=='string'||raw.length>30000)return null;
+ const lines=raw.replace(/^\uFEFF/u,'').trimEnd().split(/\r?\n/);
+ if(lines.shift()!==BACKUP_HEADER||lines.length<1||lines.length>MAX)return null;
+ const rows=lines.map(line=>{
+  const m=line.match(/^([^\t\r\n]{1,80})\t(\d{2})\/(\d{2})(?:\/(\d{4}))?$/u);
+  return m?clean({name:m[1],day:Number(m[2]),month:Number(m[3]),year:m[4]?Number(m[4]):null},today):null;
+ });
+ if(rows.some(x=>!x))return null;
+ return [...new Map(rows.map(x=>[key(x),x])).values()];
+}
 function merge(list,incoming){
  const known=new Set(list.map(key)), added=incoming.filter(x=>{const k=key(x);if(known.has(k))return false;known.add(k);return true;});
  if(added.length+list.length>MAX)throw Error('Le carnet est plein.');
  return [...list,...added];
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={clean,nextFor,ordered,importCandidates,parseHash,parsePaste,merge,key};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={clean,nextFor,ordered,importCandidates,parseHash,parsePaste,formatBackup,parseBackup,merge,key};return;}
 const $=id=>document.getElementById(id);
-let entries=[],editing=null,pending=[],readable=true;
+let entries=[],editing=null,pending=[],readable=true,selectionVersion=0,previewOrigin='';
 const status=x=>{$('status').textContent=x;};
 function load(){
  try{
@@ -77,6 +92,7 @@ function persist(list){
 const el=(tag,txt)=>{const a=document.createElement(tag);if(txt!==undefined)a.textContent=txt;return a;};
 const delta=n=>n===0?'Aujourd’hui':n===1?'Demain':'Dans '+n+' jours';
 function render(){
+ $('backup-save').disabled=!readable||!entries.length;
  const sorted=ordered(entries),next=$('next'),list=$('birthdays');list.replaceChildren();$('empty').hidden=!!sorted.length;
  if(sorted.length){const top=sorted[0];next.replaceChildren(el('strong',top.x.name),el('br'),document.createTextNode(delta(top.distance)+' · '+textDate(top.date.getUTCDate(),top.date.getUTCMonth()+1)));}else next.textContent='Aucune date enregistrée.';
  for(const item of sorted){
@@ -113,23 +129,48 @@ function showPreview(candidates,focus=false){
  return true;
 }
 $('paste-preview').onclick=()=>{
+ selectionVersion++;previewOrigin='paste';
  const valid=showPreview(parsePaste($('birth-paste').value,location),true);
  $('paste-status').textContent=!valid?'Liste non reconnue. Colle un lien Anniversaires de Big Cthu, ou une ligne par date : Prénom ; JJ/MM.':pending.length?'Vérifie les dates ci-dessus puis confirme leur ajout.':'Toutes ces dates sont déjà dans ton carnet.';
 };
 function readSeed(){
  const h=location.hash;if(!h.startsWith('#ajout='))return;
+ selectionVersion++;previewOrigin='link';
  try{history.replaceState(null,'',location.pathname+location.search);}catch{}
  if(!showPreview(parseHash(h)))status('Ce lien d’ajout ne contient pas de date valide.');
  else if(!pending.length)status('Toutes ces dates sont déjà dans ton carnet.');
 }
-$('seed-cancel').onclick=()=>{pending=[];$('seed-panel').hidden=true;};
+$('seed-cancel').onclick=()=>{selectionVersion++;pending=[];$('seed-panel').hidden=true;};
 $('seed-add').onclick=()=>{
  if(!pending?.length)return;
  try{
   const merged=merge(entries,pending),n=merged.length-entries.length;
   if(n&&!persist(merged))return;
-  $('seed-cancel').click();$('birth-paste').value='';render();const result=n?n+' anniversaire'+(n>1?'s ajoutés.':' ajouté.'):'Déjà dans ton carnet.';status(result);$('paste-status').textContent=result;
+  $('seed-cancel').click();$('birth-paste').value='';render();const result=n?n+' anniversaire'+(n>1?'s ajoutés.':' ajouté.'):'Déjà dans ton carnet.';status(result);if(previewOrigin==='backup')$('backup-status').textContent=result;else $('paste-status').textContent=result;
  }catch(e){status(e.message);}
 };
+$('backup-save').onclick=()=>{
+ if(!readable||!entries.length)return;
+ let objectURL='';
+ try{
+  objectURL=URL.createObjectURL(new Blob([formatBackup(entries)],{type:'text/plain;charset=utf-8'}));
+  const link=el('a');link.href=objectURL;link.download='Big-Cthu-anniversaires.txt';document.body.append(link);
+  try{link.click();}finally{link.remove();}
+  $('backup-status').textContent='Sauvegarde préparée. Retrouve le fichier dans tes téléchargements ou dans Fichiers.';
+ }catch{$('backup-status').textContent='La sauvegarde n’a pas pu être préparée.';}
+ finally{if(objectURL)setTimeout(()=>URL.revokeObjectURL(objectURL),30000);}
+};
+$('backup-load').addEventListener('change',async e=>{
+ const ticket=++selectionVersion, file=e.target.files?.[0];e.target.value='';
+ if(!file)return;
+ showPreview(null);previewOrigin='backup';
+ if(file.size>BACKUP_LIMIT){$('backup-status').textContent='Ce fichier est trop volumineux.';return;}
+ try{
+  const candidates=parseBackup(await file.text());
+  if(ticket!==selectionVersion)return;
+  const valid=showPreview(candidates,true);
+  $('backup-status').textContent=!valid?'Ce fichier n’est pas une sauvegarde Anniversaires valide. Rien n’a été modifié.':pending.length?'Vérifie les dates ci-dessus puis confirme leur ajout.':'Toutes ces dates sont déjà dans ton carnet.';
+ }catch{if(ticket===selectionVersion)$('backup-status').textContent='Impossible de lire ce fichier. Rien n’a été modifié.';}
+});
 load();render();readSeed();window.addEventListener('hashchange',readSeed);window.addEventListener('pageshow',render);
 })();

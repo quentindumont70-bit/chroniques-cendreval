@@ -28,6 +28,12 @@ assert.equal(a.parsePaste(link.replace('anniversaires.html','discobinch.html'),s
 assert.equal(a.parsePaste('Léo ; 2/8\r\nNina ; 29/02/2000',source,t).length,2);
 assert.equal(a.parsePaste('Léo ; 31/4\nNina ; 12/8',source,t),null);
 assert.equal(a.parsePaste('Léo ; 2/8\nLÉO ; 2/8',source,t).length,1);
+const full=Array.from({length:250},(_,i)=>person('Exemple ; '+i,29,2,i===0?2000:null));
+const saved=a.formatBackup(full);assert.deepEqual(a.parseBackup(saved,t),full);
+assert.deepEqual(a.parseBackup('\uFEFF'+saved.replace(/\n/g,'\r\n'),t),full);
+assert.equal(a.parseBackup('Camille ; 20/05',t),null);
+assert.equal(a.parseBackup(a.formatBackup([person('Fausse date',29,2,2001)]),t),null);
+assert.equal(a.parseBackup(a.formatBackup([...full,person('Trop',1,1)]),t),null);
 const raw=fs.readFileSync('big-cthu-beta/anniversaires.js','utf8'), nodes=new Map();
 const elem=()=>({children:[],textContent:'',value:'',hidden:false,disabled:false,attrs:{},events:{},append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x},click(){this.onclick?.()},setAttribute(k,v){this.attrs[k]=v},addEventListener(k,v){this.events[k]=v},reset(){},focus(){}});
 const get=id=>{if(!nodes.has(id))nodes.set(id,elem());return nodes.get(id)};
@@ -53,3 +59,25 @@ get('birth-paste').value='Exemple 3 ; 31/02';
 get('paste-preview').click();assert.match(get('paste-status').textContent,/non reconnue/);
 assert.equal(JSON.parse([...store.values()][0]).length,2);
 console.log('Tests OK : calendrier, cas bissextile, ajout avec confirmation, édition, suppression, doublon, accès cockpit, cache hors ligne et absence de données personnelles dans les sources.');
+
+;(async()=>{
+ const restore=get('backup-load').events.change;
+ const fileFor=(text)=>({size:Buffer.byteLength(text),text:async()=>text});
+ const before=[...store.values()][0];
+ await restore({target:{files:[fileFor('incorrect')],value:''}});
+ assert.match(get('backup-status').textContent,/pas une sauvegarde/);
+ assert.equal([...store.values()][0],before);
+ const backup=a.formatBackup([person('Un proche',23,4),person('Exemple 2',15,2)]);
+ await restore({target:{files:[fileFor(backup)],value:''}});
+ assert.equal([...store.values()][0],before);
+ assert.equal(get('seed-panel').hidden,false);
+ get('seed-add').click();assert.match(get('backup-status').textContent,/1 anniversaire ajouté/);
+ assert.equal(JSON.parse([...store.values()][0]).length,3);
+ await restore({target:{files:[fileFor(backup)],value:''}});
+ assert.match(get('backup-status').textContent,/déjà dans ton carnet/);
+ let done;const pending=restore({target:{files:[{size:backup.length,text:()=>new Promise(resolve=>{done=resolve})}],value:''}});
+ get('birth-paste').value='Une personne ; 12/03';get('paste-preview').click();
+ done(backup);await pending;
+ assert.match(get('seed-items').textContent,/Une personne/);
+ console.log('Sauvegarde/lecture complètes, Unicode et 250 dates, restauration manuelle, doublons, fichier rejeté, ancien chargement ignoré.');
+})().catch(err=>{console.error(err);process.exitCode=1});
