@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const env={};for(const p of ['kitchen-shared.js','spartiate-fuel.js'])vm.runInNewContext(readFileSync(new URL('../big-cthu-beta/'+p,import.meta.url),'utf8'),env);
+const F=env.BCFuel,B=env.BCKitchen,d='2026-12-05';
+const p=F.blank();Object.assign(p,{protein:120,training:2300,rest:2100,carbs:30});p.days[d]='training';
+const menu=B.summarize({date:d,portions:6,meals:Array.from({length:7},()=>['BK-001','','BK-002'])},d);
+test('manual targets and individual plan',()=>{assert.equal(F.compare(p,d,menu).targets[0],2300);assert.equal(F.compare(p,d,menu).delta[1],16);assert.equal(F.compare(p,d,menu).total[0],1545);assert.equal(F.compare(p,'2026-12-06',menu).targets[0],null)});
+test('suggestions do not repeat planned dishes and honor time',()=>{const a=F.suggest(p,d,menu,B.recipes,15);assert.ok(a.length);assert.ok(a.every(x=>x.time<=15&&x.id!=='BK-001'&&x.id!=='BK-002'));assert.equal(F.suggest(p,d,{status:'missing'},B.recipes).length,0)});
+test('invalid storage is not silently reset',()=>{assert.equal(F.read({getItem:()=>'{bad'}).status,'blocked');assert.equal(F.valid({...p,protein:-1}),false)});
+test('assets wired',()=>{for(const n of ['spartiate.html','nutrition.html','sw.js'])assert.match(readFileSync(new URL('../big-cthu-beta/'+n,import.meta.url),'utf8'),/spartiate-fuel\.js/)});
