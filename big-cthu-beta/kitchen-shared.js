@@ -42,7 +42,7 @@ function importRecipe(text){
    if(m){[,weight,unit,name]=m}else{m=clean.match(/^(.+?)\s*[:–-]?\s+(\d+(?:[.,]\d+)?)\s*(kg|g)$/i);if(m){[,name,weight,unit]=m}}
    if(!m){errors.push('Ligne '+(i+1)+' : poids explicite en g ou kg requis (« '+line.slice(0,100)+' »).');continue}
    name=name.trim().replace(/^(?:de |d[’'])/i,'');const g=decimal(weight)*(unit.toLowerCase()==='kg'?1000:1);
-   if(!name||name.length>90||!Number.isFinite(g)||g<=0||g>200000){errors.push('Ligne '+(i+1)+' : ingrédient ou quantité invalide.');continue}
+   if(!name||name.length>90||/^[-–à]/.test(name)||/\d+(?:[.,]\d+)?\s*(?:kg|g|ml|cl)\b/i.test(name)||!Number.isFinite(g)||g<=0||g>200000){errors.push('Ligne '+(i+1)+' : ingrédient ou quantité invalide.');continue}
    draft.ingredients.push([name,g]);
   }else{method.push(line.replace(/^(?:[-*•]\s+|\d+[.)]\s+)/,''))}
  }
@@ -57,16 +57,16 @@ function importRecipe(text){
  return {ok:errors.length===0,errors,draft};
 }
 /* Numeric extracts from Anses Ciqual 2025, 19/11/2025, DOI 10.57745/RDMHWY, Licence Ouverte Etalab 2.0.
-   Read via https://nutri-track.fr/table-ciqual/ . Only rows with all four numeric values; never turn traces into zero.
+   Read via https://nutri-track.fr/table-ciqual/ . Numeric values only; null means a trace or a value not retrieved, to complete manually. Additional excerpts from https://www.tableciqual.fr/ .
    Other products must be entered from their label or the appropriate Ciqual record. [kcal,P,L,G] per 100 g. */
 const foodProfiles=[
- ['36017','Poulet, filet sans peau cru',[110,23.4,1.5,0]],['26039','Thon au naturel, égoutté',[143,26.8,3.94,0]],['20057','Brocoli cru',[31.9,2.9,.36,2.15]],['16400','Beurre doux ≥80 % MG',[753,.64,83,.71]],['15000','Amande avec peau non salée',[615,18.8,51.3,9.51]],['31074','Chocolat noir 70 %',[591,10.4,46.3,26.9]],['9104','Riz blanc cuit sans sel',[155,3.15,.7,33.2]],['9811','Pâtes standard cuites sans sel',[167,6.1,1.1,31.4]],['4003','Pomme de terre bouillie',[81,1.8,.34,16.8]],['32140','Flocons d’avoine',[369,10.6,7.82,57.7]],['19033','Lait demi-écrémé',[47.5,3.46,1.55,4.97]],['20360','Lentille cuite à l’eau',[125,10.1,.57,16.2]],['13396','Pomme crue sans peau',[51.3,.26,.24,11.9]]
+ ['36017','Poulet, filet sans peau cru',[110,23.4,1.5,0]],['26039','Thon au naturel, égoutté',[143,26.8,3.94,0]],['20057','Brocoli cru',[31.9,2.9,.36,2.15]],['16400','Beurre doux ≥80 % MG',[753,.64,83,.71]],['15000','Amande avec peau non salée',[615,18.8,51.3,9.51]],['31074','Chocolat noir 70 %',[591,10.4,46.3,26.9]],['9104','Riz blanc cuit sans sel',[155,3.15,.7,33.2]],['9811','Pâtes standard cuites sans sel',[167,6.1,1.1,31.4]],['4003','Pomme de terre bouillie',[81,1.8,.34,16.8]],['32140','Flocons d’avoine',[369,10.6,7.82,57.7]],['19033','Lait demi-écrémé',[47.5,3.46,1.55,4.97]],['20360','Lentille cuite à l’eau',[125,10.1,.57,16.2]],['13396','Pomme crue sans peau',[51.3,.26,.24,11.9]],['22000','Œuf cru sans coquille (glucides à compléter)',[140,12.8,9.83,null]],['12110','Comté (glucides à compléter)',[413,27.8,33.8,null]],['26036','Saumon élevage cru (glucides à compléter)',[193,20.5,12.4,null]],['13004','Avocat chair crue (glucides à compléter)',[203,1.56,20.6,null]],['17270','Huile d’olive vierge extra (glucides à compléter)',[899,.25,99.9,null]]
 ];
 function calculateMacros(rows){
  if(!Array.isArray(rows)||!rows.length||rows.length>30)return {ok:false,totals:[null,null,null,null],missing:[]};
  const totals=[0,0,0,0],missing=[];
  rows.forEach((r,i)=>{
-  if(!r||typeof r.name!=='string'||!r.name.trim()||typeof r.g!=='number'||!Number.isFinite(r.g)||r.g<=0||r.g>10000||!Array.isArray(r.values)||r.values.length!==4||!r.values.every((v,j)=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=(j===0?1000:100))||r.values.slice(1).reduce((a,b)=>a+b,0)>100.1){missing.push(i);return}
+  if(!r||typeof r.name!=='string'||!r.name.trim()||typeof r.g!=='number'||!Number.isFinite(r.g)||r.g<=0||r.g>10000||!Array.isArray(r.values)||r.values.length!==4||!r.values.every((v,j)=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=(j===0?1000:100))||r.values.slice(1).reduce((a,b)=>a+b,0)>100.5){missing.push(i);return}
   r.values.forEach((v,j)=>totals[j]+=v*r.g/100);
  });
  return {ok:missing.length===0,totals:missing.length?[null,null,null,null]:totals.map(v=>Math.round(v*10)/10),missing};
