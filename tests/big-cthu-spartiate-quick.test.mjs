@@ -14,4 +14,4 @@ function rejects(fn){try{fn();return false}catch{return true}}
 checks.push(rejects(()=>Q.make({...sample,weight:''})),rejects(()=>Q.make({...sample,date:'2026-12-06'})),rejects(()=>Q.make({...sample,key:'merguez'})),rejects(()=>Q.append([r],r)),rejects(()=>Q.read({getItem:()=>'{x'})),rejects(()=>Q.read({getItem:()=>JSON.stringify([r,r])})));
 
 test('express entries, latest data, validation and undo',()=>checks.forEach((v,i)=>assert.equal(v,true,'check '+i)));
-test('same force store and fresh writes, coach refresh, no timed or complex entry',()=>{assert.match(force,/big-cthu-v2-strength-v1/);assert.match(force,/await locked\(\(\)=>save\(readFresh\(\)/);assert.match(page,/spQuickAttach\(a,e,dateKey\(\)/);assert.match(page,/sp-force-change/);assert.ok(!Q.MAP.merguez&&!Q.MAP.side)});
+test('same force store and fresh writes, coach refresh, no timed or complex entry',()=>{assert.match(force,/big-cthu-v2-strength-v1/);assert.match(force,/await locked\(\(\)=>save\(readFresh\(\)/);assert.match(page,/spQuickAttach\(a,e,date,sets\)/);assert.match(page,/sp-force-change/);assert.ok(!Q.MAP.merguez&&!Q.MAP.side)});
