@@ -1,0 +1,6 @@
+# Discobinch — file Drive privée
+Préparation non déployée. Le chat peut écrire les nouvelles fiches dans un fichier Drive privé ; Discobinch devra lire exclusivement le fichier désigné par l'utilisateur. Aucun ID de son fichier ni aucune entrée réelle ne se trouve dans ce dépôt. Pas de photo privée, pas d'inventaire local complet et pas de données de Tournée dans la file.
+
+`node --test scripts/discobinch-sync/discobinch-drive-outbox.test.mjs`
+
+Pour terminer l'intégration : équiper l'application d'un client Web Google pour l'origine exacte de Big Cthu, du sélecteur Google Picker associé au même projet et du scope minimal `drive.file` ; verrouiller l'URL de lecture sur le fichier réellement sélectionné. Ne stocker ni le jeton OAuth en clair ni un secret client dans GitHub ou en localStorage. L'authentification peut devoir être renouvelée après expiration ; ne pas promettre une synchronisation en arrière-plan sur iOS. Traiter les commandes par identifiant de manière idempotente et les fusionner sans écraser la collection (et non comme un remplacement). Tester la révocation, la préservation des fiches existantes, le renouvellement des droits et les contextes Safari et icône PWA avant publication. Aucun compte de service, service payant ou droit général Drive n'est prévu.
