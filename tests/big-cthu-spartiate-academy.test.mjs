@@ -1,0 +1,7 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+const page=readFileSync(new URL('../big-cthu-beta/spartiate.html',import.meta.url),'utf8');const env={};vm.runInNewContext(page.match(/<script id="sp-academy-core">([\s\S]*?)<\/script>/)[1],env);vm.runInNewContext(page.match(/<script id="sp-custom-core">([\s\S]*?)<\/script>/)[1],env);const A=env.BCSpAcademy;
+test('all 30 library moves have phased cues, eight have schematic animations',()=>{assert.equal(Object.keys(A.MOTIONS).length,8);assert.ok(env.BCSpCustom.MOVES.every(k=>A.steps(k)?.length===3));for(const [k,m] of Object.entries(A.MOTIONS)){assert.equal(JSON.stringify(A.interpolate(k,0)),JSON.stringify(m.frames[0]));assert.equal(JSON.stringify(A.interpolate(k,.5)),JSON.stringify(m.frames[1]));assert.equal(JSON.stringify(A.interpolate(k,1)),JSON.stringify(m.frames[0]));assert.ok(A.interpolate(k,.25).every(Number.isFinite))}assert.equal(A.interpolate('unknown',0),null);assert.equal(A.interpolate('squat',NaN),null)});
+test('academy in library and session with manual controls and reduced-motion handling',()=>{assert.match(page,/spAcademyAttach\(d,k\)/);assert.match(page,/spAcademyAttach\(detail,e\[0\]\)/);assert.match(page,/prefers-reduced-motion: reduce/);assert.match(page,/range\.oninput/);assert.match(page,/!wrap\.isConnected\|\|document\.hidden/)});
