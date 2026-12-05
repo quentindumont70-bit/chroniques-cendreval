@@ -36,3 +36,57 @@ test('un échec de sauvegarde restaure la valeur précédente',async()=>{
  await adapter.stage(action);x.setFailure();await assert.rejects(adapter.confirm());
  assert.equal(x.readRules().version,0);
 });
+
+import {webcrypto} from 'node:crypto';
+import {canonicalTourneeProposal,createSignedTourneeInbox} from '../scripts/big-cthu-tournee-signed.mjs';
+const approvedDevice='fake-device-identifier-01', now=Date.parse('2098-11-30T12:00:00Z');
+const fakeAlias='fake-alias-no-sensitive-data';
+async function signedTest(){
+ const x=mock(), adapter=x.bind();
+ const signatureOptions={name:'ECDSA',hash:'SHA-256'};
+ const kp=await webcrypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},false,['sign','verify']);
+ const other=await webcrypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},false,['sign','verify']);
+ let clock=now, resolutions=0;
+ const box=createSignedTourneeInbox({subtle:webcrypto.subtle,publicKey:kp.publicKey,audience:approvedDevice,adapter,
+   clock:()=>clock,resolveTarget:async alias=>{resolutions++;return alias===fakeAlias?'p-test':null}});
+ const proposal={version:1,aud:approvedDevice,issuedAt:now,expiresAt:now+60000,command:{...action,target:fakeAlias}};
+ const sign=async(p=proposal,key=kp.privateKey)=>({proposal:p,signature:Buffer.from(await webcrypto.subtle.sign(signatureOptions,key,canonicalTourneeProposal(p))).toString('base64url')});
+ return {x,box,proposal,sign,other,clock:n=>clock=n,resolutions:()=>resolutions};
+}
+test('une commande signée passe du canal de test au coffre natif et n’est pas rejouée',async()=>{
+ const {x,box,sign}=await signedTest();
+ const e=await sign();
+ const preview=await box.receive(e);
+ assert.equal(preview.status,'awaiting-confirmation');
+ assert.equal(JSON.stringify(preview).includes('p-test'),false);
+ assert.equal(x.writes(),0);
+ assert.deepEqual(await box.confirm(),{status:'saved',version:1});
+ assert.equal(x.onDate(x.patient,'2098-12-02'),false);
+ assert.equal(x.onDate(x.patient,'2098-12-12'),true);
+ assert.equal((await box.receive(e)).status,'already-applied');
+ assert.equal(x.writes(),1);
+});
+test('signature altérée ou autre clé et mauvaise installation rejetées avant résolution locale',async()=>{
+ const {box,sign,proposal,other,resolutions,x}=await signedTest();
+ const good=await sign();
+ await assert.rejects(box.receive({...good,proposal:{...proposal,command:{...proposal.command,days:[4]}}}),/Signature/);
+ await assert.rejects(box.receive(await sign(proposal,other.privateKey)),/Signature/);
+ await assert.rejects(box.receive(await sign({...proposal,aud:'another-fake-device-id-0001'})),/autre installation/);
+ assert.equal(resolutions(),0);
+ assert.equal(x.writes(),0);
+});
+test('une proposition expirée après aperçu ne modifie pas le coffre',async()=>{
+ const {x,box,sign,clock}=await signedTest();
+ const envelope=await sign();
+ await box.receive(envelope);
+ clock(now+60001);
+ await assert.rejects(box.confirm(),/valide/);
+ await assert.rejects(box.receive(envelope),/expirée/);
+ assert.equal(x.writes(),0);
+});
+test('la confirmation exige encore le titulaire, même après vérification de la signature',async()=>{
+ const {x,box,sign}=await signedTest();
+ await box.receive(await sign());x.setOwner(false);
+ await assert.rejects(box.confirm());
+ assert.equal(x.writes(),0);
+});
