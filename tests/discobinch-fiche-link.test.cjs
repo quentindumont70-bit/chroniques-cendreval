@@ -48,3 +48,15 @@ test('un lien collé depuis la PWA utilise la collection de cette PWA',()=>{
  x.get('fichePasteLoad').on.click(); assert.equal(x.writes(),0);
  x.get('ficheAdd').on.click();assert.equal(x.read().d[0].alb,album.alb);
 });
+test('affiche une pochette Apple vérifiée et complète une fiche sans modifier ses autres champs',()=>{
+ const cover='https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/68/35/ac/6835ac1c-20f0-4597-cbb2-e1c2e8071c17/00602547328618.rgb.jpg/1200x1200bb.jpg';
+ const old={...stock,art:album.art,alb:album.alb,an:'2026',gen:'Électronique',fav:true};
+ const x=boot({records:[{...album,cover}],store:JSON.stringify({d:[old],wish:[]})});
+ assert.equal(x.get('ficheList').children[0].children[0].src,cover);
+ assert.equal(x.get('ficheList').children[0].children[0].referrerPolicy,'no-referrer');
+ assert.equal(x.writes(),0);
+ x.get('ficheAdd').on.click();
+ assert.deepEqual(x.read().d,[{...old,cover}]);
+ const y=boot({records:[{...album,cover:cover+'?tracker=yes'}]});
+ assert.equal(y.get('ficheAdd').disabled,true);
+});

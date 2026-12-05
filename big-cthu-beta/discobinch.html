@@ -13,6 +13,16 @@ $('random').addEventListener('click',()=>{if(!collection.length)return alert('Co
 /* A link from the private chat carries only public record metadata in its URL fragment. */
 const incomingId='ficheLink';
 let incoming=[];
+function safeRecordCover(value){
+ if(typeof value!=='string'||value.length>400)return '';
+ try{
+  const u=new URL(value);
+  if(u.protocol!=='https:'||u.port||u.username||u.password||u.search||u.hash||
+     !/^is[1-5]-ssl\.mzstatic\.com$/.test(u.hostname)||
+     !/^\/image\/thumb\/Music\d*\/[A-Za-z0-9._/-]+\/\d{2,4}x\d{2,4}bb\.(?:jpg|png)$/.test(u.pathname))return '';
+  return u.href;
+ }catch{return ''}
+}
 function parseRecordLink(hash){
  if(!hash.startsWith('#fiche='))return null;
  if(hash.length>8000)throw Error('Lien trop long.');
@@ -21,11 +31,11 @@ function parseRecordLink(hash){
     !Array.isArray(p.records)||p.records.length<1||p.records.length>8)throw Error('Format du lien non reconnu.');
  const str=(s,max,required=false)=>typeof s==='string'&&s.length<=max&&!/[\u0000-\u001f\u007f]/.test(s)&&(!required||!!s.trim());
  return p.records.map(x=>{
-  if(!x||typeof x!=='object'||Array.isArray(x)||Object.keys(x).some(k=>!['art','alb','fmt','an','gen'].includes(k))||
+  if(!x||typeof x!=='object'||Array.isArray(x)||Object.keys(x).some(k=>!['art','alb','fmt','an','gen','cover'].includes(k))||
      !str(x.art,140,true)||!str(x.alb,160,true)||!['Vinyle','CD'].includes(x.fmt)||
      (x.an!==undefined&&(!/^\d{4}$/.test(x.an)||typeof x.an!=='string'||+x.an<1900||+x.an>2100))||
-     (x.gen!==undefined&&!str(x.gen,80)))throw Error('Fiche invalide.');
-  return clean({id:crypto.randomUUID?.()||'fiche-'+Date.now()+'-'+Math.random(),art:x.art,alb:x.alb,fmt:x.fmt,an:x.an,gen:x.gen},0);
+     (x.gen!==undefined&&!str(x.gen,80))||(x.cover!==undefined&&!safeRecordCover(x.cover)))throw Error('Fiche invalide.');
+  return clean({id:crypto.randomUUID?.()||'fiche-'+Date.now()+'-'+Math.random(),art:x.art,alb:x.alb,fmt:x.fmt,an:x.an,gen:x.gen,cover:safeRecordCover(x.cover)},0);
  });
 }
 function showRecordLink(hash=location.hash){
@@ -36,7 +46,12 @@ function showRecordLink(hash=location.hash){
  try{
   incoming=parseRecordLink(hash);
   for(const record of incoming){
-   list.append(el('li',record.art+' · '+record.alb+' ('+[record.fmt,record.an].filter(Boolean).join(', ')+')'));
+   const row=el('li',record.art+' · '+record.alb+' ('+[record.fmt,record.an].filter(Boolean).join(', ')+')');
+   if(record.cover){
+    const pic=el('img');pic.alt='Pochette de '+record.alb;pic.width=160;pic.height=160;pic.loading='lazy';pic.referrerPolicy='no-referrer';
+    pic.style.cssText='display:block;max-width:100%;height:auto;margin:8px 0;border-radius:8px';pic.src=record.cover;row.append(pic);
+   }
+   list.append(row);
   }
   status.textContent='Vérifie les titres avant l’ajout. Rien n’a été enregistré.';
   save.disabled=false;
@@ -50,14 +65,19 @@ function commitRecordLink(){
   const raw=localStorage.getItem(KEY);
   const old=raw===null?{d:[],wish:[]}:JSON.parse(raw);
   if(!old||!Array.isArray(old.d)||!Array.isArray(old.wish)||!old.d.every(valid)||!old.wish.every(isWish))throw Error('Collection existante illisible.');
-  const entries=old.d.slice(), seen=new Set(entries.map(key));let added=0,duplicates=0;
+  const entries=old.d.slice(),seen=new Map();entries.forEach((record,i)=>{const k=key(record);if(!seen.has(k))seen.set(k,i)});let added=0,duplicates=0,artworks=0;
   for(const record of incoming){
    const k=key(record);
-   if(seen.has(k)){duplicates++;continue}
+   if(seen.has(k)){
+    const i=seen.get(k);
+    if(record.cover&&!entries[i].cover&&entries.filter(x=>key(x)===k).length===1){entries[i]={...entries[i],cover:record.cover};artworks++}
+    else duplicates++;
+    continue;
+   }
    if(entries.length>=3000)throw Error('Limite de la collection atteinte.');
-   entries.push(record);seen.add(k);added++;
+   seen.set(k,entries.length);entries.push(record);added++;
   }
-  if(added){
+  if(added||artworks){
    if(localStorage.getItem(KEY)!==raw)throw Error('Collection modifiée dans un autre onglet.');
    const next=JSON.stringify({...old,d:entries});
    localStorage.setItem(KEY,next);
@@ -65,7 +85,7 @@ function commitRecordLink(){
   }
   collection=entries;wishlist=old.wish;
   incoming=[];$('ficheAdd').disabled=true;
-  status.textContent=added+' fiche(s) ajoutée(s). '+(duplicates?duplicates+' doublon(s) ignoré(s).':'Enregistré sur cet appareil.');
+  status.textContent=added+' fiche(s) ajoutée(s). '+(artworks?artworks+' pochette(s) complétée(s). ':'')+(duplicates?duplicates+' doublon(s) ignoré(s).':'Enregistré sur cet appareil.');
   render();
  }catch{status.textContent='Ajout non confirmé. Vérifie la collection sur cet appareil avant de réessayer.';}
 }
