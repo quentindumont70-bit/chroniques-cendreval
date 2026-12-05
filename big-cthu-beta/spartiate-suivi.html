@@ -1,9 +1,80 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; form-action 'none'; base-uri 'none'"><meta name="theme-color" content="#191512"><title>Suivi Spartiate</title><style>
 :root{color-scheme:dark;--bg:#191512;--panel:#28211b;--gold:#e5bc77;--muted:#c8bba7;--line:#6b5034;font:16px system-ui,sans-serif;background:var(--bg);color:#f8efd9}*{box-sizing:border-box}body{margin:0}main{max-width:760px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(38px + env(safe-area-inset-bottom))}a{color:var(--gold)}h1{font-size:clamp(32px,8vw,48px);margin:8px 0}h2{font-size:21px;margin:0 0 12px}p{line-height:1.5;color:var(--muted)}.eyebrow{font-size:12px;letter-spacing:2px;color:var(--gold);font-weight:bold}.panel{padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:16px;margin:14px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.field{display:grid;gap:4px;min-width:0;margin-bottom:8px}label,small{font-size:13px;color:var(--muted)}input,textarea,select,button{font:inherit;color:inherit;background:#382d24;border:1px solid var(--line);border-radius:9px;min-height:44px;padding:9px;width:100%;min-width:0}input[type=file]{font-size:12px}textarea{min-height:85px;resize:vertical}button{cursor:pointer;font-weight:650}button.primary{background:var(--gold);color:#20170e}button:disabled{opacity:.5;cursor:default}img{width:100%;display:block;max-height:420px;object-fit:contain;background:#191512;border-radius:8px}.slot{border:1px solid var(--line);padding:10px;border-radius:12px;min-width:0}.slot img{margin:8px 0}.slot button{font-size:13px}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.row button{width:auto}.muted{color:var(--muted);font-size:13px}.history{display:grid;gap:8px}.history button{text-align:left}.metrics{display:grid;gap:6px}.metric{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:6px 0}.metric b{color:var(--gold)}[hidden]{display:none!important}:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 </style></head><body><main><a href="./spartiate.html">← Spartiate</a><p class="eyebrow">SAISON I · RENAISSANCE</p><h1>Transformation physique</h1><p>Un bilan par semaine, dans les mêmes conditions. Compare les changements sur plusieurs semaines, sans obligation de score esthétique.</p><section class="panel"><h2>Confidentialité</h2><p class="muted">Les photos et mesures restent dans la base locale de ce navigateur. Aucun envoi réseau par cette page, aucune publication, aucune synchronisation. Elles ne sont pas chiffrées : toute personne ayant accès à ton appareil ou du code du même site pourrait y accéder. Une suppression des données Safari peut les effacer. Garde tes originaux dans un album privé.</p><p id="dbStatus" role="status">Ouverture du stockage local…</p></section>
-<section class="panel" id="sp-evolution"><p class="eyebrow">OPÉRATION RENAISSANCE · 84 JOURS</p><h2>Mon évolution</h2><p id="evo-cycle" role="status"></p><progress id="evo-progress" max="84" value="0" style="width:100%;accent-color:var(--gold)"></progress><p class="muted">J0 : 5 décembre 2026 · fin des 84 jours : 27 février 2027. Le temps écoulé n’est pas un score de transformation.</p><div id="evo-summary" class="grid"></div><label class="field">Courbe<select id="evo-metric"><option value="weight">Poids</option><option value="waist">Tour de taille</option><option value="dips">Dips +15 kg</option><option value="pulls">Tractions australiennes +15 kg</option><option value="wheel">Roue abdominale</option><option value="cardio">Elliptique</option></select></label><div id="evo-chart"></div><div id="evo-points" class="muted"></div><p class="muted">Aucune donnée inventée. Une mesure absente reste absente. Compare les performances dans les mêmes conditions ; le poids et le tour de taille ne mesurent pas directement la masse musculaire.</p></section><section class="panel"><h2 id="editorTitle">Nouveau bilan</h2><p class="muted">Matin, avant sport, lumière et distance identiques. Face, profil et dos suffisent ; les autres poses sont facultatives.</p><form id="form"><div class="grid"><label class="field">Date<input id="date" type="date" required></label><label class="field">Semaine (0 = J0)<input id="week" type="number" min="0" max="104" step="1"></label><label class="field">Poids (kg)<input id="weight" type="number" min="1" step="0.1" inputmode="decimal"></label><label class="field">Tour de taille (cm)<input id="waist" type="number" min="1" step="0.1" inputmode="decimal"></label><label class="field">Dips +15 kg (reps)<input id="dips" type="number" min="0" step="1"></label><label class="field">Tractions australiennes +15 kg (reps)<input id="pulls" type="number" min="0" step="1"></label><label class="field">Roue abdominale (reps)<input id="wheel" type="number" min="0" step="1"></label><label class="field">Elliptique (min)<input id="cardio" type="number" min="0" step="1"></label></div><label class="field">Ressenti, sommeil, récupération, posture<textarea id="notes" placeholder="Notes facultatives"></textarea></label><h2>Photos</h2><div class="grid" id="slots"></div><p class="muted">Import depuis Photos ou Fichiers. Les images sont réduites à 1600 px maximum et réencodées en JPEG pour limiter le stockage et supprimer les métadonnées habituelles.</p><button class="primary" id="save" type="submit" disabled>Enregistrer sur cet appareil</button><button type="button" id="new" style="margin-top:8px">Nouveau bilan / vider le formulaire</button><p id="status" role="status"></p></form></section>
+<section class="panel" id="sp-vault"><p class="eyebrow">COFFRE DU SPARTIATE · EXPORT PRIVÉ</p><h2>Sauvegarde et restauration</h2><p>Crée un fichier chiffré contenant les bilans et photos enregistrés, le programme, le café, la récupération, le carnet de force et le journal Merguez. Aucun fichier Nutrition, aucune connexion à un serveur.</p><form id="vault-export"><label class="field">Mot de passe de sauvegarde (12 caractères minimum)<input type="password" id="vault-pass" minlength="12" maxlength="256" required autocomplete="new-password"></label><label class="field">Confirmer le mot de passe<input type="password" id="vault-confirm" minlength="12" maxlength="256" required autocomplete="new-password"></label><button class="primary" type="submit">Créer mon fichier chiffré</button></form><hr style="border:0;border-top:1px solid var(--line);margin:18px 0"><h3>Restaurer sur cet appareil</h3><form id="vault-import"><label class="field">Fichier de sauvegarde<input type="file" id="vault-file" accept=".spvault,application/json" required></label><label class="field">Mot de passe<input type="password" id="vault-unlock" minlength="12" maxlength="256" autocomplete="off" required></label><button type="submit">Vérifier et prévisualiser</button></form><p id="vault-preview" role="status"></p><button id="vault-apply" class="primary" type="button" disabled>Restaurer les données manquantes</button><button id="vault-cancel" type="button" style="margin-top:8px">Annuler / effacer l’aperçu</button><p id="vault-status" role="status"></p><p class="muted">AES-256-GCM et PBKDF2-SHA-256 (600 000 itérations). Conserve le fichier et son mot de passe séparément : aucun moyen de récupération du mot de passe. Restauration sans écrasement ; un conflit bloque toute la restauration. Ferme les autres onglets Big Cthou pendant l’opération. Le fichier est chiffré, mais les données actives sur l’appareil restent en clair. Les modifications non enregistrées ne sont pas incluses. Limite de 30 Mio avant chiffrement.</p></section><section class="panel" id="sp-evolution"><p class="eyebrow">OPÉRATION RENAISSANCE · 84 JOURS</p><h2>Mon évolution</h2><p id="evo-cycle" role="status"></p><progress id="evo-progress" max="84" value="0" style="width:100%;accent-color:var(--gold)"></progress><p class="muted">J0 : 5 décembre 2026 · fin des 84 jours : 27 février 2027. Le temps écoulé n’est pas un score de transformation.</p><div id="evo-summary" class="grid"></div><label class="field">Courbe<select id="evo-metric"><option value="weight">Poids</option><option value="waist">Tour de taille</option><option value="dips">Dips +15 kg</option><option value="pulls">Tractions australiennes +15 kg</option><option value="wheel">Roue abdominale</option><option value="cardio">Elliptique</option></select></label><div id="evo-chart"></div><div id="evo-points" class="muted"></div><p class="muted">Aucune donnée inventée. Une mesure absente reste absente. Compare les performances dans les mêmes conditions ; le poids et le tour de taille ne mesurent pas directement la masse musculaire.</p></section><section class="panel"><h2 id="editorTitle">Nouveau bilan</h2><p class="muted">Matin, avant sport, lumière et distance identiques. Face, profil et dos suffisent ; les autres poses sont facultatives.</p><form id="form"><div class="grid"><label class="field">Date<input id="date" type="date" required></label><label class="field">Semaine (0 = J0)<input id="week" type="number" min="0" max="104" step="1"></label><label class="field">Poids (kg)<input id="weight" type="number" min="1" step="0.1" inputmode="decimal"></label><label class="field">Tour de taille (cm)<input id="waist" type="number" min="1" step="0.1" inputmode="decimal"></label><label class="field">Dips +15 kg (reps)<input id="dips" type="number" min="0" step="1"></label><label class="field">Tractions australiennes +15 kg (reps)<input id="pulls" type="number" min="0" step="1"></label><label class="field">Roue abdominale (reps)<input id="wheel" type="number" min="0" step="1"></label><label class="field">Elliptique (min)<input id="cardio" type="number" min="0" step="1"></label></div><label class="field">Ressenti, sommeil, récupération, posture<textarea id="notes" placeholder="Notes facultatives"></textarea></label><h2>Photos</h2><div class="grid" id="slots"></div><p class="muted">Import depuis Photos ou Fichiers. Les images sont réduites à 1600 px maximum et réencodées en JPEG pour limiter le stockage et supprimer les métadonnées habituelles.</p><button class="primary" id="save" type="submit" disabled>Enregistrer sur cet appareil</button><button type="button" id="new" style="margin-top:8px">Nouveau bilan / vider le formulaire</button><p id="status" role="status"></p></form></section>
 <section class="panel"><h2>Historique</h2><div id="history" class="history"></div></section><section class="panel"><h2>Comparaison avant / après</h2><div class="grid"><label class="field">Avant<select id="before"></select></label><label class="field">Après<select id="after"></select></label></div><label class="field">Pose<select id="pose"></select></label><div class="grid" id="compare"></div><div class="metrics" id="metrics"></div></section></main>
-<script id="sp-evolution-core">
+<script id="sp-vault-core">
+
+(function(root){
+'use strict';
+const KEYS=['big-cthu-spartiate-v1','big-cthu-spartiate-cafe-v1','big-cthu-spartiate-coach-v1','big-cthu-v2-strength-v1','big-cthu-spartiate-merguez-v1'];
+const POSES=['face','flex','profile','back','sparta'],FIELDS=['date','week','weight','waist','dips','pulls','wheel','cardio','notes'];
+const LIMIT=30*1024*1024,FILE_LIMIT=42*1024*1024,ITER=600000;
+const object=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+const date=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T12:00:00Z'))&&new Date(d+'T12:00:00Z').toISOString().slice(0,10)===d;
+const ints=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
+const num=(v,a,b)=>typeof v==='number'&&Number.isFinite(v)&&v>=a&&v<=b;
+const id=x=>typeof x==='string'&&x.length>0&&x.length<=120;
+const bools=x=>object(x)&&Object.values(x).every(v=>typeof v==='boolean');
+const days=(x,fn)=>object(x)&&Object.entries(x).every(([d,r])=>date(d)&&fn(r));
+function localOK(k,raw){
+ if(!KEYS.includes(k)||typeof raw!=='string'||raw.length>8*1024*1024)return false;
+ try{const x=JSON.parse(raw);
+ switch(k){
+ case KEYS[0]:return object(x)&&ints(x.week,1,12)&&days(x.checks,bools);
+ case KEYS[1]:return object(x)&&typeof x.date==='string'&&/^\d{4}-\d{1,2}-\d{1,2}$/.test(x.date)&&bools(x.checks);
+ case KEYS[2]:return object(x)&&days(x.days,r=>object(r)&&[r.sleep,r.energy,r.sore].every(n=>ints(n,1,5))&&['yes','no'].includes(r.pain));
+ case KEYS[3]:return Array.isArray(x)&&x.length<=3000&&x.every(r=>object(r)&&id(r.id)&&date(r.date)&&typeof r.exercise==='string'&&r.exercise.trim()!==''&&r.exercise.length<=120&&['Jambes','Dos','Pectoraux','Épaules','Bras','Gainage','Corps entier','Autre'].includes(r.group)&&num(Number(r.weight),0,1000)&&ints(Number(r.reps),1,1000)&&ints(Number(r.count),1,20));
+ case KEYS[4]:return Array.isArray(x)&&x.length<=3000&&x.every(r=>object(r)&&id(r.id)&&date(r.date)&&num(r.weight,0,300)&&ints(r.cycles,1,20)&&ints(r.sets,1,10)&&['clean','rough'].includes(r.quality)&&[0,2,3].includes(r.rir));
+ default:return false;
+ }}catch{return false}
+}
+function photoOK(r){
+ if(!object(r)||!id(r.id)||!date(r.date)||!object(r.photos)||Object.keys(r).some(k=>!['id','photos',...FIELDS].includes(k)))return false;
+ if(!FIELDS.every(k=>typeof r[k]==='string'&&r[k].length<=(k==='notes'?50000:40)))return false;
+ if(r.week!==''&&(!/^\d+$/.test(r.week)||!ints(Number(r.week),0,104)))return false;
+ for(const k of ['weight','waist','dips','pulls','wheel','cardio'])if(r[k]!==''&&(!Number.isFinite(Number(r[k]))||Number(r[k])<0||(['weight','waist'].includes(k)&&Number(r[k])===0)))return false;
+ return Object.entries(r.photos).every(([k,v])=>POSES.includes(k)&&typeof v==='string'&&v.length<=8*1024*1024&&v.startsWith('/9j/')&&/^[A-Za-z0-9+/]+={0,2}$/.test(v)&&v.length%4===0);
+}
+function payloadOK(p){return object(p)&&p.version===1&&typeof p.created==='string'&&Number.isFinite(Date.parse(p.created))&&object(p.local)&&Object.entries(p.local).every(([k,v])=>localOK(k,v))&&Array.isArray(p.photos)&&p.photos.length<=500&&p.photos.every(photoOK)&&new Set(p.photos.map(r=>r.id)).size===p.photos.length}
+function plan(p,currentLocal,currentPhotos){
+ if(!payloadOK(p))throw Error('Sauvegarde invalide.');
+ const addLocal={},conflicts=[];
+ for(const [k,v] of Object.entries(p.local)){const existing=currentLocal[k];if(existing===null||existing===undefined)addLocal[k]=v;else if(existing!==v)conflicts.push(k)}
+ const ids=new Map(currentPhotos.map(r=>[r.id,r])),addPhotos=[];
+ for(const r of p.photos){if(!ids.has(r.id))addPhotos.push(r);else if(JSON.stringify(ids.get(r.id))!==JSON.stringify(r))conflicts.push('bilan '+r.date)}
+ return {addLocal,addPhotos,conflicts};
+}
+function b64(bytes){let s='';for(let i=0;i<bytes.length;i+=32768)s+=String.fromCharCode(...bytes.subarray(i,i+32768));return root.btoa(s)}
+function unb64(s){const raw=root.atob(s);return Uint8Array.from(raw,c=>c.charCodeAt(0))}
+function supported(){return !!root.crypto?.subtle&&typeof root.crypto.getRandomValues==='function'}
+async function derive(password,salt){
+ const subtle=root.crypto.subtle,k=await subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);
+ return subtle.deriveKey({name:'PBKDF2',salt,iterations:ITER,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+}
+const aad=()=>new TextEncoder().encode('BOBINCH-SPARTIATE|1|PBKDF2-SHA256|600000|AES-256-GCM');
+async function encrypt(payload,password){
+ if(!supported())throw Error('Chiffrement indisponible : ouvre le site en HTTPS.');
+ if(typeof password!=='string'||password.length<12||password.length>256)throw Error('Mot de passe : 12 à 256 caractères.');
+ if(!payloadOK(payload))throw Error('Données locales invalides : export arrêté sans modification.');
+ const plain=new TextEncoder().encode(JSON.stringify(payload));if(plain.length>LIMIT)throw Error('Sauvegarde trop volumineuse (30 Mio de données).');
+ const salt=root.crypto.getRandomValues(new Uint8Array(16)),iv=root.crypto.getRandomValues(new Uint8Array(12)),key=await derive(password,salt);
+ const cipher=await root.crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:aad(),tagLength:128},key,plain);
+ return JSON.stringify({format:'BOBINCH-SPARTIATE',version:1,kdf:'PBKDF2-SHA256',iterations:ITER,cipher:'AES-256-GCM',salt:b64(salt),iv:b64(iv),data:b64(new Uint8Array(cipher))})
+}
+async function decrypt(text,password){
+ if(!supported())throw Error('Chiffrement indisponible.');
+ if(typeof text!=='string'||text.length>FILE_LIMIT||typeof password!=='string'||password.length<12||password.length>256)throw Error('Fichier ou mot de passe invalide.');
+ const e=JSON.parse(text);
+ if(!object(e)||e.format!=='BOBINCH-SPARTIATE'||e.version!==1||e.kdf!=='PBKDF2-SHA256'||e.iterations!==ITER||e.cipher!=='AES-256-GCM'||typeof e.salt!=='string'||typeof e.iv!=='string'||typeof e.data!=='string')throw Error('Format non reconnu.');
+ const salt=unb64(e.salt),iv=unb64(e.iv),cipher=unb64(e.data);
+ if(salt.length!==16||iv.length!==12||cipher.length<16||cipher.length>LIMIT+16)throw Error('Fichier invalide.');
+ const key=await derive(password,salt),plain=await root.crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:aad(),tagLength:128},key,cipher);
+ const p=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(plain));if(!payloadOK(p))throw Error('Données invalides.');return p
+}
+root.BCSpVault={KEYS,POSES,FIELDS,FILE_LIMIT,localOK,photoOK,payloadOK,plan,b64,unb64,supported,encrypt,decrypt};
+})(globalThis);
+</script><script id="sp-evolution-core">
 
 (function(root){
 'use strict';
@@ -80,5 +151,47 @@ $('evo-metric').addEventListener('change',renderEvolution);
 
 for(const id of ['before','after','pose'])$(id).onchange=renderCompare;
 $('form').onsubmit=async e=>{e.preventDefault();if(!db||busy||pending)return;busy=true;enable();try{const r={id:editId||crypto.randomUUID(),photos:{...draft}};for(const f of fields)r[f]=$(f).value;await tx('readwrite',st=>st.put(r));editId=r.id;await refresh();$('editorTitle').textContent='Modifier le bilan';status('Bilan enregistré sur cet appareil.')}catch(e){status('Enregistrement impossible : stockage indisponible ou plein. Garde tes originaux.')}finally{busy=false;enable()}};
-(async()=>{renderEvolution();try{db=await openDB();await refresh();reset(null);$('dbStatus').textContent='Stockage local disponible.';enable()}catch(e){$('dbStatus').textContent='Stockage local indisponible. Ouvre la page dans Safari normal ; aucun bilan ne sera enregistré.'}})();
+
+(function(){
+ const V=globalThis.BCSpVault;let staged=null,working=false;
+ const notice=t=>$('vault-status').textContent=t,preview=t=>$('vault-preview').textContent=t;
+ const controls=()=>{const disabled=working||!db||!V.supported();for(const id of ['vault-export','vault-import'])$(id).querySelector('button').disabled=disabled;$('vault-apply').disabled=disabled||!staged||!!staged.conflicts.length};
+ async function lock(fn){if(working||busy||pending||!db||!V.supported()){notice('Stockage ou chiffrement indisponible, ou import de photo en cours.');return}working=true;busy=true;enable();controls();try{await fn()}catch(e){notice(e.message||'Opération impossible.')}finally{working=false;busy=false;enable();controls()}}
+ function local(){return Object.fromEntries(V.KEYS.map(k=>[k,localStorage.getItem(k)]))}
+ async function photos(){const rows=await tx('readonly',s=>s.getAll());const out=[];for(const r of rows){const o={id:r.id};for(const f of V.FIELDS)o[f]=r[f]??'';o.photos={};for(const pose of V.POSES){const b=r.photos?.[pose];if(b){if(!(b instanceof Blob)||b.size>6*1024*1024)throw Error('Photo locale invalide ou trop grande.');o.photos[pose]=V.b64(new Uint8Array(await b.arrayBuffer()))}}out.push(o)}return out}
+ function clear(){staged=null;$('vault-unlock').value='';$('vault-file').value='';preview('');controls()}
+ $('vault-cancel').onclick=()=>{if(!working){clear();notice('Aperçu effacé. Aucune donnée modifiée.')}};
+ $('vault-export').onsubmit=e=>{e.preventDefault();lock(async()=>{
+  const password=$('vault-pass').value,confirm=$('vault-confirm').value;$('vault-pass').value='';$('vault-confirm').value='';
+  if(password!==confirm)throw Error('Les mots de passe ne correspondent pas.');
+  notice('Préparation et chiffrement…');const state=Object.fromEntries(Object.entries(local()).filter(([,v])=>v!==null));
+  const result=await V.encrypt({version:1,created:new Date().toISOString(),local:state,photos:await photos()},password);
+  const url=URL.createObjectURL(new Blob([result],{type:'application/json'})),a=node('a');a.href=url;a.download='spartiate-'+localDate()+'.spvault';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);notice('Fichier chiffré préparé. Vérifie sa présence dans Fichiers / Téléchargements.');
+ })};
+ $('vault-file').onchange=()=>{staged=null;preview('');controls()};
+ $('vault-import').onsubmit=e=>{e.preventDefault();lock(async()=>{
+  staged=null;preview('');const f=$('vault-file').files[0],password=$('vault-unlock').value;$('vault-unlock').value='';
+  if(!f||f.size>V.FILE_LIMIT)throw Error('Fichier absent ou trop volumineux.');
+  notice('Déchiffrement et vérification…');let p;try{p=await V.decrypt(await f.text(),password)}catch{throw Error('Impossible de déchiffrer : mot de passe incorrect, fichier altéré ou format incompatible.')}
+  const check=V.plan(p,local(),await photos());staged={p,conflicts:check.conflicts};
+  preview('Sauvegarde du '+p.created.slice(0,10)+' · '+Object.keys(p.local).length+' modules · '+p.photos.length+' bilans · '+p.photos.reduce((a,r)=>a+Object.keys(r.photos).length,0)+' photos. À ajouter : '+Object.keys(check.addLocal).length+' modules et '+check.addPhotos.length+' bilans. '+(check.conflicts.length?'Conflits : '+check.conflicts.length+' ; restauration bloquée.':'Aucun conflit détecté.'));
+  notice('Aperçu uniquement. Aucune donnée écrite.');
+ })};
+ $('vault-apply').onclick=()=>{if(!staged||staged.conflicts.length)return;lock(async()=>{
+  const p=staged.p;if(!confirm('Ajouter uniquement les données manquantes ? Les données existantes ne seront pas remplacées.'))return;
+  const check=V.plan(p,local(),await photos());if(check.conflicts.length){staged=null;preview('Des conflits sont apparus depuis l’aperçu. Rien n’a été restauré.');return}
+  const additions=Object.entries(check.addLocal),written=[];
+  try{
+   for(const [k,v] of additions){if(localStorage.getItem(k)!==null)throw Error('Données modifiées pendant la restauration.');localStorage.setItem(k,v);written.push([k,v])}
+   if(check.addPhotos.length)await new Promise((resolve,reject)=>{
+    const t=db.transaction('checks','readwrite'),s=t.objectStore('checks');t.oncomplete=resolve;t.onerror=()=>reject(t.error||Error('Transaction échouée'));t.onabort=()=>reject(t.error||Error('Transaction annulée'));
+    try{for(const r of check.addPhotos){const restored={...r,photos:{}};for(const [pose,b64] of Object.entries(r.photos))restored.photos[pose]=new Blob([V.unb64(b64)],{type:'image/jpeg'});s.add(restored)}}catch(e){t.abort();reject(e)}
+   });
+  }catch(e){let rolled=true;for(const [k,v] of written){try{if(localStorage.getItem(k)===v)localStorage.removeItem(k);else rolled=false}catch{rolled=false}}throw Error(rolled?'Restauration interrompue ; ajouts locaux annulés.':'Restauration interrompue ; annulation locale partielle possible. Vérifie les données avant de recommencer.')}
+  clear();notice('Restauration terminée : '+additions.length+' modules et '+check.addPhotos.length+' bilans ajoutés.');try{await refresh()}catch{notice('Données ajoutées, mais affichage non actualisé. Recharge la page.')}
+ })};
+ controls();window.addEventListener('pageshow',controls);window.addEventListener('sp-vault-ready',controls);
+})();
+
+(async()=>{renderEvolution();try{db=await openDB();await refresh();reset(null);$('dbStatus').textContent='Stockage local disponible.';enable();window.dispatchEvent(new Event('sp-vault-ready'))}catch(e){$('dbStatus').textContent='Stockage local indisponible. Ouvre la page dans Safari normal ; aucun bilan ne sera enregistré.'}})();
 </script></body></html>
