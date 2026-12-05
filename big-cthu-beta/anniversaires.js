@@ -30,12 +30,35 @@ function importCandidates(raw,today=now()){
  if(entries.some(x=>!x))return null;
  return [...new Map(entries.map(x=>[key(x),x])).values()];
 }
+function parseHash(hash,today=now()){
+ if(typeof hash!=='string'||!hash.startsWith('#ajout=')||hash.length>6500)return null;
+ try{return importCandidates(JSON.parse(decodeURIComponent(hash.slice(7))),today);}catch{return null;}
+}
+function parsePaste(input,source,today=now()){
+ const raw=typeof input==='string'?input.trim():'';
+ if(!raw||raw.length>7000)return null;
+ if(raw.startsWith('#'))return parseHash(raw,today);
+ if(/^[a-z][a-z0-9+.-]*:\/\//i.test(raw)){
+  try{
+   const url=new URL(raw);
+   if(url.origin!==source?.origin||url.pathname!==source?.pathname||url.search||url.username||url.password)return null;
+   return parseHash(url.hash,today);
+  }catch{return null;}
+ }
+ const lines=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ if(lines.length>20)return null;
+ const people=lines.map(line=>{
+  const m=line.match(/^([^;\n]{1,80})\s*;\s*(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/u);
+  return m?{name:m[1],day:Number(m[2]),month:Number(m[3]),year:m[4]?Number(m[4]):null}:null;
+ });
+ return importCandidates({v:1,people},today);
+}
 function merge(list,incoming){
  const known=new Set(list.map(key)), added=incoming.filter(x=>{const k=key(x);if(known.has(k))return false;known.add(k);return true;});
  if(added.length+list.length>MAX)throw Error('Le carnet est plein.');
  return [...list,...added];
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={clean,nextFor,ordered,importCandidates,merge,key};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={clean,nextFor,ordered,importCandidates,parseHash,parsePaste,merge,key};return;}
 const $=id=>document.getElementById(id);
 let entries=[],editing=null,pending=[],readable=true;
 const status=x=>{$('status').textContent=x;};
@@ -78,15 +101,26 @@ $('birthday-form').addEventListener('submit',e=>{
  const edited=!!editing;
  if(persist(edited?entries.map(x=>key(x)===editing?p:x):[...entries,p])){reset();render();status(edited?'Anniversaire mis à jour.':'Anniversaire ajouté.');}
 });
+function showPreview(candidates,focus=false){
+ pending=[];$('seed-panel').hidden=true;
+ if(!candidates)return false;
+ const known=new Set(entries.map(key));
+ pending=candidates.filter(x=>!known.has(key(x)));
+ if(!pending.length)return true;
+ $('seed-items').textContent=pending.map(x=>x.name+' · '+textDate(x.day,x.month)+(x.year?' '+x.year:'')).join('\n');
+ $('seed-panel').hidden=false;
+ if(focus)$('seed-title').focus();
+ return true;
+}
+$('paste-preview').onclick=()=>{
+ const valid=showPreview(parsePaste($('birth-paste').value,location),true);
+ $('paste-status').textContent=!valid?'Liste non reconnue. Colle un lien Anniversaires de Big Cthu, ou une ligne par date : Prénom ; JJ/MM.':pending.length?'Vérifie les dates ci-dessus puis confirme leur ajout.':'Toutes ces dates sont déjà dans ton carnet.';
+};
 function readSeed(){
  const h=location.hash;if(!h.startsWith('#ajout='))return;
  try{history.replaceState(null,'',location.pathname+location.search);}catch{}
- try{
-  if(h.length>6500)throw Error();pending=importCandidates(JSON.parse(decodeURIComponent(h.slice(7))));
-  if(!pending)throw Error();
-  $('seed-items').textContent=pending.map(x=>x.name+' · '+textDate(x.day,x.month)+(x.year?' '+x.year:'')).join(' ; ');
-  $('seed-panel').hidden=false;
- }catch{status('Ce lien d’ajout ne contient pas de date valide.');}
+ if(!showPreview(parseHash(h)))status('Ce lien d’ajout ne contient pas de date valide.');
+ else if(!pending.length)status('Toutes ces dates sont déjà dans ton carnet.');
 }
 $('seed-cancel').onclick=()=>{pending=[];$('seed-panel').hidden=true;};
 $('seed-add').onclick=()=>{
@@ -94,7 +128,7 @@ $('seed-add').onclick=()=>{
  try{
   const merged=merge(entries,pending),n=merged.length-entries.length;
   if(n&&!persist(merged))return;
-  $('seed-cancel').click();render();status(n?n+' anniversaire'+(n>1?'s ajouté(s).':' ajouté.'):'Déjà dans ton carnet.');
+  $('seed-cancel').click();$('birth-paste').value='';render();const result=n?n+' anniversaire'+(n>1?'s ajoutés.':' ajouté.'):'Déjà dans ton carnet.';status(result);$('paste-status').textContent=result;
  }catch(e){status(e.message);}
 };
 load();render();readSeed();window.addEventListener('hashchange',readSeed);window.addEventListener('pageshow',render);
