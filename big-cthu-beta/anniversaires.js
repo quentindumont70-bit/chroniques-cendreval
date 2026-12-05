@@ -1,0 +1,101 @@
+(function(){
+'use strict';
+const KEY='big-cthu-anniversaires-v1', MAX=250, MONTHS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const localDay=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',day:'numeric',month:'numeric',year:'numeric'});
+const now=()=>{const p=Object.fromEntries(localDay.formatToParts(new Date()).map(x=>[x.type,Number(x.value)]));return {year:p.year,month:p.month,day:p.day};};
+const epoch=(y,m,d)=>Date.UTC(y,m-1,d);
+const daysIn=(y,m)=>new Date(Date.UTC(y,m,0)).getUTCDate();
+const textDate=(d,m)=>(d===1?'1ᵉʳ':d)+' '+MONTHS[m-1];
+function clean(o,today=now()){
+ if(!o||typeof o.name!=='string')return null;
+ const name=o.name.trim().replace(/\s+/gu,' ').normalize('NFC');
+ const day=o.day,month=o.month,year=o.year??null;
+ if(!name||name.length>80||/[\u0000-\u001f\u007f]/u.test(name)||!Number.isInteger(day)||!Number.isInteger(month)||month<1||month>12||day<1||day>daysIn(2000,month))return null;
+ if(year!==null&&(!Number.isInteger(year)||year<1900||year>today.year||daysIn(year,month)<day||epoch(year,month,day)>epoch(today.year,today.month,today.day)))return null;
+ return {name,day,month,year};
+}
+const key=x=>[x.name.toLocaleLowerCase('fr'),x.month,x.day].join('|');
+function nextFor(x,today=now()){
+ let y=today.year;
+ const target=t=>epoch(t,x.month,Math.min(x.day,daysIn(t,x.month)));
+ const t=epoch(today.year,today.month,today.day);
+ if(target(y)<t)y++;
+ const date=new Date(target(y));
+ return {x,y,date,distance:(target(y)-t)/86400000};
+}
+function ordered(list,today=now()){return list.map(x=>nextFor(x,today)).sort((a,b)=>a.distance-b.distance||a.x.name.localeCompare(b.x.name,'fr'));}
+function importCandidates(raw,today=now()){
+ if(!raw||raw.v!==1||!Array.isArray(raw.people)||!raw.people.length||raw.people.length>20) return null;
+ const entries=raw.people.map(x=>clean(x,today));
+ if(entries.some(x=>!x))return null;
+ return [...new Map(entries.map(x=>[key(x),x])).values()];
+}
+function merge(list,incoming){
+ const known=new Set(list.map(key)), added=incoming.filter(x=>{const k=key(x);if(known.has(k))return false;known.add(k);return true;});
+ if(added.length+list.length>MAX)throw Error('Le carnet est plein.');
+ return [...list,...added];
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={clean,nextFor,ordered,importCandidates,merge,key};return;}
+const $=id=>document.getElementById(id);
+let entries=[],editing=null,pending=[],readable=true;
+const status=x=>{$('status').textContent=x;};
+function load(){
+ try{
+  const raw=localStorage.getItem(KEY);const obj=raw===null?[]:JSON.parse(raw);
+  if(!Array.isArray(obj)||obj.length>MAX)throw Error();
+  entries=obj.map(x=>{const p=clean(x);if(!p)throw Error();return p;});
+ }catch{readable=false;status('Impossible de lire le carnet sur cet appareil. Rien n’a été effacé.');$('save').disabled=true;$('seed-add').disabled=true;}
+}
+function persist(list){
+ if(!readable)return false;
+ try{localStorage.setItem(KEY,JSON.stringify(list));entries=list;return true;}
+ catch{status('Impossible d’enregistrer sur cet appareil. Le carnet précédent est intact.');return false;}
+}
+const el=(tag,txt)=>{const a=document.createElement(tag);if(txt!==undefined)a.textContent=txt;return a;};
+const delta=n=>n===0?'Aujourd’hui':n===1?'Demain':'Dans '+n+' jours';
+function render(){
+ const sorted=ordered(entries),next=$('next'),list=$('birthdays');list.replaceChildren();$('empty').hidden=!!sorted.length;
+ if(sorted.length){const top=sorted[0];next.replaceChildren(el('strong',top.x.name),el('br'),document.createTextNode(delta(top.distance)+' · '+textDate(top.date.getUTCDate(),top.date.getUTCMonth()+1)));}else next.textContent='Aucune date enregistrée.';
+ for(const item of sorted){
+  const x=item.x,row=el('li'),info=el('div'),action=el('div');action.className='actions';
+  info.append(el('strong',x.name),el('small',textDate(x.day,x.month)+(x.year?' '+x.year:'')+' · '+delta(item.distance)));
+  const edit=el('button','Modifier'),del=el('button','Supprimer');edit.type=del.type='button';
+  edit.setAttribute('aria-label','Modifier '+x.name);del.setAttribute('aria-label','Supprimer '+x.name);
+  edit.onclick=()=>begin(x);del.onclick=()=>{if(!confirm('Supprimer l’anniversaire de '+x.name+' ?'))return;if(persist(entries.filter(y=>key(y)!==key(x)))){if(editing===key(x))reset();render();status('Anniversaire supprimé.');}};
+  action.append(edit,del);row.append(info,action);list.append(row);
+ }
+}
+function reset(){editing=null;$('birthday-form').reset();$('form-title').textContent='Ajouter un anniversaire';$('save').textContent='Ajouter';$('cancel').hidden=true;}
+function begin(x){editing=key(x);$('name').value=x.name;$('day').value=x.day;$('month').value=x.month;$('year').value=x.year??'';$('form-title').textContent='Modifier un anniversaire';$('save').textContent='Enregistrer';$('cancel').hidden=false;$('name').focus();}
+for(let i=1;i<=31;i++){const o=el('option',i);o.value=i;$('day').append(o);}
+MONTHS.forEach((m,i)=>{const o=el('option',m);o.value=i+1;$('month').append(o);});$('year').max=now().year;
+$('cancel').onclick=()=>{reset();status('Modification annulée.');};
+$('birthday-form').addEventListener('submit',e=>{
+ e.preventDefault();const p=clean({name:$('name').value,day:Number($('day').value),month:Number($('month').value),year:$('year').value?Number($('year').value):null});
+ if(!p){status('Vérifie le prénom et la date. L’année est facultative.');return;}
+ if(entries.some(x=>key(x)===key(p)&&key(x)!==editing)){status('Cet anniversaire est déjà dans ton carnet.');return;}
+ if(!editing&&entries.length>=MAX){status('Le carnet est plein.');return;}
+ const edited=!!editing;
+ if(persist(edited?entries.map(x=>key(x)===editing?p:x):[...entries,p])){reset();render();status(edited?'Anniversaire mis à jour.':'Anniversaire ajouté.');}
+});
+function readSeed(){
+ const h=location.hash;if(!h.startsWith('#ajout='))return;
+ try{history.replaceState(null,'',location.pathname+location.search);}catch{}
+ try{
+  if(h.length>6500)throw Error();pending=importCandidates(JSON.parse(decodeURIComponent(h.slice(7))));
+  if(!pending)throw Error();
+  $('seed-items').textContent=pending.map(x=>x.name+' · '+textDate(x.day,x.month)+(x.year?' '+x.year:'')).join(' ; ');
+  $('seed-panel').hidden=false;
+ }catch{status('Ce lien d’ajout ne contient pas de date valide.');}
+}
+$('seed-cancel').onclick=()=>{pending=[];$('seed-panel').hidden=true;};
+$('seed-add').onclick=()=>{
+ if(!pending?.length)return;
+ try{
+  const merged=merge(entries,pending),n=merged.length-entries.length;
+  if(n&&!persist(merged))return;
+  $('seed-cancel').click();render();status(n?n+' anniversaire'+(n>1?'s ajouté(s).':' ajouté.'):'Déjà dans ton carnet.');
+ }catch(e){status(e.message);}
+};
+load();render();readSeed();window.addEventListener('hashchange',readSeed);window.addEventListener('pageshow',render);
+})();
