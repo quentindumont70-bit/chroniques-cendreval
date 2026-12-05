@@ -1,0 +1,23 @@
+name: Spartiate — vérification ciblée
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'big-cthu-beta/spartiate*.html'
+      - 'tests/big-cthu-spartiate-*.test.mjs'
+      - '.github/workflows/spartiate-verify.yml'
+  push:
+    branches: ['feature/spartiate-unification-v11']
+permissions:
+  contents: read
+jobs:
+  spartiate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.18.0'
+      - name: Tests sportifs et chiffrement WebCrypto
+        run: node --test tests/big-cthu-spartiate-coach.test.mjs tests/big-cthu-spartiate-progression.test.mjs tests/big-cthu-spartiate-evolution.test.mjs tests/big-cthu-spartiate-vault.test.mjs tests/big-cthu-spartiate-unification.test.mjs
