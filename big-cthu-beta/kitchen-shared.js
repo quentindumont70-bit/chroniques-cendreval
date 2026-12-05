@@ -17,6 +17,60 @@ const map=new Map(recipes.map(r=>[r[0],r]));
 function addPersonal(storage,r){if(!validPersonal(r))return {status:'invalid'};const fresh=readPersonal(storage);if(personal.status!=='ok'||fresh.status!=='ok')return {status:'blocked'};if(fresh.raw!==personal.raw)return {status:'stale'};if(fresh.rows.length>=200)return {status:'limit'};if(map.has(r[0])||recipes.some(x=>titleKey(x[1])===titleKey(r[1])))return {status:'duplicate'};const copy=JSON.parse(JSON.stringify(r)),rows=[...fresh.rows,copy],raw=JSON.stringify(rows);try{storage.setItem(PERSONALKEY,raw);if(storage.getItem(PERSONALKEY)!==raw)return {status:'blocked'}}catch{return {status:'blocked'}}personal={status:'ok',raw,rows};recipes.push(copy);map.set(copy[0],copy);return {status:'ok',recipe:copy}}
 function personalStatus(){return {status:personal.status,count:personal.rows.length}}
 
+/* V13: strict, local text import; no inferred units, nutrition or servings. */
+function importRecipe(text){
+ const errors=[],draft={title:'',category:null,minutes:null,portions:null,ingredients:[],method:''};
+ if(typeof text!=='string'||text.length>16000)return {ok:false,errors:['Texte absent ou trop long (16 000 caractères maximum).'],draft};
+ let section='header',method=[],seen=new Set();
+ const key=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+ const decimal=s=>Number(s.replace(',','.'));
+ for(const [i,raw] of text.split(/\r?\n/).entries()){
+  const line=raw.trim();if(!line)continue;
+  const heading=key(line.replace(/^#{1,6}\s*/,'').replace(/:\s*$/,''));
+  if(heading==='ingredients'){if(seen.has('ingredients'))errors.push('Ligne '+(i+1)+' : section répétée.');seen.add('ingredients');section='ingredients';continue}
+  if(['preparation','etapes','instructions'].includes(heading)){if(seen.has('method'))errors.push('Ligne '+(i+1)+' : section répétée.');seen.add('method');section='method';continue}
+  if(section==='header'){
+   const m=line.match(/^(?:#{1,6}\s*)?([^:]+):\s*(.+)$/);if(!m){errors.push('Ligne '+(i+1)+' : en-tête non reconnu.');continue}
+   const k=key(m[1]),v=m[2].trim();if(seen.has(k)){errors.push('Ligne '+(i+1)+' : champ répété.');continue}seen.add(k);
+   if(k==='titre'||k==='nom'){if(draft.title)errors.push('Titre répété.');draft.title=v}
+   else if(k==='portions'){if(!/^\d+$/.test(v)||Number(v)<1||Number(v)>20)errors.push('Portions : entier de 1 à 20 requis.');else draft.portions=Number(v)}
+   else if(k==='duree'){const m=v.match(/^(\d+)\s*(?:min(?:utes?)?)?$/i);if(!m||Number(m[1])<1||Number(m[1])>1440)errors.push('Durée : minutes de 1 à 1440 requises.');else draft.minutes=Number(m[1])}
+   else if(k==='categorie'||k==='chapitre'){draft.category=categories.find(x=>key(x)===key(v))||null;if(!draft.category)errors.push('Catégorie non reconnue : '+v)}
+   else errors.push('Ligne '+(i+1)+' : champ inconnu '+m[1]+'.');
+  }else if(section==='ingredients'){
+   const clean=line.replace(/^[-*•]\s+/,'');let m=clean.match(/^(\d+(?:[.,]\d+)?)\s*(kg|g)\s+(.+)$/i),name,weight,unit;
+   if(m){[,weight,unit,name]=m}else{m=clean.match(/^(.+?)\s*[:–-]?\s+(\d+(?:[.,]\d+)?)\s*(kg|g)$/i);if(m){[,name,weight,unit]=m}}
+   if(!m){errors.push('Ligne '+(i+1)+' : poids explicite en g ou kg requis (« '+line.slice(0,100)+' »).');continue}
+   name=name.trim().replace(/^(?:de |d[’'])/i,'');const g=decimal(weight)*(unit.toLowerCase()==='kg'?1000:1);
+   if(!name||name.length>90||!Number.isFinite(g)||g<=0||g>200000){errors.push('Ligne '+(i+1)+' : ingrédient ou quantité invalide.');continue}
+   draft.ingredients.push([name,g]);
+  }else{method.push(line.replace(/^(?:[-*•]\s+|\d+[.)]\s+)/,''))}
+ }
+ draft.method=method.join('\n');
+ if(!draft.title||draft.title.length>120)errors.push('Titre obligatoire (120 caractères maximum).');
+ if(!draft.category)errors.push('Catégorie obligatoire : '+categories.join(', ')+'.');
+ if(!draft.portions)errors.push('Nombre de portions obligatoire.');
+ if(!draft.minutes)errors.push('Durée obligatoire.');
+ if(!draft.ingredients.length||draft.ingredients.length>30)errors.push('De 1 à 30 ingrédients requis.');
+ if(!draft.method||draft.method.length>4000)errors.push('Préparation obligatoire (4 000 caractères maximum).');
+ if(draft.portions){draft.ingredients=draft.ingredients.map(([name,g])=>[name,Math.round(g/draft.portions*1000)/1000]);if(draft.ingredients.some(x=>x[1]<=0||x[1]>10000))errors.push('Poids par portion hors limites.')}
+ return {ok:errors.length===0,errors,draft};
+}
+/* Numeric extracts from Anses Ciqual 2025, 19/11/2025, DOI 10.57745/RDMHWY, Licence Ouverte Etalab 2.0.
+   Read via https://nutri-track.fr/table-ciqual/ . Only rows with all four numeric values; never turn traces into zero.
+   Other products must be entered from their label or the appropriate Ciqual record. [kcal,P,L,G] per 100 g. */
+const foodProfiles=[
+ ['36017','Poulet, filet sans peau cru',[110,23.4,1.5,0]],['26039','Thon au naturel, égoutté',[143,26.8,3.94,0]],['20057','Brocoli cru',[31.9,2.9,.36,2.15]],['16400','Beurre doux ≥80 % MG',[753,.64,83,.71]],['15000','Amande avec peau non salée',[615,18.8,51.3,9.51]],['31074','Chocolat noir 70 %',[591,10.4,46.3,26.9]],['9104','Riz blanc cuit sans sel',[155,3.15,.7,33.2]],['9811','Pâtes standard cuites sans sel',[167,6.1,1.1,31.4]],['4003','Pomme de terre bouillie',[81,1.8,.34,16.8]],['32140','Flocons d’avoine',[369,10.6,7.82,57.7]],['19033','Lait demi-écrémé',[47.5,3.46,1.55,4.97]],['20360','Lentille cuite à l’eau',[125,10.1,.57,16.2]],['13396','Pomme crue sans peau',[51.3,.26,.24,11.9]]
+];
+function calculateMacros(rows){
+ if(!Array.isArray(rows)||!rows.length||rows.length>30)return {ok:false,totals:[null,null,null,null],missing:[]};
+ const totals=[0,0,0,0],missing=[];
+ rows.forEach((r,i)=>{
+  if(!r||typeof r.name!=='string'||!r.name.trim()||typeof r.g!=='number'||!Number.isFinite(r.g)||r.g<=0||r.g>10000||!Array.isArray(r.values)||r.values.length!==4||!r.values.every((v,j)=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=(j===0?1000:100))||r.values.slice(1).reduce((a,b)=>a+b,0)>100.1){missing.push(i);return}
+  r.values.forEach((v,j)=>totals[j]+=v*r.g/100);
+ });
+ return {ok:missing.length===0,totals:missing.length?[null,null,null,null]:totals.map(v=>Math.round(v*10)/10),missing};
+}
 function dateOK(d){return typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T12:00:00Z'))&&new Date(d+'T12:00:00Z').toISOString().slice(0,10)===d}
 function today(d=new Date()){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 function validPlan(p){return !!p&&dateOK(p.date)&&Number.isInteger(p.portions)&&p.portions>=1&&p.portions<=6&&Array.isArray(p.meals)&&p.meals.length===7&&p.meals.every(d=>Array.isArray(d)&&d.length===3&&d.every(id=>id===''||map.has(id)))}
@@ -44,7 +98,7 @@ function render(){
  ['kcal','protein','fat','carbs'].forEach((key,i)=>{node.querySelector('[data-bk-'+key+']').textContent=String(Math.round(state.total[i]*10)/10)});
  for(const entry of state.entries){const li=root.document.createElement('li');li.textContent=entry.label+' : '+entry.name+' · '+entry.macros[1]+' g de protéines estimés';list.append(li)}
 }
-root.BCKitchen={recipes,KEY,today,validPlan,summarize,read,PERSONALKEY,baseCount,categories,personalId,validPersonal,readPersonal,addPersonal,personalStatus};
+root.BCKitchen={recipes,KEY,today,validPlan,summarize,read,PERSONALKEY,baseCount,categories,personalId,validPersonal,readPersonal,addPersonal,personalStatus,importRecipe,foodProfiles,calculateMacros};
 if(root.document){
  if(root.document.readyState==='loading')root.document.addEventListener('DOMContentLoaded',render,{once:true});else render();
  root.addEventListener('pageshow',render);
