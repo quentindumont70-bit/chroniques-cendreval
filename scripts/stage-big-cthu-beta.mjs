@@ -11,17 +11,19 @@ const assetList = sw.match(/const ASSETS=\[([\s\S]*?)\];/);
 if (!assetList) throw new Error('Big Cthu: service worker asset manifest not found');
 
 const assetNames = [...assetList[1].matchAll(/'\.\/([^']+)'/g)].map((match) => match[1]);
-const allowed = [...new Set([...assetNames, 'sw.js'])];
+// A single reviewed public JSON is served network-only; the worker never caches it.
+const publicNavigation = 'cockpit-navigation.json';
+const allowed = [...new Set([...assetNames, 'sw.js', publicNavigation])];
 if (allowed.length < 30 || !allowed.includes('index.html') || !allowed.includes('manifest.webmanifest')
     || !allowed.includes('icon.svg') || !allowed.includes('apprentissage.html')
     || !allowed.includes('flashcards.html')) {
   throw new Error('Big Cthu: incomplete or invalid public asset manifest');
 }
-if (allowed.length !== assetNames.length + 1) {
+if (allowed.length !== assetNames.length + 2) {
   throw new Error('Big Cthu: duplicate paths in service worker assets');
 }
 for (const name of allowed) {
-  if (basename(name) !== name || !/^[a-z0-9][a-z0-9.-]*\.(?:html|css|js|svg|png|webmanifest)$/.test(name)) {
+  if (basename(name) !== name || (name !== publicNavigation && !/^[a-z0-9][a-z0-9.-]*\.(?:html|css|js|svg|png|webmanifest)$/.test(name))) {
     throw new Error('Big Cthu: disallowed asset name: ' + name);
   }
 }
@@ -39,6 +41,15 @@ for (const name of allowed) {
 }
 if (!(await lstat(destinationRoot)).isDirectory()) {
   throw new Error('Big Cthu: pages-dist is missing; build the existing site first');
+}
+const rawNavigation = await readFile(join(source, publicNavigation), 'utf8');
+if (rawNavigation.length > 2048) throw new Error('Big Cthu: oversized public navigation');
+const nav = JSON.parse(rawNavigation);
+const accepted = new Set(['maison', 'kitchen', 'budget', 'agenda', 'musique', 'sport']);
+if (!nav || Object.keys(nav).sort().join() !== 'modules,version' || nav.version !== 1
+    || !Array.isArray(nav.modules) || nav.modules.length < 1 || nav.modules.length > accepted.size
+    || new Set(nav.modules).size !== nav.modules.length || nav.modules.some((name) => !accepted.has(name))) {
+  throw new Error('Big Cthu: invalid public navigation');
 }
 await mkdir(destination, { recursive: true });
 for (const name of allowed) {
