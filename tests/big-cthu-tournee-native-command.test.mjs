@@ -100,3 +100,29 @@ test('un refus ne modifie aucun passage et impose un nouvel aperçu',async()=>{
  assert.equal(x.onDate(x.patient,'2098-12-02'),true);
  assert.equal(x.writes(),0);
 });
+
+import {createLocalDevicePilot,deviceProofBytes} from '../scripts/big-cthu-tournee-device-pilot.mjs';
+test('un appareil fictif associé reçoit une proposition, ne l’applique qu’après validation, puis est révoqué',async()=>{
+ const x=mock(), adapter=x.bind(), {subtle}=webcrypto;
+ const es={name:'ECDSA',hash:'SHA-256'};
+ const makeKey=()=>subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},false,['sign','verify']);
+ const [phone,authority]=await Promise.all([makeKey(),makeKey()]);
+ const session={};
+ const pilot=createLocalDevicePilot({verifyOwner:s=>s===session?'test-owner':null});
+ const proof=async c=>new Uint8Array(await subtle.sign(es,phone.privateKey,deviceProofBytes(c)));
+ const pair=await pilot.beginLink(session,phone.publicKey);
+ const {device}=await pilot.confirmLink(session,pair.nonce,await proof(pair));
+ const check=pilot.requestTest(device);
+ const verdict=await pilot.confirmTest(check.nonce,await proof(check));
+ assert.equal(verdict.status,'fixture-connected');
+ const box=createSignedTourneeInbox({subtle,publicKey:authority.publicKey,audience:verdict.device,
+   resolveTarget:async alias=>alias===fakeAlias?'p-test':null,adapter,clock:()=>now});
+ const proposal={version:1,aud:verdict.device,issuedAt:now,expiresAt:now+60000,command:{...action,target:fakeAlias}};
+ const signature=Buffer.from(await subtle.sign(es,authority.privateKey,canonicalTourneeProposal(proposal))).toString('base64url');
+ assert.equal((await box.receive({proposal,signature})).status,'awaiting-confirmation');
+ assert.equal(x.writes(),0);
+ assert.equal((await box.confirm()).status,'saved');
+ assert.equal(x.writes(),1);
+ await pilot.revoke(session,device);
+ assert.throws(()=>pilot.requestTest(device),/non associé/);
+});
