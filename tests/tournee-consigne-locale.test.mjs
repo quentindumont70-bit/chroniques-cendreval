@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {runInNewContext,Script} from 'node:vm';
-const source=(await readFile(new URL('../big-cthu-beta/tournee-complete.html',import.meta.url),'utf8')).split('<script type="text/plain" id="tour-source-js">')[1].split('</script>')[0];
-function cut(a,b){const x=source.indexOf(a),y=source.indexOf(b,x+a.length);assert.ok(x>=0&&y>x);return source.slice(x,y);}
+const html=await readFile(new URL('../big-cthu-beta/tournee-complete.html',import.meta.url),'utf8');
+const source=html.split('<script type="text/plain" id="tour-source-js">')[1].split('</script>')[0];
+function cut(a,b){const x=html.indexOf(a),y=html.indexOf(b,x+a.length);assert.ok(x>=0&&y>x);return html.slice(x,y);}
 const core=cut('function createTourneeCommandCore(){','function daysOf(p)');
 const flow=cut('function tqParseLocalRhythm(text)','/* ===== Local text commands');
 function fixture(){
@@ -58,4 +59,14 @@ test('un contexte de synchronisation ancien ne peut pas enregistrer un rythme lo
  const f=fixture(),a=f.preview();f.ctx.CFG.ref={};
  a.selector.value=f.p.id;a.selector.onchange();
  assert.equal(a.save.disabled,true);assert.match(f.out.textContent,/local à jour/);
+});
+test('la sauvegarde complète moderne conserve les règles datées, sans élargir la synchronisation legacy',()=>{
+ const full=cut('function validVaultState(state)','async function autoOpenTournee')+
+  cut("const PORTABLE_FORMAT=",'function recoveryPatientListEmpty');
+ const rules=JSON.stringify({version:1,rules:[{id:'consigne-fictive',target:'fixture-a',from:'2098-12-07',days:[5]}]});
+ const state={tidel_Pl:JSON.stringify([{id:'fixture-a'}]),tidel_roster_command_rules_v1:rules};
+ const restored=runInNewContext(full+'readPortableVault(JSON.parse(serializePortableVault(state)))',{state});
+ assert.equal(restored.tidel_roster_command_rules_v1,rules);
+ assert.match(cut('const SYNC_RE=','function syncApply'),/const SYNC_RE=[^\n]+/);
+ assert.doesNotMatch(cut('const SYNC_RE=','function syncApply'),/roster_command/);
 });
