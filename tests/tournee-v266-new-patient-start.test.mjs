@@ -69,7 +69,7 @@ test('V266 : Tous les jours efface seulement les jours fixes et dates exclusives
 });
 test('V266 : les passages antérieurs à la date de début ne sont jamais programmés',async()=>{
  const {js}=await app(),source=cut(js,'function onDate(p,s){','function daysOf(p){');
- const ctx={ALL:[1,2,3,4,5,6,0],DT:s=>new Date(s+'T12:00:00'),tqOverride:()=>null,suspOf:()=>false,cyk:()=>'',Date};
+ const ctx={ALL:[1,2,3,4,5,6,0],DT:s=>new Date(s+'T12:00:00'),tqOverride:()=>null,tourCommandDays:()=>null,suspOf:()=>false,cyk:()=>'',Date};
  runInNewContext(source+'this.isDue=onDate;',ctx,{timeout:1000});
  const p={id:'FICTIF-V266',deb:'2026-11-25',h:'6h45',routeFirst:true};
  assert.equal(ctx.isDue(p,'2026-11-24'),false);
