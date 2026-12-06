@@ -6,9 +6,12 @@ const html=await readFile(new URL('../big-cthu-beta/tournee-complete.html',impor
 const source=html.split('<script type="text/plain" id="tour-source-js">')[1].split('</script>')[0];
 function cut(a,b){const x=html.indexOf(a),y=html.indexOf(b,x+a.length);assert.ok(x>=0&&y>x);return html.slice(x,y);}
 const core=cut('function createTourneeCommandCore(){','function daysOf(p)');
+const dateHelpers=html.match(/^function (?:iso\(d\)|addD\(s,n\)).+$/gm).join('\n');
+const routeList=cut('function list(d)','function doneSet(');
+const calendarGlobals="const JN=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'],st={get:()=>null},dkey=d=>d;";
 const flow=cut('function tqParseLocalRhythm(text)','/* ===== Local text commands');
 function fixture(){
- const p={id:'fixture-a',n:'Personne fictive A',j:[1,5],rm:['2098-12-12']};
+ const p={id:'fixture-a',n:'Personne fictive A',j:[1,2,3,4,5,6,0],rm:['2098-12-12']};
  let raw=null,writes=0;
  const els=[];
  function element(type){
@@ -16,13 +19,13 @@ function fixture(){
   els.push(n);return n;
  }
  const keys={getItem:()=>raw};
- const ctx={document:{createElement:element},window:{},CFG:{ref:null},secureBooted:true,secureKey:{},secureConflictDetected:false,
+ const ctx={document:{createElement:element,getElementById:()=>null},window:{},CFG:{ref:null},secureBooted:true,secureKey:{},secureConflictDetected:false,
   SECURE_KEY:'fictif',localStorage:{getItem:()=>'coffre'},secureLastWrittenRecord:'coffre',secureGen:12,P:[p],
   crypto:{randomUUID:()=> 'commande-fictive'},TOUR_STORE:keys,tqWeeks:()=>[],render(){},toast(){},
   tqCommitVaultKey:async(_key,next,old)=>{assert.equal(raw,old);writes++;raw=next;},
   ALL:[0,1,2,3,4,5,6],DT:d=>new Date(d+'T12:00:00Z'),tqOverride:()=>null,suspOf:()=>false,cyk:()=>false,
  };
- runInNewContext(core+flow+";tqRhythmToday=()=> '2098-12-01';this.check={tqParseLocalRhythm,tqPreviewLocalRhythm,onDate};",ctx);
+ runInNewContext(calendarGlobals+dateHelpers+routeList+core+flow+";tqRhythmToday=()=> '2098-12-01';this.check={tqParseLocalRhythm,tqPreviewLocalRhythm,onDate,list,tourRhythmDisplay};",ctx);
  const out=element('out'),actions=element('actions');
  const preview=()=>{ctx.check.tqPreviewLocalRhythm({day:5,from:'2098-12-07'},out,actions);const [label,save,cancel]=actions.children;const selector=label.children[0];return {selector,save,cancel}};
  return {ctx,out,preview,writes:()=>writes,p};
@@ -85,6 +88,8 @@ test('le parcours de la page écrit dans le coffre chiffré natif et la sauvegar
  let P=[],tqBusy=false;
  const tqWeeks=()=>[],tqOverride=()=>null,suspOf=()=>false,cyk=()=>false,render=()=>{},toast=()=>{};
  ${outer}
+ ${calendarGlobals}
+ ${dateHelpers}
  ${core}
  ${flow}
  return {
@@ -124,4 +129,24 @@ test('le parcours de la page écrit dans le coffre chiffré natif et la sauvegar
   assert.equal(check.shows('2098-12-12'),false);
   assert.equal(check.shows('2098-12-19'),true);
  }
+});
+test('la liste réelle distingue rythme de base, date de début et ajout exceptionnel',async()=>{
+ const f=fixture(),{selector,save}=f.preview();
+ const {list,tourRhythmDisplay}=f.ctx.check;
+ f.p.add=['2098-12-10'];
+ selector.value=f.p.id;selector.onchange();
+ assert.match(f.out.textContent,/passages exceptionnels restent prévus/);
+ assert.equal(f.writes(),0);
+ await save.onclick();
+ assert.equal(list('2098-12-06').length,1);
+ assert.equal(list('2098-12-07').length,0);
+ assert.equal(list('2098-12-08').length,0);
+ assert.equal(list('2098-12-10').length,1);
+ assert.equal(list('2098-12-12').length,0);
+ assert.equal(list('2098-12-19').length,1);
+ assert.match(tourRhythmDisplay(f.p,'2098-12-06'),/programmé : vendredi à partir du 07\/12\/2098/);
+ assert.match(tourRhythmDisplay(f.p,'2098-12-07'),/applicable : vendredi depuis le 07\/12\/2098/);
+ assert.match(f.out.textContent,/Rythme enregistré. Planning du/);
+ assert.equal(f.p.j.length,7);
+ assert.match(html,/Rythme de base \(hors consigne datée\)/);
 });
