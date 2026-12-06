@@ -80,6 +80,47 @@ function calculateMacros(rows){
  });
  return {ok:missing.length===0,totals:missing.length?[null,null,null,null]:totals.map(v=>Math.round(v*10)/10),missing};
 }
+/* V18: explicit human-readable commands. No eval, remote call or implicit execution. */
+const commandGroups=['Boucher','Fromager','La Vie Claire · frais','La Vie Claire · épicerie','Poissonnerie'];
+function parseCommand(value){
+ if(typeof value!=='string'||value.length>5000)return {ok:false,error:'Commande absente ou trop longue (5 000 caractères maximum).'};
+ const lines=value.trim().split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ if(!lines.length||lines.length>21)return {ok:false,error:'De 1 à 21 lignes requises.'};
+ if(lines.length===1&&foodNorm(lines[0])==='valider les courses')return {ok:true,type:'validate',items:[]};
+ const items=[];let type=null;
+ for(const [i,line] of lines.entries()){
+  const m=line.match(/^(Courses|Menu)\s*:\s*(.+)$/i);if(!m)return {ok:false,error:'Ligne '+(i+1)+' : format Courses ou Menu attendu.'};
+  const t=m[1].toLowerCase();if(type&&type!==t)return {ok:false,error:'Une seule famille de commandes à la fois (courses ou menu).'};type=t;
+  const fields=m[2].split('|').map(x=>x.trim());
+  if(t==='courses'){
+   const group=commandGroups.find(g=>foodNorm(g)===foodNorm(fields[0]||'')),name=fields[1];
+   if(fields.length!==2||!group||!name||name.length>120||/[\u0000-\u001f\u007f]/.test(name))return {ok:false,error:'Ligne '+(i+1)+' : commerce exact et article de 1 à 120 caractères requis.'};
+   items.push({group,name});
+  }else{
+   const [date,meal,recipe]=fields,slot=labels.findIndex(l=>foodNorm(l)===foodNorm(meal||''));
+   if(fields.length!==3||!dateOK(date)||slot<0||!recipe||recipe.length>120)return {ok:false,error:'Ligne '+(i+1)+' : date AAAA-MM-JJ, créneau et recette requis.'};
+   items.push({date,slot,recipe});
+  }
+ }
+ return {ok:true,type,items};
+}
+function commandPlan(parsed,current,catalog=recipes){
+ if(!parsed?.ok||parsed.type!=='menu'||!parsed.items.length)return {ok:false,error:'Commande menu invalide.'};
+ const first=parsed.items[0].date,day=new Date(first+'T12:00:00Z');day.setUTCDate(day.getUTCDate()-((day.getUTCDay()+6)%7));
+ const initial=current===null,plan=initial?{date:day.toISOString().slice(0,10),portions:1,meals:Array.from({length:7},()=>['','',''])}:JSON.parse(JSON.stringify(current));
+ if(!validPlan(plan))return {ok:false,error:'Menu enregistré non valide.'};
+ const changes=[],seen=new Set();
+ for(const x of parsed.items){
+  const offset=(Date.parse(x.date+'T12:00:00Z')-Date.parse(plan.date+'T12:00:00Z'))/86400000;
+  if(!Number.isInteger(offset)||offset<0||offset>6)return {ok:false,error:'Date hors de la semaine du menu. Change la semaine dans Kitchen avant de continuer.'};
+  const key=offset+'|'+x.slot;if(seen.has(key))return {ok:false,error:'Créneau répété : '+x.date+' '+labels[x.slot]+'.'};seen.add(key);
+  const hits=catalog.filter(r=>r[0]===x.recipe||foodNorm(r[1])===foodNorm(x.recipe));
+  if(hits.length!==1)return {ok:false,error:'Recette non reconnue ou ambiguë : '+x.recipe+'. Utilise son code exact.'};
+  const r=hits[0],previous=plan.meals[offset][x.slot];if(previous!==r[0])changes.push({date:x.date,meal:labels[x.slot],previous:catalog.find(r=>r[0]===previous)?.[1]||'Non prévu',next:r[1]});
+  plan.meals[offset][x.slot]=r[0];
+ }
+ return {ok:true,plan,changes,initial};
+}
 function dateOK(d){return typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T12:00:00Z'))&&new Date(d+'T12:00:00Z').toISOString().slice(0,10)===d}
 function today(d=new Date()){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 function validPlan(p){return !!p&&dateOK(p.date)&&Number.isInteger(p.portions)&&p.portions>=1&&p.portions<=6&&Array.isArray(p.meals)&&p.meals.length===7&&p.meals.every(d=>Array.isArray(d)&&d.length===3&&d.every(id=>id===''||map.has(id)))}
@@ -107,7 +148,7 @@ function render(){
  ['kcal','protein','fat','carbs'].forEach((key,i)=>{node.querySelector('[data-bk-'+key+']').textContent=String(Math.round(state.total[i]*10)/10)});
  for(const entry of state.entries){const li=root.document.createElement('li');li.textContent=entry.label+' : '+entry.name+' · '+entry.macros[1]+' g de protéines estimés';list.append(li)}
 }
-root.BCKitchen={recipes,KEY,today,validPlan,summarize,read,PERSONALKEY,baseCount,categories,personalId,validPersonal,readPersonal,addPersonal,personalStatus,importRecipe,foodProfiles,searchFoods,calculateMacros};
+root.BCKitchen={recipes,KEY,today,validPlan,summarize,read,PERSONALKEY,baseCount,categories,personalId,validPersonal,readPersonal,addPersonal,personalStatus,importRecipe,foodProfiles,searchFoods,calculateMacros,parseCommand,commandPlan};
 if(root.document){
  if(root.document.readyState==='loading')root.document.addEventListener('DOMContentLoaded',render,{once:true});else render();
  root.addEventListener('pageshow',render);
