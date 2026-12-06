@@ -1034,8 +1034,74 @@ async function tqCyclePhaseSwitchById(pid){
 }
 function sx(p){return cyk(p,day)==="gr"&&p.soinsG?p.soinsG:p.soins}
 function cyTag(p){const k=cyk(p,day);return k==="gr"?`<span class="tag xt">💉 Semaine Granocytes</span>`:k==="ch"?`<span class="tag xt">🧪 Cure de chimio</span>`:""}
-function onDate(p,s){if(p.deb&&s<p.deb)return false;if(p.fin&&s>p.fin)return false;if(p.susp&&suspOf(p,s))return false;if(p.only)return p.only.includes(s);if(p.rm&&p.rm.includes(s))return false;const ov=tqOverride(p,s);if(ov)return ov.days.includes(DT(s).getDay());if(p.add&&p.add.includes(s))return true;return p.cyc?!!cyk(p,s):(p.j||ALL).includes(DT(s).getDay())}
-function daysOf(p){return p.j||ALL}
+/* Consigne de rythme locale : aucun canal entrant ni sortie de données. */
+function createTourneeCommandCore(){
+  const initial=()=>({version:0,rules:[]});
+  const dayPattern=/^\d{4}-\d{2}-\d{2}$/;
+  function dateOK(s){
+    if(typeof s!=="string"||!dayPattern.test(s))return false;
+    const d=new Date(s+"T12:00:00Z");
+    return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===s;
+  }
+  const idOK=s=>typeof s==="string"&&/^[a-zA-Z0-9_-]{1,128}$/.test(s);
+  const daysOK=x=>Array.isArray(x)&&x.length>=1&&x.length<=7&&
+    new Set(x).size===x.length&&x.every(n=>Number.isInteger(n)&&n>=0&&n<=6);
+  const ruleOK=r=>r&&idOK(r.id)&&idOK(r.target)&&dateOK(r.from)&&daysOK(r.days);
+  function checked(s){
+    if(!s||!Number.isSafeInteger(s.version)||s.version<0||!Array.isArray(s.rules)||
+      s.version!==s.rules.length||s.rules.length>2000||!s.rules.every(ruleOK)||
+      new Set(s.rules.map(r=>r.id)).size!==s.rules.length)throw Error("Historique des rythmes illisible.");
+    return s;
+  }
+  function recurring(state, target, date){
+    let chosen=null;
+    for(const r of state.rules)
+      if(r.target===target&&r.from<=date&&(!chosen||r.from>=chosen.from))chosen=r;
+    return chosen?chosen.days:null;
+  }
+  function prepare(state, command, patient, today){
+    const s=checked(state),c=command;
+    if(!c||Object.keys(c).sort().join()!=="days,from,id,op,target,version"||c.op!=="rythme-passages"||
+      !Number.isSafeInteger(c.version)||c.version<0||!ruleOK(c))throw Error("Commande de rythme invalide.");
+    const r={id:c.id,target:c.target,from:c.from,days:[...c.days].sort()};
+    const existing=s.rules.find(x=>x.id===r.id);
+    if(existing){
+      if(JSON.stringify(existing)!==JSON.stringify(r))throw Error("Identifiant déjà utilisé pour une autre commande.");
+      return s;
+    }
+    if(c.version!==s.version)throw Error("Version périmée : relire la tournée.");
+    if(s.rules.length===2000)throw Error("Historique plein : aucune modification.");
+    if(!dateOK(today)||c.from<today)throw Error("Pas de modification rétroactive.");
+    if(!patient||patient.id!==c.target)throw Error("Fiche cible non confirmée.");
+    if(patient.only||patient.cyc)throw Error("Planning spécial : vérifier dans Tournée.");
+    if((patient.deb&&c.from<patient.deb)||(patient.fin&&c.from>patient.fin))throw Error("Date hors période de prise en charge.");
+    if(s.rules.some(x=>x.target===c.target&&x.from>c.from))throw Error("Une règle ultérieure existe déjà.");
+    return {version:s.version+1,rules:[...s.rules,r]};
+  }
+  return {initial,checked,prepare,recurring};
+}
+
+const TOUR_COMMAND_KEY='tidel_roster_command_rules_v1';
+const tourCommandCore=createTourneeCommandCore();
+let tourCommandCacheRaw, tourCommandCacheState;
+function tourCommandReadRules(){
+ const raw=TOUR_STORE.getItem(TOUR_COMMAND_KEY);
+ if(raw!==tourCommandCacheRaw){
+  const next=raw===null?tourCommandCore.initial():tourCommandCore.checked(JSON.parse(raw));
+  tourCommandCacheRaw=raw; tourCommandCacheState=next;
+ }
+ return tourCommandCacheState;
+}
+function tourCommandDays(p,date){
+ try{return tourCommandCore.recurring(tourCommandReadRules(),p.id,date)}
+ catch(_){return null}
+}
+function tourCommandWarning(){
+ try{tourCommandReadRules();return ''}
+ catch(_){return '<div class="warnbox" role="alert">Rythmes datés illisibles : le planning habituel est affiché. Vérifie le coffre avant de l’utiliser.</div>'}
+}
+function onDate(p,s){if(p.deb&&s<p.deb)return false;if(p.fin&&s>p.fin)return false;if(p.susp&&suspOf(p,s))return false;if(p.only)return p.only.includes(s);if(p.rm&&p.rm.includes(s))return false;const ov=tqOverride(p,s);if(ov)return ov.days.includes(DT(s).getDay());if(p.add&&p.add.includes(s))return true;return p.cyc?!!cyk(p,s):(tourCommandDays(p,s)||p.j||ALL).includes(DT(s).getDay())}
+function daysOf(p){return p.cyc||p.only?(p.j||ALL):(tourCommandDays(p,day)||p.j||ALL)}
 function perDays(p){return PER.filter(s=>onDate(p,s))}
 function short(s){const d=DT(s);return JC[d.getDay()].toLowerCase()+" "+d.getDate()}
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")})();
@@ -1117,7 +1183,7 @@ function viewTour(){
  h+=tqProOverview(L,nd);
  h+=`${ROUT()?heroR(L,nx):`<div class="hero"><div class="ring" style="--p:${pct}"><b>${nd}/${L.length}</b></div><div style="min-width:0">${nx?`<div class="k">À suivre · ${nx.h.replace(" fin","")}</div><div class="big">${nx.n}</div><div class="sub">${nx.a}</div>${lateChip(nx)}`:L.length?`<div class="k">Terminé</div><div class="big">Tournée bouclée 🎉</div><div class="sub">Pense aux transmissions.</div>`:`<div class="k">Repos</div><div class="big">Aucun passage</div>`}</div></div>`}`;
  h+=tqPostitBlock();
- h+=`<div class="tq-pro-signals" aria-label="Alertes et suivis de la journée">${ordoChip()}${bkChip()}${suspBlock()}${absBanner()}${bdayBanner()}${veilleBanner()}${tqWeekWarning()}${vigilBlock()}${endBlock(L)||tasksBlock(L)}${memoBlock(L)}</div>`;
+ h+=`<div class="tq-pro-signals" aria-label="Alertes et suivis de la journée">${ordoChip()}${bkChip()}${suspBlock()}${absBanner()}${bdayBanner()}${veilleBanner()}${tqWeekWarning()}${tourCommandWarning()}${vigilBlock()}${endBlock(L)||tasksBlock(L)}${memoBlock(L)}</div>`;
  h+=`${!ROUT()&&st.get("swhint",0)<3&&L.length?(st.set("swhint",st.get("swhint",0)+1),`<div class="hint">Astuce : glisse une carte vers la droite pour la valider</div>`):""}<div class="row2"><span>${L.length} passages · journée sélectionnée</span></div>`;
  let last="",nowDone=day!==TODAY;
  L.forEach(p=>{const pm=mins(hOf(p));if(!nowDone&&pm!=null&&pm>nowMin()){nowDone=true;h+=`<div class="nowl"><span>${hm()}</span></div>`}
@@ -1662,6 +1728,59 @@ function tqWeekInvert(){
  }
  if(status)status.textContent='Inversion préparée. Relis les jours des deux semaines, puis touche Enregistrer.';
 }
+function tqParseLocalRhythm(text){
+ const m=/^rythme\s*:\s*(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) seulement à partir du (\d{2})\/(\d{2})\/(\d{4})$/iu.exec(text.trim());
+ if(!m)return null;
+ return {day:['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'].indexOf(m[1].toLowerCase()),from:m[4]+'-'+m[3]+'-'+m[2]};
+}
+function tqRhythmToday(){
+ return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+}
+function tqRhythmContext(pick,id){
+ if(!secureBooted||!secureKey||secureConflictDetected||CFG.ref||window.claude?.use||
+    localStorage.getItem(SECURE_KEY)!==secureLastWrittenRecord)throw Error('Ouvre le coffre local à jour. Aucun enregistrement à distance.');
+ const matches=P.filter(p=>p.id===id);
+ if(matches.length!==1)throw Error('Sélectionne la fiche dans Tournée.');
+ const p=matches[0],state=tourCommandReadRules(), today=tqRhythmToday();
+ tqWeeks(true);
+ const command={id:crypto.randomUUID(),op:'rythme-passages',target:id,from:pick.from,days:[pick.day],version:state.version};
+ const next=tourCommandCore.prepare(state,command,p,today);
+ return {p,next,old:TOUR_STORE.getItem(TOUR_COMMAND_KEY),generation:secureGen,today};
+}
+function tqPreviewLocalRhythm(pick,out,actions){
+ const box=document.createElement('label'),selector=document.createElement('select'),initial=document.createElement('option');
+ box.className='fl';box.textContent='Choisis la fiche sur cet appareil';
+ initial.value='';initial.textContent='Sélectionner…';selector.append(initial);
+ for(const p of P.filter(p=>!p.cyc&&!p.only).slice().sort((a,b)=>a.n.localeCompare(b.n,'fr'))){
+  const option=document.createElement('option');option.value=p.id;option.textContent=p.n;selector.append(option);
+ }
+ box.append(selector);actions.append(box);
+ const save=document.createElement('button');save.type='button';save.textContent='Confirmer le rythme';save.disabled=true;actions.append(save);
+ const cancel=document.createElement('button');cancel.type='button';cancel.className='ghost';cancel.textContent='Annuler';actions.append(cancel);
+ let preview=null,writing=false;
+ const dayName=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'][pick.day];
+ out.textContent='Rythme proposé : '+dayName+' seulement à partir du '+pick.from.split('-').reverse().join('/')+'. Choisis la fiche. Rien n’a changé.';
+ selector.onchange=()=>{
+  save.disabled=true;preview=null;
+  try{
+   preview=tqRhythmContext(pick,selector.value);
+   out.textContent=preview.p.n+' : '+dayName+' seulement à partir du '+pick.from.split('-').reverse().join('/')+'. Les absences et exceptions restent prioritaires. Rien n’a changé.';
+   save.disabled=false;
+  }catch(e){out.textContent=e.message}
+ };
+ cancel.onclick=()=>{if(!writing){preview=null;actions.replaceChildren();out.textContent='Consigne annulée. Aucune modification.'}};
+ save.onclick=async()=>{
+  if(writing||!preview||!save.isConnected)return;
+  writing=true;save.disabled=true;cancel.disabled=true;selector.disabled=true;
+  try{
+   if(!secureBooted||!secureKey||secureConflictDetected||CFG.ref||window.claude?.use||preview.generation!==secureGen||preview.today!==tqRhythmToday()||localStorage.getItem(SECURE_KEY)!==secureLastWrittenRecord||!P.includes(preview.p))
+    throw Error('La tournée a changé. Relance l’aperçu.');
+   await tqCommitVaultKey(TOUR_COMMAND_KEY,JSON.stringify(preview.next),preview.old);
+   preview=null;render();toast('Rythme enregistré dans le coffre de cet appareil.');
+  }catch(e){preview=null;out.textContent=e.message;cancel.disabled=false;selector.disabled=false;}
+  finally{writing=false;}
+ };
+}
 /* ===== Local text commands, explicit review before modifying encrypted entries ===== */
 function tqChatBlock(){
  return '<section class="tq-chat" aria-label="Assistant de commandes Tournée">'+
@@ -1672,7 +1791,7 @@ function tqChatBlock(){
  '<button type="submit">Analyser</button></form>'+
  '<div id="tq-chat-output" class="tq-chat-output" role="status" aria-live="polite"></div>'+
  '<div class="tq-preview" id="tq-chat-preview"></div>'+
- '<div class="tq-guide">Exemples : « Note pour demain : préparer le prélèvement » ; « [patient] cette semaine chimio vendredi samedi dimanche et semaine prochaine granocyte ». Les textes inconnus restent sans effet.</div>'+
+ '<div class="tq-guide">Exemples : « Note pour demain : préparer le prélèvement » ; « [patient] cette semaine chimio vendredi samedi dimanche et semaine prochaine granocyte ». « Rythme : vendredi seulement à partir du 11/12/2026 ». Les textes inconnus restent sans effet.</div>'+
  '</section>';
 }
 function tqChatPreview(e){
@@ -1680,7 +1799,9 @@ function tqChatPreview(e){
  const input=document.getElementById('tq-chat-input'),out=document.getElementById('tq-chat-output'),actions=document.getElementById('tq-chat-preview');
  if(!input||!out||!actions)return;
  actions.replaceChildren();tqPending=null;
- const text=input.value.trim(),parsed=TQ&&TQ.parseCommand(text,TODAY);
+ const text=input.value.trim(),rhythm=tqParseLocalRhythm(text);
+ if(rhythm){tqPreviewLocalRhythm(rhythm,out,actions);return}
+ const parsed=TQ&&TQ.parseCommand(text,TODAY);
  if(!parsed){out.textContent="Commande non reconnue. Essaie : « Note pour demain : préparer le prélèvement », ou utilise l’éditeur manuel des semaines.";return}
  try{
   let description;
@@ -1883,7 +2004,7 @@ function edForm(){const p=DR,sh=document.getElementById("sheet"),jj=p.j||ALL,CW=
  <div class="blk">${f("n","Nom Prénom",p.n,"DUPONT Marie")}${f("h","Horaire",p.h,"7h15, 9h-10h…")}${f("a","Adresse",p.a,"12 rue …, 69002 Lyon")}<label class="fl" for="e_deb">Début de prise en charge<input id="e_deb" type="date" value="${esc(p.deb||"")}" required></label>${f("etage","Étage / porte",p.etage,"3e étage, porte gauche")}<label class="tq-route-first"><input type="checkbox" id="e_first" ${p.routeFirst?"checked":""}><span>🏁 En première position de la tournée les jours de passage</span></label></div>
  <div class="blk">${f("acces","Accès (mets les codes entre crochets : [1234])",toTxt(p.acces),"Code rue [1234], puis…",1)}${f("tel","Téléphones (séparés par des virgules)",(p.tel||[]).join(", "),"0612345678")}${f("telNote","Contact",p.telNote,"Ex. sa fille")}</div>
  <div class="blk">${f("soins","Soins",toTxt(p.soins),"Une ligne par soin",1)}${f("alerte","Alerte (bandeau orange)",p.alerte,"Ex. sonner longtemps")}${f("labo","Laboratoire",p.labo,"Nom du laboratoire")}${f("cot","Cotation habituelle (aide à la facturation)",p.cot,"Ex. AMI 1 + IFD")}</div><div class="blk"><div class="lab">Dossier</div>${f("hab","À savoir (habitudes, relationnel, particularités)",p.hab,"Ex. aime parler, café à 8h, chien gentil",1)}${f("med","Médecin traitant",p.med,"Dr …")}${f("medtel","Téléphone du médecin",p.medtel,"04…")}${f("all","Allergies",p.all,"Ex. pénicilline, latex")}${f("atcd","Antécédents / contexte",p.atcd,"Ex. diabète type 2, IC",1)}${f("taches","Rappels (une ligne : hebdo: texte ou mensuel: texte)",(p.taches||[]).map(t=>t.f+": "+t.txt).join("\n"),"hebdo: Préparation des traitements",1)}</div>
- <div class="blk"><div class="lab">Jours habituels</div>${!p.cyc?'<button type="button" class="btn ghost tq-every-day" onclick="edEveryDay()">✓ Tous les jours</button>':""}<div class="wk">${[1,2,3,4,5,6,0].map(d=>`<button class="${jj.includes(d)&&!p.only?"y":""}" onclick="edDay(${d})">${JC[d]}</button>`).join("")}</div>
+ <div class="blk"><div class="lab">Jours habituels</div>${!p.cyc&&!p.only&&tourCommandDays(p,day)?'<p class="sub">Un rythme daté s’applique à cette date. Pour le changer, prépare une nouvelle consigne dans Assistant Tournée.</p>':""}${!p.cyc?'<button type="button" class="btn ghost tq-every-day" onclick="edEveryDay()">✓ Tous les jours</button>':""}<div class="wk">${[1,2,3,4,5,6,0].map(d=>`<button class="${jj.includes(d)&&!p.only?"y":""}" onclick="edDay(${d})">${JC[d]}</button>`).join("")}</div>
  <div class="lab" style="margin-top:12px">Exceptions · 2 semaines à partir du ${short(CW[0])} · tape une date pour l'activer ou la retirer</div><div class="cal">${CW.map(s=>`<span class="${onDate(p,s)?"y":""} ${ex.includes(s)?"exd":""}" onclick="edDate('${s}')">${JC[DT(s).getDay()][0]}<b>${DT(s).getDate()}</b></span>`).join("")}</div>
  ${p.cyc?`<div class="sub" style="margin-top:7px">Rythme en cycles (chimio / Granocytes). Toucher un jour le remplace par des jours fixes.</div>`:""}${p.only?`<div class="sub" style="margin-top:7px">Ce patient n'est vu qu'à des dates précises. <button class="lnk" onclick="delete DR.only;edForm()">Revenir aux jours habituels</button></div>`:""}${f("exc","Note sur les exceptions",p.exc,"Ex. pas de passage samedi 7")}</div>
  ${trtForm(p)}${suspForm(p)}
@@ -1901,7 +2022,7 @@ function edGrab(){
  const old=DR.taches||[],tk=document.getElementById("e_taches").value.split("\n").map(l=>l.trim()).filter(Boolean).map((l,i)=>{const m=l.match(/^(hebdo|mensuel)\s*:\s*(.+)$/i);const f=m?m[1].toLowerCase():"hebdo",txt=m?m[2]:l;const o=old.find(x=>x.txt===txt);return{k:o?o.k:"t"+i+Date.now().toString(36),txt,f}});if(tk.length)DR.taches=tk;else delete DR.taches;const et=document.getElementById("e_trt");if(et){const T=trtParse(et.value);if(T.length)DR.trt=T;else delete DR.trt;const pl=document.getElementById("e_pil").value.trim();if(pl)DR.pil=pl;else delete DR.pil;const H=hospParse(document.getElementById("e_hosp").value);if(H.length)DR.hosp=H;else delete DR.hosp}const fi=document.getElementById("e_fin");if(fi){if(fi.value)DR.fin=fi.value;else delete DR.fin}}
 function edEveryDay(){edGrab();if(DR.cyc){toast("Un patient avec cycle ne peut pas être converti ici sans vérification.");return}delete DR.only;delete DR.j;edForm()}
 function edDay(d){edGrab();if(DR.only)delete DR.only;if(DR.cyc){DR.j=DR.j||[];delete DR.cyc}let j=DR.j||ALL.slice();j=j.includes(d)?j.filter(x=>x!==d):j.concat(d);if(j.length===7)delete DR.j;else DR.j=j.sort();edForm()}
-function edDate(s){edGrab();const rm=a=>(DR[a]||[]).filter(x=>x!==s);if(DR.only){DR.only=DR.only.includes(s)?rm("only"):DR.only.concat(s)}else{const base=(DR.j||ALL).includes(DT(s).getDay());const on=onDate(DR,s);DR.add=rm("add");DR.rm=rm("rm");if(on&&base)DR.rm.push(s);else if(!on&&!base)DR.add.push(s);["add","rm"].forEach(k=>{if(!DR[k].length)delete DR[k]})}edForm()}
+function edDate(s){edGrab();const rm=a=>(DR[a]||[]).filter(x=>x!==s);if(DR.only){DR.only=DR.only.includes(s)?rm("only"):DR.only.concat(s)}else{const base=(!DR.cyc&&tourCommandDays(DR,s)||DR.j||ALL).includes(DT(s).getDay());const on=onDate(DR,s);DR.add=rm("add");DR.rm=rm("rm");if(on&&base)DR.rm.push(s);else if(!on&&!base)DR.add.push(s);["add","rm"].forEach(k=>{if(!DR[k].length)delete DR[k]})}edForm()}
 async function edSave(){edGrab();if(!DR.n||!DR.a){toast("Il faut au moins un nom et une adresse");return}
  if(DR._new&&!DR.deb){toast("Indique la date du premier passage. Aucun enregistrement.");return}
  if(DR.deb&&!(/^\d{4}-\d{2}-\d{2}$/.test(DR.deb)&&!Number.isNaN(Date.parse(DR.deb+"T12:00:00Z")))){toast("Date de début invalide. Aucun enregistrement.");return}const isNew=DR._new;delete DR._new;if(!DR.h)DR.h="—";const i=P.findIndex(x=>x.id===DR.id);const prev=P.slice();const before=i>=0?P[i]:null;if(i<0)P=P.concat(DR);else{P=P.slice();P[i]=DR}if(await cfgSave(isNew?"Patient ajouté":"Fiche mise à jour")){const id=DR.id;try{fhLog(before,DR)}catch(e){}document.getElementById("sheet").classList.remove("ed");fiche(id,true)}else P=prev}

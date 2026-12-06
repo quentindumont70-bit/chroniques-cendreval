@@ -1,0 +1,72 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {runInNewContext,Script} from 'node:vm';
+const html=await readFile(new URL('../big-cthu-beta/tournee-complete.html',import.meta.url),'utf8');
+const source=html.split('<script type="text/plain" id="tour-source-js">')[1].split('</script>')[0];
+function cut(a,b){const x=html.indexOf(a),y=html.indexOf(b,x+a.length);assert.ok(x>=0&&y>x);return html.slice(x,y);}
+const core=cut('function createTourneeCommandCore(){','function daysOf(p)');
+const flow=cut('function tqParseLocalRhythm(text)','/* ===== Local text commands');
+function fixture(){
+ const p={id:'fixture-a',n:'Personne fictive A',j:[1,5],rm:['2098-12-12']};
+ let raw=null,writes=0;
+ const els=[];
+ function element(type){
+  const n={type,children:[],textContent:'',value:'',isConnected:true,append(x){this.children.push(x)},replaceChildren(){this.children=[]}};
+  els.push(n);return n;
+ }
+ const keys={getItem:()=>raw};
+ const ctx={document:{createElement:element},window:{},CFG:{ref:null},secureBooted:true,secureKey:{},secureConflictDetected:false,
+  SECURE_KEY:'fictif',localStorage:{getItem:()=>'coffre'},secureLastWrittenRecord:'coffre',secureGen:12,P:[p],
+  crypto:{randomUUID:()=> 'commande-fictive'},TOUR_STORE:keys,tqWeeks:()=>[],render(){},toast(){},
+  tqCommitVaultKey:async(_key,next,old)=>{assert.equal(raw,old);writes++;raw=next;},
+  ALL:[0,1,2,3,4,5,6],DT:d=>new Date(d+'T12:00:00Z'),tqOverride:()=>null,suspOf:()=>false,cyk:()=>false,
+ };
+ runInNewContext(core+flow+";tqRhythmToday=()=> '2098-12-01';this.check={tqParseLocalRhythm,tqPreviewLocalRhythm,onDate};",ctx);
+ const out=element('out'),actions=element('actions');
+ const preview=()=>{ctx.check.tqPreviewLocalRhythm({day:5,from:'2098-12-07'},out,actions);const [label,save,cancel]=actions.children;const selector=label.children[0];return {selector,save,cancel}};
+ return {ctx,out,preview,writes:()=>writes,p};
+}
+test('consigne française exacte, aucun transfert réseau et script compilable',()=>{
+ const f=fixture(),parse=f.ctx.check.tqParseLocalRhythm;
+ assert.doesNotThrow(()=>new Script(source));
+ assert.doesNotMatch(flow,/fetch\(|XMLHttpRequest|sendBeacon|location\.|clipboard|postMessage/);
+ assert.equal(parse('Rythme : vendredi seulement à partir du 11/12/2026').from,'2026-12-11');
+ assert.equal(parse('Rythme : vendredi seulement à partir du 11/12/2026 sans confirmation'),null);
+});
+test('la fiche se choisit sur l’appareil, et seul Confirmer écrit le nouveau rythme daté',async()=>{
+ const f=fixture(),{selector,save}=f.preview();
+ assert.equal(save.disabled,true);
+ selector.value=f.p.id;selector.onchange();
+ assert.equal(f.writes(),0);
+ assert.match(f.out.textContent,/fictive A/);
+ await save.onclick();
+ assert.equal(f.writes(),1);
+ assert.equal(f.ctx.check.onDate(f.p,'2098-12-01'),true);
+ assert.equal(f.ctx.check.onDate(f.p,'2098-12-08'),false);
+ assert.equal(f.ctx.check.onDate(f.p,'2098-12-12'),false);
+ assert.equal(f.ctx.check.onDate(f.p,'2098-12-19'),true);
+});
+test('un autre onglet ou l’annulation après aperçu n’écrit rien',async()=>{
+ const f=fixture(),a=f.preview();a.selector.value=f.p.id;a.selector.onchange();
+ f.ctx.secureGen++;
+ await a.save.onclick();
+ assert.match(f.out.textContent,/a changé/);assert.equal(f.writes(),0);
+ const b=f.preview();b.selector.value=f.p.id;b.selector.onchange();b.cancel.onclick();await b.save.onclick();
+ assert.equal(f.writes(),0);
+});
+test('un contexte de synchronisation ancien ne peut pas enregistrer un rythme local',()=>{
+ const f=fixture(),a=f.preview();f.ctx.CFG.ref={};
+ a.selector.value=f.p.id;a.selector.onchange();
+ assert.equal(a.save.disabled,true);assert.match(f.out.textContent,/local à jour/);
+});
+test('la sauvegarde complète moderne conserve les règles datées, sans élargir la synchronisation legacy',()=>{
+ const full=cut('function validVaultState(state)','async function autoOpenTournee')+
+  cut("const PORTABLE_FORMAT=",'function recoveryPatientListEmpty');
+ const rules=JSON.stringify({version:1,rules:[{id:'consigne-fictive',target:'fixture-a',from:'2098-12-07',days:[5]}]});
+ const state={tidel_Pl:JSON.stringify([{id:'fixture-a'}]),tidel_roster_command_rules_v1:rules};
+ const restored=runInNewContext(full+'readPortableVault(JSON.parse(serializePortableVault(state)))',{state});
+ assert.equal(restored.tidel_roster_command_rules_v1,rules);
+ assert.match(cut('const SYNC_RE=','function syncApply'),/const SYNC_RE=[^\n]+/);
+ assert.doesNotMatch(cut('const SYNC_RE=','function syncApply'),/roster_command/);
+});
