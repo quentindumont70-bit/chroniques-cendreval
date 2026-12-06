@@ -158,7 +158,7 @@ function stageCommand(){
  try{
  const s=currentCommandState();
  if(p.type==='menu'){
- if(weekBlocked||BK.personalStatus().status!=='ok'||s.savedWeek!==null&&JSON.stringify(s.savedWeek)!==JSON.stringify(plan)){commandStatus('Menu ou catalogue modifié ailleurs : recharge Kitchen.');return}
+ const personal=BK.readPersonal(localStorage);if(weekBlocked||personal.status!=='ok'||BK.personalStatus().status!=='ok'||JSON.stringify(personal.rows)!==JSON.stringify(RECIPES.slice(BK.baseCount))||s.savedWeek!==null&&JSON.stringify(s.savedWeek)!==JSON.stringify(plan)){commandStatus('Menu ou catalogue modifié ailleurs : recharge Kitchen.');return}
  const result=BK.commandPlan(p,s.savedWeek);if(!result.ok){commandStatus(result.error);return}
  if(!result.changes.length){commandStatus('Ces repas sont déjà prévus. Aucun changement.');return}
  commandStage={source,type:p.type,weekRaw:s.weekRaw,personalRaw:s.personalRaw,next:result.plan};
