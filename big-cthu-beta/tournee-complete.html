@@ -834,6 +834,28 @@ async function tqWeekRemove(){
  }catch(e){if(status)status.textContent=e.message;toast(e.message)}
 }
 /* ===== Assistant de commandes totalement local, sans envoi de données ni appel IA ===== */
+async function tqOpenRelayTest(details){
+ if(!details.open||details.dataset.loaded)return;
+ details.dataset.loaded='1';
+ try{
+  const {attachRelayTest}=await import('./tournee-relay-test-ui.js');
+  if(details.isConnected)await attachRelayTest(details);
+ }catch(_){
+  delete details.dataset.loaded;
+  const result=details.querySelector('[data-relay="result"]');
+  if(result)result.textContent='Module de test indisponible. Aucun passage modifié.';
+ }
+}
+function tqRelayTestBlock(){
+ return '<details class="tq-week" ontoggle="tqOpenRelayTest(this)"><summary>Recevoir une consigne (test)</summary>'+
+ '<p>Essai sans patient : le relais affiche une consigne fictive, sans modifier la tournée.</p>'+
+ '<form class="tq-chat-form" data-relay="pair-form"><label class="fl">Autorisation de test à usage unique'+
+ '<input type="password" maxlength="65" autocomplete="off" autocapitalize="off" spellcheck="false" data-relay="invitation"></label>'+
+ '<button type="submit" data-relay="pair" disabled>Associer cet iPhone</button></form>'+
+ '<button type="button" class="btn" data-relay="retrieve" hidden>Recevoir la consigne</button>'+
+ '<button type="button" class="btn ghost" data-relay="remove" hidden>Oublier cette association</button>'+
+ '<p class="sub" role="status" aria-live="polite" data-relay="result"></p></details>';
+}
 function tqChatBlock(){
  return '<section class="tq-chat" aria-label="Assistant local de Tournée">'+
  '<h3>💬 Assistant de tournée</h3>'+
@@ -1826,7 +1848,7 @@ function tqChatBlock(){
  '<label class="fl" for="tq-chat-input" style="flex:1 1 100%">Ta demande<input id="tq-chat-input" type="search" maxlength="600" autocomplete="off" placeholder="Ex. demain : prise de sang à prévoir"></label>'+
  '<button type="submit">Analyser</button></form>'+
  '<div id="tq-chat-output" class="tq-chat-output" role="status" aria-live="polite"></div>'+
- '<div class="tq-preview" id="tq-chat-preview"></div>'+
+ '<div class="tq-preview" id="tq-chat-preview"></div>'+tqRelayTestBlock()+
  '<div class="tq-guide">Exemples : « Note pour demain : préparer le prélèvement » ; « [patient] cette semaine chimio vendredi samedi dimanche et semaine prochaine granocyte ». « Rythme : vendredi seulement à partir du 11/12/2026 ». Les textes inconnus restent sans effet.</div>'+
  '</section>';
 }
