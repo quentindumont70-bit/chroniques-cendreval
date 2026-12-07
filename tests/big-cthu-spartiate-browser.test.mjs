@@ -26,7 +26,7 @@ try{
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
  await page.clock.setFixedTime(new Date('2026-12-07T10:00:00+01:00'));
- const text=async(sel,expected)=>{const end=Date.now()+12000;do{const value=await page.locator(sel).textContent({timeout:2000});if(value?.includes(expected))return;await new Promise(r=>setTimeout(r,100))}while(Date.now()<end);throw Error(sel+' missing '+expected)};
+ const text=async(sel,expected)=>{const end=Date.now()+12000;do{const value=await page.locator(sel).textContent({timeout:2000});if(value?.includes(expected))return;await new Promise(r=>setTimeout(r,100))}while(Date.now()<end);throw Error(sel+' missing '+expected+'; observed='+JSON.stringify(await page.locator(sel).textContent().catch(()=>null))+'; browser errors='+JSON.stringify(errors))};
  const fit=async()=>{const width=page.viewportSize().width;for(const el of await page.locator('main,.sp-dock,main>.panel').all()){const b=await el.boundingBox();if(b)assert.ok(b.x>=-2&&b.x+b.width<=width+2,'panel exceeds viewport')}};
  await page.goto(origin+'/spartiate.html');
  await text('#title','Bouclier');
@@ -71,10 +71,10 @@ try{
   await text('#status','Photo préparée');
  }
  await page.locator('#date').fill('2026-12-05');await page.locator('#weight').fill('65');await createPhoto('#aa8866');
- await page.locator('#save').click();await text('#status','Bilan enregistré');
+ await page.locator('#save').click();assert.equal(await page.locator('#form :invalid').count(),0,'photo test form has invalid fields');await text('#status','Bilan enregistré');
  await page.locator('#new').click();
  await page.locator('#date').fill('2026-12-07');await page.locator('#weight').fill('65.5');await createPhoto('#ccbbaa');
- await page.locator('#save').click();await text('#status','Bilan enregistré');
+ await page.locator('#save').click();assert.equal(await page.locator('#form :invalid').count(),0,'photo test form has invalid fields');await text('#status','Bilan enregistré');
  await page.locator('#gallery-endpoints').click();
  await text('#gallery-count','2');
  await text('#gallery-gap','2 j');
