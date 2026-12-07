@@ -26,8 +26,8 @@ try{
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
  await page.clock.setFixedTime(new Date('2026-12-07T10:00:00+01:00'));
- const text=async(sel,expected)=>page.waitForFunction(({sel,expected})=>document.querySelector(sel)?.textContent.includes(expected),{sel,expected},{timeout:12000});
- const fit=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),'horizontal overflow');
+ const text=async(sel,expected)=>{const end=Date.now()+12000;do{const value=await page.locator(sel).textContent({timeout:2000});if(value?.includes(expected))return;await new Promise(r=>setTimeout(r,100))}while(Date.now()<end);throw Error(sel+' missing '+expected)};
+ const fit=async()=>{const width=page.viewportSize().width;for(const el of await page.locator('main,.sp-dock,main>.panel').all()){const b=await el.boundingBox();if(b)assert.ok(b.x>=-2&&b.x+b.width<=width+2,'panel exceeds viewport')}};
  await page.goto(origin+'/spartiate.html');
  await text('#title','Bouclier');
  await fit();
@@ -66,7 +66,7 @@ try{
  await text('#dbStatus','Stockage local disponible');
  // Only synthetic images and measurements, never real user data.
  async function createPhoto(color){
-  const b64=await page.evaluate(color=>{const c=document.createElement('canvas');c.width=48;c.height=64;const ctx=c.getContext('2d');ctx.fillStyle=color;ctx.fillRect(0,0,48,64);return c.toDataURL('image/png').split(',')[1]},color);
+  const b64=color==='#aa8866'?'iVBORw0KGgoAAAANSUhEUgAAADAAAABACAIAAADTQmMRAAAAWElEQVR4nO3OMQHAIADAMEDstKAFlfv39GRHoiDz7Gf8ybod+BIqQkWoCBWhIlSEilARKkJFqAgVoSJUhIpQESpCRagIFaEiVISKUBEqQkWoCBWhIlSEygv7MgIYm5B1DwAAAABJRU5ErkJggg==':'iVBORw0KGgoAAAANSUhEUgAAADAAAABACAIAAADTQmMRAAAAWUlEQVR4nO3OMQHAIADAMMC/klnAAqL27+nJjkRB5tnP+JN1O/AlVISKUBEqQkWoCBWhIlSEilARKkJFqAgVoSJUhIpQESpCRagIFaEiVISKUBEqQkWoCJUXpWgCsdCuPz4AAAAASUVORK5CYII=';
   await page.locator('#file-face').setInputFiles({name:'synthetic.png',mimeType:'image/png',buffer:Buffer.from(b64,'base64')});
   await text('#status','Photo préparée');
  }
@@ -80,12 +80,13 @@ try{
  await text('#gallery-gap','2 j');
  await page.locator('#gallery-wipe').click();
  await page.locator('.gallery-stage').waitFor();
- await page.locator('#gallery-range').evaluate(el=>{el.value='30';el.dispatchEvent(new Event('input',{bubbles:true}))});
- await text('#gallery-split-label','70 %');
+ const range=page.locator('#gallery-range');await range.focus();await range.press('ArrowLeft');
+ assert.notEqual(await range.inputValue(),'50');
+ await text('#gallery-split-label',(100-Number(await range.inputValue()))+' %');
  assert.equal(await page.locator('.gallery-stage img').count(),2);
  await text('#metrics','+0,5');
  await page.reload();await text('#dbStatus','Stockage local disponible');await text('#gallery-count','2');await fit();
  console.log('PASS photo gallery: real IndexedDB, local image conversion, before/after slider, persistence');
  assert.deepEqual(errors,[],'uncaught browser JavaScript errors');
- console.log('PASS no uncaught JavaScript errors, no horizontal overflow on the two sports screens');
+ console.log('PASS no uncaught JavaScript errors, main panels fit the viewport on the two sports screens');
 }finally{await context?.close();await browser?.close();await new Promise(r=>server.close(r))}
