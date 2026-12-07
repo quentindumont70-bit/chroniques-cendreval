@@ -73,6 +73,11 @@ export function attachRelayLive(section,{endpoint,key,preview,client=createLiveC
   // Preserve the local preview or empty inbox message.
  });
  remove.onclick=action(async()=>{
+  if(await store('readonly',s=>s.get('bsi-sharing'))){
+   await store('readwrite',s=>s.delete('bsi-sharing'));
+   const date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+   try{await client.bsiSummary(identity.id,identity.key,date,null);}catch{out.textContent='Partage arrêté sur l’iPhone. Le dernier relevé expire en fin de journée.';}
+  }
   await clear();identity=null;
   return 'Association retirée de cet iPhone.';
  });
@@ -81,4 +86,35 @@ export function attachRelayLive(section,{endpoint,key,preview,client=createLiveC
   if(found?.ready===true&&found.key?.type==='private'&&found.key.extractable===false)identity=found;
   busy=false;ui(identity?'Appareil associé au canal privé.':'Une autorisation unique est nécessaire pour associer cet iPhone.');
  }).catch(()=>{busy=false;ui('Stockage indisponible sur cet appareil. Aucun passage modifié.');});
+}
+
+// Only a boolean, a device key, and aggregate numbers ever reach this module.
+let bsiStore=null,bsiQueue=Promise.resolve(),bsiLast=null;
+function bsiTask(run){const next=bsiQueue.then(run);bsiQueue=next.catch(()=>{});return next;}
+function bsiGet(){return bsiStore??=storage();}
+export function bsiSharingStatus(){
+ return bsiTask(async()=>{
+  const io=bsiGet();
+  const linked=await io('readonly',s=>s.get('device'));
+  return {linked:linked?.ready===true&&linked.key?.type==='private'&&linked.key.extractable===false,enabled:(await io('readonly',s=>s.get('bsi-sharing')))===true};
+ });
+}
+export function shareBsiSummary(endpoint,date,counts,change=null){
+ return bsiTask(async()=>{
+  const io=bsiGet(),device=await io('readonly',s=>s.get('device'));
+  if(device?.ready!==true||device.key?.type!=='private'||device.key.extractable!==false)throw Error('Associe cet iPhone dans Assistant Tournée avant de partager.');
+  const enabled=(await io('readonly',s=>s.get('bsi-sharing')))===true;
+  if(change===false){
+   await io('readwrite',s=>s.delete('bsi-sharing'));
+   bsiLast=null;
+   try{await createLiveClient(endpoint).bsiSummary(device.id,device.key,date,null);}
+   catch{throw Error('Partage arrêté sur l’iPhone. Le dernier relevé expire en fin de journée.');}
+   return 'Partage arrêté et relevé retiré.';
+  }
+  if(change===true)await io('readwrite',s=>s.put(true,'bsi-sharing'));
+  else if(!enabled)return 'Partage désactivé.';
+  const signature=JSON.stringify([device.id,date,counts]);
+  if(signature!==bsiLast){await createLiveClient(endpoint).bsiSummary(device.id,device.key,date,counts);bsiLast=signature;}
+  return counts===null?'Aucune échéance BSI vérifiée à partager.':'Compteurs du jour disponibles dans le sup.';
+ });
 }

@@ -17,6 +17,15 @@ function scopedClient(base,transport,scope){
   return response.json();
  };
  return {
+  async bsiSummary(device,key,date,counts){
+   if(scope!=='big-cthu-tournee-live-pull-v1')throw Error('Canal réel requis.');
+   const nonce=web64(crypto.getRandomValues(new Uint8Array(24))),ts=Date.now();
+   const payload=counts===null?null:['j7','j3','jour','retard'].map(k=>counts[k]);
+   const sig=web64(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,enc.encode(JSON.stringify(['big-cthu-tournee-live-bsi-counts-v1',device,nonce,ts,date,payload]))));
+   const result=await call('/bsi-summary',{device,nonce,ts,date,counts});
+   if(result?.saved!==true)throw Error('Compteurs non transmis.');
+   return result;
+  },
   pair:(device,code,jwk)=>call('/pair',{device,code,jwk}),
   async pull(device,key){
    const nonce=web64(crypto.getRandomValues(new Uint8Array(24))),ts=Date.now();

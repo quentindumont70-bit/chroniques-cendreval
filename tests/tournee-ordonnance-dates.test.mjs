@@ -9,8 +9,8 @@ function fixture(){
  const old={id:'o1',pid:patient.id,pn:patient.n,type:'BSI',fin:'2026-12-14',note:'',prescribedOn:'2025-12-14'};
  const raw=JSON.stringify([old]),fields={opr:{value:'2026-12-01'},of:{value:'2027-12-01'},op:{value:patient.id},ot:{value:'BSI'},on:{value:''}};
  const writes=[],spoken=[];
- const sandbox={document:{getElementById:k=>fields[k]},st:{get:()=>15},tqRhythmToday:()=> '2026-12-07',window:{},secureBooted:true,secureKey:{},secureConflictDetected:false,CFG:{ref:null},localStorage:{getItem:()=> 'coffre'},SECURE_KEY:'key',secureLastWrittenRecord:'coffre',ORD:[old],P:[patient],TOUR_STORE:{getItem:()=>raw},tqCommitVaultKey:async (key,data,prev)=>{writes.push({key,data:JSON.parse(data),prev})},closePk(){},render(){},toast:m=>spoken.push(m),oSave(){throw Error('Legacy path unexpected')}};
- runInNewContext(clip('function oSeuil()','(async function()')+clip('async function oSubmit','function oRenew')+'this.api={oDateDay,oDays,oLimit,oState,oBsiStage,oSubmit};',sandbox);
+ const sandbox={document:{getElementById:k=>fields[k],addEventListener(){}},st:{get:()=>15},tqRhythmToday:()=> '2026-12-07',window:{},secureBooted:true,secureKey:{},secureConflictDetected:false,CFG:{ref:null},localStorage:{getItem:()=> 'coffre'},SECURE_KEY:'key',secureLastWrittenRecord:'coffre',ORD:[old],P:[patient],TOUR_STORE:{getItem:()=>raw},tqCommitVaultKey:async (key,data,prev)=>{writes.push({key,data:JSON.parse(data),prev})},closePk(){},render(){},toast:m=>spoken.push(m),oSave(){throw Error('Legacy path unexpected')}};
+ runInNewContext(clip('function oSeuil()','(async function()')+clip('async function oSubmit','function oRenew')+'this.api={oDateDay,oDays,oLimit,oState,oBsiStage,oBsiCounts,oSubmit};',sandbox);
  return {sandbox,api:sandbox.api,old,raw,fields,writes,spoken};
 }
 test('J−7, J−3 et J0 sans décalage calendaire ; renouvelée disparaît',()=>{
@@ -38,4 +38,14 @@ test('Date incohérente, coffre en conflit, puis échec de sauvegarde : rien ne 
  f.sandbox.secureConflictDetected=false;f.sandbox.tqCommitVaultKey=async()=>{throw Error('Non enregistré')};await f.api.oSubmit('o1','');
  assert.equal(f.sandbox.ORD[0].prescribedOn,f.old.prescribedOn);assert.equal(f.spoken.at(-1),'Non enregistré');
  assert.match(html,/ORDREF[.]set\(\{items:ORD[.]map\(\(\{prescribedOn,[.][.][.]legacy\}\)=>legacy\)/);
+});
+
+test('Le sup ne reçoit que quatre nombres ; une absence de date n’est pas zéro',()=>{
+ const {api,old}=fixture();
+ const safe=x=>JSON.parse(JSON.stringify(x));
+ assert.equal(api.oBsiCounts([{...old,fin:'date inconnue'}],'2026-12-07'),null);
+ assert.equal(api.oBsiCounts([{...old,done:true}],'2026-12-07'),null);
+ assert.deepEqual(safe(api.oBsiCounts([old,{...old,fin:'2026-12-08'},{...old,fin:'2026-12-07'},{...old,fin:'2026-12-06'},{...old,type:'Autre'},{...old,done:true}],'2026-12-07')),{j7:1,j3:1,jour:1,retard:1});
+ assert.deepEqual(safe(api.oBsiCounts([{...old,fin:'2027-01-05'}],'2026-12-07')),{j7:0,j3:0,jour:0,retard:0});
+ assert.match(html,/if\(!state[.]linked\|\|!state[.]enabled\|\|!oCanDate\(\)\)return/);
 });
