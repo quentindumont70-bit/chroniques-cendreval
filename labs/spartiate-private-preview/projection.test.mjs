@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {SCOPES,project} from './projection.mjs';
+
+const opts={from:'2026-12-01',to:'2026-12-07',now:'2026-12-07',scopes:[...SCOPES]};
+const fixture={programme:{week:1,templates:[{id:'secret-id',name:'SECRET NOTE',archived:false,rows:[{key:'dip',sets:3,target:8,notes:'PRIVATE'}]}]},performances:[{id:'private-id',date:'2026-12-07',exercise:'Dips',group:'Pectoraux',weight:0,reps:8,count:2,notes:'SECRET'},{date:'2026-12-07',exercise:'SECRET PERSON',group:'Autre',weight:10,reps:8,count:1},{date:'2026-12-08',exercise:'Dips',group:'Pectoraux',weight:10,reps:8,count:2}],recuperation:{days:{'2026-12-07':{sleep:4,energy:3,sore:2,pain:'yes',notes:'PRIVATE'}}},full_metal_merguez:[{date:'2026-12-07',weight:15,cycles:4,sets:3,quality:'clean',rir:2,photos:'SECRET IMAGE'}],photos:['PRIVATE PHOTO'],vault:'PRIVATE VAULT'};
+const p=project(fixture,opts),serialized=JSON.stringify(p),none=project(fixture,{...opts,scopes:[]}),one=project(fixture,{...opts,scopes:['performances']}),missing=project({},opts);
+const throws=f=>{try{f();return false}catch{return true}};
+const checks=[Object.keys(p.rapports).length===5,p.rapports.programme.personnalisees[0].nom==='Modèle 1',p.rapports.performances.releves.length===1,p.rapports.performances.releves[0].charge_kg===0,p.entrees_ecartees.performances===1,p.rapports.recuperation.bilans[0].sommeil_sur_5===4,p.rapports.full_metal_merguez.journal[0].cycles_par_serie===4,p.rapports.progression.statistiques.series===2,!/SECRET|PRIVATE|private-id|secret-id|"pain"|"photos"|"vault"/.test(serialized),Object.keys(none.rapports).length===0,Object.keys(one.rapports).join()==='performances',missing.indisponibles.length===5,throws(()=>project(fixture,{...opts,scopes:['photos']})),throws(()=>project(fixture,{...opts,scopes:['programme','programme']})),throws(()=>project(fixture,{...opts,to:'2026-12-08'})),throws(()=>project(fixture,{...opts,from:'2026-10-01'})),JSON.stringify(fixture).includes('PRIVATE PHOTO'),project({...fixture,performances:[{...fixture.performances[0],weight:''}]},opts).rapports.performances.releves.length===0];
+
+test('projection opt-in, whitelist, bounded dates, no media or free text',()=>checks.forEach((v,i)=>assert.equal(v,true,'check '+i)));
