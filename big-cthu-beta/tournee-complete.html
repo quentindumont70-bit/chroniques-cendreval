@@ -2203,7 +2203,8 @@ function edForm(){const p=DR,sh=document.getElementById("sheet"),jj=p.j||ALL,rhy
  <div class="lab" style="margin-top:12px">Exceptions · 2 semaines à partir du ${short(CW[0])} · tape une date pour l'activer ou la retirer</div><div class="cal">${CW.map(s=>`<span class="${onDate(p,s)?"y":""} ${ex.includes(s)?"exd":""}" onclick="edDate('${s}')">${JC[DT(s).getDay()][0]}<b>${DT(s).getDate()}</b></span>`).join("")}</div>
  ${p.cyc?`<div class="sub" style="margin-top:7px">Rythme en cycles (chimio / Granocytes). Toucher un jour le remplace par des jours fixes.</div>`:""}${p.only?`<div class="sub" style="margin-top:7px">Ce patient n'est vu qu'à des dates précises. <button class="lnk" onclick="delete DR.only;edForm()">Revenir aux jours habituels</button></div>`:""}${f("exc","Note sur les exceptions",p.exc,"Ex. pas de passage samedi 7")}</div>
  ${trtForm(p)}${suspForm(p)}
- <div class="acts" style="margin-bottom:12px"><button class="btn" style="flex:1;justify-content:center" onclick="edSave()">Enregistrer</button>${p._new?"":`<button class="btn ghost" id="delb" onclick="edDel(this)">Retirer de la tournée</button>`}</div>
+ <div class="acts" style="margin-bottom:12px"><button class="btn" type="button" style="flex:1;justify-content:center;min-height:44px" onclick="edSave()">Enregistrer</button></div>
+ ${p._new?"":`<details class="blk"><summary>Supprimer la fiche</summary><p class="sub">Pour arrêter les passages tout en gardant la fiche, utilise « Fin de prise en charge ».</p><button class="btn ghost" type="button" style="min-height:44px" onclick="edDel(this)">Supprimer la fiche patient…</button></details>`}
  <div class="warnbox">Les modifications s'appliquent tout de suite chez les remplaçants qui utilisent le lien. Pense à me les signaler pour mettre à jour la sauvegarde.</div></div>`;
  sh.classList.add("on","ed");sh.scrollTop=sh.scrollTop}
 function edGrab(){
@@ -2221,7 +2222,16 @@ function edDate(s){edGrab();const rm=a=>(DR[a]||[]).filter(x=>x!==s);if(DR.only)
 async function edSave(){edGrab();if(!DR.n||!DR.a){toast("Il faut au moins un nom et une adresse");return}
  if(DR._new&&!DR.deb){toast("Indique la date du premier passage. Aucun enregistrement.");return}
  if(DR.deb&&!(/^\d{4}-\d{2}-\d{2}$/.test(DR.deb)&&!Number.isNaN(Date.parse(DR.deb+"T12:00:00Z")))){toast("Date de début invalide. Aucun enregistrement.");return}const isNew=DR._new;delete DR._new;if(!DR.h)DR.h="—";const i=P.findIndex(x=>x.id===DR.id);const prev=P.slice();const before=i>=0?P[i]:null;if(i<0)P=P.concat(DR);else{P=P.slice();P[i]=DR}if(await cfgSave(isNew?"Patient ajouté":"Fiche mise à jour")){const id=DR.id;try{fhLog(before,DR)}catch(e){}document.getElementById("sheet").classList.remove("ed");fiche(id,true)}else P=prev}
-async function edDel(b){if(!b.dataset.c){b.dataset.c=1;b.textContent="Confirmer le retrait";setTimeout(()=>{if(b.isConnected){b.dataset.c="";b.textContent="Retirer de la tournée"}},4000);return}const prev=P;P=P.filter(x=>x.id!==DR.id);if(await cfgSave("Patient retiré de la tournée"))closeF();else P=prev}
+async function edDel(b){
+ if(b.disabled)return;
+ const id=DR&&DR.id;if(!id||!P.some(p=>p.id===id))return;
+ if(!confirm("Supprimer cette fiche de la liste Patients ? Pour arrêter seulement les passages, annule et utilise Fin de prise en charge."))return;
+ b.disabled=true;
+ const prev=P;P=P.filter(p=>p.id!==id);
+ try{if(await cfgSave("Fiche supprimée"))closeF();else P=prev}
+ catch(_){P=prev;toast("Suppression impossible. Fiche conservée.")}
+ finally{b.disabled=false}
+}
 async function mvP(id,dir){const i=P.findIndex(x=>x.id===id),j=i+dir;if(j<0||j>=P.length)return;const a=P.slice();[a[i],a[j]]=[a[j],a[i]];const prev=P;P=a;render();if(!(await cfgSave("Ordre de passage mis à jour"))){P=prev;render()}}
 
 /* --- BLOC 14 : photos depuis le terrain --- */
