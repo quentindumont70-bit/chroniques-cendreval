@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+const html=readFileSync(new URL('../big-cthu-beta/kitchen.html',import.meta.url),'utf8');
+const env={};
+vm.runInNewContext(html.slice(html.indexOf('/* V25 chef ranking'),html.indexOf('/* End V25 chef ranking */'))+'\nObject.assign(globalThis,{chefContext,chefOptions,chefRank})',env);
+const {chefContext,chefOptions,chefRank}=env;
+const opt=p=>chefOptions({priority:'stock',time:'',category:'',protein:'',carbs:'',favoritesOnly:false,useTargets:false,...p});
+const r=(id,p,c,t)=>[id,id,'Œufs',t,[['œufs',100]],'Cuire.',[400,p,30,c]];
+const matches=[{r:r('a',20,5,10),ratio:.9,urgent:1,unknown:0},{r:r('b',50,15,20),ratio:.7,urgent:0,unknown:1},{r:r('c',35,8,15),ratio:.8,urgent:2,unknown:0}],context={protein:30,carbs:10},flags={b:{fav:true,rating:5}};
+test('chef rank preserves stock priority and respects explicit filters',()=>{
+ for(const [options,id] of [[{},'a'],[{priority:'favorites'},'b'],[{priority:'protein'},'b'],[{priority:'balance',useTargets:true},'c'],[{priority:'balance'},'a'],[{soonFirst:true},'c']])assert.equal(chefRank(matches,opt(options),context,flags)[0].r[0],id);
+ assert.equal(chefRank(matches,opt({protein:'30',carbs:'10'}),context,flags).map(x=>x.r[0]).join(),'c');
+ assert.equal(chefRank(matches,opt({time:'15'}),context,flags).length,2);
+ assert.equal(chefRank(matches,opt({favoritesOnly:true}),context,flags).length,1);
+ assert.equal(opt({protein:'-1'}),null);
+ assert.equal(opt({carbs:'0'}).carbs,0);
+});
+test('remaining targets use only known logged values, never assume missing days are zero',()=>{
+ const day='2026-12-07',jk='big-cthu-kitchen-journal-v1',fk='big-cthu-spartiate-fuel-v1',data=new Map([[fk,JSON.stringify({protein:120,training:null,rest:null,carbs:30,days:{}})]]),storage={getItem:k=>data.get(k)??null,setItem(){throw Error('unexpected write')}};
+ const e={id:'a',date:day,meal:'Déjeuner',kind:'manual',name:'Repas',amount:'',recipe:null,portions:null,macros:[500,40,30,10]};
+ assert.equal(chefContext(storage,day).protein,null);
+ data.set(jk,JSON.stringify([e]));
+ assert.equal(chefContext(storage,day).protein,80);
+ assert.equal(chefContext(storage,day).carbs,20);
+ data.set(jk,JSON.stringify([{...e,macros:[500,40,30,null]}]));
+ assert.equal(chefContext(storage,day).carbs,null);
+ data.set(jk,'bad');assert.equal(chefContext(storage,day).status,'blocked');
+});
