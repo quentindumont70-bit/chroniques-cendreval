@@ -1385,14 +1385,35 @@ function viewNotes(){
 function ok(id){const e=document.getElementById(id);if(e){e.textContent="✓ Enregistré";clearTimeout(e._t);e._t=setTimeout(()=>e.textContent="",1200)}}
 function shareNotes(){const t=anon(notesText());if(navigator.share)navigator.share({text:t}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>alert("Copié, colle-le dans WhatsApp."));else prompt("Copie ce texte :",t)}
 function clearAll(){try{TOUR_STORE.keys().filter(k=>/^tidel_(done_|dt_|pn_|notes_gen|memo_|memod_|tk_|ord_|cs_|abs_|fac_|hx_)/.test(k)).forEach(k=>TOUR_STORE.removeItem(k))}catch(e){}syncPush();render()}
+let tqInfoCurrent="";
+const TQ_INFO_GROUPS=[
+ ["preparer","Préparer la tournée","Horaires, piluliers et organisation"],
+ ["bilan","Bilan et facturation","Bilan mensuel, absences et vérifications"],
+ ["fiches","Fiches et contacts","Coordonnées, labos et dossiers à compléter"],
+ ["reglages","Réglages et sauvegardes","Mode édition, coffre, sauvegardes et aide"]
+];
+function tqInfoPick(key){
+ if(!TQ_INFO_GROUPS.some(row=>row[0]===key))return;
+ tqInfoCurrent=tqInfoCurrent===key?"":key;
+ render();
+ const control=document.getElementById("tq-info-"+key);
+ if(control)control.focus({preventScroll:true});
+}
+function tqInfoExtras(...blocks){return blocks.map(fn=>{try{return fn()}catch(_){return ""}}).join("")}
 function viewInfo(){
  const groups={};P.forEach(p=>{const k=p.lieu||p.a;(groups[k]=groups[k]||[]).push(p)});
- return `${editBlock()}${modeBlock()}${typeof impBlock==="function"?impBlock():""}${lockBlock()}${saveBlock()}${ctBlock()}<div class="blk"><div class="lab">Déroulé type</div>Départ vers <b>6h45</b>, fin vers <b>11h</b>. Horaires indicatifs.</div>
+ const make={
+ preparer:()=>`<div class="blk"><div class="lab">Déroulé type</div>Départ vers <b>6h45</b>, fin vers <b>11h</b>. Horaires indicatifs.</div>
  <div class="blk"><div class="lab">Plusieurs patients au même endroit</div>${Object.entries(groups).filter(([k,v])=>v.length>1).map(([k,v])=>`<div style="margin:8px 0"><b>${k.split(",")[0]}</b><div class="sub">${v.map(p=>p.n.split(" ").slice(1).join(" ")+" · "+(p.etage||"")).join("<br>")}</div></div>`).join("")}</div>
- <div class="blk"><div class="lab">Jours particuliers · ${perLabel()}</div>${P.filter(p=>perDays(p).length<PER.length).map(p=>`<div style="margin:7px 0;display:flex;justify-content:space-between;gap:10px"><b>${p.n}</b><span class="sub" style="text-align:right">${perDays(p).map(short).join(", ")}</span></div>`).join("")}</div>
- ${compBlock()}${pilBlock()}${statsBlock()}${monthBlock()}${naisAll()}${cthuBlocks()}${legend()}${labRefBlock()}${labosBlock()}${viewPlan()}<div class="blk"><div class="lab">Apparence et aide</div><div class="acts"><button class="btn ghost" onclick="openPk()">🎨 Changer d'ambiance</button><button class="btn ghost" onclick="guide(0)">❔ Revoir le guide</button><button class="btn ghost" onclick="newsOpen()">✨ Quoi de neuf</button></div></div>
- <div class="warnbox">🔒 Document confidentiel : données de santé et codes d'accès. À ne partager qu'avec les remplaçants, et à supprimer du téléphone à la fin du remplacement.</div>`;
+ <div class="blk"><div class="lab">Jours particuliers · ${perLabel()}</div>${P.filter(p=>perDays(p).length<PER.length).map(p=>`<div style="margin:7px 0;display:flex;justify-content:space-between;gap:10px"><b>${p.n}</b><span class="sub" style="text-align:right">${perDays(p).map(short).join(", ")}</span></div>`).join("")}</div>${pilBlock()}${statsBlock()}${viewPlan()}${tqInfoExtras(veilleBlock,horizonBlock)}`,
+ bilan:()=>`${monthBlock()}${tqInfoExtras(reconBlock,anomBlock,endRepBlock,pstatBlock)}`,
+ fiches:()=>`${compBlock()}${ctBlock()}${labRefBlock()}${labosBlock()}${naisAll()}`,
+ reglages:()=>`${editBlock()}${modeBlock()}${typeof impBlock==="function"?impBlock():""}${lockBlock()}${saveBlock()}${tqInfoExtras(checkBlock)}${legend()}<div class="blk"><div class="lab">Apparence et aide</div><div class="acts"><button class="btn ghost" onclick="openPk()">🎨 Changer d'ambiance</button><button class="btn ghost" onclick="guide(0)">❔ Revoir le guide</button><button class="btn ghost" onclick="newsOpen()">✨ Quoi de neuf</button></div></div>
+ <div class="warnbox">🔒 Document confidentiel : données de santé et codes d'accès. À ne partager qu'avec les remplaçants, et à supprimer du téléphone à la fin du remplacement.</div>`
+ };
+ return `<div class="blk" id="tq-info-index"><p class="sub" style="margin:0 0 10px">Choisis ce que tu veux faire.</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:8px">${TQ_INFO_GROUPS.map(([key,title,desc])=>`<button id="tq-info-${key}" type="button" class="btn ${tqInfoCurrent===key?"":"ghost"}" aria-expanded="${tqInfoCurrent===key}" aria-controls="tq-info-panel" style="display:grid;gap:3px;text-align:left;min-height:60px;white-space:normal" onclick="tqInfoPick('${key}')"><span>${title}</span><small style="font-weight:500">${desc}</small></button>`).join("")}</div></div><section id="tq-info-panel" ${tqInfoCurrent?'aria-labelledby="tq-info-'+tqInfoCurrent+'"':"hidden"}>${make[tqInfoCurrent]?make[tqInfoCurrent]():""}</section>`;
 }
+
 function fiche(id,keep){curF=id;document.getElementById('sheet').classList.remove('fm');
  const p=P.find(x=>x.id===id);if(!p){closeF();return}const ph=photosOf(p),rhythm=tourRhythmDisplay(p,day),n=st.get("pn_"+p.id,"");
  const sh=document.getElementById("sheet");
@@ -2542,7 +2563,7 @@ function CHR(){const a=addD(TODAY,-60)<addD(day,-30)?addD(TODAY,-60):addD(day,-3
 function chipFix(){const c=document.querySelector(".chips.sc");if(!c)return;if(chipKeep!=null){c.scrollLeft=chipKeep;chipKeep=null;return}const o=c.querySelector(".chip.on");if(o)c.scrollLeft=o.offsetLeft-(c.clientWidth-o.offsetWidth)/2}
 function shiftW(n){day=addD(day,7*n);render()}
 
-function goInfo(){closePk();tab='info';document.querySelectorAll('nav.tabs button').forEach(x=>x.classList.remove('on'));window.scrollTo(0,0);render()}
+function goInfo(){closePk();if(tab!=='info')tqInfoCurrent='';tab='info';document.querySelectorAll('nav.tabs button').forEach(x=>x.classList.remove('on'));window.scrollTo(0,0);render()}
 /* ===== Glisser pour changer de jour + calendrier mensuel + ligne « maintenant » ===== */
 function goDay(n){day=addD(day,n);const m=document.getElementById("app");m.classList.remove("sl","sr");void m.offsetWidth;m.classList.add(n>0?"sl":"sr");render();if(navigator.vibrate)navigator.vibrate(6)}
 (function(){let sx=0,sy=0,t0=0,ok=false;
@@ -2846,7 +2867,7 @@ function compBlock(){const A=P.map(p=>[p,compMiss(p)]),tot=P.length*COMP.length,
  return `<div class="blk"><div class="lab">📋 Fiches à compléter <span class="ob ${pc===100?"ok":"due"}" style="margin-left:auto">${pc}%</span></div><div class="bar" style="margin:4px 0 10px"><i style="width:${pc}%"></i></div><div class="sub" style="margin-bottom:8px">Médecin, allergies (écris « Aucune connue » si c'est le cas), antécédents, traitements, cotation. Photographie un dossier dans la catégorie 📄 et je complète la fiche.</div>${B.length?`<details class="hst"><summary>${B.length} fiche${B.length>1?"s":""} incomplète${B.length>1?"s":""}</summary>${B.map(([p,m])=>`<button class="li" onclick="fiche('${p.id}')"><span class="av">${initials(p.n)}</span><span class="x"><div><b>${p.n}</b></div><div class="sub">Manque : ${m.map(x=>x[1]).join(", ")}</div></span><span class="ar">›</span></button>`).join("")}</details>`:`<div class="sub">✓ Toutes les fiches sont complètes.</div>`}</div>`}
 /* piluliers de la semaine */
 function pilBlock(){const L=P.filter(p=>p.pil);if(!L.length)return"";const done=L.filter(p=>st.get(pilKey(p),false)).length;return `<div class="blk"><div class="lab">💊 Piluliers de la semaine <span class="ob ${done===L.length?"ok":"due"}" style="margin-left:auto">${done}/${L.length}</span></div>${L.map(p=>`<div class="ct"><div><b>${p.n}</b><div class="sub">${esc(p.pil.split("\n")[0].slice(0,70))}</div></div><span class="ctr"><button class="btn ghost" onclick="pilOpen('${p.id}')">Voir</button><button class="cp" style="${st.get(pilKey(p),false)?"background:var(--soft);color:var(--acc)":""}" onclick="pilTog('${p.id}')" aria-label="Préparé">${st.get(pilKey(p),false)?"✓":"☐"}</button></span></div>`).join("")}</div>`}
-function infoNav(){if(tab!=="info")return;const app=document.getElementById("app");if(!app||app.querySelector(".fnav"))return;const M=[["💾","Sauvegarde"],["📞","Contacts"],["📋","Fiches"],["💊","Piluliers"],["⏱","Horaires"],["📊","Bilan"],["🧪","Labos"],["🎂","Naissances"],["📑","Rapport"],["🌙","Anomalies"],["🧾","Facturation"],["🩺","Check-up"],["🌅","Demain"],["🗓","30 jours"],["👤","Par patient"]],items=[];[...app.children].filter(b=>b.classList.contains("blk")).forEach(b=>{const l=b.querySelector(".lab");if(!l)return;const tx=l.textContent,m=M.find(([e])=>tx.includes(e));if(m&&!items.some(i=>i[0]===m[0])){b.dataset.nv=m[0];items.push(m)}});if(items.length<3)return;const n=document.createElement("div");n.className="fnav";n.innerHTML=items.map(([e,l])=>`<button onclick="inGo('${e}')">${e} ${l}</button>`).join("");app.insertBefore(n,app.firstChild)}
+function infoNav(){if(tab!=="info")return;const app=document.getElementById("app");if(!app||app.querySelector("#tq-info-index,.fnav"))return;const M=[["💾","Sauvegarde"],["📞","Contacts"],["📋","Fiches"],["💊","Piluliers"],["⏱","Horaires"],["📊","Bilan"],["🧪","Labos"],["🎂","Naissances"],["📑","Rapport"],["🌙","Anomalies"],["🧾","Facturation"],["🩺","Check-up"],["🌅","Demain"],["🗓","30 jours"],["👤","Par patient"]],items=[];[...app.children].filter(b=>b.classList.contains("blk")).forEach(b=>{const l=b.querySelector(".lab");if(!l)return;const tx=l.textContent,m=M.find(([e])=>tx.includes(e));if(m&&!items.some(i=>i[0]===m[0])){b.dataset.nv=m[0];items.push(m)}});if(items.length<3)return;const n=document.createElement("div");n.className="fnav";n.innerHTML=items.map(([e,l])=>`<button onclick="inGo('${e}')">${e} ${l}</button>`).join("");app.insertBefore(n,app.firstChild)}
 function inGo(e){const b=document.querySelector('#app [data-nv="'+e+'"]');if(b)b.scrollIntoView({behavior:"smooth",block:"start"})}
 /* ===== Bloc 35 : ardoise + mode routine (rien à cocher) ===== */
 function ROUT(){return !!st.get("routine",0)}
