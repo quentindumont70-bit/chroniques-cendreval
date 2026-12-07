@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {runInNewContext,Script} from 'node:vm';
+import * as liveModule from '../big-cthu-beta/tournee-inbox-live.js';
 const html=await readFile(new URL('../big-cthu-beta/tournee-complete.html',import.meta.url),'utf8');
 const source=html.split('<script type="text/plain" id="tour-source-js">')[1].split('</script>')[0];
 function cut(a,b){const x=html.indexOf(a),y=html.indexOf(b,x+a.length);assert.ok(x>=0&&y>x);return html.slice(x,y);}
@@ -19,13 +20,13 @@ function fixture(){
   els.push(n);return n;
  }
  const keys={getItem:()=>raw};
- const ctx={document:{createElement:element,getElementById:()=>null},window:{},CFG:{ref:null},secureBooted:true,secureKey:{},secureConflictDetected:false,
+ const ctx={liveModule,document:{createElement:element,getElementById:()=>null},window:{},CFG:{ref:null},secureBooted:true,secureKey:{},secureConflictDetected:false,
   SECURE_KEY:'fictif',localStorage:{getItem:()=>'coffre'},secureLastWrittenRecord:'coffre',secureGen:12,P:[p],
   crypto:{randomUUID:()=> 'commande-fictive'},TOUR_STORE:keys,tqWeeks:()=>[],render(){},toast(){},
   tqCommitVaultKey:async(_key,next,old)=>{assert.equal(raw,old);writes++;raw=next;},
   ALL:[0,1,2,3,4,5,6],DT:d=>new Date(d+'T12:00:00Z'),tqOverride:()=>null,suspOf:()=>false,cyk:()=>false,
  };
- runInNewContext(calendarGlobals+dateHelpers+routeList+core+flow+";tqRhythmToday=()=> '2098-12-01';this.check={tqParseLocalRhythm,tqPreviewLocalRhythm,onDate,list,tourRhythmDisplay};",ctx);
+ runInNewContext(calendarGlobals+dateHelpers+routeList+core+flow.replace("await import(\'./tournee-inbox-live.js\')","liveModule")+";tqRhythmToday=()=> '2098-12-01';this.check={tqParseLocalRhythm,tqPreviewLocalRhythm,tqPreviewLiveRhythm,onDate,list,tourRhythmDisplay};",ctx);
  const out=element('out'),actions=element('actions');
  const preview=()=>{ctx.check.tqPreviewLocalRhythm({day:5,from:'2098-12-07'},out,actions);const [label,save,cancel]=actions.children;const selector=label.children[0];return {selector,save,cancel}};
  return {ctx,out,preview,writes:()=>writes,p};
@@ -149,4 +150,35 @@ test('la liste réelle distingue rythme de base, date de début et ajout excepti
  assert.match(f.out.textContent,/Rythme enregistré. Planning du/);
  assert.equal(f.p.j.length,7);
  assert.match(html,/Rythme de base \(hors consigne datée\)/);
+});
+test('consigne réelle signée : aucun effet avant confirmation et aucun rejeu',async()=>{
+ const f=fixture(),subtle=crypto.subtle;
+ const key=await subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},false,['sign','verify']);
+ const now=Date.now(),deviceId='Y'.repeat(32);
+ const v={type:liveModule.LIVE_TYPE,id:'Q'.repeat(32),aud:deviceId,iat:now,exp:now+60000,day:5,from:'2098-12-07'};
+ v.sig=Buffer.from(await subtle.sign({name:'ECDSA',hash:'SHA-256'},key.privateKey,liveModule.canonicalLiveRhythm(v))).toString('base64url');
+ const trust={deviceId,publicKey:key.publicKey,subtle,now};
+ const out={isConnected:true,textContent:''},actions={isConnected:true,children:[],append(x){this.children.push(x)},replaceChildren(){this.children=[]}};
+ const open=()=>f.ctx.check.tqPreviewLiveRhythm(async()=>v,trust,out,actions);
+ f.ctx.secureConflictDetected=true;
+ await assert.rejects(open(),/coffre local/);
+ f.ctx.secureConflictDetected=false;
+ assert.equal(await open(),true);
+ let [label,save]=actions.children;
+ let selector=label.children[0];
+ assert(save.disabled);
+ selector.value=f.p.id;selector.onchange();
+ assert(!save.disabled);assert.equal(f.writes(),0);
+ f.ctx.secureConflictDetected=true;
+ await save.onclick();assert.equal(f.writes(),0);
+ f.ctx.secureConflictDetected=false;
+ await open();
+ [label,save]=actions.children;
+ selector=label.children[0];selector.value=f.p.id;selector.onchange();
+ await save.onclick();assert.equal(f.writes(),1);
+ assert.equal(f.ctx.check.list('2098-12-08').length,0);
+ await open();
+ [label,save]=actions.children;
+ selector=label.children[0];selector.value=f.p.id;selector.onchange();
+ assert(save.disabled);assert.match(out.textContent,/déjà appliquée/);
 });

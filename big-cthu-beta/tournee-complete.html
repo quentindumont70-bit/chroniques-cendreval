@@ -856,6 +856,32 @@ function tqRelayTestBlock(){
  '<button type="button" class="btn ghost" data-relay="remove" hidden>Oublier cette association</button>'+
  '<p class="sub" role="status" aria-live="polite" data-relay="result"></p></details>';
 }
+// Release-pinned public verification key; no secret is shipped with the app.
+const TQ_LIVE_RELAY=Object.freeze({"endpoint":"https://big-cthu-liaison-tournee.quentin-dumont70.chatgpt.site/","key":{"kty":"EC","x":"EPf3RHsRSvyoPI73wzRNQVzxH1vZHhWUUsR5s38H16o","y":"-XtddIupw93pNi_AfRvznxFdSLpc83vmGUBlYbFsh3E","crv":"P-256"}});
+async function tqOpenRelayLive(details){
+ if(!TQ_LIVE_RELAY||!details.open||details.dataset.loaded)return;
+ details.dataset.loaded='1';
+ try{
+  const {attachRelayLive}=await import('./tournee-relay-live-ui.js');
+  if(details.isConnected)await attachRelayLive(details,{...TQ_LIVE_RELAY,preview:tqPreviewLiveRhythm});
+ }catch(_){
+  delete details.dataset.loaded;
+  const out=details.querySelector('[data-relay="result"]');
+  if(out)out.textContent='Liaison indisponible. Aucun passage modifié.';
+ }
+}
+function tqRelayLiveBlock(){
+ if(!TQ_LIVE_RELAY)return '';
+ return '<details class="tq-week" ontoggle="tqOpenRelayLive(this)"><summary>Consignes du chat</summary>'+
+ '<p>Choisis la fiche et confirme ici. Le nom ne quitte pas ton iPhone.</p>'+
+ '<form class="tq-chat-form" data-relay="pair-form"><label class="fl">Autorisation à usage unique'+
+ '<input type="password" maxlength="65" autocomplete="off" autocapitalize="off" spellcheck="false" data-relay="invitation"></label>'+
+ '<button type="submit" data-relay="pair" disabled>Associer cet iPhone</button></form>'+
+ '<button type="button" class="btn" data-relay="retrieve" style="display:none" hidden>Recevoir la consigne</button>'+
+ '<button type="button" class="btn ghost" data-relay="remove" style="display:none" hidden>Oublier cette association</button>'+
+ '<p class="sub" role="status" aria-live="polite" data-relay="result"></p>'+
+ '<div class="tq-preview" data-relay="actions"></div></details>';
+}
 function tqChatBlock(){
  return '<section class="tq-chat" aria-label="Assistant local de Tournée">'+
  '<h3>💬 Assistant de tournée</h3>'+
@@ -1786,6 +1812,30 @@ function tqParseLocalRhythm(text){
 function tqRhythmToday(){
  return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 }
+function tqCheckLiveRhythm(pick,state){
+ if(!pick.live)return;
+ if(pick.live.day!==pick.day||pick.live.from!==pick.from||pick.live.exp<=Date.now())
+  throw Error('Consigne expirée. Aucun passage modifié.');
+ if(state.rules.some(rule=>rule.id===pick.live.id))
+  throw Error('Consigne déjà appliquée. Aucun passage modifié.');
+}
+/* Only the separately configured production transport calls this function. */
+async function tqPreviewLiveRhythm(pull,trust,out,actions){
+ if(!secureBooted||!secureKey||secureConflictDetected||CFG.ref||window.claude?.use||
+    localStorage.getItem(SECURE_KEY)!==secureLastWrittenRecord)
+  throw Error('Ouvre le coffre local à jour avant de recevoir une consigne réelle.');
+ const generation=secureGen;
+ const {receiveLiveRhythm}=await import('./tournee-inbox-live.js');
+ const live=await receiveLiveRhythm(pull,trust);
+ if(!out.isConnected||!actions.isConnected)return false;
+ if(secureConflictDetected||generation!==secureGen||localStorage.getItem(SECURE_KEY)!==secureLastWrittenRecord)
+  throw Error('Le coffre a changé. Aucun passage modifié.');
+ actions.replaceChildren();
+ if(!live){out.textContent='Aucune consigne en attente.';return false;}
+ tqPending=null;
+ tqPreviewLocalRhythm({day:live.day,from:live.from,live},out,actions);
+ return true;
+}
 function tqRhythmContext(pick,id){
  if(!secureBooted||!secureKey||secureConflictDetected||CFG.ref||window.claude?.use||
     localStorage.getItem(SECURE_KEY)!==secureLastWrittenRecord)throw Error('Ouvre le coffre local à jour. Aucun enregistrement à distance.');
@@ -1793,7 +1843,8 @@ function tqRhythmContext(pick,id){
  if(matches.length!==1)throw Error('Sélectionne la fiche dans Tournée.');
  const p=matches[0],state=tourCommandReadRules(), today=tqRhythmToday();
  tqWeeks(true);
- const command={id:crypto.randomUUID(),op:'rythme-passages',target:id,from:pick.from,days:[pick.day],version:state.version};
+ tqCheckLiveRhythm(pick,state);
+ const command={id:pick.live?.id||crypto.randomUUID(),op:'rythme-passages',target:id,from:pick.from,days:[pick.day],version:state.version};
  const next=tourCommandCore.prepare(state,command,p,today);
  return {p,next,old:TOUR_STORE.getItem(TOUR_COMMAND_KEY),generation:secureGen,today};
 }
@@ -1826,6 +1877,7 @@ function tqPreviewLocalRhythm(pick,out,actions){
   try{
    if(!secureBooted||!secureKey||secureConflictDetected||CFG.ref||window.claude?.use||preview.generation!==secureGen||preview.today!==tqRhythmToday()||localStorage.getItem(SECURE_KEY)!==secureLastWrittenRecord||!P.includes(preview.p))
     throw Error('La tournée a changé. Relance l’aperçu.');
+   tqCheckLiveRhythm(pick,tourCommandReadRules());
    await tqCommitVaultKey(TOUR_COMMAND_KEY,JSON.stringify(preview.next),preview.old);
   }catch(e){preview=null;out.textContent=e.message;cancel.disabled=false;selector.disabled=false;return;}
   finally{writing=false;}
@@ -1848,7 +1900,7 @@ function tqChatBlock(){
  '<label class="fl" for="tq-chat-input" style="flex:1 1 100%">Ta demande<input id="tq-chat-input" type="search" maxlength="600" autocomplete="off" placeholder="Ex. demain : prise de sang à prévoir"></label>'+
  '<button type="submit">Analyser</button></form>'+
  '<div id="tq-chat-output" class="tq-chat-output" role="status" aria-live="polite"></div>'+
- '<div class="tq-preview" id="tq-chat-preview"></div>'+tqRelayTestBlock()+
+ '<div class="tq-preview" id="tq-chat-preview"></div>'+(TQ_LIVE_RELAY?tqRelayLiveBlock():tqRelayTestBlock())+
  '<div class="tq-guide">Exemples : « Note pour demain : préparer le prélèvement » ; « [patient] cette semaine chimio vendredi samedi dimanche et semaine prochaine granocyte ». « Rythme : vendredi seulement à partir du 11/12/2026 ». Les textes inconnus restent sans effet.</div>'+
  '</section>';
 }
