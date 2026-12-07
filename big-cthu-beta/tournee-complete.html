@@ -569,6 +569,7 @@ body.tournee-locked #tour-save-strip{display:none}
 .tq-week-days legend{font-size:12px;font-weight:700;margin-bottom:7px}
 .tq-week-days label{display:inline-flex;gap:4px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:12px;font-weight:700;min-height:44px}
 .tq-week-days input{accent-color:var(--acc);width:18px;height:18px}
+.tq-dated-rhythm button[hidden]{display:none!important}.tq-dated-rhythm button{min-height:44px}.tq-dated-rhythm input[type=date]{min-height:44px;min-width:0}
 .tq-week .tq-actions{display:flex;gap:7px;flex-wrap:wrap}
 .tq-week .tq-actions button{flex:1 1 130px}
 .tq-week .tq-status{margin-top:8px;font-size:12px;white-space:pre-wrap;color:var(--ink)}
@@ -1319,7 +1320,7 @@ function fiche(id,keep){curF=id;document.getElementById('sheet').classList.remov
  ${ardBlock(p)}<div class="blk"><div class="lab">📌 Pense-bêtes</div>${around(day,7,45).flatMap(s=>memos(s).filter(m=>m.p===p.id).map(m=>`<div class="sub" style="margin:3px 0"><b>${short(s)}</b> · ${esc(m.t)}</div>`)).join("")||`<div class="sub">Aucun pour l'instant.</div>`}<button class="btn ghost" style="margin-top:8px" onclick="memoForm('${p.id}')">＋ Ajouter un pense-bête</button></div>
  ${cHist(p)}${dossierBlock(p)}${trtBlock(p)}${hospBlock(p)}${rdvBlock(p)}${friseBlock(p)}${typeof fhBlock==="function"?fhBlock(p):""}${ordoFiche(p)}${(p.taches||[]).length?`<div class="blk"><div class="lab">🔔 Rappels périodiques</div>${p.taches.map(tk=>`<button class="rt ${taskDone(p,tk)?"d":""}" onclick="togTask('${p.id}','${tk.k}')"><i class="mini">${IC.chk}</i><span>${tk.txt} <em class="sub">· ${tk.f==="hebdo"?"1×/semaine":"1×/mois"}</em></span></button>`).join("")}</div>`:""}
  ${p.labo?`<div class="blk"><div class="lab">🧪 Laboratoire</div>Suivi chez <b>${p.labo}</b>${CTPRO.filter(c=>c.g===p.labo).map(proRow).join("")}</div>`:""}
- <div class="blk"><div class="lab">📅 Passages · 2 semaines</div>${rhythm?`<p class="sub">${esc(rhythm)}</p>`:""}<div class="cal">${mkPer(wk(day)[0],addD(wk(day)[0],13)).map(s=>`<span class="${onDate(p,s)?"y":""} ${s===day?"cur":""}">${JC[DT(s).getDay()][0]}<b>${DT(s).getDate()}</b></span>`).join("")}</div>${p.exc?`<div class="sub" style="margin-top:7px">${p.exc}</div>`:""}<button type="button" class="btn ghost" style="margin-top:10px;min-height:44px" onclick="editPassageDays()">${p.cyc?"Ouvrir les réglages de passage":"Modifier les jours habituels"}</button></div>
+ <div class="blk"><div class="lab">📅 Passages · 2 semaines</div>${rhythm?`<p class="sub">${esc(rhythm)}</p>`:""}<div class="cal">${mkPer(wk(day)[0],addD(wk(day)[0],13)).map(s=>`<span class="${onDate(p,s)?"y":""} ${s===day?"cur":""}">${JC[DT(s).getDay()][0]}<b>${DT(s).getDate()}</b></span>`).join("")}</div>${p.exc?`<div class="sub" style="margin-top:7px">${p.exc}</div>`:""}<button type="button" class="btn ghost" style="margin-top:10px;min-height:44px" onclick="editPassageDays()">${p.cyc?"Ouvrir les réglages de passage":"Modifier les jours habituels (sans date)"}</button>${tqDatedRhythmBlock(p)}</div>
  <div class="acts" style="margin-bottom:12px"><button class="btn ghost" style="flex:1;justify-content:center" onclick="synthOpen('${p.id}')">🩻 Synthèse médecin</button><button class="btn ghost" style="flex:1;justify-content:center;color:#b42318" onclick="urgOpen('${p.id}')">🚑 Fiche urgence</button></div><div class="blk"><div class="lab">📝 Notes / transmissions <button class="lnk" style="margin-left:auto" onclick="stampNote('${p.id}')">🕘 Horodater</button></div>${qnBar(p.id)}<textarea id="ta_${p.id}" placeholder="Observation, changement de traitement, à signaler…" oninput="st.set('pn_${p.id}',this.value);ok('sp')">${esc(n)}</textarea><div class="saved" id="sp"></div></div>
  ${histBlock(p)}${photosBlock(p)}
  <div class="pn"><button class="btn ghost" onclick="navF('${p.id}',-1)">‹ Précédent</button><button class="btn ghost" onclick="navF('${p.id}',1)">Suivant ›</button></div>
@@ -1836,9 +1837,60 @@ function tqRhythmContext(pick,id){
  const p=matches[0],state=tourCommandReadRules(), today=tqRhythmToday();
  tqWeeks(true);
  tqCheckLiveRhythm(pick,state);
- const command={id:pick.live?.id||crypto.randomUUID(),op:'rythme-passages',target:id,from:pick.from,days:[pick.day],version:state.version};
+ const command={id:pick.live?.id||crypto.randomUUID(),op:'rythme-passages',target:id,from:pick.from,days:pick.live||!pick.days?[pick.day]:pick.days,version:state.version};
  const next=tourCommandCore.prepare(state,command,p,today);
  return {p,next,old:TOUR_STORE.getItem(TOUR_COMMAND_KEY),generation:secureGen,today};
+}
+async function tqPersistRhythm(pick,preview){
+ if(!secureBooted||!secureKey||secureConflictDetected||CFG.ref||window.claude?.use||preview.generation!==secureGen||preview.today!==tqRhythmToday()||localStorage.getItem(SECURE_KEY)!==secureLastWrittenRecord||!P.includes(preview.p)||TOUR_STORE.getItem(TOUR_COMMAND_KEY)!==preview.old)
+  throw Error('La tournée a changé. Relance l’aperçu.');
+ tqCheckLiveRhythm(pick,tourCommandReadRules());
+ await tqCommitVaultKey(TOUR_COMMAND_KEY,JSON.stringify(preview.next),preview.old);
+}
+function tqDatedRhythmBlock(p){
+ if(p.cyc||p.only)return '';
+ const today=tqRhythmToday(),from=p.deb&&p.deb>today?p.deb:today;
+ if(p.fin&&p.fin<from)return '';
+ return '<details class="tq-week" style="margin-top:10px"><summary>Changer le rythme à partir d’une date</summary>'+
+ '<form class="tq-dated-rhythm" onsubmit="tqDatedRhythmPreview(event)" aria-label="Nouveau rythme daté">'+
+ '<p class="sub">Coche tous les jours voulus. Le planning avant la date d’effet et les exceptions restent en place.</p>'+
+ '<fieldset class="tq-week-days"><legend>Jours de passage</legend>'+
+ [1,2,3,4,5,6,0].map(d=>'<label><input type="checkbox" name="passageDay" value="'+d+'"> '+JN[d]+'</label>').join('')+
+ '</fieldset><label class="fl">Date d’effet<input type="date" name="rhythmFrom" value="'+esc(from)+'" min="'+esc(from)+'"'+(p.fin?' max="'+esc(p.fin)+'"':'')+' required></label>'+
+ '<div class="acts"><button class="btn ghost" type="submit">Voir l’aperçu</button>'+
+ '<button class="btn" type="button" data-rhythm-confirm hidden>Enregistrer ce rythme</button>'+
+ '<button class="btn ghost" type="button" data-rhythm-cancel hidden>Annuler l’aperçu</button></div>'+
+ '<p class="sub" data-rhythm-status role="status" aria-live="polite"></p></form></details>';
+}
+function tqDatedRhythmPreview(event){
+ event.preventDefault();
+ const form=event.currentTarget;
+ if(form.dataset.rhythmWriting==='yes')return;
+ const out=form.querySelector('[data-rhythm-status]'),save=form.querySelector('[data-rhythm-confirm]'),cancel=form.querySelector('[data-rhythm-cancel]');
+ const reset=(message='')=>{save.hidden=true;save.onclick=null;cancel.hidden=true;cancel.onclick=null;out.textContent=message};
+ reset();
+ const pick={days:Array.from(form.querySelectorAll('input[name="passageDay"]:checked'),el=>Number(el.value)),from:form.elements.rhythmFrom.value};
+ if(!pick.days.length){out.textContent='Coche au moins un jour de passage.';return;}
+ let preview;
+ try{preview=tqRhythmContext(pick,curF);}
+ catch(e){out.textContent=e.message;return;}
+ const names=pick.days.map(d=>JN[d].toLowerCase()).join(', ');
+ out.textContent='Rythme proposé : '+names+' à partir du '+tourRhythmDate(pick.from)+'. '+tourRhythmCheck(preview.p,pick.from,preview.next)+' Rien n’a changé.';
+ form.oninput=()=>{if(form.dataset.rhythmWriting!=='yes')reset('Choix modifiés. Relance l’aperçu.')};
+ cancel.onclick=()=>reset('Aperçu annulé. Rien n’a changé.');
+ save.hidden=false;cancel.hidden=false;
+ save.onclick=async()=>{
+  if(!form.isConnected||form.dataset.rhythmWriting==='yes'||curF!==preview.p.id)return;
+  form.dataset.rhythmWriting='yes';
+  const controls=Array.from(form.elements).filter(el=>el.matches('button,input')&&!el.disabled);
+  for(const el of controls)el.disabled=true;
+  try{await tqPersistRhythm(pick,preview);}
+  catch(e){reset(e.message);return;}
+  finally{delete form.dataset.rhythmWriting;for(const el of controls)el.disabled=false;}
+  reset('Rythme enregistré.');
+  try{render();if(curF===preview.p.id&&form.isConnected)fiche(preview.p.id,true);}
+  finally{toast('Rythme enregistré dans le coffre de cet appareil.');}
+ };
 }
 function tqPreviewLocalRhythm(pick,out,actions){
  const box=document.createElement('label'),selector=document.createElement('select'),initial=document.createElement('option');
@@ -1867,10 +1919,7 @@ function tqPreviewLocalRhythm(pick,out,actions){
   writing=true;save.disabled=true;cancel.disabled=true;selector.disabled=true;
   const target=preview.p;
   try{
-   if(!secureBooted||!secureKey||secureConflictDetected||CFG.ref||window.claude?.use||preview.generation!==secureGen||preview.today!==tqRhythmToday()||localStorage.getItem(SECURE_KEY)!==secureLastWrittenRecord||!P.includes(preview.p))
-    throw Error('La tournée a changé. Relance l’aperçu.');
-   tqCheckLiveRhythm(pick,tourCommandReadRules());
-   await tqCommitVaultKey(TOUR_COMMAND_KEY,JSON.stringify(preview.next),preview.old);
+   await tqPersistRhythm(pick,preview);
   }catch(e){preview=null;out.textContent=e.message;cancel.disabled=false;selector.disabled=false;return;}
   finally{writing=false;}
   preview=null;
@@ -2112,7 +2161,7 @@ function edForm(){const p=DR,sh=document.getElementById("sheet"),jj=p.j||ALL,rhy
  <div class="blk">${f("n","Nom Prénom",p.n,"DUPONT Marie")}${f("h","Horaire",p.h,"7h15, 9h-10h…")}${f("a","Adresse",p.a,"12 rue …, 69002 Lyon")}<label class="fl" for="e_deb">Début de prise en charge<input id="e_deb" type="date" value="${esc(p.deb||"")}" required></label>${f("etage","Étage / porte",p.etage,"3e étage, porte gauche")}<label class="tq-route-first"><input type="checkbox" id="e_first" ${p.routeFirst?"checked":""}><span>🏁 En première position de la tournée les jours de passage</span></label></div>
  <div class="blk">${f("acces","Accès (mets les codes entre crochets : [1234])",toTxt(p.acces),"Code rue [1234], puis…",1)}${f("tel","Téléphones (séparés par des virgules)",(p.tel||[]).join(", "),"0612345678")}${f("telNote","Contact",p.telNote,"Ex. sa fille")}</div>
  <div class="blk">${f("soins","Soins",toTxt(p.soins),"Une ligne par soin",1)}${f("alerte","Alerte (bandeau orange)",p.alerte,"Ex. sonner longtemps")}${f("labo","Laboratoire",p.labo,"Nom du laboratoire")}${f("cot","Cotation habituelle (aide à la facturation)",p.cot,"Ex. AMI 1 + IFD")}</div><div class="blk"><div class="lab">Dossier</div>${f("hab","À savoir (habitudes, relationnel, particularités)",p.hab,"Ex. aime parler, café à 8h, chien gentil",1)}${f("med","Médecin traitant",p.med,"Dr …")}${f("medtel","Téléphone du médecin",p.medtel,"04…")}${f("all","Allergies",p.all,"Ex. pénicilline, latex")}${f("atcd","Antécédents / contexte",p.atcd,"Ex. diabète type 2, IC",1)}${f("taches","Rappels (une ligne : hebdo: texte ou mensuel: texte)",(p.taches||[]).map(t=>t.f+": "+t.txt).join("\n"),"hebdo: Préparation des traitements",1)}</div>
- <div class="blk" id="tq-edit-passage-days" tabindex="-1" style="scroll-margin-top:85px"><div class="lab">${rhythm?"Rythme de base (hors consigne datée)":"Jours habituels"}</div>${rhythm?`<p class="sub"><b>${esc(rhythm)}</b> La consigne datée reste prioritaire sur les jours de base. Le calendrier ci-dessous tient aussi compte des exceptions.</p>`:""}${!p.cyc?'<button type="button" class="btn ghost tq-every-day" onclick="edEveryDay()">✓ Tous les jours</button>':""}<div class="wk">${[1,2,3,4,5,6,0].map(d=>`<button class="${jj.includes(d)&&!p.only?"y":""}" onclick="edDay(${d})">${JC[d]}</button>`).join("")}</div>
+ <div class="blk" id="tq-edit-passage-days" tabindex="-1" style="scroll-margin-top:85px"><div class="lab">${rhythm?"Rythme de base (hors consigne datée)":"Jours habituels"}</div>${rhythm?`<p class="sub"><b>${esc(rhythm)}</b> La consigne datée reste prioritaire sur les jours de base. Le calendrier ci-dessous tient aussi compte des exceptions.</p>`:`<p class="sub">Le rythme de base n’a pas de date d’effet : il peut modifier l’affichage du planning passé. Pour changer le rythme à l’avenir uniquement, utilise « Changer le rythme à partir d’une date » sur la fiche.</p>`}${!p.cyc?'<button type="button" class="btn ghost tq-every-day" onclick="edEveryDay()">✓ Tous les jours</button>':""}<div class="wk">${[1,2,3,4,5,6,0].map(d=>`<button class="${jj.includes(d)&&!p.only?"y":""}" onclick="edDay(${d})">${JC[d]}</button>`).join("")}</div>
  <div class="lab" style="margin-top:12px">Exceptions · 2 semaines à partir du ${short(CW[0])} · tape une date pour l'activer ou la retirer</div><div class="cal">${CW.map(s=>`<span class="${onDate(p,s)?"y":""} ${ex.includes(s)?"exd":""}" onclick="edDate('${s}')">${JC[DT(s).getDay()][0]}<b>${DT(s).getDate()}</b></span>`).join("")}</div>
  ${p.cyc?`<div class="sub" style="margin-top:7px">Rythme en cycles (chimio / Granocytes). Toucher un jour le remplace par des jours fixes.</div>`:""}${p.only?`<div class="sub" style="margin-top:7px">Ce patient n'est vu qu'à des dates précises. <button class="lnk" onclick="delete DR.only;edForm()">Revenir aux jours habituels</button></div>`:""}${f("exc","Note sur les exceptions",p.exc,"Ex. pas de passage samedi 7")}</div>
  ${trtForm(p)}${suspForm(p)}
