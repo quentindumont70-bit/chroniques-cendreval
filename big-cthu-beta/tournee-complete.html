@@ -569,6 +569,7 @@ body.tournee-locked #tour-save-strip{display:none}
 .tq-week-days legend{font-size:12px;font-weight:700;margin-bottom:7px}
 .tq-week-days label{display:inline-flex;gap:4px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:12px;font-weight:700;min-height:44px}
 .tq-week-days input{accent-color:var(--acc);width:18px;height:18px}
+.tq-lab-batch-row{display:flex;align-items:center;gap:8px;min-height:44px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px}.tq-lab-batch-row input{width:18px;height:18px;flex:none;accent-color:var(--acc)}[data-lab-save][hidden]{display:none!important}
 .tq-week .tq-actions{display:flex;gap:7px;flex-wrap:wrap}
 .tq-week .tq-actions button{flex:1 1 130px}
 .tq-week .tq-status{margin-top:8px;font-size:12px;white-space:pre-wrap;color:var(--ink)}
@@ -1271,7 +1272,89 @@ function viewTour(){
 }
 const FL=[["all","Tous"],["l2","Lyon 2e"],["l5","Lyon 5e"],["res","Résidence"],["tj","Tous les jours"],["jp","Jours particuliers"]];
 
-function viewPat(){return `<section class="tq-patient-create" aria-label="Gestion des patients"><button type="button" class="tq-patient-create-button" onclick="editP()">＋ Nouveau patient</button><p>Créer une fiche complète : premier passage, horaire, accès et soins.</p></section><input type="search" placeholder="Nom, labo, rue, soin…" aria-label="Rechercher dans toutes les fiches" value="${esc(q)}" oninput="q=this.value;document.getElementById('pl').innerHTML=patList()"><div class="filters">${FL.map(([k,l])=>`<button class="${flt===k?"on":""}" onclick="flt='${k}';render()">${l}</button>`).join("")}</div><div id="pl">${patList()}</div>`}
+const TQ_BATCH_LABS=Object.freeze(["Unibio","Biogroup"]);
+function tqLabBatchReady(){
+ return EDIT&&secureBooted&&!!secureKey&&!secureConflictDetected&&!CFG.ref&&!window.claude?.use&&localStorage.getItem(SECURE_KEY)===secureLastWrittenRecord;
+}
+function tqLabBatchPlan(lab,ids){
+ if(!tqLabBatchReady())throw Error("Ouvre le coffre local et active le mode édition. Rien n’a été modifié.");
+ if(!TQ_BATCH_LABS.includes(lab)||!Array.isArray(ids)||!ids.length||new Set(ids).size!==ids.length)throw Error("Choisis un laboratoire et au moins une fiche.");
+ const selected=new Set(ids),rows=P.filter(p=>selected.has(p.id));
+ if(rows.length!==ids.length||new Set(rows.map(p=>p.id)).size!==ids.length)throw Error("Certaines fiches ont changé. Relance l’aperçu.");
+ const changes=rows.filter(p=>p.labo!==lab).map(p=>[p,{...p,labo:lab}]);
+ return {changes,lab,generation:secureGen,roster:P,old:TOUR_STORE.getItem("tidel_Pl")};
+}
+async function tqLabBatchCommit(plan){
+ if(!tqLabBatchReady()||plan.generation!==secureGen||plan.roster!==P||TOUR_STORE.getItem("tidel_Pl")!==plan.old)
+  throw Error("Le coffre ou les fiches ont changé. Relance l’aperçu.");
+ if(!plan.changes.length)return 0;
+ const changed=new Map(plan.changes.map(([a,b])=>[a.id,b]));
+ const next=P.map(p=>changed.get(p.id)||p);
+ await tqCommitVaultKey("tidel_Pl",JSON.stringify(next),plan.old);
+ P=next;
+ for(const [a,b] of plan.changes){try{fhLog(a,b)}catch(_){}}
+ return plan.changes.length;
+}
+function openTourLabBatch(){
+ if(!EDIT){if(!confirm("Activer le mode édition pour renseigner les laboratoires ?"))return;editTog(1);}
+ if(!tqLabBatchReady()){toast("Ouvre le coffre local à jour. Aucun laboratoire modifié.");return;}
+ const host=document.getElementById("pki");
+ host.innerHTML='<div class="grab"></div><h3>🧪 Renseigner les labos</h3>'+
+ '<p class="sub">Choisis un labo, sélectionne les fiches, puis relis la liste avant d’enregistrer. Les noms restent sur cet appareil.</p>'+
+ '<label class="fl">Laboratoire<select data-lab-pick><option value="">Choisir…</option>'+TQ_BATCH_LABS.map(x=>'<option>'+x+'</option>').join("")+'</select></label>'+
+ '<label class="fl">Rechercher une fiche<input type="search" data-lab-query placeholder="Nom, prénom ou labo actuel" autocomplete="off"></label>'+
+ '<p class="sub" data-lab-count role="status"></p><div data-lab-rows style="max-height:32dvh;overflow:auto"></div>'+
+ '<div class="acts" style="margin-top:10px"><button type="button" class="btn ghost" data-lab-preview>Vérifier la sélection</button>'+
+ '<button type="button" class="btn" data-lab-save hidden>Enregistrer les labos</button>'+
+ '<button type="button" class="btn ghost" data-lab-close>Fermer</button></div>'+
+ '<div data-lab-result role="status" aria-live="polite"></div>';
+ const el=k=>host.querySelector("[data-lab-"+k+"]");
+ const lab=el("pick"),query=el("query"),count=el("count"),rows=el("rows"),out=el("result"),review=el("preview"),save=el("save"),close=el("close");
+ const selected=new Set(),source=P.slice().sort((a,b)=>a.n.localeCompare(b.n,"fr"));
+ let plan=null,busy=false;
+ const reset=()=>{plan=null;save.hidden=true;out.replaceChildren()};
+ const selectionCount=()=>{count.textContent=selected.size+(selected.size===1?" fiche sélectionnée":" fiches sélectionnées")};
+ const draw=()=>{
+  const terms=sTerms(query.value);
+  const items=source.filter(p=>sHas(p.n+" "+(p.labo||""),terms));
+  rows.replaceChildren();
+  if(!items.length){rows.textContent="Aucune fiche correspondante.";return;}
+  for(const p of items){
+   const label=document.createElement("label"),box=document.createElement("input"),name=document.createElement("span");
+   label.className="tq-lab-batch-row";box.type="checkbox";box.checked=selected.has(p.id);
+   name.textContent=p.n+" · "+(p.labo||"Labo non renseigné")+(p.h?" · "+p.h:"")+(p.a?" · "+p.a:"");
+   box.onchange=()=>{if(box.checked)selected.add(p.id);else selected.delete(p.id);reset();selectionCount()};
+   label.append(box,name);rows.append(label);
+  }
+ };
+ lab.onchange=reset;query.oninput=draw;close.onclick=()=>{if(!busy){reset();closePk()}};
+ review.onclick=()=>{
+  reset();
+  try{plan=tqLabBatchPlan(lab.value,[...selected])}
+  catch(e){out.textContent=e.message;return;}
+  if(!plan.changes.length){out.textContent="Le labo est déjà renseigné sur toutes ces fiches.";return;}
+  const heading=document.createElement("p"),list=document.createElement("ul");
+  heading.textContent=plan.changes.length+(plan.changes.length===1?" fiche à modifier. Rien n’a changé.":" fiches à modifier. Rien n’a changé.");
+  for(const [before,after] of plan.changes){
+   const li=document.createElement("li");li.textContent=before.n+" : "+(before.labo||"non renseigné")+" → "+after.labo;
+   list.append(li);
+  }
+  out.append(heading,list);save.hidden=false;
+ };
+ save.onclick=async()=>{
+  if(busy||!plan||!save.isConnected)return;
+  busy=true;
+  const inputs=[lab,query,review,save,close,...rows.querySelectorAll("input")];
+  inputs.forEach(n=>n.disabled=true);
+  try{
+   const n=await tqLabBatchCommit(plan);
+   if(save.isConnected)closePk();render();toast(n+(n===1?" fiche mise à jour":" fiches mises à jour")+" dans le coffre.");
+  }catch(e){reset();out.textContent=e.message;}
+  finally{busy=false;inputs.forEach(n=>n.disabled=false);}
+ };
+ draw();selectionCount();document.getElementById("pk").classList.add("on");
+}
+function viewPat(){return `<section class="tq-patient-create" aria-label="Gestion des patients"><button type="button" class="tq-patient-create-button" onclick="editP()">＋ Nouveau patient</button><p>Créer une fiche complète : premier passage, horaire, accès et soins.</p><button class="btn ghost" style="min-height:44px" type="button" onclick="openTourLabBatch()">🧪 Renseigner les labos</button></section><input type="search" placeholder="Nom, labo, rue, soin…" aria-label="Rechercher dans toutes les fiches" value="${esc(q)}" oninput="q=this.value;document.getElementById('pl').innerHTML=patList()"><div class="filters">${FL.map(([k,l])=>`<button class="${flt===k?"on":""}" onclick="flt='${k}';render()">${l}</button>`).join("")}</div><div id="pl">${patList()}</div>`}
 function psortOf(){return st.get("psort","manual")}
 function psortSet(v){st.set("psort",v);render()}
 function ageDays(p){const b=naisOf(p);if(!b)return null;return (Date.now()-new Date(b+"T12:00:00").getTime())/864e5}
