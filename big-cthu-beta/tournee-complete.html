@@ -2168,37 +2168,76 @@ let AC=null;function ding(){if(!st.get("snd",0))return;try{AC=AC||new (window.Au
 const OTYPES=["BSI","Soins infirmiers","Pansements","Injections","Prise de sang","Traitement","Matériel","Autre"];
 let ORD=st.get("ordos",[]),ORDREF=null,OBUSY=false,ofl="todo";
 function oSeuil(){return st.get("oseuil",15)}
-function oDays(o){return Math.round((DT(o.fin)-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5)}
-function oState(o){if(o.done)return"done";const d=oDays(o);return d<0?"exp":d<=oSeuil()?"due":"ok"}
-function oDue(){return ORD.filter(o=>!o.done&&oDays(o)<=oSeuil())}
+function oDateDay(s){
+ if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return null;
+ const n=Date.parse(s+'T00:00:00Z');
+ return Number.isFinite(n)&&new Date(n).toISOString().slice(0,10)===s?n/864e5:null;
+}
+function oDays(o,today=tqRhythmToday()){
+ const end=oDateDay(o.fin),start=oDateDay(today);
+ return end===null||start===null?Infinity:end-start;
+}
+function oLimit(o){return o.type==='BSI'?7:oSeuil()}
+function oState(o){if(o.done)return"done";const d=oDays(o);return d<0?"exp":d<=oLimit(o)?"due":"ok"}
+function oDue(){return ORD.filter(o=>!o.done&&oDays(o)<=oLimit(o))}
+function oBsiStage(o,today){
+ if(o.done||o.type!=='BSI')return '';
+ const d=oDays(o,today);
+ return d<0?'Échéance passée':d===0?'Jour J':d<=3?'Relance à J−3':d<=7?'Premier rappel à J−7':'';
+}
+function oCanDate(){return secureBooted&&!!secureKey&&!secureConflictDetected&&!CFG.ref&&!window.claude?.use&&localStorage.getItem(SECURE_KEY)===secureLastWrittenRecord;}
+function oPrescription(o){
+ return oDateDay(o.prescribedOn)===null?'':'Prescrite le '+fd(o.prescribedOn)+' · ';
+}
 (async function(){if(!window.claude||!claude.use)return;const db=await claude.use("db");if(!db)return;ORDREF=db.doc("base/ordos");
  ORDREF.onSnapshot(s=>{const md=s.metadata||{};if(md.hasPendingWrites)return;if(s.exists){ORD=s.data().items||[];st.set("ordos",ORD)}else if(!md.fromCache&&ORD.length){oSave()}if(tab==="ordo"&&!(document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)))render();else{navBadge();if(tab==="tour")render()}},()=>{})})();
-async function oSave(msg){st.set("ordos",ORD);navBadge();if(ORDREF){if(OBUSY)await new Promise(r=>setTimeout(r,400));OBUSY=true;try{await ORDREF.set({items:ORD,at:Date.now()})}catch(e){toast("Enregistré sur ce téléphone seulement")}OBUSY=false}if(msg)toast(msg)}
+async function oSave(msg){st.set("ordos",ORD);navBadge();if(ORDREF){if(OBUSY)await new Promise(r=>setTimeout(r,400));OBUSY=true;try{await ORDREF.set({items:ORD.map(({prescribedOn,...legacy})=>legacy),at:Date.now()})}catch(e){toast("Enregistré sur ce téléphone seulement")}OBUSY=false}if(msg)toast(msg)}
 function fd(s){return DT(s).toLocaleDateString("fr-FR",{day:"numeric",month:"short",year:"numeric"})}
-function oLeft(o){const d=oDays(o);return d<0?`expirée depuis ${-d} j`:d===0?"expire aujourd'hui":d===1?"expire demain":`dans ${d} j`}
+function oLeft(o){const d=oDays(o);return !Number.isFinite(d)?"Date de fin non vérifiée":d<0?`expirée depuis ${-d} j`:d===0?"expire aujourd'hui":d===1?"expire demain":`dans ${d} j`}
 function oRow(o){const p=P.find(x=>x.id===o.pid),s=oState(o);return `<div class="or ${s}"><div class="orh"><div style="min-width:0"><b>${p?p.n:esc(o.pn||"Patient retiré")}</b><div class="sub">${esc(o.type)}${o.note?" · "+esc(o.note):""}</div></div><span class="ob ${s}">${s==="done"?"✓ renouvelée":oLeft(o)}</span></div>
- <div class="sub" style="margin-top:4px">Fin le <b>${fd(o.fin)}</b>${o.done&&o.doneAt?` · renouvelée le ${new Date(o.doneAt).toLocaleDateString("fr-FR")}`:""}</div>
+ <div class="sub" style="margin-top:4px">${oPrescription(o)}Fin le <b>${fd(o.fin)}</b>${!o.done&&oBsiStage(o)?" · "+oBsiStage(o):""}${o.done&&o.doneAt?` · renouvelée le ${new Date(o.doneAt).toLocaleDateString("fr-FR")}`:""}</div>
  ${o.done?"":`<div class="acts" style="margin-top:9px"><button class="btn" onclick="oRenew('${o.id}')">✓ Renouvelée</button><button class="btn ghost" onclick="oIcs(['${o.id}'])">📅 Calendrier</button><button class="btn ghost" onclick="oForm('${o.id}')" aria-label="Modifier">✏️</button></div>`}</div>`}
 function viewOrdo(){const act=ORD.filter(o=>!o.done).sort((a,b)=>a.fin<b.fin?-1:1),exp=act.filter(o=>oState(o)==="exp"),due=act.filter(o=>oState(o)==="due"),ok=act.filter(o=>oState(o)==="ok"),hist=ORD.filter(o=>o.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,30);
  const sec=(t,L,e)=>L.length?`<div class="grp">${t} · ${L.length}</div>${L.map(oRow).join("")}`:(e?`<div class="grp">${t}</div><div class="sub" style="margin-bottom:8px">${e}</div>`:"");
  return `<div class="ohead"><div class="ostat"><div class="${exp.length?"exp":""}"><b>${exp.length}</b><span>expirées</span></div><div class="${due.length?"due":""}"><b>${due.length}</b><span>à renouveler</span></div><div><b>${ok.length}</b><span>en cours</span></div></div>
  <div class="acts"><button class="btn" style="flex:1;justify-content:center" onclick="oForm()">＋ Ajouter une ordonnance</button>${act.length?`<button class="btn ghost" onclick="oIcs(act0())">📅 Tout exporter</button>`:""}</div>
- <div class="row2" style="margin:10px 0 0"><span>Alerte quand il reste</span><span class="seg">${[7,15,30].map(v=>`<button class="${oSeuil()===v?"on":""}" onclick="st.set('oseuil',${v});render()">${v} j</button>`).join("")}</span></div></div>
+ <div class="row2" style="margin:10px 0 0"><span>Alerte des autres ordonnances</span><span class="seg">${[7,15,30].map(v=>`<button class="${oSeuil()===v?"on":""}" onclick="st.set('oseuil',${v});render()">${v} j</button>`).join("")}</span></div></div>
  ${act.length?"":`<div class="empty"><b>📋</b>Aucune ordonnance suivie pour l'instant.<br><span class="sub">Ajoute la première avec le bouton ci-dessus : patient, type (BSI…) et date de fin.</span></div>`}
  ${sec("⛔ Expirées",exp)}${sec("⚠️ À renouveler",due)}${sec("✅ En cours",ok)}
  ${hist.length?`<details class="hst"><summary>Historique des renouvellements · ${hist.length}</summary>${hist.map(oRow).join("")}</details>`:""}
+ <p class="sub">BSI : rappels dans Tournée à J−7, J−3 et le jour J. Les échéances passées restent visibles jusqu’au renouvellement. Pas de notification si Tournée est fermée.</p>
  <div class="warnbox">L'export calendrier crée un rappel ${oSeuil()} jours avant la fin, plus un le jour J. Sur iPhone, ouvre le fichier .ics reçu puis « Tout ajouter ».</div>`}
 function act0(){return ORD.filter(o=>!o.done).map(o=>o.id)}
-function oForm(id,renewOf){const o=id?ORD.find(x=>x.id===id):null,base=renewOf?ORD.find(x=>x.id===renewOf):null,src=o||base||{};const nd=base?(()=>{const d=DT(base.fin);d.setMonth(d.getMonth()+3);return d.toISOString().slice(0,10)})():"";
+function oForm(id,renewOf,preferredPid){const o=id?ORD.find(x=>x.id===id):null,base=renewOf?ORD.find(x=>x.id===renewOf):null,src=o||base||{pid:preferredPid};const localDates=oCanDate(),nd=base&&base.type!=="BSI"?(()=>{const d=DT(base.fin);d.setMonth(d.getMonth()+3);return d.toISOString().slice(0,10)})():"";
  document.getElementById("pki").innerHTML=`<div class="grab"></div><h3>${renewOf?"Nouvelle ordonnance":o?"Modifier l'ordonnance":"Ajouter une ordonnance"}</h3>${renewOf?`<p class="sub" style="margin:0 0 10px">L'ancienne (fin le ${fd(base.fin)}) passe dans l'historique.</p>`:""}
  <label class="fl">Patient<select id="op">${P.map(p=>`<option value="${p.id}" ${src.pid===p.id?"selected":""}>${p.n}</option>`).join("")}</select></label>
  <label class="fl">Type<select id="ot">${OTYPES.map(t=>`<option ${(src.type||"BSI")===t?"selected":""}>${t}</option>`).join("")}</select></label>
- <label class="fl">Date de fin${renewOf?" de la nouvelle ordonnance":""}<input type="date" id="of" value="${renewOf?nd:(o?o.fin:"")}"></label>
+ ${localDates?`<label class="fl">Date de prescription (facultative)<input type="date" id="opr" value="${esc(o?.prescribedOn||"")}"></label>`:""}
+ <label class="fl">Date de fin${renewOf?" de la nouvelle ordonnance":""}<input type="date" id="of" value="${esc(renewOf?nd:(o?o.fin:""))}"></label>
+
+ <p class="sub">Pour un BSI, reporte l’échéance vérifiée dans ton dossier. Elle n’est pas calculée à partir de la date de prescription.</p>
  <label class="fl">Note (facultatif)<input type="search" id="on" value="${esc(src.note||"")}" placeholder="Ex. Dr Martin, renouveler 3 mois"></label>
  <div class="acts"><button class="btn" style="flex:1;justify-content:center" onclick="oSubmit('${id||""}','${renewOf||""}')">Enregistrer</button>${o?`<button class="btn ghost" id="odel" onclick="oDel('${o.id}',this)">Supprimer</button>`:`<button class="btn ghost" onclick="closePk()">Annuler</button>`}</div>`;document.getElementById("pk").classList.add("on")}
-function oSubmit(id,renewOf){const f=document.getElementById("of").value;if(!f){toast("Indique la date de fin");return}const pid=document.getElementById("op").value,p=P.find(x=>x.id===pid);const d={pid,pn:p?p.n:"",type:document.getElementById("ot").value,fin:f,note:document.getElementById("on").value.trim()};
- if(id){ORD=ORD.map(o=>o.id===id?Object.assign({},o,d):o)}else{if(renewOf)ORD=ORD.map(o=>o.id===renewOf?Object.assign({},o,{done:true,doneAt:Date.now()}):o);ORD=ORD.concat(Object.assign({id:"o"+Date.now().toString(36),at:Date.now()},d))}
- closePk();oSave(renewOf?"Renouvellement enregistré":id?"Ordonnance modifiée":"Ordonnance ajoutée");render()}
+async function oSubmit(id,renewOf){
+ const formDate=document.getElementById("opr"),f=document.getElementById("of").value,prescribedOn=formDate?.value||"";
+ if(oDateDay(f)===null){toast("Indique la date de fin vérifiée");return}
+ if(prescribedOn&&(oDateDay(prescribedOn)===null||prescribedOn>f||prescribedOn>tqRhythmToday())){toast("Vérifie la date de prescription : elle ne peut pas être future, ni après la fin.");return}
+ const pid=document.getElementById("op").value,p=P.find(x=>x.id===pid);
+ if(!p){toast("Sélectionne la fiche patient.");return}
+ const d={pid,pn:p.n,type:document.getElementById("ot").value,fin:f,note:document.getElementById("on").value.trim()};
+ if(formDate)d.prescribedOn=prescribedOn;
+ const dateRecorded=ORD.some(o=>(o.id===id||o.id===renewOf)&&o.prescribedOn);
+ const next=id?ORD.map(o=>o.id===id?Object.assign({},o,d):o):
+  (renewOf?ORD.map(o=>o.id===renewOf?Object.assign({},o,{done:true,doneAt:Date.now()}):o):ORD).concat(Object.assign({id:"o"+Date.now().toString(36),at:Date.now()},d));
+ const msg=renewOf?"Renouvellement enregistré":id?"Ordonnance modifiée":"Ordonnance ajoutée";
+ if(formDate||dateRecorded){
+  if(!oCanDate()){toast("Coffre local indisponible : aucune modification enregistrée.");return}
+  const key="tidel_ordos",old=TOUR_STORE.getItem(key);
+  try{await tqCommitVaultKey(key,JSON.stringify(next),old);}
+  catch(e){toast(e.message);return}
+  ORD=next;closePk();render();toast(msg);
+ }else{ORD=next;closePk();oSave(msg);render()}
+}
 function oRenew(id){oForm(null,id)}
 function oDel(id,b){if(!b.dataset.c){b.dataset.c=1;b.textContent="Confirmer";return}ORD=ORD.filter(o=>o.id!==id);closePk();oSave("Ordonnance supprimée");render()}
 function icsEsc(s){return String(s).replace(/[\;,]/g,m=>"\\"+m).replace(/\n/g,"\\n")}
@@ -2211,7 +2250,10 @@ async function oIcs(ids){const L=ORD.filter(o=>ids.includes(o.id));if(!L.length)
  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([ics],{type:"text/calendar"}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast("Fichier calendrier créé")}catch(e){toast("Export impossible ici")}}
 function navBadge(){const b=document.querySelector('[data-t=ordo]');if(!b)return;const n=oDue().length;let e=b.querySelector(".nbg");if(!n){e&&e.remove();return}if(!e){e=document.createElement("i");e.className="nbg";b.appendChild(e)}e.textContent=n}
 function ordoChip(){const n=oDue().length;return n?`<button class="ochip" onclick="document.querySelector('[data-t=ordo]').click()">📋 ${n} ordonnance${n>1?"s":""} à renouveler <span>›</span></button>`:""}
-function ordoFiche(p){const L=ORD.filter(o=>o.pid===p.id&&!o.done).sort((a,b)=>a.fin<b.fin?-1:1);return `<div class="blk"><div class="lab">📋 Ordonnances</div>${L.map(o=>`<div class="sub" style="margin:3px 0;display:flex;justify-content:space-between;gap:8px"><span><b>${esc(o.type)}</b> · fin ${fd(o.fin)}</span><span class="ob ${oState(o)}">${oLeft(o)}</span></div>`).join("")||`<div class="sub">Aucune ordonnance suivie.</div>`}<button class="btn ghost" style="margin-top:8px" onclick="oForm();setTimeout(()=>{const s=document.getElementById('op');if(s)s.value='${p.id}'},0)">＋ Ajouter</button></div>`}
+function ordoFiche(p){const L=ORD.filter(o=>o.pid===p.id&&!o.done).sort((a,b)=>a.fin<b.fin?-1:1);
+ return `<div class="blk"><div class="lab">📋 Ordonnances</div>${L.map(o=>`<div class="sub" style="margin:4px 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px"><span><b>${esc(o.type)}</b> · ${oPrescription(o)}fin ${fd(o.fin)}${oBsiStage(o)?" · "+oBsiStage(o):""}</span><span class="ob ${oState(o)}">${oLeft(o)}</span><button class="btn ghost" type="button" data-ordo-id="${esc(o.id)}" onclick="oForm(this.dataset.ordoId)">Modifier</button></div>`).join("")||`<div class="sub">Aucune ordonnance suivie.</div>`}<button class="btn ghost" style="margin-top:8px" data-ordo-patient="${esc(p.id)}" onclick="oForm(null,null,this.dataset.ordoPatient)">＋ Ajouter</button></div>`;
+}
+
 
 /* ===== Bloc A : contacts utiles ===== */
 const CT0=[{n:"SAMU",t:"15",fixe:1},{n:"Urgences (Europe)",t:"112",fixe:1},{n:"Pompiers",t:"18",fixe:1},{n:"Urgences par SMS (sourds, malentendants)",t:"114",fixe:1}];
@@ -2369,7 +2411,7 @@ function hxSave(pid,reset){const m=hxGet(),v=reset?"":document.getElementById("h
 function vigil(){const L=list(day),out=[];
  L.forEach(p=>{for(let i=0;i<=3;i++){const d=addD(day,-i),C=cOf(p.id,d);const ab=[];C.forEach(e=>CST.forEach(([k,l])=>{if(e[k]&&cAlert(k,e[k]))ab.push(l+" "+cFmt(k,e[k]))}));if(ab.length){out.push(["❤️",p,`${i?short(d):"aujourd'hui"} : ${ab.join(", ")}`]);break}}
   recur(p).forEach(([k,n])=>out.push(["⚠️",p,`${k} ×${n} dans les transmissions`]));isExtra(p)&&out.push(["＋",p,"Passage exceptionnel"]);hxGet()[p.id]&&out.push(["🕘",p,"Horaire modifié : "+hOf(p).replace(" fin","")+" (habituel "+p.h.replace(" fin","")+")"]);cyk(p,day)&&out.push([cyk(p,day)==="gr"?"💉":"🧪",p,cyk(p,day)==="gr"?"Semaine Granocytes":"Cure de chimio"]);(p.susp||[]).some(x=>x.z===addD(day,-1))&&out.push(["↩",p,"Reprend aujourd'hui après une suspension"]);ardDue(p)>0&&out.push(["🧾",p,"Ardoise : "+eur(ardDue(p))+" à récupérer"]);rdvGet(p.id).filter(r=>r.d===day).forEach(r=>out.push(["📅",p,"RDV "+(r.h?r.h+" · ":"")+r.t+" : risque d'absence"]));
-  ORD.filter(o=>o.pid===p.id&&!o.done&&oDays(o)<=oSeuil()).forEach(o=>out.push(["📋",p,`Ordonnance ${o.type} : ${oLeft(o)}`]));
+  ORD.filter(o=>o.pid===p.id&&!o.done&&oDays(o)<=oLimit(o)).forEach(o=>out.push(["📋",p,`Ordonnance ${o.type} : ${oLeft(o)}`]));
   const y=histLines(p).filter(l=>l.startsWith(short(addD(day,-1))+" ")&&!/RAS/.test(l));if(y.length)out.push(["📝",p,"Hier : "+y.map(l=>l.replace(/^\w{3} \d{1,2} \d{1,2}h\d{2} · /,"")).join(" / ")])});
  return out}
 function vigilBlock(){const V=vigil();if(!V.length)return"";return `<details class="vig" ${st.get("vigopen",1)?"open":""} ontoggle="st.set('vigopen',this.open?1:0)"><summary>📍 Ce qui change ${day===TODAY?"aujourd'hui":rel(day).toLowerCase()} <b class="cnt">${V.length}</b></summary>${V.map(([i,p,t])=>`<button class="vg" onclick="fiche('${p.id}')"><span>${i}</span><span><b>${p.n.split(" ")[0]}</b> · ${esc(t)}</span></button>`).join("")}</details>`}
