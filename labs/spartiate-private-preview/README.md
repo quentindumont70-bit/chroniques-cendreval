@@ -22,3 +22,6 @@ Ne pas déployer ni fusionner le connecteur de démonstration avec ce prototype 
 
 ## V30 : aperçu local en interface (branche de brouillon uniquement)
 Le panneau Spartiate Link est ajouté à spartiate.html sur cette branche non publiée. Aucune rubrique présélectionnée, lecture limitée aux clés choisies, aperçu JSON local, effacement à la mise en arrière-plan, navigation, changement de sélection et événements de stockage. Pas de bouton d'envoi ni de connexion. Test complémentaire : node --test labs/spartiate-private-preview/*.test.mjs. L'intégration et le rendu sur iPhone restent à valider.
+
+## V31
+Voir [contrat d'association](PAIRING.md). Prototype serveur sans transport, avec ticket à usage unique et approbation propriétaire. Aucun droit de partage implicite, intégration transactionnelle et authentification réelle à réaliser.
