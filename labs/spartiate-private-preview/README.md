@@ -19,3 +19,6 @@ Prototype non déployé, indépendant du connecteur fictif de Dot. Aucun appel r
 4. Proposition entrante : aperçu, confirmation humaine locale, validation de la révision, expiration, aucune application directe. Les consignes au coach nécessitent un schéma borné et un contrôle de compatibilité.
 
 Ne pas déployer ni fusionner le connecteur de démonstration avec ce prototype sans validation séparée. Aucun fichier applicatif, Kitchen ou Tournée modifié.
+
+## V30 : aperçu local en interface (branche de brouillon uniquement)
+Le panneau Spartiate Link est ajouté à spartiate.html sur cette branche non publiée. Aucune rubrique présélectionnée, lecture limitée aux clés choisies, aperçu JSON local, effacement à la mise en arrière-plan, navigation, changement de sélection et événements de stockage. Pas de bouton d'envoi ni de connexion. Test complémentaire : node --test labs/spartiate-private-preview/*.test.mjs. L'intégration et le rendu sur iPhone restent à valider.
