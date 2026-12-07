@@ -2718,12 +2718,28 @@ function moShift(n){const[y,mo]=MO.split("-").map(Number),d=new Date(y,mo-1+n,1)
 function moCsv(){const{rows}=moData(MO),q=s=>'"'+String(s).replace(/"/g,'""')+'"';return"﻿"+["date;patient;heure;statut;cotation;saisi_topaze"].concat(rows.map(r=>[r.d,q(r.p.n),r.h,r.vu?"vu":"absent",q(r.p.cot||""),r.vu?(ROUT()?"":(r.f?"oui":"non")):""].join(";"))).join("\n")}
 function moText(){const D=moData(MO),v=Object.values(D.by).reduce((a,o)=>a+o.v,0),f=Object.values(D.by).reduce((a,o)=>a+o.f,0);return "BILAN "+moLabel(MO).toUpperCase()+" – Cabinet EXEMPLE\nPassages validés : "+v+" sur "+D.jours+" jour(s)\nAbsences : "+Object.values(D.by).reduce((a,o)=>a+o.a,0)+"\n"+(ROUT()?"":"Saisis sur Topaze : "+f+"/"+v+"\n")+"Constantes anormales : "+D.an+"\n\n"+Object.values(D.by).sort((a,b)=>b.v-a.v).map(o=>"• "+o.p.n+" : "+o.v+" passage(s)"+(o.a?", "+o.a+" abs.":"")).join("\n")}
 async function dlFile(fn,data,type){let dl=null;try{dl=window.claude&&claude.use?await claude.use("downloads"):null}catch(e){}const b=new Blob([data],{type});if(dl){try{await dl.save({filename:fn,data:b});toast("Fichier enregistré")}catch(e){toast("Export annulé")}return}try{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500);toast("Fichier créé")}catch(e){toast("Export impossible ici")}}
+function moOffPlan(m){
+ const known=new Map(P.map(p=>[p.id,p])),rows=[];
+ for(const d of moDays(m)){
+  if(d>TODAY)continue;
+  const planned=new Set(list(d).map(p=>p.id)),done=new Set(st.get("done_"+d,[])),abs=new Set(absSet(d));
+  for(const id of new Set([...done,...abs])){
+   const p=known.get(id);if(!p||planned.has(id))continue;
+   rows.push({d,name:p.n,done:done.has(id),abs:abs.has(id),topaze:facGet(d).includes(id)});
+  }
+ }
+ return rows;
+}
+function monthOffPlanBlock(m){
+ const rows=moOffPlan(m);if(!rows.length)return "";
+ return `<details class="blk"><summary style="cursor:pointer">Historique hors planning · ${rows.length}</summary><p class="sub">Ces passages ou absences avaient déjà été notés. Ils ne sont plus au planning actuel et ne sont pas inclus dans le total ni dans l’export ci-dessus. Vérifie-les avant de facturer.</p><ul style="padding-left:22px;line-height:1.55">${rows.map(r=>`<li><b>${esc(DT(r.d).toLocaleDateString("fr-FR"))} · ${esc(r.name)}</b> : ${r.done&&r.abs?"Passage et absence notés, à vérifier":r.done?"Passage validé":"Absence notée"}${r.topaze?" · marqué saisi sur Topaze":""}</li>`).join("")}</ul></details>`;
+}
 function monthBlock(){const D=moData(MO),A=Object.values(D.by).sort((a,b)=>b.v-a.v),v=A.reduce((a,o)=>a+o.v,0),ab=A.reduce((a,o)=>a+o.a,0),f=A.reduce((a,o)=>a+o.f,0);
  return `<div class="blk"><div class="lab">📊 Bilan mensuel <span style="margin-left:auto;display:flex;gap:6px;align-items:center"><button class="cp" onclick="moShift(-1)" aria-label="Mois précédent">‹</button><b style="font-size:13px;text-transform:none;letter-spacing:0">${moLabel(MO)}</b><button class="cp" onclick="moShift(1)" aria-label="Mois suivant">›</button></span></div>
  ${v||ab?`<div class="kp"><div><b>${v}</b>passages</div><div><b>${D.jours}</b>jours</div><div><b>${ab}</b>absences</div><div><b class="${D.an?"lt":""}">${D.an}</b>⚠ constantes</div></div>
  <div class="sub" style="margin:8px 0">${ROUT()?`Absences à supprimer sur Topaze : <b>${absTodo()}</b> en attente`:`Saisis sur Topaze : <b>${f}/${v}</b>${v>f?` · <b style="color:var(--warn)">${v-f} à saisir</b>`:" ✓"}`}${D.jours?` · moyenne ${Math.round(v/D.jours*10)/10} patients par jour travaillé`:""}</div>
  <div class="stt">${A.map(o=>`<div><b>${o.p.n.split(" ")[0]}</b><span>${o.v} passage${o.v>1?"s":""}</span><span>${o.a?o.a+" abs.":""}</span><span class="${!ROUT()&&o.f<o.v?"lt":""}">${ROUT()?"":o.f+"/"+o.v+" saisi"}</span></div>`).join("")}</div>
- <div class="acts" style="margin-top:10px"><button class="btn" onclick="dlFile('bilan-${MO}.csv',moCsv(),'text/csv')">⭳ Export CSV</button><button class="btn ghost" onclick="copyTxt(moText())">⧉ Copier le résumé</button>${navigator.share?`<button class="btn ghost" onclick="navigator.share({text:moText()}).catch(()=>{})">Partager</button>`:""}</div>`:`<div class="sub">Rien de validé sur ce mois pour l'instant. Les passages cochés et les absences alimentent ce bilan.</div>`}</div>`}
+ <div class="acts" style="margin-top:10px"><button class="btn" onclick="dlFile('bilan-${MO}.csv',moCsv(),'text/csv')">⭳ Export CSV</button><button class="btn ghost" onclick="copyTxt(moText())">⧉ Copier le résumé</button>${navigator.share?`<button class="btn ghost" onclick="navigator.share({text:moText()}).catch(()=>{})">Partager</button>`:""}</div>`:`<div class="sub">Aucun passage validé ni absence parmi les passages du planning actuel pour ce mois.</div>`}</div>${monthOffPlanBlock(MO)}`}
 /* ===== Bloc 31 : récap des absences (anti double facturation) ===== */
 let AB="todo",ABW=null,ABM=TODAY.slice(0,7);
 function absDone(d,id){const it=pbGet().find(x=>x.k==="abs-"+d+"-"+id);return !!(it&&it.done)}
