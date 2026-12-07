@@ -20,3 +20,20 @@
 Test local : `node --test tests/big-cthu-kitchen-relay-lab.test.mjs`.
 
 Aucun coût d'hébergement engagé, aucune publication de données. Le flux V21 reste utilisable sans relais.
+
+## V23 — frontière HTTP locale et contrat de raccordement
+
+Le module relay-router.mjs fixe les opérations et les autorisations côté serveur. Les seules données acceptées sont des sélecteurs de fixtures prédéfinies ; aucun texte de rapport ou de commande libre ne traverse l'adaptateur. Le module relay-http.mjs exporte createLabServer, à écouter exclusivement sur 127.0.0.1. Deux jetons aléatoires distincts sont fournis à l'initialisation, jamais déposés dans Git. Après révocation les deux rôles sont bloqués jusqu'au redémarrage. Pas de CORS, pas de connexion navigateur, pas de persistance ni de TLS : ce transport n'est pas adapté à une exposition réseau.
+
+| Action | Route POST | Corps JSON | Autorisation |
+|---|---|---|---|
+| Lire le rapport | /v1/read | scope | assistant/appareil |
+| Publier une fixture | /v1/publish | scope, expectedRevision | appareil |
+| Lire la proposition | /v1/proposal | objet vide | assistant/appareil |
+| Proposer une fixture | /v1/propose | kind, expectedRevision | assistant |
+| Accepter/refuser | /v1/ack | id, decision, expectedRevision | appareil |
+| Révoquer | /v1/revoke | expectedRevision | appareil |
+
+Le futur connecteur Kitchen devra appeler les trois opérations assistant après authentification, sans exposer de jeton appareil. Le serveur Big Cthu existant peut éventuellement accueillir un espace Kitchen isolé ; aucune capacité de modifier son déploiement ou d'enregistrer un nouveau connecteur n'est disponible ici. Ne pas détourner Suivi en direct ou Essai Tournée. Prochaine étape : accès administrateur au service existant, ajout d'une identité Kitchen et appairage fictif avec droits dédiés. En attendant, V21 fonctionne sans relais.
+
+Tests : `node --test tests/big-cthu-kitchen-relay-lab.test.mjs tests/big-cthu-kitchen-relay-http.test.mjs` (Node 18.18+).
