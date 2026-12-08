@@ -68,5 +68,6 @@ function render(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',render,{once:true});else render();
 window.addEventListener('pageshow',render);
+window.addEventListener('cthu:maison-change',render);
 window.addEventListener('storage',event=>{if(SOURCES.some(s=>s.key===event.key))render()});
 })();
