@@ -19,14 +19,14 @@ function setup(){
 }
 test('Recherche avec et sans accents, mots séparés en ordre libre et ingrédients',()=>{
  const {run}=setup();
- assert.equal(run("recipeRank(['x','Poulet au citron','Plat', [['avocat',50]]],recipeWords('Avocat, POULÉT'))"),1);
- assert.equal(run("recipeRank(['x','Œufs au comté','Plat',[]],recipeWords('oeufs comte'))"),2);
- assert.equal(run("recipeRank(['x','Œufs au comté','Plat',[]],recipeWords('oeufs saumon'))"),-1);
+ assert.equal(run("recipeRank(['x','Poulet au citron','Plat',20, [['avocat',50]]],recipeWords('Avocat, POULÉT'))"),1);
+ assert.equal(run("recipeRank(['x','Œufs au comté','Plat',20,[]],recipeWords('oeufs comte'))"),2);
+ assert.equal(run("recipeRank(['x','Œufs au comté','Plat',20,[]],recipeWords('oeufs saumon'))"),-1);
 });
 test('Un titre exact remonte devant un résultat par ingrédients',()=>{
  const {run}=setup();
- assert.equal(run("recipeRank(['x','Poulet avocat','Plat',[]],recipeWords('Poulet avocat'))"),3);
- assert.equal(run("recipeRank(['x','Salade','Plat', [['poulet',50],['avocat',20]]],recipeWords('Poulet avocat'))"),0);
+ assert.equal(run("recipeRank(['x','Poulet avocat','Plat',20,[]],recipeWords('Poulet avocat'))"),3);
+ assert.equal(run("recipeRank(['x','Salade','Plat',20, [['poulet',50],['avocat',20]]],recipeWords('Poulet avocat'))"),0);
 });
 test('Rechercher depuis l’accueil remet les filtres à zéro et cible le champ',()=>{
  const {run,calls,fields}=setup();
