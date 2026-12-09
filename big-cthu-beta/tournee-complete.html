@@ -3157,8 +3157,9 @@ function render(){oBsiPulse();if(tab!=="tour")tqWeekTargetIndex=null;header();do
 document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll("nav.tabs button").forEach(x=>x.classList.toggle("on",x===b));window.scrollTo(0,0);render()});
 (function(){const fs=st.get("fs",100);if(fs!==100)setFs(fs)})();
 function tqOpenRequestedView(hash){
- if(hash!=="#ordos")return false;
- const button=document.querySelector('nav.tabs button[data-t="ordo"]');
+ const target=hash==="#ordos"?'nav.tabs button[data-t="ordo"]':hash==="#remplacements"?'nav.tabs button[data-t="remp"]':null;
+ if(!target)return false;
+ const button=document.querySelector(target);
  if(!button)return false;
  button.click();
  return true;
