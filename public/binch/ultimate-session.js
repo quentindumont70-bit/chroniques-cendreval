@@ -14,7 +14,7 @@ function tasks(){const plan=window.BinchUltimate?.getPlan();return plan?.actions
 function render(){
  const host=$('binch-ultimate-session');if(!host)return;load();
  const list=$('binch-session-list'),rows=tasks(),checked=new Set(state.checked);
- const pick=$('binch-session-duration');pick.value=String(state.duration);
+ const pick=$('binch-ultimate-session-duration');pick.value=String(state.duration);
  const count=rows.filter(x=>checked.has(x.id)).length;
  $('binch-session-progress').textContent=count+' / '+rows.length+' tâches cochées manuellement · '+state.duration+' minutes envisagées';
  list.innerHTML=rows.length?rows.map((x,i)=>'<article class="binch-session-check"><label><input type="checkbox" data-session-done="'+esc(x.id)+'" '+(checked.has(x.id)?'checked':'')+'><span><strong>'+esc(x.title)+'</strong><small>'+esc(x.category)+' · '+esc(x.origin||'source locale')+'</small></span></label><button type="button" data-session-open="'+esc(x.page)+'">Ouvrir</button></article>').join(''):'<p>Pas de mission accessible à planifier. Mets ton profil à jour.</p>';
@@ -26,12 +26,12 @@ function summary(){
 function mount(){
  const parent=$('binch-ultimate-briefing');if(!parent||$('binch-ultimate-session'))return false;
  const panel=document.createElement('details');panel.id='binch-ultimate-session';panel.className='binch-ultimate-session';
- panel.innerHTML='<summary>Préparer ma session WoW · itinéraire et checklist</summary><div class="binch-session-inner"><p>Choisis ton temps disponible, puis coche tes tâches au fil de la partie. Ces coches n’affectent jamais ton journal de quêtes WoW ni les Secrets & incontournables.</p><div class="binch-session-controls"><label>Temps disponible<select id="binch-session-duration"><option value="30">30 minutes</option><option value="60">1 heure</option><option value="120">2 heures</option></select></label><button type="button" id="binch-session-copy">Copier mon programme</button><button type="button" id="binch-session-clear">Réinitialiser les coches</button></div><p id="binch-session-progress" role="status"></p><div id="binch-session-list"></div><small>Plan construit à partir des recommandations locales. Un changement de profil ou de mode d’aventure peut modifier la liste.</small></div>';
+ panel.innerHTML='<summary>Préparer ma session WoW · itinéraire et checklist</summary><div class="binch-session-inner"><p>Choisis ton temps disponible, puis coche tes tâches au fil de la partie. Ces coches n’affectent jamais ton journal de quêtes WoW ni les Secrets & incontournables.</p><div class="binch-session-controls"><label>Temps disponible<select id="binch-ultimate-session-duration"><option value="30">30 minutes</option><option value="60">1 heure</option><option value="120">2 heures</option></select></label><button type="button" id="binch-ultimate-session-copy">Copier mon programme</button><button type="button" id="binch-session-clear">Réinitialiser les coches</button></div><p id="binch-session-progress" role="status"></p><div id="binch-session-list"></div><small>Plan construit à partir des recommandations locales. Un changement de profil ou de mode d’aventure peut modifier la liste.</small></div>';
  const actions=$('binch-ultimate-actions');if(actions)actions.after(panel);else parent.append(panel);
- $('binch-session-duration').onchange=e=>{state.duration=Number(e.target.value);save();render()};
+ $('binch-ultimate-session-duration').onchange=e=>{state.duration=Number(e.target.value);save();render()};
  $('binch-session-clear').onclick=()=>{state.checked=[];save();render()};
- $('binch-session-copy').onclick=async()=>{
-  const value=summary(),button=$('binch-session-copy');
+ $('binch-ultimate-session-copy').onclick=async()=>{
+  const value=summary(),button=$('binch-ultimate-session-copy');
   try{await navigator.clipboard.writeText(value);button.textContent='Programme copié ✓';setTimeout(()=>button.textContent='Copier mon programme',1700)}catch{window.prompt('Copier mon plan de session',value)}
  };
  panel.addEventListener('change',e=>{const box=e.target.closest('[data-session-done]');if(!box)return;const set=new Set(state.checked);if(box.checked)set.add(box.dataset.sessionDone);else set.delete(box.dataset.sessionDone);state.checked=[...set].slice(-30);save();render()});
