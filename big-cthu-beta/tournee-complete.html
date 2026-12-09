@@ -3156,7 +3156,16 @@ function newsOpen(){document.getElementById("pki").innerHTML=`<div class="grab">
 function render(){oBsiPulse();if(tab!=="tour")tqWeekTargetIndex=null;header();document.getElementById("app").innerHTML=tab==="tour"?viewTour():tab==="pat"?viewPat():tab==="notes"?viewNotes():tab==="ordo"?viewOrdo():tab==="pb"?viewPb():tab==="remp"?viewRem():viewInfo();navBadge();pbBadge();syncUI();chipFix();absBadge();infoNav()}
 document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll("nav.tabs button").forEach(x=>x.classList.toggle("on",x===b));window.scrollTo(0,0);render()});
 (function(){const fs=st.get("fs",100);if(fs!==100)setFs(fs)})();
-if(location.hash==="#print")printView();else{render();lockNow()}netUI();loadMeteo();skSync();if(location.hash!=='#print'){if(!st.get('guided',0)){st.set('guided',1);setTimeout(()=>guide(0),400)}else if(st.get('news','')!==NEWS){st.set('news',NEWS);setTimeout(newsOpen,600)}}
+function tqOpenRequestedView(hash){
+ if(hash!=="#ordos")return false;
+ const button=document.querySelector('nav.tabs button[data-t="ordo"]');
+ if(!button)return false;
+ button.click();
+ return true;
+}
+let tqOpenedRequestedView=false;
+if(location.hash==="#print")printView();else{render();lockNow();tqOpenedRequestedView=tqOpenRequestedView(location.hash)}
+netUI();loadMeteo();skSync();if(location.hash!=='#print'&&!tqOpenedRequestedView){if(!st.get('guided',0)){st.set('guided',1);setTimeout(()=>guide(0),400)}else if(st.get('news','')!==NEWS){st.set('news',NEWS);setTimeout(newsOpen,600)}}
 
 /* ===== Question médicale rapide à Claude (+ contexte patient anonyme facultatif) ===== */
 const ASK_PROMPT="Tu réponds à une infirmière libérale (IDEL) en France, en pleine tournée. Réponse courte, claire et pratique, en français : 1) les points clés, 2) la conduite à tenir, 3) les signes d'alerte qui justifient d'appeler le médecin ou le 15. Ne cite un seuil, une dose ou un délai que si tu en es sûr ; sinon écris « à vérifier » et renvoie vers le RCP, le médecin ou le pharmacien. Tu ne remplaces pas un avis médical et tu ne poses pas de diagnostic définitif. Pas d'introduction ni de formule de politesse.";
