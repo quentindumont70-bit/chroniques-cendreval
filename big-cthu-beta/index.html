@@ -892,14 +892,18 @@ html[data-cthu-theme] .module:hover{border-color:var(--cyan)}
 <a class="tag" href="./idel-echeances.html" id="openIdelDeadlines" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none">Ouvrir le coffre d’échéances</a></details>
 </section>
 <section class="panel" style="margin-bottom:18px" aria-label="Accès rapides" id="fastAccess">
-<div class="panelhead"><h2>📌 Mes accès rapides</h2><span class="muted">Enregistrés sur cet appareil</span></div>
-<p class="muted" style="font-size:13px">Épingle les tentacules que tu ouvres souvent. Les raccourcis ne contiennent aucune donnée personnelle ; ils ouvrent simplement les pages locales du site.</p>
-<div class="quick" id="favoriteLinks" aria-live="polite"></div>
-<div class="quick" style="margin-top:13px">
+<div class="panelhead"><h2>📌 Mes accès rapides</h2></div>
+<div class="quick" id="favoriteLinks"></div>
+<details id="favoriteSettings">
+<summary class="muted" style="min-height:44px;padding:12px 0;cursor:pointer">Gérer mes raccourcis</summary>
+<p class="muted" style="font-size:13px">Les accès rapides sont enregistrés sur cet appareil.</p>
+<div class="quick" style="margin-top:8px">
 <label for="favoriteSelect" class="muted" style="font-size:12px;align-self:center">Ajouter :</label>
-<select id="favoriteSelect" style="max-width:280px;min-height:44px;color:#fff;background:#19172d;border:1px solid #655282;border-radius:12px;padding:8px"></select>
-<button class="tag" id="favoriteAdd" type="button">Épingler</button></div>
+<select id="favoriteSelect" style="max-width:100%;min-height:44px;color:#fff;background:#19172d;border:1px solid #655282;border-radius:12px;padding:8px"></select>
+<button class="tag" id="favoriteAdd" type="button" style="min-height:44px">Épingler</button></div>
+<div class="quick" id="favoriteRemovals" style="margin-top:8px"></div>
 <p id="favoriteStatus" class="muted" role="status" aria-live="polite" style="font-size:12px"></p>
+</details>
 </section>
 <details class="panel" id="cthu-local-tools"><summary style="cursor:pointer;font-weight:700;min-height:44px;padding:10px 0">Outils et projets sur cet appareil</summary><div class="quick" style="margin-bottom:10px"><span id="cinemaPulseCount" class="muted" aria-live="polite">Mes actions locales</span><button class="tag" id="focus" type="button">Aller aux priorités locales</button></div>
 <section class="panel active-pulse-panel" id="activePulse" aria-label="Mes projets et actions à reprendre"><div class="panelhead"><h2>⚡ À reprendre sur cet appareil</h2><span class="muted" id="activePulseCount" role="status" aria-live="polite">0 action</span></div><p class="muted">Ce panneau affiche les actions locales. Tes listes générales et Topaze n’entrent pas dans ce compteur. <a href="https://big-cthu-todo.quentin-dumont70.chatgpt.site" rel="noreferrer">Ouvrir la To-do privée</a>.</p><div class="active-pulse-fast" aria-label="Vues rapides des échéances"><button type="button" class="tag" id="activePulseToday" aria-pressed="false">Aujourd’hui</button><button type="button" class="tag" id="activePulseWeek" aria-pressed="false">Cette semaine</button><button type="button" class="tag" id="activePulseActive" aria-pressed="false">Projets en cours</button></div><label for="activePulseCategory" class="muted">Filtrer les actions <select id="activePulseCategory" aria-controls="activePulseList"><option value="all">Toutes les catégories</option><option value="Urgentes">Urgences et priorités</option><option value="Aujourd’hui">Aujourd’hui</option><option value="Semaine">Cette semaine</option><option value="Sans date">Sans échéance</option><option value="Actifs">Projets en cours</option><option value="Stock">Stock</option><option value="Agenda">Agenda</option><option value="Captures">Captures</option><option value="Priorités">Priorités</option><option value="Maison">Maison</option><option value="Musique">Musique</option><option value="Jeux">Jeux</option></select></label><div class="active-pulse-search"><label for="activePulseSearch" class="muted">Rechercher dans les actions locales</label><input type="search" id="activePulseSearch" maxlength="100" autocomplete="off" aria-controls="activePulseList" placeholder="Projet, tâche, jeu, échéance…"><button type="button" class="tag" id="activePulseClear" hidden>Effacer la recherche</button></div><details class="active-pulse-pinned" id="activePulsePinnedWrap" hidden><summary>★ Mes actions épinglées</summary><div class="active-pulse-pinned-links" id="activePulsePinned" aria-label="Raccourcis de mes actions épinglées"></div></details><div class="active-pulse-list" id="activePulseList" aria-live="polite"></div><div class="active-pulse-pin"><label for="activePulsePinPick" class="muted">Action à épingler</label><select id="activePulsePinPick" aria-label="Choisir une action visible à épingler"></select><button type="button" class="tag" id="activePulsePinButton">Épingler cette action</button></div><p id="activePulsePinStatus" class="muted" role="status" aria-live="polite"></p><button type="button" class="tag" id="activePulseToggle" hidden aria-controls="activePulseList" aria-expanded="false">Afficher plus d’actions</button><p class="muted" id="activePulseStatus" role="status"></p></section>
@@ -974,24 +978,24 @@ function saveFavorites(next){
  catch(e){$('#favoriteStatus').textContent='Épinglage impossible : le stockage local est indisponible.';return false}
 }
 function renderFavorites(){
- const root=$('#favoriteLinks');root.replaceChildren();
+ const root=$('#favoriteLinks'), removals=$('#favoriteRemovals');
+ root.replaceChildren();removals.replaceChildren();
  for(const id of favoriteIds){
   const entry=favoriteCatalog.find(x=>x[0]===id);if(!entry)continue;
-  const block=document.createElement('span');block.className='tag';block.style.display='inline-flex';block.style.gap='8px';block.style.alignItems='center';
-  const link=document.createElement('a');link.href='./'+entry[2];link.textContent=entry[1];link.style.color='inherit';link.style.textDecoration='none';
-  const remove=document.createElement('button');remove.type='button';remove.className='delete';remove.style.fontSize='16px';remove.style.minWidth='28px';remove.style.minHeight='36px';remove.textContent='×';remove.setAttribute('aria-label','Retirer '+entry[1]+' des favoris');
-  remove.addEventListener('click',()=>{if(saveFavorites(favoriteIds.filter(x=>x!==id)))renderFavorites()});
-  block.append(link,remove);root.append(block)
+  const link=document.createElement('a');link.className='tag';link.href='./'+entry[2];link.textContent=entry[1];link.style.cssText='display:inline-flex;align-items:center;min-height:44px;text-decoration:none';root.append(link);
+  const remove=document.createElement('button');remove.type='button';remove.className='tag';remove.style.minHeight='44px';remove.textContent='Retirer '+entry[1];
+  remove.addEventListener('click',()=>{if(saveFavorites(favoriteIds.filter(x=>x!==id))){renderFavorites();$('#favoriteSelect').focus();$('#favoriteStatus').textContent='Raccourci retiré : '+entry[1]+'.'}});
+  removals.append(remove);
  }
- if(!favoriteIds.length){const note=document.createElement('p');note.className='muted';note.textContent='Aucun favori : sélectionne une tentacule pour commencer.';root.append(note)}
  const select=$('#favoriteSelect');select.replaceChildren();
  for(const item of favoriteCatalog.filter(x=>!favoriteIds.includes(x[0]))){const option=document.createElement('option');option.value=item[0];option.textContent=item[1];select.append(option)}
- $('#favoriteAdd').disabled=select.children.length===0;
+ select.disabled=select.children.length===0;
+ $('#favoriteAdd').disabled=select.disabled;
 }
 $('#favoriteAdd').addEventListener('click',()=>{
  const id=$('#favoriteSelect').value;
  if(!favoriteCatalog.some(x=>x[0]===id)||favoriteIds.includes(id))return;
- if(saveFavorites([...favoriteIds,id])){renderFavorites();$('#favoriteStatus').textContent='Favori ajouté.'}
+ if(saveFavorites([...favoriteIds,id])){renderFavorites();if($('#favoriteAdd').disabled)$('#favoriteSettings summary').focus();$('#favoriteStatus').textContent='Raccourci ajouté.'}
 });
 const storage='big-cthu-v2-demo-tasks', profileKey='big-cthu-v2-demo-profile';
 let profile='bobinch';try{profile=localStorage.getItem(profileKey)==='steph'?'steph':'bobinch'}catch(e){}let tasks=[];
