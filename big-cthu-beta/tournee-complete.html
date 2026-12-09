@@ -489,6 +489,9 @@ body.tournee-locked #tour-save-strip{display:none}
 /* V240 — one-tap assistant visible in sticky Tournée header on iPhone. */
 .tq-header-access{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 12px 4px 16px;min-width:0}
 .tq-header-access .cit{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.tq-header-home{min-height:44px;min-width:88px;border-radius:10px;border:1px solid var(--line);font:inherit;font-weight:650;font-size:.85rem;color:var(--text);background:transparent;padding:6px 9px;white-space:nowrap;cursor:pointer}
+.tq-header-home:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@media(max-width:600px){.tq-header-access .cit{display:none}}
 .tq-header-chat{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;border:1px solid rgba(255,255,255,.4);border-radius:13px;padding:7px 12px;background:rgba(255,255,255,.17);color:var(--hdr-ink,#fff);font-size:13px;font-weight:750;letter-spacing:.01em;white-space:nowrap;cursor:pointer}
 .tq-header-chat:focus-visible{outline:3px solid #ffe597;outline-offset:3px}
 .tq-chat{scroll-margin-top:210px}
@@ -649,7 +652,7 @@ body.tournee-locked #tour-save-strip{display:none}
 </section>
 <header>
  <div class="t"><div class="ttl" onclick="if(tab==='tour')monthPick()" style="cursor:pointer"><h1 id="ht">Tournée</h1><small id="hs"></small></div><button class="hbtn" onclick="askOpen()" aria-label="Question médicale à Claude">🩺</button><button class="hbtn" onclick="goInfo()" aria-label="Infos pratiques">ℹ️</button><button class="hbtn" onclick="openSearch()" aria-label="Rechercher">🔍</button><button class="hbtn" onclick="guide(0)" aria-label="Revoir le guide de bienvenue" title="Guide">❔</button><button class="hbtn" onclick="openPk()" aria-label="Thème">🎨</button></div>
-<div class="tq-header-access"><p class="cit" style="margin:0;font-size:12px;color:var(--mut);font-style:italic;line-height:1.45">« D’abord, ne pas nuire. » <span style="font-style:normal">— principe hippocratique</span></p><button type="button" class="tq-header-chat" id="tq-header-chat" aria-label="Ouvrir l’assistant de Tournée" onclick="tqOpenAssistant()">💬 Assistant</button></div>
+<div class="tq-header-access"><button type="button" class="tq-header-home" id="tq-header-home" aria-label="Retour au cockpit Big Cthu" onclick="tqCockpitHome(this)">← Cockpit</button><p class="cit" style="margin:0;font-size:12px;color:var(--mut);font-style:italic;line-height:1.45">« D’abord, ne pas nuire. » <span style="font-style:normal">— principe hippocratique</span></p><button type="button" class="tq-header-chat" id="tq-header-chat" aria-label="Ouvrir l’assistant de Tournée" onclick="tqOpenAssistant()">💬 Assistant</button></div>
  <div class="bar" id="bar"><i></i></div>
 </header>
 <main id="app"></main>
@@ -2693,6 +2696,15 @@ function CHR(){const a=addD(TODAY,-60)<addD(day,-30)?addD(TODAY,-60):addD(day,-3
 function chipFix(){const c=document.querySelector(".chips.sc");if(!c)return;if(chipKeep!=null){c.scrollLeft=chipKeep;chipKeep=null;return}const o=c.querySelector(".chip.on");if(o)c.scrollLeft=o.offsetLeft-(c.clientWidth-o.offsetWidth)/2}
 function shiftW(n){day=addD(day,7*n);render()}
 
+async function tqCockpitHome(button){
+ if(!button||button.disabled)return;
+ button.disabled=true;
+ try{
+  await ensureVaultSaved();
+  location.assign("./index.html");
+ }catch(_){toast("Sauvegarde non confirmée. Reste sur Tournée et vérifie l’état du coffre.")}
+ finally{button.disabled=false}
+}
 function goInfo(){closePk();if(tab!=='info')tqInfoCurrent='';tab='info';document.querySelectorAll('nav.tabs button').forEach(x=>x.classList.remove('on'));window.scrollTo(0,0);render()}
 /* ===== Glisser pour changer de jour + calendrier mensuel + ligne « maintenant » ===== */
 function goDay(n){day=addD(day,n);const m=document.getElementById("app");m.classList.remove("sl","sr");void m.offsetWidth;m.classList.add(n>0?"sl":"sr");render();if(navigator.vibrate)navigator.vibrate(6)}
