@@ -2,7 +2,7 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id), STORE='binch.play-session.v1';
 function read(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
-function profile(){const state=read('grimoire.hub.v3')||{},last=read('grimoire.bridge.last')||{},d=state.data||{};const name=String(d.pseudo||last.name||'Aventurier');const matching=name.toLowerCase()===String(last.name||'').toLowerCase();return {name,level:Math.max(1,Math.min(60,Number(d.level)||Number(last.level)||1)),zone:matching?last.zone||d.zone||'Zone inconnue':d.zone||'Zone inconnue',synced:Boolean(matching&&last.updated),updated:matching?last.updated:null};}
+function profile(){const state=read('grimoire.hub.v3')||{},last=read('grimoire.bridge.last')||{},d=state.data||{};const name=String(d.pseudo||last.name||'Aventurier');const matching=name.toLowerCase()===String(last.name||'').toLowerCase();return {name,level:Math.max(1,Math.min(60,Number(d.level)||(matching?Number(last.level):0)||1)),zone:matching?last.zone||d.zone||'Zone inconnue':d.zone||'Zone inconnue',hasImport:matching,capture:matching?window.BinchCapture?.state(last):null};}
 function html(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','"':'&quot;',"'":'&#39;'}[c]))}
 function go(page){const button=document.querySelector('#app nav.nav [data-page="'+page+'"]');if(button){button.click();window.scrollTo({top:0,behavior:'auto'});return true}return false}
 function get(){const p=profile(),s=read(STORE)||{};return s.character===p.name&&s.level===p.level?s:{character:p.name,level:p.level,done:{}}}
@@ -11,8 +11,8 @@ function paint(){
  const p=profile(),panel=$('binch-play-today');if(!panel)return;
  $('binch-play-title').textContent='Prêt pour le niveau '+p.level+' → '+Math.min(60,p.level+1)+' ?';
  $('binch-play-character').textContent=p.name+' · '+p.zone;
- const status=$('binch-play-status'),date=p.updated?new Date(p.updated):null;
- status.textContent=p.synced&&date&&!isNaN(+date)?'Dernier import '+date.toLocaleString('fr-FR')+' — le suivi automatique reste à confirmer.':'Pas de sauvegarde importée pour ce personnage : le mode jeu fonctionne aussi sans synchronisation.';
+ const status=$('binch-play-status');
+ status.textContent=p.hasImport?(p.capture?window.BinchCapture.label(p.capture):'Capture non datée')+' · import manuel, pas de suivi en direct.':'Pas de sauvegarde importée pour ce personnage : le mode jeu fonctionne aussi sans synchronisation.';
  const state=get(),items=[['route','Consulter ma route de progression','progression'],['jobs','Choisir un objectif de métier','metiers'],['sync','Mettre à jour mes données après /reload','sync']];
  const tasks=$('binch-play-steps');tasks.textContent='';
  for(const [key,label,page] of items){
