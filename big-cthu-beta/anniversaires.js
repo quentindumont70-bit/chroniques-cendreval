@@ -29,6 +29,15 @@ function matchesName(name,query){
  const words=searchWords(query), haystack=searchWords(name).join(' ');
  return words.every(word=>haystack.includes(word));
 }
+function birthdayNamesForDay(raw,today=now()){
+ try{
+  const list=JSON.parse(raw);
+  if(!Array.isArray(list)||list.length>MAX)return [];
+  const valid=list.map(x=>clean(x,today));
+  if(valid.some(x=>!x))return [];
+  return [...new Set(ordered(valid,today).filter(x=>x.distance===0).map(x=>x.x.name))];
+ }catch{return [];}
+}
 function importCandidates(raw,today=now()){
  if(!raw||raw.v!==1||!Array.isArray(raw.people)||!raw.people.length||raw.people.length>20) return null;
  const entries=raw.people.map(x=>clean(x,today));
@@ -78,8 +87,27 @@ function merge(list,incoming){
  if(added.length+list.length>MAX)throw Error('Le carnet est plein.');
  return [...list,...added];
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={clean,nextFor,ordered,importCandidates,parseHash,parsePaste,formatBackup,parseBackup,merge,key,matchesName};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={clean,nextFor,ordered,importCandidates,parseHash,parsePaste,formatBackup,parseBackup,merge,key,matchesName,birthdayNamesForDay};return;}
 const $=id=>document.getElementById(id);
+const cockpit=$('cockpit-birthdays');
+if(cockpit){
+ const names=$('cockpit-birthday-names');
+ const refresh=()=>{
+  let found=[];
+  try{found=birthdayNamesForDay(localStorage.getItem(KEY));}catch{}
+  const label=found.join(' · ');
+  if(names.textContent!==label)names.textContent=label;
+  cockpit.hidden=!found.length;
+ };
+ refresh();
+ window.addEventListener('pageshow',refresh);
+ window.addEventListener('focus',refresh);
+ window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null)refresh();});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
+ setInterval(()=>{if(!document.hidden)refresh();},60000);
+ return;
+}
+if(!$('birthday-form'))return;
 let entries=[],editing=null,pending=[],readable=true,selectionVersion=0,previewOrigin='';
 const status=x=>{$('status').textContent=x;};
 function load(){
