@@ -1198,7 +1198,7 @@ function openPk(){renderPk();document.getElementById("pk").classList.add("on")}
 (function(){let x0=0,y0=0,on=0;const el=document.getElementById("pk");
 el.addEventListener("touchstart",e=>{on=el.classList.contains("on")&&el.querySelector(".gd .dots")&&typeof gi==="number";if(!on)return;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
 el.addEventListener("touchend",e=>{if(!on)return;on=0;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(dy>70&&dy>Math.abs(dx)*1.2){closePk();return}if(Math.abs(dx)<45||Math.abs(dx)<Math.abs(dy)*1.3)return;if(dx<0&&gi<GUIDE.length-1)guide(gi+1);else if(dx>0&&gi>0)guide(gi-1)},{passive:true})})();
-function closePk(){const k=document.getElementById("pk");if(k.classList.contains("on")&&k.querySelector(".gd .dots")){st.set("guided",1);st.set("news",NEWS)}k.classList.remove("on");if(k.querySelector("#rem-preview-title"))document.getElementById("pki").replaceChildren()}
+function closePk(){const k=document.getElementById("pk");if(k.classList.contains("on")&&k.querySelector(".gd .dots")){st.set("guided",1);st.set("news",NEWS)}k.classList.remove("on");if(k.querySelector("#rem-edit-title"))remEditTarget=null;if(k.querySelector("#rem-preview-title,#rem-edit-title"))document.getElementById("pki").replaceChildren()}
 function renderPk(){
  const cur=st.get("theme","auto"), fs=st.get("fs",100);
  document.getElementById("pki").innerHTML=`<div class="grab"></div><h3>Ambiance</h3><p class="tq-theme-help">Medical Ops est une présentation facultative. Tu peux revenir à Lagon ou Nuit à tout moment, sans déplacer les dossiers.</p><div class="tg">${THEMES.map(([id,n,d,bg,ac,cd])=>`<button type="button" class="tc ${id===cur?"on":""}" aria-pressed="${id===cur}" onclick="setTheme('${id}')"><div class="pv" style="background:${bg}"><i style="background:${cd};--x:${ac};box-shadow:0 0 0 1px rgba(127,127,127,.2)"></i><b style="position:absolute;top:8px;left:8px;width:18px;height:18px;border-radius:50%;background:${ac}"></b></div><span>${n}<em>${d}</em></span></button>`).join("")}</div>
@@ -2600,6 +2600,47 @@ function useRem(i){RSEL=i;const r=REMPS[i];if(r)PER=mkPer(r.a,r.z)}
 useRem(pickRem());
 function remLabel(r){const o={day:"numeric",month:"short"};return DT(r.a).toLocaleDateString("fr-FR",o)+" → "+DT(r.z).toLocaleDateString("fr-FR",o)}
 /* Aperçu de passation local : uniquement les données opérationnelles de la période choisie. */
+/* Édition de la période locale : seul le registre des remplacements est écrit. */
+let remEditTarget=null;
+const REM_EDIT_KEY="tidel_remps";
+function remDateValid(s){return typeof s==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(DT(s).valueOf())&&iso(DT(s))===s}
+function remEditable(r,today){return !!r&&remDateValid(r.a)&&remDateValid(r.z)&&r.z>=r.a&&r.a>=today}
+function remEditPlan(records,index,expected,a,z,today){
+ if(!Array.isArray(records)||!remEditable(records[index],today)||JSON.stringify(records[index])!==expected)throw Error("La période a changé ou n’est plus modifiable. Rouvre-la.");
+ if(!remDateValid(a)||!remDateValid(z)||z<a||a<today)throw Error("Vérifie les dates : la période ne peut pas commencer dans le passé.");
+ if(z>addD(a,365))throw Error("Choisis une période de 366 jours maximum.");
+ if(records.some((r,i)=>i!==index&&(!r||!remDateValid(r.a)||!remDateValid(r.z)||r.z<r.a)))throw Error("Une autre période est illisible. Rien ne sera modifié.");
+ if(records.some((r,i)=>i!==index&&a<=r.z&&z>=r.a))throw Error("Ces dates chevauchent un autre remplacement.");
+ const current=records[index];
+ if(a===current.a&&z===current.z)return records;
+ return records.map((r,i)=>i===index?{...r,a,z}:r);
+}
+function remEditOpen(){
+ const r=REMPS[RSEL];
+ if(CFG.ref||!remEditable(r,TODAY))return;
+ remEditTarget={i:RSEL,expected:JSON.stringify(r),raw:TOUR_STORE.getItem(REM_EDIT_KEY)};
+ document.getElementById("pki").innerHTML=`<div class="grab"></div><h3 id="rem-edit-title" tabindex="-1">Modifier les dates</h3><p class="sub">${r.qui?esc(r.qui)+" · ":""}${remLabel(r)}. Les passages et les fiches ne changent pas.</p><form onsubmit="remEditSave(event)"><label class="fl">Premier jour<input id="rem-edit-a" type="date" min="${TODAY}" value="${esc(r.a)}" required></label><label class="fl">Dernier jour<input id="rem-edit-z" type="date" min="${TODAY}" value="${esc(r.z)}" required></label><p class="sub" id="rem-edit-feedback" role="status"></p><div class="acts"><button id="rem-edit-save" class="btn" type="submit">Enregistrer les dates</button><button type="button" class="btn ghost" onclick="closePk()">Annuler</button></div></form>`;
+ document.getElementById("pk").classList.add("on");
+ document.getElementById("rem-edit-title").focus();
+}
+async function remEditSave(event){
+ event.preventDefault();
+ const target=remEditTarget,button=document.getElementById("rem-edit-save"),feedback=document.getElementById("rem-edit-feedback");
+ if(!target||!button||button.disabled||CFG.ref)return;
+ button.disabled=true;feedback.textContent="";
+ try{
+  const {i,expected,raw}=target;
+  if(RSEL!==i||TOUR_STORE.getItem(REM_EDIT_KEY)!==raw||raw!==JSON.stringify(REMPS))throw Error("Le registre a changé. Ferme puis rouvre la période.");
+  const a=document.getElementById("rem-edit-a").value,z=document.getElementById("rem-edit-z").value;
+  const next=remEditPlan(REMPS,i,expected,a,z,TODAY);
+  if(next===REMPS){closePk();return}
+  await tqCommitVaultKey(REM_EDIT_KEY,JSON.stringify(next),raw);
+  REMPS=next;useRem(i);
+  if(remEditTarget===target)closePk();
+  render();toast("Dates enregistrées sur cet appareil.");
+ }catch(e){if(feedback.isConnected)feedback.textContent=e.message;else toast(e.message)}
+ finally{button.disabled=false}
+}
 function remPreviewDays(r){
  const ISO=/^\d{4}-\d{2}-\d{2}$/;
  if(!r||![r.a,r.z].every(d=>typeof d==="string"&&ISO.test(d)&&!Number.isNaN(DT(d).valueOf())&&iso(DT(d))===d)||r.z<r.a||r.z>addD(r.a,6))return null;
@@ -2641,7 +2682,7 @@ function remStat(r){const R=mkPer(r.a,r.z);let tot=0,vu=0;R.forEach(d=>{const L=
 function viewRem(){const S=REMPS.map((r,i)=>[r,i]).sort((x,y)=>x[0].a<y[0].a?1:-1);
  return `${S.map(([r,i])=>{const s=remStat(r),pc=s.tot?Math.round(s.vu/s.tot*100):0;return `<button class="rc ${i===RSEL?"on":""}" onclick="useRem(${i});render()"><div class="rch"><b>${remLabel(r)}</b><span class="ob ${s.st==="en cours"?"ok":s.st==="à venir"?"due":""}">${s.st}</span></div><div class="sub">${r.qui?"Remplaçant(e) : "+esc(r.qui)+" · ":""}${mkPer(r.a,r.z).length} jours · ${s.vu}/${s.tot} passages validés</div><div class="svb" style="margin-top:6px"><i class="ok" style="width:${pc}%"></i></div></button>`}).join("")}
  ${EDIT||!CFG.ref?`<details class="hst blk"><summary>＋ Nouveau remplacement</summary><label class="fl">Premier jour<input type="date" id="ra"></label><label class="fl">Dernier jour<input type="date" id="rz"></label><label class="fl">Remplaçant(e)<input type="search" id="rq" placeholder="Prénom"></label><button class="btn" onclick="remAdd()">Créer</button></details>`:""}
- ${REMPS[RSEL]?`<div class="grp">Remplacement sélectionné · ${remLabel(REMPS[RSEL])}</div><div class="acts" style="margin-bottom:12px"><button class="btn" onclick="day=PER[0];document.querySelector('[data-t=tour]').click()">Voir la tournée du ${short(PER[0])}</button>${remPreviewDays(REMPS[RSEL])?`<button type="button" class="btn ghost" onclick="remPreviewOpen()">Vérifier la semaine · aperçu privé</button>`:""}${EDIT&&REMPS.length>1?`<button class="btn ghost" id="rdel" onclick="remDel(this)">Supprimer</button>`:""}</div>${suivi()}${viewPlan()}<div class="blk"><div class="lab">Jours particuliers · ${perLabel()}</div>${P.filter(p=>perDays(p).length<PER.length).map(p=>`<div style="margin:7px 0;display:flex;justify-content:space-between;gap:10px"><b>${p.n}</b><span class="sub" style="text-align:right">${perDays(p).map(short).join(", ")||"aucun passage"}</span></div>`).join("")}</div>${statsBlock()}`:""}
+ ${REMPS[RSEL]?`<div class="grp">Remplacement sélectionné · ${remLabel(REMPS[RSEL])}</div><div class="acts" style="margin-bottom:12px"><button class="btn" onclick="day=PER[0];document.querySelector('[data-t=tour]').click()">Voir la tournée du ${short(PER[0])}</button>${remPreviewDays(REMPS[RSEL])?`<button type="button" class="btn ghost" onclick="remPreviewOpen()">Vérifier la semaine · aperçu privé</button>`:""}${!CFG.ref&&remEditable(REMPS[RSEL],TODAY)?`<button type="button" class="btn ghost" onclick="remEditOpen()">Modifier les dates</button>`:""}${EDIT&&REMPS.length>1?`<button class="btn ghost" id="rdel" onclick="remDel(this)">Supprimer</button>`:""}</div>${suivi()}${viewPlan()}<div class="blk"><div class="lab">Jours particuliers · ${perLabel()}</div>${P.filter(p=>perDays(p).length<PER.length).map(p=>`<div style="margin:7px 0;display:flex;justify-content:space-between;gap:10px"><b>${p.n}</b><span class="sub" style="text-align:right">${perDays(p).map(short).join(", ")||"aucun passage"}</span></div>`).join("")}</div>${statsBlock()}`:""}
  ${ARCH.length?`<div class="grp">Anciennes archives</div>${ARCH.map(a=>`<button class="li" onclick="showArch('${a.id}')"><span class="av">📁</span><span class="x"><div><b>${perOf(a)}</b></div></span><span class="ar">›</span></button>`).join("")}`:""}`}
 async function remSave(msg){st.set("remps",REMPS);if(CFG.ref)await cfgSave(msg);else toast(msg)}
 async function remAdd(){const a=document.getElementById("ra").value,z=document.getElementById("rz").value,q=document.getElementById("rq").value.trim();if(!a||!z||z<a){toast("Vérifie les dates");return}REMPS=REMPS.concat({a,z,qui:q});useRem(REMPS.length-1);await remSave("Remplacement créé");render()}
