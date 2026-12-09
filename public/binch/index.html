@@ -581,18 +581,37 @@ window.GRIMOIRE_DUNGEONS=[
 </script><script>
 /* journey-live.js */
 (()=>{
- 'use strict';const API='https://forevercompanion.io/api/v1',TTL=21600000,$=id=>document.getElementById(id);
+ 'use strict';const API='https://forevercompanion.io/api/v1',TTL=21600000,STALE_LIMIT=7*86400000,$=id=>document.getElementById(id);
+ const feeds=['/zones','/dungeons','/rares','/class-quests'];let sources=null,loading=false;
  const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  function profile(){try{return JSON.parse(localStorage.getItem('grimoire.hub.v3'))||{}}catch{return {}}}
  function faction(r){return ['Humain','Nain','Elfe','Gnome'].includes(r)?'alliance':['Orc','Tauren','Troll','MortVivant'].includes(r)?'horde':'alliance'}
- async function cached(path){const key='grimoire.api.'+path;try{const old=JSON.parse(localStorage.getItem(key));if(old&&Date.now()-old.time<TTL)return old.data}catch{}const res=await fetch(API+path);if(!res.ok)throw Error(res.status);const json=await res.json();try{localStorage.setItem(key,JSON.stringify({time:Date.now(),data:json.data}))}catch{}return json.data}
- function shell(){const page=$('page-progression');if(!page||$('journey-live'))return null;const s=document.createElement('section');s.id='journey-live';s.className='panel section journey-live';s.innerHTML='<div class="journey-head"><div><div class="eyebrow">Mon voyage · recommandations vivantes</div><h2 id="journey-title">Prochaine étape</h2></div><div id="journey-level" class="journey-level"></div></div><div class="journey-track"><i id="journey-progress"></i></div><div id="journey-categories" class="journey-categories"></div><div id="journey-grid" class="journey-grid"><article class="journey-step"><b>Préparation du voyage…</b><small>Les données utiles sont mises en cache sur cet appareil.</small></article></div><p class="journey-source">Données secondaires : <a href="https://forevercompanion.io/developers" target="_blank" rel="noopener">API publique Forever Companion</a>, avec ses sources et niveaux de vérification. Grimoire conserve ses propres profils, cartes et recommandations.</p>';page.prepend(s);return s}
- async function render(){
+ const rows=value=>{if(!Array.isArray(value))throw Error('Format inattendu');return value.filter(x=>x&&typeof x.name==='string'&&x.name.trim())};
+ async function cached(path){
+  const key='grimoire.api.'+path;let previous=null;
+  try{const old=JSON.parse(localStorage.getItem(key)),age=Date.now()-old?.time;
+   if(Number.isFinite(age)&&age>=0&&age<STALE_LIMIT&&Array.isArray(old?.data)){
+    previous=rows(old.data);if(age<TTL)return {data:previous,status:'cached'};
+   }
+  }catch{}
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4500);
+  try{
+   const res=await fetch(API+path,{signal:controller.signal});
+   if(!res.ok)throw Error(res.status);
+   const data=rows((await res.json()).data);
+   try{localStorage.setItem(key,JSON.stringify({time:Date.now(),data}))}catch{}
+   return {data,status:'live'};
+  }catch{return {data:previous??null,status:previous?'stale':'missing'}}
+  finally{clearTimeout(timer)}
+ }
+ function localRows(items){return (items||[]).filter(x=>x?.name&&x.levels?.length>=2).map(x=>({...x,minLevel:x.levels[0],maxLevel:x.levels[1]}))}
+ function shell(){const page=$('page-progression');if(!page||$('journey-live'))return null;const s=document.createElement('section');s.id='journey-live';s.className='panel section journey-live';s.innerHTML='<div class="journey-head"><div><div class="eyebrow">Mon voyage · recommandations vivantes</div><h2 id="journey-title">Prochaine étape</h2></div><div id="journey-level" class="journey-level"></div></div><div class="journey-track"><i id="journey-progress"></i></div><div id="journey-categories" class="journey-categories"></div><div id="journey-grid" class="journey-grid"><article class="journey-step"><b>Préparation du voyage…</b><small>Les données utiles sont mises en cache sur cet appareil.</small></article></div><p id="journey-feed-status" class="journey-source" role="status"></p><button id="journey-retry" class="btn" type="button" hidden>Réessayer les sources</button><p class="journey-source">Données secondaires : <a href="https://forevercompanion.io/developers" target="_blank" rel="noopener">API publique Forever Companion</a>, avec ses sources et niveaux de vérification. Grimoire conserve ses propres profils, cartes et recommandations.</p>';page.prepend(s);$('journey-retry').addEventListener('click',load);return s}
+ function render(){
   if(!shell()&&!$('journey-live'))return;const p=profile(),lvl=Math.max(1,Math.min(60,+p.data?.level||1)),fac=faction(p.race),cls=String(p.classe||'').toLowerCase().replace('prêtre','priest').replace('guerrier','warrior').replace('voleur','rogue').replace('chasseur','hunter').replace('démoniste','warlock').replace('mage','mage').replace('druide','druid').replace('paladin','paladin').replace('chaman','shaman');
   $('journey-level').textContent='Niveau '+lvl;$('journey-progress').style.width=((lvl/60)*100)+'%';
-  try{
-   const [allZones,allDungeons,allRares,allClassQuests]=await Promise.all([cached('/zones'),cached('/dungeons'),cached('/rares'),cached('/class-quests')]);
-   const compatible=x=>{const value=String(x?.faction||'both').toLowerCase();return value==='both'||value==='neutral'||value==='all'||value===fac;};
+   const [z,d,r,q]=sources||[];
+   const allZones=z?.data??localRows(window.GRIMOIRE_ZONES),allDungeons=d?.data??localRows(window.GRIMOIRE_DUNGEONS),allRares=r?.data??[],allClassQuests=q?.data??[];
+   const compatible=x=>{const value=String(x?.faction||'both').toLowerCase();return ['both','neutral','all','neutre','mixte'].includes(value)||value===fac;};
    const zones=(allZones||[]).filter(z=>compatible(z)&&z.minLevel<=lvl+5&&z.maxLevel>=Math.max(1,lvl-3));
    const dungeons=(allDungeons||[]).filter(d=>compatible(d)&&Number(d.minLevel)<=lvl+7&&Number(d.maxLevel||60)>=lvl-7);
    const rares=(allRares||[]).filter(compatible);
@@ -602,15 +621,24 @@ window.GRIMOIRE_DUNGEONS=[
    const preferred=lvl<=10&&route.length?zones.find(z=>route.some(name=>String(z.name||'').toLowerCase().includes(name))):null;
    const zone=preferred||zones.sort((a,b)=>Math.abs(a.minLevel-lvl)-Math.abs(b.minLevel-lvl))[0],dungeon=dungeons.filter(d=>d.minLevel<=lvl+3).sort((a,b)=>Math.abs(a.minLevel-lvl)-Math.abs(b.minLevel-lvl))[0],cq=classQuests.filter(q=>Number(q.level)>=lvl-2&&Number(q.level)<=lvl+10).sort((a,b)=>a.level-b.level)[0],nearRares=rares.filter(r=>zone&&String(r.zone||'').toLowerCase()===String(zone.name||'').toLowerCase()).filter(r=>!Number(r.level)||Math.abs(Number(r.level)-lvl)<=7).slice(0,3);
    $('journey-title').textContent=zone?'Cap sur '+zone.name:'Construis ta prochaine étape';
-   $('journey-categories').innerHTML='<span>Zones '+(zones||[]).length+'</span><span>Donjons '+(dungeons||[]).length+'</span><span>Rares proches '+nearRares.length+'</span><span>Quêtes de classe '+(classQuests||[]).length+'</span>';
-   const cards=[];if(zone)cards.push({kind:'Zone conseillée',name:zone.name,text:'Niveaux '+zone.minLevel+'–'+zone.maxLevel+(zone.isNew?' · Nouvelle dans Forever':'')});
-   if(dungeon)cards.push({kind:'Donjon accessible',name:dungeon.name,text:'Niveaux '+dungeon.minLevel+'–'+dungeon.maxLevel+(Number.isFinite(Number(dungeon.questCount))?' · '+dungeon.questCount+' quêtes':'')+(Number.isFinite(Number(dungeon.lootCount))?' · '+dungeon.lootCount+' butins':'')});
+   $('journey-categories').innerHTML='<span>Zones '+zones.length+(!z?.data?' · atlas':'')+'</span><span>Donjons '+dungeons.length+(!d?.data?' · atlas':'')+'</span><span>Rares proches '+(r?.data?nearRares.length:'—')+'</span><span>Quêtes de classe '+(q?.data?classQuests.length:'—')+'</span>';
+   const cards=[];if(zone)cards.push({kind:z?.data?'Zone conseillée':'Zone · atlas intégré',name:zone.name,text:'Niveaux '+zone.minLevel+'–'+zone.maxLevel+(zone.isNew?' · Nouvelle dans Forever':'')});
+   if(dungeon)cards.push({kind:d?.data?'Donjon accessible':'Donjon · atlas intégré',name:dungeon.name,text:'Niveaux '+dungeon.minLevel+'–'+dungeon.maxLevel+(Number.isFinite(Number(dungeon.questCount))?' · '+dungeon.questCount+' quêtes':'')+(Number.isFinite(Number(dungeon.lootCount))?' · '+dungeon.lootCount+' butins':'')});
    if(cq)cards.push({kind:'Quête de classe',name:cq.name,text:'Niveau '+cq.level+' · '+(cq.reward||'Récompense de classe')});
    nearRares.forEach(r=>cards.push({kind:r.elite?'Rare élite à surveiller':'Rare à surveiller',name:r.name,text:(r.levels?'Niveau '+r.levels+' · ':'')+(r.loot?.length||0)+' butins notables'}));
-   $('journey-grid').innerHTML=cards.map((c,i)=>'<article class="journey-step '+(i===0?'current':'')+'"><span class="kind">'+esc(c.kind)+'</span><b>'+esc(c.name)+'</b><small>'+esc(c.text)+'</small></article>').join('')||'<article class="journey-step"><b>Données temporairement indisponibles</b><small>L’atlas local reste entièrement utilisable.</small></article>';
-  }catch(e){$('journey-grid').innerHTML='<article class="journey-step"><b>Source externe indisponible</b><small>L’atlas local et tes données restent disponibles ; un nouvel essai aura lieu plus tard.</small></article>'}
+   $('journey-grid').innerHTML=cards.map((c,i)=>'<article class="journey-step '+(i===0?'current':'')+'"><span class="kind">'+esc(c.kind)+'</span><b>'+esc(c.name)+'</b><small>'+esc(c.text)+'</small></article>').join('')||'<article class="journey-step"><b>Pas de suggestion pour ce profil</b><small>Explore les listes de l’atlas ou modifie le niveau du personnage.</small></article>';
+   const missing=sources?.filter(x=>x.status==='missing').length??0,stale=sources?.filter(x=>x.status==='stale').length??0;
+   const state=$('journey-feed-status'),retry=$('journey-retry');
+   state.textContent=loading?'Actualisation des sources externes… L’atlas intégré reste accessible.':missing||stale?[missing?missing+' source(s) indisponible(s). Les données disponibles restent affichées.':'',stale?'Certaines données proviennent d’un cache ancien.':''].filter(Boolean).join(' '):'Sources externes disponibles.';
+   retry.hidden=!missing&&!stale;retry.disabled=loading;
  }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',render);else render();
+ async function load(){
+  if(loading||(!$('journey-live')&&!shell()))return;
+  loading=true;render();
+  try{sources=await Promise.all(feeds.map(cached))}
+  finally{loading=false;render()}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',load);else load();
  document.addEventListener('grimoire:sync',render);
  window.addEventListener('storage',e=>{if(!e.key||e.key==='grimoire.hub.v3')render()});
  ['level','pseudo'].forEach(id=>document.getElementById(id)?.addEventListener('change',render));
