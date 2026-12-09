@@ -17,7 +17,7 @@ function paint(){
  const tasks=$('binch-play-steps');tasks.textContent='';
  for(const [key,label,page] of items){
   const wrap=document.createElement('div');wrap.className='binch-play-task';
-  const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=!!state.done[key];checkbox.id='binch-play-'+key;checkbox.addEventListener('change',()=>save(key,checkbox.checked));
+  const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=!!state.done[key];checkbox.id='binch-play-check-'+key;checkbox.addEventListener('change',()=>save(key,checkbox.checked));
   const title=document.createElement('label');title.htmlFor=checkbox.id;title.textContent=label;
   const open=document.createElement('button');open.type='button';open.textContent='Ouvrir';open.setAttribute('aria-label','Ouvrir '+label);open.addEventListener('click',()=>go(page));
   wrap.append(checkbox,title,open);tasks.append(wrap);
