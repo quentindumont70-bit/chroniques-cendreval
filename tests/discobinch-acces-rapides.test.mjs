@@ -33,7 +33,7 @@ test('La recherche trouve un disque au-delà de la première page, par référen
  assert.equal($('records').children.length,36);
  $('search').value='speciale cat-099';$('search').listeners.input();
  assert.equal($('records').children.length,1);
- assert.equal($('discoCount').textContent,'1 / 1 disque');
+ assert.equal($('discoCount').textContent,'1 résultat sur 76 disques.');
  assert.equal(run("discoMatches({barcode:'0602557770231'},'0602557770231')"),true);
 });
 test('Afficher plus donne accès à toute la collection, puis un filtre revient au premier lot',()=>{
@@ -55,4 +55,16 @@ test('Les contrôles existants de scan, photo, import et pochettes restent prés
  assert.match(html,/\$\('discoBackup'\)\.append\(sleevePanel\)/);
  assert.match(html,/\$\('barcodeStart'\)\.addEventListener\('click',scanBarcodeLive\)/);
  assert.match(html,/\$\('barcodePhoto'\)\.addEventListener\('change',scanBarcodePhoto\)/);
+});
+
+test('Filtre ou recherche vide : le total local reste distinct et le retour est direct',()=>{
+ const {$,run}=setup();
+ assert.equal($('discoCount').textContent,'36 sur 76 disques affichés.');
+ $('search').value='introuvable';$('search').listeners.input();
+ assert.match($('discoCount').textContent,/collection locale contient 76 disques/);
+ assert.equal($('discoClear').hidden,false);
+ $('discoClear').listeners.click();
+ assert.equal($('records').children.length,36);assert.equal($('discoClear').hidden,true);
+ assert.match(run("discoListStatus('all','',0,0,0)"),/icône habituelle/);
+ assert.match(run("discoListStatus('wish','',76,0,0)"),/liste d’envies/);
 });
