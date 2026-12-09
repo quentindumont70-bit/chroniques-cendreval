@@ -93,23 +93,42 @@ function mount(){
  // Other deferred modules may initialize before the adventure panel exists.
  document.dispatchEvent(new Event('binch:adventure-ready'));
 }
+const CAT_FORM_GUIDE_ID='c-20-Forme de félin';
+function routeSearch(s){return String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLocaleLowerCase('fr')}
+function routeGuide(item,p){
+ if(item.id!==CAT_FORM_GUIDE_ID||p.classe!=='Druide'||p.race!=='Tauren')return '';
+ return '<h3>Forme de félin · Tauren</h3><p>'+(p.level<20?'Disponible au niveau 20.':'Suis l’étape qui apparaît dans ton journal de quêtes.')+'</p>'+
+ '<ol><li><b>Les Pitons-du-Tonnerre :</b> prends la quête de l’esprit du félin chez Turak Runetotem.</li>'+
+ '<li><b>Reflet-de-Lune :</b> parle à Dendrite Starblaze, puis suis sa quête jusqu’au Grand Esprit du Félin.</li>'+
+ '<li><b>Stormrage Barrow Den :</b> récupère les trois reliques (Fang, Claw, Silent Shadow), puis rends-les à l’esprit.</li>'+
+ '<li><b>Termine la chaîne :</b> suis la bénédiction, repasse voir Dendrite puis retourne chez Turak. Vérifie que la forme est apprise avant de cocher le jalon.</li></ol>'+
+ '<a href="https://azeroth.wiki/forever/attunements/cat-form" target="_blank" rel="noopener noreferrer">Fiches de quêtes WoW Forever ↗</a>';
+}
+function routeActions(i,p,checked,guideOpen){
+ const guide=routeGuide(i,p);
+ const nav=i.c==='Zone'||i.c==='Donjon'?'<button type="button" class="binch-route-action" data-route-open="'+esc(i.id)+'">'+(i.c==='Zone'?'Carte ↗':'Préparer ↗')+'</button>':'';
+ return '<div class="binch-route-actions">'+nav+'<button type="button" class="binch-route-action" data-done="'+esc(i.id)+'" aria-label="Terminé : '+esc(i.t)+'" aria-pressed="'+checked+'">'+(checked?'↶ Remettre à faire':'✓ Marquer terminé')+'</button></div>'+
+ (guide?'<details class="binch-route-guide" data-route-guide="'+esc(i.id)+'"'+(guideOpen?' open':'')+'><summary>Voir le guide</summary>'+guide+'</details>':'');
+}
 function renderRoute(){
  const p=profile(),natural=route(p),stored=pins(p),done=read(DONE+key(p));
  const all=natural.concat(Object.values(stored).filter(i=>i&&!natural.some(n=>n.id===i.id)))
    .sort((a,b)=>Number(a.n)-Number(b.n)||String(a.t).localeCompare(String(b.t),'fr'));
  const pinned=all.filter(i=>stored[i.id]);
- const cats=['Toutes','Épinglés',...new Set(all.map(i=>i.c))],query=$('binch-route-search').value.toLocaleLowerCase('fr');
+ const cats=['Toutes','Épinglés',...new Set(all.map(i=>i.c))],query=routeSearch($('binch-route-search').value);
  if(!cats.includes(cat))cat='Toutes';
  $('binch-route-filters').innerHTML=cats.map(c=>'<button class="'+(c===cat?'active':'')+'" data-cat="'+esc(c)+'">'+esc(c)+'</button>').join('');
  $('binch-route-filters').querySelectorAll('button').forEach(b=>b.onclick=()=>{cat=b.dataset.cat;renderRoute()});
- const selected=all.filter(i=>(cat==='Toutes'||(cat==='Épinglés'?!!stored[i.id]:i.c===cat))&&(!query||(i.t+' '+i.d+' '+i.c).toLocaleLowerCase('fr').includes(query)));
+ const selected=all.filter(i=>(cat==='Toutes'||(cat==='Épinglés'?!!stored[i.id]:i.c===cat))&&(!query||routeSearch(i.t+' '+i.d+' '+i.c).includes(query)));
  $('binch-route-count').innerHTML='<b>'+pinned.filter(i=>!done[i.id]).length+'</b><span>épinglée(s) à faire</span>';
  const list=$('binch-route-list');
- list.innerHTML=selected.map((i,n)=>'<article data-category="'+esc(i.c)+'" class="binch-route-step '+esc(i.s||'next')+' cat-'+esc(i.c.toLocaleLowerCase('fr').replace(/[^a-z0-9]/g,'-'))+' '+(done[i.id]?'done':'')+' '+(stored[i.id]?'pinned':'')+'"><i>'+(done[i.id]?'✓':n+1)+'</i><div class="binch-route-task"><button class="binch-route-main" data-done="'+esc(i.id)+'" aria-pressed="'+!!done[i.id]+'"><small>'+esc(i.c)+' · niveau '+i.n+'</small><strong>'+esc(i.t)+'</strong><span>'+esc(i.d)+'</span><em>'+(done[i.id]?'↶ Marquer à faire':'✓ Marquer terminé')+'</em></button>'+(i.c==='Zone'||i.c==='Donjon'?'<button type="button" class="binch-route-open" data-route-open="'+esc(i.id)+'">'+(i.c==='Zone'?'Carte ↗':'Préparer ↗')+'</button>':'')+'<button type="button" class="binch-route-pin" data-route-pin="'+esc(i.id)+'" aria-label="'+(stored[i.id]?'Désépingler ':'Épingler ')+esc(i.t)+'" aria-pressed="'+!!stored[i.id]+'" title="Épingler / désépingler">'+(stored[i.id]?'★':'☆')+'</button></div></article>').join('')||'<p class="binch-route-empty">Aucun résultat pour ce filtre.</p>';
+ const openGuides=new Set([...list.querySelectorAll('[data-route-guide][open]')].map(e=>e.dataset.routeGuide));
+ list.innerHTML=selected.map((i,n)=>'<article data-category="'+esc(i.c)+'" class="binch-route-step '+esc(i.s||'next')+' cat-'+esc(i.c.toLocaleLowerCase('fr').replace(/[^a-z0-9]/g,'-'))+' '+(done[i.id]?'done':'')+' '+(stored[i.id]?'pinned':'')+'"><i>'+(done[i.id]?'✓':n+1)+'</i><div class="binch-route-task"><div class="binch-route-main"><small>'+esc(i.c)+' · niveau '+i.n+'</small><strong>'+esc(i.t)+'</strong><span>'+esc(i.d)+'</span></div><button type="button" class="binch-route-pin" data-route-pin="'+esc(i.id)+'" aria-label="'+(stored[i.id]?'Désépingler ':'Épingler ')+esc(i.t)+'" aria-pressed="'+!!stored[i.id]+'" title="Épingler / désépingler">'+(stored[i.id]?'★':'☆')+'</button>'+routeActions(i,p,!!done[i.id],openGuides.has(i.id))+'</div></article>').join('')||'<p class="binch-route-empty">Aucun résultat pour ce filtre.</p>';
  list.querySelectorAll('[data-done]').forEach(b=>b.onclick=()=>{
   const id=b.dataset.done;done[id]=!done[id];
   localStorage.setItem(DONE+key(p),JSON.stringify(done));
-  document.dispatchEvent(new CustomEvent('binch:route-complete',{detail:{id,done:!!done[id]}}));renderRoute()
+  document.dispatchEvent(new CustomEvent('binch:route-complete',{detail:{id,done:!!done[id]}}));renderRoute();
+  [...list.querySelectorAll('[data-done]')].find(next=>next.dataset.done===id)?.focus({preventScroll:true});
  });
  list.querySelectorAll('[data-route-open]').forEach(b=>b.onclick=()=>{
   const item=all.find(x=>x.id===b.dataset.routeOpen);if(!item)return;

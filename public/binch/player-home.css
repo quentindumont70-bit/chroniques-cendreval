@@ -159,3 +159,18 @@
 #page-hub .binch-route-step .binch-route-open{align-self:center;margin:8px 4px;min-height:44px;padding:8px 11px;border:1px solid #c7a775;border-radius:8px;background:#273d31;color:#f2dda9;cursor:pointer;font-size:.8rem;font-weight:750}
 #page-hub .binch-route-step .binch-route-open:hover,#page-hub .binch-route-step .binch-route-open:focus-visible{background:#395743;outline-offset:2px}
 @media(max-width:540px){#page-hub .binch-route-task:has(.binch-route-open){grid-template-columns:minmax(0,1fr) 54px}#page-hub .binch-route-step .binch-route-open{grid-column:1;grid-row:2;margin:0 10px 12px 18px;justify-self:start}#page-hub .binch-route-step .binch-route-pin{grid-column:2;grid-row:1/3}}
+
+/* Titres consultables sans action ; contrôles explicites au pouce. */
+#page-hub .binch-route-step .binch-route-main{cursor:default;padding-bottom:8px}
+#page-hub .binch-route-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;padding:0 12px 10px}
+#page-hub .binch-route-action,#page-hub .binch-route-guide summary{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;font-size:.81rem;border:1px solid #6c8077;border-radius:8px;background:#182b26;color:#f1ddaf;cursor:pointer}
+#page-hub .binch-route-action[aria-pressed=true]{border-color:#9fc6ab}
+#page-hub .binch-route-guide{grid-column:1/-1;margin:0 12px 12px;color:#dbe5dd;min-width:0}
+#page-hub .binch-route-guide summary::before{content:'▸';margin-right:8px}
+#page-hub .binch-route-guide[open] summary::before{content:'▾'}
+#page-hub .binch-route-guide h3{margin:12px 0 6px}
+#page-hub .binch-route-guide p,#page-hub .binch-route-guide li{line-height:1.55;font-size:.88rem}
+#page-hub .binch-route-guide ol{padding-left:22px}
+#page-hub .binch-route-guide li+li{margin-top:7px}
+#page-hub .binch-route-guide a{display:inline-flex;align-items:center;min-height:44px;color:#f3d09b}
+#page-hub .binch-route-guide summary:focus-visible,#page-hub .binch-route-action:focus-visible{outline:2px solid #ffdb9a;outline-offset:2px}
