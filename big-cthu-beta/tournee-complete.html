@@ -1444,7 +1444,7 @@ function fiche(id,keep){curF=id;document.getElementById('sheet').classList.remov
  ${ardBlock(p)}<div class="blk"><div class="lab">📌 Pense-bêtes</div>${around(day,7,45).flatMap(s=>memos(s).filter(m=>m.p===p.id).map(m=>`<div class="sub" style="margin:3px 0"><b>${short(s)}</b> · ${esc(m.t)}</div>`)).join("")||`<div class="sub">Aucun pour l'instant.</div>`}<button class="btn ghost" style="margin-top:8px" onclick="memoForm('${p.id}')">＋ Ajouter un pense-bête</button></div>
  ${cHist(p)}${dossierBlock(p)}${trtBlock(p)}${hospBlock(p)}${rdvBlock(p)}${friseBlock(p)}${typeof fhBlock==="function"?fhBlock(p):""}${ordoFiche(p)}${(p.taches||[]).length?`<div class="blk"><div class="lab">🔔 Rappels périodiques</div>${p.taches.map(tk=>`<button class="rt ${taskDone(p,tk)?"d":""}" onclick="togTask('${p.id}','${tk.k}')"><i class="mini">${IC.chk}</i><span>${tk.txt} <em class="sub">· ${tk.f==="hebdo"?"1×/semaine":"1×/mois"}</em></span></button>`).join("")}</div>`:""}
  ${p.labo?`<div class="blk"><div class="lab">🧪 Laboratoire</div>Suivi chez <b>${p.labo}</b>${CTPRO.filter(c=>c.g===p.labo).map(proRow).join("")}</div>`:""}
- <div class="blk"><div class="lab">📅 Passages · 2 semaines</div>${rhythm?`<p class="sub">${esc(rhythm)}</p>`:""}<div class="cal">${mkPer(wk(day)[0],addD(wk(day)[0],13)).map(s=>`<span class="${onDate(p,s)?"y":""} ${s===day?"cur":""}">${JC[DT(s).getDay()][0]}<b>${DT(s).getDate()}</b></span>`).join("")}</div>${p.exc?`<div class="sub" style="margin-top:7px">${p.exc}</div>`:""}${datedRhythm}<div class="acts" style="margin-top:10px;flex-wrap:wrap">${datedRhythm?"":`<button type="button" class="btn ghost" style="min-height:44px" onclick="editPassageDays()">${p.cyc?"Ouvrir les réglages de passage":"Modifier les jours habituels"}</button>`}<button type="button" class="btn ghost" style="min-height:44px" onclick="editEndOfCare()">Fin de prise en charge</button></div></div>
+ <div class="blk"><div class="lab">📅 Passages · 2 semaines</div>${rhythm?`<p class="sub">${esc(rhythm)}</p>`:""}<div class="cal">${mkPer(wk(day)[0],addD(wk(day)[0],13)).map(s=>`<span class="${onDate(p,s)?"y":""} ${s===day?"cur":""}">${JC[DT(s).getDay()][0]}<b>${DT(s).getDate()}</b></span>`).join("")}</div>${p.exc?`<div class="sub" style="margin-top:7px">${p.exc}</div>`:""}${datedRhythm}<div class="acts" style="margin-top:10px;flex-wrap:wrap">${datedRhythm?"":`<button type="button" class="btn ghost" style="min-height:44px" onclick="editPassageDays()">${p.cyc?"Ouvrir les réglages de passage":"Modifier les jours habituels"}</button>`}<button type="button" class="btn ghost" style="min-height:44px" onclick="editTemporaryPause()">Suspendre les passages</button><button type="button" class="btn ghost" style="min-height:44px" onclick="editEndOfCare()">Fin de prise en charge</button></div></div>
  <div class="acts" style="margin-bottom:12px"><button class="btn ghost" style="flex:1;justify-content:center" onclick="synthOpen('${p.id}')">🩻 Synthèse médecin</button><button class="btn ghost" style="flex:1;justify-content:center;color:#b42318" onclick="urgOpen('${p.id}')">🚑 Fiche urgence</button></div><div class="blk"><div class="lab">📝 Notes / transmissions <button class="lnk" style="margin-left:auto" onclick="stampNote('${p.id}')">🕘 Horodater</button></div>${qnBar(p.id)}<textarea id="ta_${p.id}" placeholder="Observation, changement de traitement, à signaler…" oninput="st.set('pn_${p.id}',this.value);ok('sp')">${esc(n)}</textarea><div class="saved" id="sp"></div></div>
  ${histBlock(p)}${photosBlock(p)}
  <div class="pn"><button class="btn ghost" onclick="navF('${p.id}',-1)">‹ Précédent</button><button class="btn ghost" onclick="navF('${p.id}',1)">Suivant ›</button></div>
@@ -2269,7 +2269,8 @@ function toHtml(t){return esc(t.trim()).replace(/\[([^\]]+)\]/g,'<span class="co
 let DR=null;
 function editPassageDays(){openPatientEditSection("tq-edit-passage-days","modifier les jours de passage")}
 function editEndOfCare(){openPatientEditSection("tq-end-care","régler la fin de prise en charge")}
-function openPatientEditSection(sectionId,action){
+function editTemporaryPause(){openPatientEditSection("tq-temporary-pause","suspendre les passages","tq-pause-form")}
+function openPatientEditSection(sectionId,action,detailsId){
  const id=curF;
  if(!P.some(p=>p.id===id))return;
  if(!EDIT){
@@ -2278,7 +2279,7 @@ function openPatientEditSection(sectionId,action){
  }
  editP(id);
  const section=document.getElementById(sectionId);
- if(section){section.focus({preventScroll:true});section.scrollIntoView({block:"start"});}
+ if(section){const details=detailsId&&document.getElementById(detailsId);if(details)details.open=true;section.focus({preventScroll:true});section.scrollIntoView({block:"start"});}
 }
 function editP(id){const src=id?P.find(x=>x.id===id):{id:"p"+Date.now().toString(36),n:"",h:"",a:"",soins:"",deb:day,j:[DT(day).getDay()]};DR=JSON.parse(JSON.stringify(src));DR._new=!id;edForm()}
 function edForm(){const p=DR,sh=document.getElementById("sheet"),jj=p.j||ALL,rhythm=tourRhythmDisplay(p,day),CW=mkPer(wk(day)[0],addD(wk(day)[0],13)),ex=CW.filter(s=>(p.add||[]).includes(s)||(p.rm||[]).includes(s)||(p.only||[]).includes(s));
@@ -2878,13 +2879,16 @@ function suspForm(p){return `<section class="blk" id="tq-end-care" tabindex="-1"
 <div class="lab" id="tq-end-care-title">🏁 Fin de prise en charge</div>
 <label class="fl">Dernier jour avec des passages prévus<input type="date" id="e_fin" value="${p.fin||""}" ${SPI} aria-describedby="tq-end-care-hint" oninput="refreshEndOfCareHint(this.value)"></label>
 <p class="sub" id="tq-end-care-hint" style="margin:4px 0 0">${esc(endOfCareHint(p.fin))}</p></section>
-<section class="blk" aria-labelledby="tq-susp-title"><div class="lab" id="tq-susp-title">⏸ Suspensions temporaires</div>
+<section class="blk" id="tq-temporary-pause" tabindex="-1" style="scroll-margin-top:85px" aria-labelledby="tq-susp-title"><div class="lab" id="tq-susp-title">⏸ Suspensions temporaires</div>
 ${(p.susp||[]).map((x,i)=>`<div class="ct"><div><b>${esc(x.m||"Suspendu")}</b><div class="sub">du ${short(x.a)} au ${short(x.z)} (inclus)</div></div><button type="button" class="cp" onclick="suspDel(${i})" aria-label="Retirer la suspension">×</button></div>`).join("")}
-<details><summary style="cursor:pointer;padding:12px 0">Ajouter une suspension temporaire</summary>
-<p class="sub">Les passages reprennent après la date de fin de la suspension, sauf si la prise en charge est terminée.</p>
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:8px"><label class="fl" style="min-width:0">Du<input type="date" id="sp_a" ${SPI.replace('width:100%;','width:100%;min-width:0;box-sizing:border-box;')}></label><label class="fl" style="min-width:0">Au (inclus)<input type="date" id="sp_z" ${SPI.replace('width:100%;','width:100%;min-width:0;box-sizing:border-box;')}></label></div>
-<label class="fl">Motif<select id="sp_m" ${SPI}><option>Hospitalisation</option><option>Vacances</option><option>Convalescence</option><option>Autre</option></select></label>
+<details id="tq-pause-form"><summary style="cursor:pointer;padding:12px 0">Ajouter une suspension temporaire</summary>
+<p class="sub">La fiche et les jours habituels sont conservés. Le dernier jour de pause est inclus.</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:8px"><label class="fl" style="min-width:0">Du<input type="date" id="sp_a" oninput="refreshPauseHint()" ${SPI.replace('width:100%;','width:100%;min-width:0;box-sizing:border-box;')}></label><label class="fl" style="min-width:0">Au (inclus)<input type="date" id="sp_z" oninput="refreshPauseHint()" ${SPI.replace('width:100%;','width:100%;min-width:0;box-sizing:border-box;')}></label></div>
+<p class="sub" id="tq-pause-hint" aria-live="polite">Indique les dates de début et de fin de la pause.</p>
+<label class="fl">Motif<select id="sp_m" ${SPI}><option>Autre</option><option>Hospitalisation</option><option>Vacances</option><option>Convalescence</option></select></label>
 <button type="button" class="btn ghost" style="margin-top:8px;min-height:44px" onclick="suspAdd()">Ajouter cette suspension</button></details></section>`}
+function pauseHint(a,z){if(!a||!z)return "Indique les dates de début et de fin de la pause.";if(z<a)return "La fin ne peut pas être avant le début.";const next=DT(addD(z,1)).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"});return "Reprise possible à partir du "+next+", selon les passages habituels ou exceptionnels."}
+function refreshPauseHint(){const hint=document.getElementById("tq-pause-hint");if(hint)hint.textContent=pauseHint(document.getElementById("sp_a").value,document.getElementById("sp_z").value)}
 function suspAdd(){const a=document.getElementById("sp_a").value,z=document.getElementById("sp_z").value,m=document.getElementById("sp_m").value;if(!a||!z){toast("Indique les deux dates de la suspension.");return}if(z<a){toast("La fin de la suspension doit être le même jour ou après le début.");return}edGrab();DR.susp=(DR.susp||[]).concat({a,z,m});edForm();toast("Suspension ajoutée au formulaire. Touche Enregistrer pour appliquer.")}
 function suspDel(i){edGrab();DR.susp.splice(i,1);if(!DR.susp.length)delete DR.susp;edForm()}
 /* bilan mensuel */
