@@ -110,6 +110,17 @@ function routeActions(i,p,checked,guideOpen){
  return '<div class="binch-route-actions">'+nav+'<button type="button" class="binch-route-action" data-done="'+esc(i.id)+'" aria-label="Terminé : '+esc(i.t)+'" aria-pressed="'+checked+'">'+(checked?'↶ Remettre à faire':'✓ Marquer terminé')+'</button></div>'+
  (guide?'<details class="binch-route-guide" data-route-guide="'+esc(i.id)+'"'+(guideOpen?' open':'')+'><summary>Voir le guide</summary>'+guide+'</details>':'');
 }
+function resumeCaptureHint(p){
+ const imported=read('grimoire.bridge.last',{}),captureApi=window.BinchCapture;
+ const identity=value=>String(value??'').trim().normalize('NFC').toLowerCase();
+ const sameName=!!identity(imported.name)&&identity(imported.name)===identity(p.name);
+ const knownRealm=identity(p.data?.realm),importedRealm=identity(imported.realm);
+ const sameProfile=sameName&&(!knownRealm||!importedRealm||knownRealm===importedRealm);
+ const capture=sameProfile?captureApi?.state(imported):null;
+ if(capture?.kind==='recent')return '';
+ if(capture?.kind==='stale'||capture?.kind==='old')return captureApi.label(capture);
+ return sameProfile?'Capture non datée':'Profil manuel · aucune capture pour ce personnage';
+}
 function renderResume(p,all,done,stored){
  const panel=$('binch-resume');if(!panel)return;
  const available=all.filter(i=>!done[i.id]&&i.n<=p.level&&i.s!=='future');
@@ -119,8 +130,11 @@ function renderResume(p,all,done,stored){
  const hasGuide=objective&&!!routeGuide(objective,p);
  const content=objective?'<p class="binch-resume-kind">'+(stored[objective.id]?'Objectif épinglé':'Étape conseillée')+' · '+esc(objective.c)+'</p><h2>'+esc(objective.t)+'</h2>':
    '<p class="binch-resume-kind">Ton carnet</p><h2>Choisir une étape</h2>';
- const html=content+'<div class="binch-resume-actions"><button type="button" class="binch-resume-primary" data-resume-route>'+ (hasGuide?'Ouvrir le guide':objective?'Reprendre':'Voir les étapes') +'</button>'+
-   '<button type="button" data-resume-nav="discoveries">Quêtes</button><button type="button" data-resume-nav="progression">Atlas</button></div>';
+ const source=resumeCaptureHint(p);
+ const sourceHint=source?'<p class="binch-resume-kind">'+esc(source)+'</p>':'';
+ const importButton=source?'<button type="button" data-resume-nav="sync">Importer une capture</button>':'';
+ const html=content+sourceHint+'<div class="binch-resume-actions"><button type="button" class="binch-resume-primary" data-resume-route>'+ (hasGuide?'Ouvrir le guide':objective?'Reprendre':'Voir les étapes') +'</button>'+
+   '<button type="button" data-resume-nav="discoveries">Quêtes</button><button type="button" data-resume-nav="progression">Atlas</button>'+importButton+'</div>';
  if(panel.innerHTML!==html)panel.innerHTML=html;
  panel.querySelector('[data-resume-route]').onclick=()=>{
   cat='Toutes';$('binch-route-search').value='';renderRoute();
@@ -137,7 +151,8 @@ function renderResume(p,all,done,stored){
   document.querySelector('#app nav.nav button[data-page="'+button.dataset.resumeNav+'"]')?.click();
   const page=$('page-'+button.dataset.resumeNav);const title=page?.querySelector('h2');
   if(title){title.tabIndex=-1;title.focus({preventScroll:true});}
-  window.scrollTo({top:0,behavior:'auto'});
+  if(button.dataset.resumeNav==='sync'&&title)title.scrollIntoView({block:'start',behavior:'auto'});
+  else window.scrollTo({top:0,behavior:'auto'});
  });
 }
 function renderRoute(){
