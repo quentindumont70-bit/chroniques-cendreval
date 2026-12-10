@@ -178,7 +178,7 @@
 }
 
 /* Mobile Faith fits the visible screen, including when iOS opens its keyboard. */
-#binch-intendant-panel{box-sizing:border-box}
+#binch-intendant-panel{box-sizing:border-box;z-index:9200}
 #binch-intendant-panel .binch-intendant-msg{min-width:0;overflow-wrap:anywhere;flex-shrink:0}
 #binch-intendant-panel #binch-intendant-query,
 #binch-intendant-panel .binch-intendant-draft{box-sizing:border-box}
