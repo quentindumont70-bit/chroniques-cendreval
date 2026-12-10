@@ -275,19 +275,20 @@ border:1px solid #6f6b50aa;border-radius:6px;color:#f2e3bc;font-size:.72rem}
 <section id="page-sync" class="page">
 <section id="binch-direct-import" class="panel section" aria-label="Importer les données WoW">
  <div class="eyebrow">SYNCHRONISATION LOCALE · GRIMOIRESYNC</div>
- <p id="binch-import-build" style="font-size:.76rem;color:#b9e5e8">Import Opera — édition 09/11, correctif HTML natif</p>
+ <p id="binch-import-build" style="font-size:.76rem;color:#b9e5e8">Formats acceptés : .lua, .json et .txt</p>
  <h2>Importer mon personnage WoW</h2>
- <p>Après <code>/reload</code>, sélectionne <strong>GrimoireSync.lua</strong> depuis tes sauvegardes WoW. Tu peux également le glisser ici.</p>
- <label id="binch-direct-drop" for="binch-direct-file" tabindex="0"><strong>↓ Dépose GrimoireSync.lua ici</strong><span>ou clique pour sélectionner le fichier sur ton PC</span></label>
+ <p id="binch-drive-import-note"><strong>Sur iPhone :</strong> si le kit Drive tourne sur ton PC, ouvre <strong>Parcourir les fichiers… → Drive</strong>, puis choisis <code>GrimoireSync-derniere-capture.json</code> (ou <code>.txt</code>) et touche <strong>Importer mon personnage</strong>. Drive reçoit le fichier ; l’import dans La Binch reste manuel.</p>
+ <p><strong>Sur PC :</strong> après <code>/reload</code> ou une déconnexion, choisis <code>GrimoireSync.lua</code> dans <code>SavedVariables</code>. Tu peux aussi le glisser dans le cadre.</p>
+ <label id="binch-direct-drop" for="binch-direct-file" tabindex="0"><strong>↓ Dépose une capture GrimoireSync ici</strong><span>ou sélectionne le fichier depuis cet appareil</span></label>
  <div class="binch-direct-controls">
   <div><label class="binch-direct-select" for="binch-direct-file">Parcourir les fichiers…</label><input id="binch-direct-file" type="file" accept=".lua,.txt,.json,application/json" aria-label="Choisir une capture GrimoireSync"></div>
   <label class="binch-direct-path-label" for="binch-direct-path">Fichier sélectionné<input id="binch-direct-path" type="text" readonly placeholder="Aucun fichier sélectionné"></label>
   <button id="binch-direct-run" type="button" disabled>Importer mon personnage</button>
  </div>
- <p id="binch-direct-import-status" role="status" aria-live="polite">Sélectionne ou dépose ton GrimoireSync.lua pour commencer.</p>
- <details><summary>Où trouver GrimoireSync.lua et comment automatiser ?</summary>
+ <p id="binch-direct-import-status" role="status" aria-live="polite">Sélectionne une capture GrimoireSync pour commencer.</p>
+ <details><summary>Sur PC : où trouver GrimoireSync.lua ?</summary>
  <p>Dans <code>World of Warcraft / _forever_ / WTF / Account / NOM_DU_COMPTE / SavedVariables / GrimoireSync.lua</code>. La zone « Suivre automatiquement les prochains /reload » permet ensuite le suivi lorsque le navigateur dispose de l'autorisation nécessaire.</p>
- <p>Pour des raisons de sécurité, saisir simplement le chemin d'un fichier ne donne pas au navigateur le droit de le lire. Aucune sauvegarde n'est envoyée à un serveur.</p></details>
+ <p>Le suivi automatique du fichier local fonctionne uniquement dans un navigateur compatible, avec ton autorisation et tant que l’onglet est ouvert. L’import dans La Binch lit le fichier sur cet appareil sans l’envoyer à un serveur.</p></details>
 </section>
 
 <section class="panel section binch-sync-guide">
@@ -362,7 +363,7 @@ border:1px solid #6f6b50aa;border-radius:6px;color:#f2e3bc;font-size:.72rem}
   <summary>Un problème ? Trois vérifications rapides</summary>
   <details><summary>Le fichier GrimoireSync.lua est introuvable</summary><p>Vérifie que l'addon est actif sur l'écran de sélection des personnages, que tu as bien connecté ton personnage, puis effectué <code>/reload</code>. Le nom du fichier se trouve dans le dossier <code>WTF/Account/.../SavedVariables</code> de cette installation WoW. Si tu as plusieurs installations, vérifie la bonne version.</p></details>
   <details><summary>La Binch n'affiche pas mon personnage</summary><p>Tu as peut-être sélectionné <code>Core.lua</code> plutôt que le fichier sauvegardé <code>GrimoireSync.lua</code>. Relance l'import avec le bon fichier. Si l'import refuse le format, réinstalle la version actuelle de GrimoireSync.</p></details>
-  <details><summary>Une grande barre noire apparaît dans WoW</summary><p>Ce comportement anormal a été signalé avec l'addon. Ferme WoW, sauvegarde le dossier <code>GrimoireSync</code>, remplace les anciens fichiers par les trois fichiers de l'étape 1, puis reconnecte-toi. Si la barre persiste, note-le dans les retours bêta : la cause n'est pas encore confirmée.</p></details>
+  <details><summary>Une grande barre noire apparaît dans WoW</summary><p>Ce comportement anormal a été signalé avec l'addon. Ferme WoW, sauvegarde le dossier <code>GrimoireSync</code>, remplace les anciens fichiers par les quatre fichiers de l'étape 1, puis reconnecte-toi. Si la barre persiste, note-le dans les retours bêta : la cause n'est pas encore confirmée.</p></details>
  </details>
  <div class="binch-sync-skip">
   <strong>Tu veux juste essayer La Binch ?</strong>
