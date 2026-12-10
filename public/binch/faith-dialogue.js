@@ -79,7 +79,7 @@ function mount(){
  document.body.append(launcher);
  panel.hidden=true;
  const close=document.createElement('button');close.type='button';close.id='binch-faith-dock-close';close.textContent='Fermer';close.setAttribute('aria-label','Fermer Faith');panel.querySelector('summary')?.after(close);
- const toggle=show=>{panel.hidden=!show;launcher.setAttribute('aria-expanded',String(show));if(show){$('binch-faith-talk').open=true;$('binch-faith-dialogue-input')?.focus({preventScroll:true})}else launcher.focus({preventScroll:true})};
+ const toggle=show=>{panel.hidden=!show;launcher.setAttribute('aria-expanded',String(show));if(show){const other=$('binch-intendant-launcher');if(other?.getAttribute('aria-expanded')==='true')other.click();$('binch-faith-talk').open=true;close.focus({preventScroll:true})}else launcher.focus({preventScroll:true})};
  launcher.onclick=()=>toggle(panel.hidden);
  close.onclick=()=>toggle(false);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){e.stopPropagation();toggle(false)}});
