@@ -8,17 +8,29 @@ function database(){return new Promise((resolve,reject)=>{const q=indexedDB.open
 async function put(h){const db=await database();try{await new Promise((yes,no)=>{const t=db.transaction(STORE,'readwrite');t.objectStore(STORE).put(h,KEY);t.oncomplete=yes;t.onerror=()=>no(t.error)})}finally{db.close()}}
 async function get(){const db=await database();try{return await new Promise((yes,no)=>{const t=db.transaction(STORE,'readonly');const q=t.objectStore(STORE).get(KEY);q.onsuccess=()=>yes(q.result);q.onerror=()=>no(q.error)})}finally{db.close()}}
 function keyOf(f){return [f.name,f.size,f.lastModified].join(':')}
+function isActiveCharacter(snap){
+ const norm=value=>String(value??'').trim().normalize('NFC').toLowerCase();
+ const read=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch{return {}}};
+ const p=read('grimoire.hub.v3').data||{},last=read('grimoire.bridge.last');
+ const name=norm(p.pseudo),realm=norm(p.realm)||(norm(last.name)===name?norm(last.realm):'');
+ return !!name&&name!=='aventurier'&&name===norm(snap.name)&&!!realm&&realm===norm(snap.realm);
+}
 function savedAt(f){return f.lastModified?new Date(f.lastModified).toLocaleString('fr-FR'):'date inconnue'}
 async function importFile(file,automatic=false){if(!file)throw Error('Aucun fichier sélectionné');if(file.size>20*1024*1024)throw Error('Fichier trop volumineux');if(!window.BinchSync)throw Error('Import GrimoireSync indisponible');
 const signature=keyOf(file);if(automatic&&localStorage.getItem(SIGNATURE)===signature)return false;
 const snap=window.BinchSync.parsePayload(await file.text());
+if(automatic&&!auto)return null;
+if(automatic&&!isActiveCharacter(snap)){
+ status('Capture non appliquée automatiquement : vérifie le personnage et le royaume, puis clique « Actualiser » si tu veux l’importer.','warning');
+ return null;
+}
 status('Profil reconnu : '+snap.name+' · niveau '+snap.level+' · '+snap.zone+' · enregistrement local…');
 localStorage.setItem(SIGNATURE,signature); // importer may navigate/reload the page.
 try{const result=window.BinchSync.importCharacter(snap);if(result===false){localStorage.removeItem(SIGNATURE);status('Import annulé, ancien profil conservé','warning')}return result!==false}
 catch(e){localStorage.removeItem(SIGNATURE);throw e}
 }
 async function permission(h,request=false){if(!h)return false;let p=await h.queryPermission({mode:'read'});if(p!=='granted'&&request)p=await h.requestPermission({mode:'read'});return p==='granted'}
-async function readNow(request=false,automatic=false){if(busy)return;busy=true;try{if(!handle)handle=await get();if(!handle){status('Aucun fichier mémorisé : sélectionne GrimoireSync.lua','warning');return}if(!await permission(handle,request)){status('Accès au fichier non autorisé. Clique « Actualiser » pour renouveler la permission.','warning');return}const file=await handle.getFile();const changed=await importFile(file,automatic);if(changed===false&&automatic)status('Aucune nouvelle sauvegarde depuis le dernier import · dernière écriture : '+savedAt(file)+'.');else if(changed)status('Import effectué depuis '+file.name+' · dernière écriture : '+savedAt(file)+'.')}catch(e){status('Lecture impossible : '+e.message,'error');if(e.name==='NotFoundError')auto=false}finally{busy=false;paint()}}
+async function readNow(request=false,automatic=false){if(busy)return;busy=true;try{if(!handle)handle=await get();if(!handle){status('Aucun fichier mémorisé : sélectionne GrimoireSync.lua','warning');return}if(!await permission(handle,request)){status('Accès au fichier non autorisé. Clique « Actualiser » pour renouveler la permission.','warning');return}const file=await handle.getFile();if(automatic&&!auto)return;const changed=await importFile(file,automatic);if(changed===false&&automatic)status('Aucune nouvelle sauvegarde depuis le dernier import · dernière écriture : '+savedAt(file)+'.');else if(changed)status('Import effectué depuis '+file.name+' · dernière écriture : '+savedAt(file)+'.')}catch(e){status('Lecture impossible : '+e.message,'error');if(e.name==='NotFoundError')auto=false}finally{busy=false;paint()}}
 async function choose(){try{const[h]=await window.showOpenFilePicker({multiple:false,types:[{description:'GrimoireSync.lua',accept:{'text/plain':['.lua','.txt']}}]});handle=h;await put(h);status('Fichier mémorisé pour ce navigateur.');await readNow(true,false);if(auto)startAuto()}catch(e){if(e.name!=='AbortError')status('Sélection impossible : '+e.message,'error')}paint()}
 function paint(){const a=$('binch-easy-action'),b=$('binch-easy-refresh'),c=$('binch-easy-auto');if(a)a.textContent=handle?'Changer de fichier':'Choisir GrimoireSync.lua';if(b)b.disabled=!handle;if(c){c.checked=auto;c.disabled=!handle}}
 function stopAuto(){if(timer){clearTimeout(timer);timer=null}}
@@ -39,7 +51,7 @@ box.innerHTML='<div class="binch-easy-heading"><div><span class="binch-easy-eyeb
 (supported?'<div class="binch-easy-actions"><button type="button" id="binch-easy-action">Choisir GrimoireSync.lua</button><button type="button" id="binch-easy-refresh">Actualiser</button></div><label class="binch-easy-toggle"><input type="checkbox" id="binch-easy-auto"><span><strong>Suivre automatiquement les prochains /reload</strong><small>Lecture locale toutes les 30 secondes, uniquement si la page est visible et autorisée. En arrière-plan : pause automatique. Aucune donnée envoyée à Internet.</small></span></label><p id="binch-easy-status" role="status" aria-live="polite">Aucun fichier sélectionné.</p><div class="binch-easy-explain">Ton navigateur peut demander à nouveau l’autorisation au prochain lancement. Sinon, utilise le bouton d’import manuel situé plus bas.</div>':'<div class="binch-easy-explain">Ton navigateur ne prend pas en charge la mémorisation sécurisée des fichiers. Utilise « Choisir GrimoireSync.lua » dans le module d’import manuel plus bas, après chaque /reload.</div><p id="binch-easy-status" role="status">Import manuel disponible.</p>');bridge.prepend(box);
 if(!supported)return;try{handle=await get()}catch(e){status('Mémorisation indisponible : '+e.message,'warning')}
 $('binch-easy-action').addEventListener('click',choose);$('binch-easy-refresh').addEventListener('click',()=>readNow(true,false));$('binch-easy-auto').addEventListener('change',toggleAuto);paint();
-if(handle){auto=localStorage.getItem(AUTO_KEY)==='1';paint();status(auto?'Suivi automatique enregistré. Contrôle de la permission de lecture…':'Fichier mémorisé : clique sur Actualiser, ou active le suivi automatique.');try{if(await permission(handle)){await readNow(false,true);startAuto()}else if(auto){status('Suivi mémorisé, mais permission expirée : clique sur Actualiser pour la renouveler.','warning')}}catch(e){status('Accès au fichier : '+e.message,'warning')}}
+if(handle){auto=localStorage.getItem(AUTO_KEY)==='1';paint();status(auto?'Suivi automatique enregistré. Contrôle de la permission de lecture…':'Fichier mémorisé : clique sur Actualiser, ou active le suivi automatique.');try{if(auto&&await permission(handle)){await readNow(false,true);startAuto()}else if(auto){status('Suivi mémorisé, mais permission expirée : clique sur Actualiser pour la renouveler.','warning')}}catch(e){status('Accès au fichier : '+e.message,'warning')}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&auto){readNow(false,true).finally(startAuto)}else stopAuto()});
 window.addEventListener('pagehide',stopAuto,{once:true});
 }
