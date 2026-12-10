@@ -19,8 +19,11 @@ async function setFile(file){
   const raw=typeof file.text==='function'?await file.text():await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(reader.error);reader.readAsText(file)});
   if(sequence!==selectionId)return;
   const snap=window.BinchSync.parsePayload(raw);
-  selected=file;
-  report('Fichier valide : '+snap.name+' · niveau '+snap.level+' · '+snap.zone+'. Clique sur « Importer le personnage » pour confirmer.');
+  selected=snap;
+  const captured=window.BinchCapture?.fromGameSeconds(snap.timestamp);
+  const when=captured?'Capturé le '+new Date(captured).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):'Date de capture inconnue';
+  const identity=snap.name+(snap.realm?' ('+snap.realm+')':'');
+  report('Fichier valide : '+identity+' · niveau '+snap.level+(snap.zone?' · '+snap.zone:'')+' · '+when+'. Confirme avec « Importer mon personnage ».');
   runButton.disabled=busy;
  }catch(error){
   if(sequence!==selectionId)return;
@@ -32,7 +35,7 @@ async function run(){
  if(!window.BinchSync){report('Le module de synchronisation n’est pas disponible : recharge La Binch.',true);return}
  busy=true;$('binch-direct-run').disabled=true;
  try{
-  const snapshot=window.BinchSync.parsePayload(await selected.text());
+  const snapshot=selected;
   report('Fichier reconnu : '+snapshot.name+' · niveau '+snapshot.level+' · import en cours…');
   const result=window.BinchSync.importCharacter(snapshot);
   if(result===false)report('Import annulé : ton ancien profil est conservé.',true);
@@ -64,7 +67,11 @@ function mount(){
   p.textContent='Depuis Drive sur iPhone : choisis GrimoireSync-derniere-capture.json (ou .txt), puis importe. Le fichier est lu sur cet appareil.';
   status.before(p);
  }
- input.addEventListener('change',()=>setFile(input.files?.[0]));
+ input.addEventListener('change',()=>{
+  const file=input.files?.[0];
+  input.value=''; // Allow selecting the updated capture again under the same name.
+  return setFile(file);
+ });
  drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();input.click()}});
  $('binch-direct-run').addEventListener('click',run);
  for(const el of [drop,box]){
