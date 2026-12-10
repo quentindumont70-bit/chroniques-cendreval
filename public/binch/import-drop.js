@@ -11,7 +11,7 @@ async function setFile(file){
  if(field)field.value=file?.name||'';
  runButton.disabled=true;
  if(!file){report('Aucun fichier sélectionné.',true);return}
- if(!/^GrimoireSync\.lua$/i.test(file.name)){report('Fichier incorrect : sélectionne GrimoireSync.lua depuis SavedVariables, pas Core.lua.',true);return}
+ if(!/^GrimoireSync\.lua$/i.test(file.name)&&!/\.(txt|json)$/i.test(file.name)){report('Choisis GrimoireSync.lua, ou la capture .json / .txt du kit Drive.',true);return}
  if(file.size>MAX){report('Fichier trop volumineux (20 Mo maximum).',true);return}
  if(!window.BinchSync){report('Module de synchronisation non disponible. Recharge la page.',true);return}
  report('Lecture et validation locale du fichier…');
@@ -28,7 +28,7 @@ async function setFile(file){
  }
 }
 async function run(){
- if(busy||!selected){report('Dépose ou sélectionne GrimoireSync.lua avant de lancer l’import.',true);return}
+ if(busy||!selected){report('Sélectionne une capture GrimoireSync avant de lancer l’import.',true);return}
  if(!window.BinchSync){report('Le module de synchronisation n’est pas disponible : recharge La Binch.',true);return}
  busy=true;$('binch-direct-run').disabled=true;
  try{
@@ -49,15 +49,21 @@ function mount(){
  <h2>Importer mon druide depuis WoW</h2>
  <p>Après <code>/reload</code> dans WoW, dépose <strong>GrimoireSync.lua</strong> ici ou sélectionne-le avec Windows.</p>
  <label id="binch-direct-drop" for="binch-direct-file" tabindex="0"><strong>↓ Glisse et dépose GrimoireSync.lua ici</strong><span>ou clique dans ce cadre pour ouvrir les fichiers Windows</span></label>
- <div class="binch-direct-controls"><label for="binch-direct-file" class="binch-direct-select">Parcourir les fichiers…</label><input id="binch-direct-file" type="file" accept=".lua,.txt" aria-label="Sélectionner le fichier GrimoireSync.lua">
+ <div class="binch-direct-controls"><label for="binch-direct-file" class="binch-direct-select">Parcourir les fichiers…</label><input id="binch-direct-file" type="file" accept=".lua,.txt,.json,application/json" aria-label="Sélectionner une capture GrimoireSync">
  <label class="binch-direct-path-label" for="binch-direct-path">Fichier sélectionné<input id="binch-direct-path" type="text" readonly placeholder="Aucun fichier sélectionné"></label>
  <button id="binch-direct-run" type="button" disabled>Importer le personnage</button></div>
- <p id="binch-direct-import-status" role="status" aria-live="polite">En attente du fichier GrimoireSync.lua.</p>
+ <p id="binch-direct-import-status" role="status" aria-live="polite">En attente d’une capture GrimoireSync.</p>
  <details><summary>Où est mon fichier ? Et peut-on importer automatiquement ?</summary>
  <p>Chemin courant : <code>World of Warcraft\\_forever_\\WTF\\Account\\TON_COMPTE\\SavedVariables\\GrimoireSync.lua</code>. Tu peux aussi glisser le fichier depuis l’Explorateur Windows. Un site web ne peut pas lire un chemin saisi sans sélection ou permission du navigateur.</p>
  <p>Pour un import automatique après chaque <code>/reload</code>, utilise « Suivre automatiquement les prochains /reload » plus bas, dans un navigateur compatible. Ce dépôt ne fait aucun envoi sur Internet.</p></details>`;
  (guide||page.firstElementChild)?.before(box);}
  const input=$('binch-direct-file'),drop=$('binch-direct-drop');
+ const status=$('binch-direct-import-status');
+ if(status&&!$('binch-drive-import-note')){
+  const p=document.createElement('p');p.id='binch-drive-import-note';p.className='muted';
+  p.textContent='Depuis Drive sur iPhone : choisis GrimoireSync-derniere-capture.json (ou .txt), puis importe. Le fichier est lu sur cet appareil.';
+  status.before(p);
+ }
  input.addEventListener('change',()=>setFile(input.files?.[0]));
  drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();input.click()}});
  $('binch-direct-run').addEventListener('click',run);
