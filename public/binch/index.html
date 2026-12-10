@@ -1441,6 +1441,11 @@ body:has(#binch-intendant-panel:not([hidden]),#binch-faith-dialogue:not([hidden]
 #onboarding #binch-demo-entry p{margin:4px 0 0}
 #onboarding #race-choices{margin-top:16px}
 
+@media(min-width:751px){
+ #binch-mobile-tools{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;max-width:calc(100% - 24px);z-index:8900}
+ #app #binch-mobile-tools > button{position:static!important;transform:none!important;margin:0}
+ #binch-mobile-tools > [hidden]{display:none!important}
+}
 @media(max-width:750px){
  #app nav.nav{position:static!important;touch-action:pan-y!important}
  #app nav.nav button{touch-action:pan-y;overflow-wrap:normal;word-break:normal;hyphens:auto}
@@ -1451,7 +1456,7 @@ body:has(#binch-intendant-panel:not([hidden]),#binch-faith-dialogue:not([hidden]
 }
 </style>
 <script>
-/* Place the optional tools in the page flow on touch layouts; desktop positioning is unchanged. */
+/* Group optional tools in one dock; on phones the dock stays in the page flow. */
 (()=>{
  const setup=()=>{
   const header=document.querySelector('#app .app-head');
