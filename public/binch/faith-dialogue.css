@@ -32,4 +32,3 @@
  #binch-faith-dialogue #binch-faith-dock-close{min-width:44px;min-height:44px!important}
 }
 
-@media(min-width:751px){#app #binch-mobile-tools #binch-faith-dock{right:calc(220px + env(safe-area-inset-right,0px));bottom:18px}}
