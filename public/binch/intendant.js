@@ -147,7 +147,33 @@ function mount(){
  const toneButton=$('#binch-brog-tone');
  function paintTone(){toneButton.textContent=tone()?'Répliques : actives':'Répliques : discrètes';toneButton.setAttribute('aria-pressed',String(tone()))}
  toneButton.onclick=()=>{setTone(!tone());paintTone()};paintTone();
- const toggle=()=>{panel.hidden=!panel.hidden;btn.setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden){render();window.BinchFaithAvatar?.mount();input.focus()}else{window.BinchFaithAvatar?.stop();btn.focus()}};
+ const mobile=window.matchMedia('(max-width:750px)'),viewport=window.visualViewport;
+ function fit(){
+  if(panel.hidden)return;
+  const measured=mobile.matches&&viewport;
+  panel.style.setProperty('--faith-visible-top',measured?viewport.offsetTop+'px':'0px');
+  if(measured){
+   panel.style.setProperty('--faith-visible-height',viewport.height+'px');
+   panel.style.setProperty('--faith-visible-left',viewport.offsetLeft+'px');
+   panel.style.setProperty('--faith-visible-width',viewport.width+'px');
+  }else for(const prop of ['height','left','width'])panel.style.removeProperty('--faith-visible-'+prop);
+  panel.classList.toggle('binch-faith-short',Boolean(measured&&viewport.height<470));
+ }
+ function toggle(){
+  const show=panel.hidden;
+  panel.hidden=!show;btn.setAttribute('aria-expanded',String(show));
+  if(show){
+   const other=$('#binch-faith-dock');
+   if(other?.getAttribute('aria-expanded')==='true')other.click();
+   fit();render();window.BinchFaithAvatar?.mount();
+   $('#binch-intendant-close').focus({preventScroll:true});
+  }else{
+   window.BinchFaithAvatar?.stop();btn.focus({preventScroll:true});
+  }
+ }
+ viewport?.addEventListener('resize',fit);
+ viewport?.addEventListener('scroll',fit);
+ mobile.addEventListener?.('change',fit);
  btn.onclick=toggle;$('#binch-intendant-close').onclick=toggle;
  panel.querySelector('form').onsubmit=e=>{e.preventDefault();submit(input.value)};
  panel.querySelectorAll('.binch-intendant-suggestions button').forEach(b=>b.onclick=()=>submit(b.textContent));
