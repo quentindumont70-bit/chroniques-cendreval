@@ -25,3 +25,11 @@
 #binch-faith-dialogue[hidden]{display:none!important}
 #binch-faith-dock-close{float:right;font-size:.78rem;padding:5px 10px!important;min-height:32px!important}
 @media(max-width:520px){#binch-faith-dialogue{max-height:65dvh;bottom:calc(72px + env(safe-area-inset-bottom))}#binch-faith-dock{bottom:calc(12px + env(safe-area-inset-bottom))}}
+
+@media(max-width:750px){
+ #binch-faith-dialogue{box-sizing:border-box;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));width:auto;max-height:calc(100dvh - 26px);margin:0;touch-action:pan-y}
+ #binch-faith-dialogue #binch-faith-dialogue-input{font-size:16px}
+ #binch-faith-dialogue #binch-faith-dock-close{min-width:44px;min-height:44px!important}
+}
+
+@media(min-width:751px){#app #binch-mobile-tools #binch-faith-dock{right:calc(220px + env(safe-area-inset-right,0px));bottom:18px}}
