@@ -83,7 +83,7 @@ let cat='Toutes';
 function mount(){
  const hub=$('page-hub');if(!hub||$('binch-adventure-home'))return;
  const root=document.createElement('section');root.id='binch-adventure-home';
- root.innerHTML='<section class="binch-character-card"><div class="binch-portrait"><span id="binch-race-glyph"></span><b id="binch-class-glyph"></b></div><div><div class="binch-kicker">CARNET D’AVENTURE</div><h1 id="binch-home-name"></h1><p id="binch-home-meta"></p><div id="binch-fresh"></div><div id="binch-home-xp"></div></div><div class="binch-level"><span id="binch-level-ring" class="binch-level-ring" aria-label="Expérience non synchronisée"></span><small>NIVEAU</small><strong id="binch-home-level"></strong><span id="binch-home-zone"></span></div></section>'+
+ root.innerHTML='<section id="binch-resume" class="binch-resume" aria-label="Reprendre l’aventure"></section>'+'<section class="binch-character-card"><div class="binch-portrait"><span id="binch-race-glyph"></span><b id="binch-class-glyph"></b></div><div><div class="binch-kicker">CARNET D’AVENTURE</div><h1 id="binch-home-name"></h1><p id="binch-home-meta"></p><div id="binch-fresh"></div><div id="binch-home-xp"></div></div><div class="binch-level"><span id="binch-level-ring" class="binch-level-ring" aria-label="Expérience non synchronisée"></span><small>NIVEAU</small><strong id="binch-home-level"></strong><span id="binch-home-zone"></span></div></section>'+
  '<section id="binch-priority-guard" class="binch-priority-guard" aria-label="Objectifs épinglés"></section>'+
  '<section class="binch-route"><header><div><div class="binch-kicker">TA ROUTE, MAINTENANT</div><h2>Les prochaines étapes</h2><p>Épingle les étapes qui comptent, coche celles que tu termines. Une seule timeline pour tes objectifs.</p></div><div id="binch-route-count"></div></header><div class="binch-route-tools"><input id="binch-route-search" type="search" placeholder="Quête, donjon, métier, recette…"><div id="binch-route-filters"></div></div><div id="binch-route-list"></div></section>';
  hub.prepend(root);hub.classList.add('binch-adventure-ready');
@@ -109,6 +109,36 @@ function routeActions(i,p,checked,guideOpen){
  const nav=i.c==='Zone'||i.c==='Donjon'?'<button type="button" class="binch-route-action" data-route-open="'+esc(i.id)+'">'+(i.c==='Zone'?'Carte ↗':'Préparer ↗')+'</button>':'';
  return '<div class="binch-route-actions">'+nav+'<button type="button" class="binch-route-action" data-done="'+esc(i.id)+'" aria-label="Terminé : '+esc(i.t)+'" aria-pressed="'+checked+'">'+(checked?'↶ Remettre à faire':'✓ Marquer terminé')+'</button></div>'+
  (guide?'<details class="binch-route-guide" data-route-guide="'+esc(i.id)+'"'+(guideOpen?' open':'')+'><summary>Voir le guide</summary>'+guide+'</details>':'');
+}
+function renderResume(p,all,done,stored){
+ const panel=$('binch-resume');if(!panel)return;
+ const available=all.filter(i=>!done[i.id]&&i.n<=p.level&&i.s!=='future');
+ const objective=available.find(i=>stored[i.id])||
+   available.filter(i=>i.c==='Quête de classe').sort((a,b)=>b.n-a.n)[0]||
+   available.find(i=>i.s==='now');
+ const hasGuide=objective&&!!routeGuide(objective,p);
+ const content=objective?'<p class="binch-resume-kind">'+(stored[objective.id]?'Objectif épinglé':'Étape conseillée')+' · '+esc(objective.c)+'</p><h2>'+esc(objective.t)+'</h2>':
+   '<p class="binch-resume-kind">Ton carnet</p><h2>Choisir une étape</h2>';
+ const html=content+'<div class="binch-resume-actions"><button type="button" class="binch-resume-primary" data-resume-route>'+ (hasGuide?'Ouvrir le guide':objective?'Reprendre':'Voir les étapes') +'</button>'+
+   '<button type="button" data-resume-nav="discoveries">Quêtes</button><button type="button" data-resume-nav="progression">Atlas</button></div>';
+ if(panel.innerHTML!==html)panel.innerHTML=html;
+ panel.querySelector('[data-resume-route]').onclick=()=>{
+  cat='Toutes';$('binch-route-search').value='';renderRoute();
+  const list=$('binch-route-list');
+  const row=objective&&[...list.querySelectorAll('[data-done]')].find(b=>b.dataset.done===objective.id)?.closest('article');
+  const guide=hasGuide&&row?.querySelector('[data-route-guide]');
+  const target=guide?.querySelector('summary')||row||$('binch-route-search');
+  if(guide)guide.open=true;
+  if(row&&target===row)row.tabIndex=-1;
+  target?.focus({preventScroll:true});
+  target?.scrollIntoView({block:'center',behavior:'auto'});
+ };
+ panel.querySelectorAll('[data-resume-nav]').forEach(button=>button.onclick=()=>{
+  document.querySelector('#app nav.nav button[data-page="'+button.dataset.resumeNav+'"]')?.click();
+  const page=$('page-'+button.dataset.resumeNav);const title=page?.querySelector('h2');
+  if(title){title.tabIndex=-1;title.focus({preventScroll:true});}
+  window.scrollTo({top:0,behavior:'auto'});
+ });
 }
 function renderRoute(){
  const p=profile(),natural=route(p),stored=pins(p),done=read(DONE+key(p));
@@ -150,7 +180,7 @@ function renderRoute(){
   }
  });
  list.querySelectorAll('[data-route-pin]').forEach(b=>b.onclick=()=>{const i=all.find(i=>i.id===b.dataset.routePin);if(i)pinItem(i,p)});
- showGuard(p,all,done,stored);syncExternalButtons();
+ renderResume(p,all,done,stored);showGuard(p,all,done,stored);syncExternalButtons();
 }
 function render(){mount();if(!$('binch-adventure-home'))return;const p=profile(),imported=read('grimoire.bridge.last'),matches=String(imported.name||'').trim().toLocaleLowerCase('fr')===String(p.name).trim().toLocaleLowerCase('fr'),last=matches?imported:{},capture=matches?window.BinchCapture?.state(last):null;$('binch-home-name').textContent=p.name;$('binch-home-level').textContent=p.level;$('binch-home-zone').textContent=p.zone;$('binch-home-meta').textContent=[p.race,p.classe,p.data?.role].filter(Boolean).join(' · ');$('binch-race-glyph').textContent=glyph[p.race]||'◆';$('binch-class-glyph').textContent=glyph[p.classe]||'✦';const badge=$('binch-fresh');const marker=document.createElement('span');marker.textContent='● '+(capture?window.BinchCapture.label(capture):matches?'Capture non datée':'Profil manuel');marker.classList.toggle('fresh',capture?.kind==='recent');badge.replaceChildren(marker);$('binch-home-xp').innerHTML=xp(last);updateLevelRing(last,p);renderRoute()}
 const start=()=>setTimeout(render,0);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();document.addEventListener('grimoire:sync',render);
