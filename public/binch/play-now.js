@@ -1,27 +1,42 @@
 /* La Binch — mode jeu : accès direct aux actions utiles, sans attendre l'IA. */
 (()=>{'use strict';
-const $=id=>document.getElementById(id), STORE='binch.play-session.v1';
+const $=id=>document.getElementById(id), LEGACY='binch.play-session.v1', PREFIX='binch.play-session.v2:';
+const normalizedName=name=>String(name??'').trim().normalize('NFC').toLowerCase();
+const sessionKey=p=>PREFIX+JSON.stringify([normalizedName(p.name),p.level]);
 function read(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
-function profile(){const state=read('grimoire.hub.v3')||{},last=read('grimoire.bridge.last')||{},d=state.data||{};const name=String(d.pseudo||last.name||'Aventurier');const matching=name.toLowerCase()===String(last.name||'').toLowerCase();return {name,level:Math.max(1,Math.min(60,Number(d.level)||(matching?Number(last.level):0)||1)),zone:matching?last.zone||d.zone||'Zone inconnue':d.zone||'Zone inconnue',hasImport:matching,capture:matching?window.BinchCapture?.state(last):null};}
+function profile(){const state=read('grimoire.hub.v3')||{},last=read('grimoire.bridge.last')||{},d=state.data||{};const name=String(d.pseudo||'').trim()||String(last.name||'').trim()||'Aventurier';const matching=normalizedName(name)===normalizedName(last.name);return {name,level:Math.max(1,Math.min(60,Number(d.level)||(matching?Number(last.level):0)||1)),zone:matching?last.zone||d.zone||'Zone inconnue':d.zone||'Zone inconnue',hasImport:matching,capture:matching?window.BinchCapture?.state(last):null};}
 function html(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','"':'&quot;',"'":'&#39;'}[c]))}
 function go(page){const button=document.querySelector('#app nav.nav [data-page="'+page+'"]');if(button){button.click();window.scrollTo({top:0,behavior:'auto'});return true}return false}
-function get(){const p=profile(),s=read(STORE)||{};return s.character===p.name&&s.level===p.level?s:{character:p.name,level:p.level,done:{}}}
-function save(id,done){const s=get();s.done[id]=done;try{localStorage.setItem(STORE,JSON.stringify(s))}catch{}paint()}
+function get(p){
+ const saved=read(sessionKey(p));
+ if(saved&&saved.done&&typeof saved.done==='object'&&!Array.isArray(saved.done))return {...saved.done};
+ const old=read(LEGACY);
+ if(old&&normalizedName(old.character)===normalizedName(p.name)&&old.level===p.level&&old.done&&typeof old.done==='object'&&!Array.isArray(old.done))return {...old.done};
+ return {};
+}
+function save(p,id,checked){
+ if(sessionKey(p)!==sessionKey(profile())){paint();return}
+ const done=get(p);done[id]=checked;
+ try{localStorage.setItem(sessionKey(p),JSON.stringify({done}))}catch{}
+}
 function paint(){
  const p=profile(),panel=$('binch-play-today');if(!panel)return;
  $('binch-play-title').textContent='Prêt pour le niveau '+p.level+' → '+Math.min(60,p.level+1)+' ?';
  $('binch-play-character').textContent=p.name+' · '+p.zone;
  const status=$('binch-play-status');
  status.textContent=p.hasImport?(p.capture?window.BinchCapture.label(p.capture):'Capture non datée')+' · import manuel, pas de suivi en direct.':'Pas de sauvegarde importée pour ce personnage : le mode jeu fonctionne aussi sans synchronisation.';
- const state=get(),items=[['route','Consulter ma route de progression','progression'],['jobs','Choisir un objectif de métier','metiers'],['sync','Mettre à jour mes données après /reload','sync']];
- const tasks=$('binch-play-steps');tasks.textContent='';
+ const done=get(p),items=[['route','Consulter ma route de progression','progression'],['jobs','Choisir un objectif de métier','metiers'],['sync','Mettre à jour mes données après /reload','sync']];
+ const tasks=$('binch-play-steps');
+ const active=document.activeElement, focused=tasks.contains(active)?active.id:null;
+ tasks.textContent='';
  for(const [key,label,page] of items){
   const wrap=document.createElement('div');wrap.className='binch-play-task';
-  const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=!!state.done[key];checkbox.id='binch-play-check-'+key;checkbox.addEventListener('change',()=>save(key,checkbox.checked));
+  const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=done[key]===true;checkbox.id='binch-play-check-'+key;checkbox.addEventListener('change',()=>save(p,key,checkbox.checked));
   const title=document.createElement('label');title.htmlFor=checkbox.id;title.textContent=label;
-  const open=document.createElement('button');open.type='button';open.textContent='Ouvrir';open.setAttribute('aria-label','Ouvrir '+label);open.addEventListener('click',()=>go(page));
+  const open=document.createElement('button');open.type='button';open.id='binch-play-open-'+key;open.textContent='Ouvrir';open.setAttribute('aria-label','Ouvrir '+label);open.addEventListener('click',()=>go(page));
   wrap.append(checkbox,title,open);tasks.append(wrap);
  }
+ if(focused)$(focused)?.focus({preventScroll:true});
 }
 function mount(){
  const hub=$('page-hub');if(!hub||$('binch-play-today'))return;
@@ -32,8 +47,9 @@ function mount(){
  $('binch-play-command').addEventListener('click',()=>go('command'));
  $('binch-play-route').addEventListener('click',()=>go('progression'));
  $('binch-play-sync').addEventListener('click',()=>go('sync'));
- window.addEventListener('storage',e=>{if([STORE,'grimoire.hub.v3','grimoire.bridge.last'].includes(e.key))paint()});
+ window.addEventListener('storage',e=>{if(!e.key||e.key.startsWith(PREFIX)||[LEGACY,'grimoire.hub.v3','grimoire.bridge.last'].includes(e.key))paint()});
  document.addEventListener('grimoire:sync',paint);
+ for(const field of ['pseudo','level'])$(field)?.addEventListener('input',()=>queueMicrotask(paint));
  paint();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
