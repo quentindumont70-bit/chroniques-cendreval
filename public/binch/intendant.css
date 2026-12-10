@@ -176,3 +176,33 @@
  #binch-intendant-panel .binch-faith-art *,
  #binch-intendant-panel .binch-faith-art.is-speaking{animation:none!important;transition:none!important}
 }
+
+/* Mobile Faith fits the visible screen, including when iOS opens its keyboard. */
+#binch-intendant-panel{box-sizing:border-box}
+#binch-intendant-panel .binch-intendant-msg{min-width:0;overflow-wrap:anywhere;flex-shrink:0}
+#binch-intendant-panel #binch-intendant-query,
+#binch-intendant-panel .binch-intendant-draft{box-sizing:border-box}
+@media(max-width:750px){
+ #binch-intendant-panel{
+  z-index:9200;left:var(--faith-visible-left,0px);right:auto;top:var(--faith-visible-top,0px);bottom:auto;
+  width:var(--faith-visible-width,100%);max-width:100%;height:100vh;height:var(--faith-visible-height,100dvh);
+  border:0;border-radius:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+  overscroll-behavior:contain;
+ }
+ #binch-intendant-panel .binch-intendant-header{flex-shrink:0;min-height:0;padding:9px 12px;gap:10px}
+ #binch-intendant-panel .binch-faith-portrait.binch-faith-art{flex-basis:46px!important;width:46px!important;height:52px!important}
+ #binch-intendant-panel #binch-intendant-close{flex:0 0 44px;width:44px;height:44px}
+ #binch-intendant-panel .binch-brog-toolbar{flex-wrap:wrap;padding:6px 12px;gap:6px}
+ #binch-intendant-panel .binch-brog-toolbar button{min-height:36px}
+ #binch-intendant-panel .binch-intendant-note{padding:7px 12px}
+ #binch-intendant-panel #binch-intendant-messages{touch-action:pan-y;scrollbar-width:thin}
+ #binch-intendant-panel .binch-intendant-suggestions{padding:6px 10px;touch-action:pan-x}
+ #binch-intendant-panel .binch-intendant-suggestions button{min-height:36px}
+ #binch-intendant-panel #binch-intendant-form{padding:6px 10px 8px;flex-shrink:0}
+ #binch-intendant-panel #binch-intendant-query,
+ #binch-intendant-panel .binch-intendant-draft{font-size:16px}
+ #binch-intendant-panel.binch-faith-short .binch-faith-art,
+ #binch-intendant-panel.binch-faith-short .binch-brog-motto,
+ #binch-intendant-panel.binch-faith-short .binch-intendant-suggestions,
+ #binch-intendant-panel:focus-within.binch-faith-short .binch-brog-toolbar{display:none!important}
+}
