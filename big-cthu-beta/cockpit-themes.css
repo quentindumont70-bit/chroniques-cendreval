@@ -640,3 +640,6 @@ html[data-cthu-theme] body[data-cthu-area] :is(button,a,input,select,textarea):f
 .active-pulse-pinned-link{display:inline-flex;align-items:center;min-height:44px;padding:9px 12px;border-radius:11px;background:var(--cthu-surface,#211a36);border:1px solid var(--cthu-line,#554679);color:inherit;text-decoration:none;overflow-wrap:anywhere}
 .active-pulse-pinned-link:focus-visible{outline:3px solid var(--cthu-accent,#86f3de);outline-offset:2px}
 @media(max-width:700px){.active-pulse-pinned-links{display:grid;grid-template-columns:1fr}.active-pulse-card>.active-pulse-item{min-height:100px}}
+
+html[data-cthu-theme="garden"]{--cthu-line:#66876e;--cthu-accent:#c9e8bc;--cthu-sub:#dce7d7}
+.cthu-theme-choice[data-theme="garden"] .cthu-theme-swatch{background:linear-gradient(145deg,#c8d6a5,#426254)}

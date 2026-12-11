@@ -1,8 +1,8 @@
-/* Big Cthu V113 — appearance only. No patient, task or other data is moved. */
+/* Big Cthu V323 — appearance only. No patient, task or other data is moved. */
 (function(){
 'use strict';
 const KEY='big-cthu-cockpit-theme-v1';
-const themes={premium:'Command Center Premium',organic:'Dark Organic Luxury',medical:'Futurist Medical Ops'};
+const themes={premium:'Cockpit classique',organic:'Les Abysses',medical:'Poste 07',garden:'Le Jardin'};
 const root=document.documentElement;
 function valid(name){return Object.prototype.hasOwnProperty.call(themes,name)}
 function stored(){
@@ -42,8 +42,9 @@ function setup(){
     '<div id="cthuThemeMenu" role="group" aria-label="Choix du thème Big Cthu" hidden>'+
     '<div class="cthu-theme-title">Un thème pour toutes les tentacules</div>'+
     '<button type="button" class="cthu-theme-choice" data-cthu-choice="premium" data-theme="premium" aria-pressed="false"><span class="cthu-theme-swatch" aria-hidden="true"></span><span><strong>Command Center Premium</strong><small>Bleu nuit · élégance</small></span></button>'+
-    '<button type="button" class="cthu-theme-choice" data-cthu-choice="organic" data-theme="organic" aria-pressed="false"><span class="cthu-theme-swatch" aria-hidden="true"></span><span><strong>Dark Organic Luxury</strong><small>Violet · cuivre</small></span></button>'+
-    '<button type="button" class="cthu-theme-choice" data-cthu-choice="medical" data-theme="medical" aria-pressed="false"><span class="cthu-theme-swatch" aria-hidden="true"></span><span><strong>Futurist Medical Ops</strong><small>Cyan · précision</small></span></button>'+
+    '<button type="button" class="cthu-theme-choice" data-cthu-choice="organic" data-theme="organic" aria-pressed="false"><span class="cthu-theme-swatch" aria-hidden="true"></span><span><strong>Les Abysses</strong><small>Violet · cuivre</small></span></button>'+
+    '<button type="button" class="cthu-theme-choice" data-cthu-choice="medical" data-theme="medical" aria-pressed="false"><span class="cthu-theme-swatch" aria-hidden="true"></span><span><strong>Poste 07</strong><small>Cyan · précision</small></span></button>'+
+    '<button type="button" class="cthu-theme-choice" data-cthu-choice="garden" data-theme="garden" aria-pressed="false"><span class="cthu-theme-swatch" aria-hidden="true"></span><span><strong>Le Jardin</strong><small>Verts doux</small></span></button>'+
     '<span id="cthuThemeStatus" role="status">Préférence locale à cet appareil.</span></div>';
    if(host.tagName==='MAIN')host.prepend(holder);
    else host.append(holder);
@@ -52,10 +53,17 @@ function setup(){
   }
  }
  if(!toggle||!menu)return;
+ const live=document.body&&Object.prototype.hasOwnProperty.call(document.body.dataset,'cthuSkinLive');
+ if(live){menu.classList.add('cthu-skin-menu');document.body.append(menu)}
  apply(stored(),false);
  // V119 : garantir la visibilité complète du menu sur les iPhone étroits.
  const placeMenu=()=>{
   if(typeof window==='undefined'||!toggle.getBoundingClientRect||!menu.style)return;
+  if(live){
+   const bottom=toggle.getBoundingClientRect().bottom;
+   menu.style.setProperty('--cthu-theme-top',Math.max(12,bottom+9)+'px');
+   return;
+  }
   const viewport=window.visualViewport?.width||window.innerWidth;
   if(!Number.isFinite(viewport)||viewport<=0)return;
   if(viewport>750){menu.style.left='';menu.style.right='';menu.style.width='';return}

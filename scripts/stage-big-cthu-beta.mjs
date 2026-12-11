@@ -23,7 +23,7 @@ if (allowed.length !== assetNames.length + 2) {
   throw new Error('Big Cthu: duplicate paths in service worker assets');
 }
 for (const name of allowed) {
-  if (basename(name) !== name || (name !== publicNavigation && !/^[a-z0-9][a-z0-9.-]*\.(?:html|css|js|svg|png|webmanifest)$/.test(name))) {
+  if (basename(name) !== name || (name !== publicNavigation && !/^[a-z0-9][a-z0-9.-]*\.(?:html|css|js|svg|png|webp|webmanifest)$/.test(name))) {
     throw new Error('Big Cthu: disallowed asset name: ' + name);
   }
 }
