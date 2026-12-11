@@ -47,6 +47,7 @@ function element(tag,css,text){
  const x=document.createElement(tag);if(css)x.className=css;
  if(text!==undefined)x.textContent=text;return x;
 }
+const searchText=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/œ/g,'oe').replace(/æ/g,'ae');
 function linkedProjectId(){
  const hash=typeof location!=='undefined'&&typeof location.hash==='string'?location.hash:'';
  if(!hash.startsWith('#studio='))return '';
@@ -55,11 +56,16 @@ function linkedProjectId(){
 function render(jumpToLink=true){
  const host=$('studio-list');if(!host)return;
  host.replaceChildren();
- const current=rows.filter(x=>x.mode==='musique'&&x.status!=='done')
+ const projects=rows.filter(x=>x.mode==='musique'&&x.status!=='done')
   .sort((a,b)=>(a.status==='active'?0:1)-(b.status==='active'?0:1)||b.date.localeCompare(a.date));
- const count=$('studio-count');if(count){const active=current.filter(x=>x.status==='active').length;count.textContent=active?active+' en cours · '+(current.length-active)+' à démarrer':current.length+' piste(s) à démarrer'}
- if(!current.length){host.append(element('p','muted','Aucun projet en cours : une idée suffit pour commencer.'));return}
- const linkedId=linkedProjectId();
+ const words=searchText($('studio-search')?.value).trim().split(/\s+/).filter(Boolean);
+ const current=words.length?projects.filter(x=>{
+  const hay=searchText(x.title+' '+x.note);
+  return words.every(w=>hay.includes(w));
+ }):projects;
+ const count=$('studio-count');if(count){const active=current.filter(x=>x.status==='active').length;count.textContent=words.length?current.length+' / '+projects.length+' projets':active?active+' en cours · '+(current.length-active)+' à démarrer':current.length+' piste(s) à démarrer'}
+ if(!current.length){host.append(element('p','muted',words.length?'Aucun projet trouvé. Efface ou change la recherche pour revoir tes projets.':'Aucun projet en cours : une idée suffit pour commencer.'));return}
+ const linkedId=words.length?'':linkedProjectId();
  const visible=current.slice(0,pageSize),linked=current.find(x=>x.id===linkedId);
  if(linked&&!visible.includes(linked))visible.unshift(linked);
  for(const item of visible){
@@ -142,7 +148,9 @@ function setup(){
   if(persist([...loaded,item])){$('studio-title').value='';$('studio-next').value='';render();$('studio-title').focus()}
  });
  window.addEventListener('storage',event=>{if(event.key===KEY){blocked=false;const loaded=read();if(loaded!==null)rows=loaded;render()}});
- window.addEventListener('hashchange',()=>render());
+ const search=$('studio-search');
+ search?.addEventListener('input',()=>{pageSize=PAGE;render(false)});
+ window.addEventListener('hashchange',()=>{if(search)search.value='';pageSize=PAGE;render()});
  window.addEventListener('pageshow',()=>{if(!blocked){const loaded=read();if(loaded!==null)rows=loaded;render()}});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();
