@@ -20,3 +20,8 @@
 #binch-direct-import :is(label,button,input):focus-visible{outline:3px solid #ffe09e;outline-offset:3px}
 @media(max-width:850px){#binch-direct-import .binch-direct-controls{grid-template-columns:1fr}#binch-direct-import .binch-direct-select,#binch-direct-import #binch-direct-run{width:100%}}
 @media(prefers-reduced-motion:reduce){#binch-direct-import *{transition:none!important}}
+
+/* Le glisser-déposer reste disponible sur ordinateur ; sur téléphone, un seul bouton pour choisir le fichier. */
+@media (max-width: 600px) and (hover: none) and (pointer: coarse){#binch-direct-import #binch-direct-drop{display:none}}
+#binch-direct-import #binch-drive-import-note{overflow-wrap:anywhere}
+#binch-direct-import .binch-direct-controls div:focus-within > .binch-direct-select{outline:3px solid #ffe09e;outline-offset:3px}
