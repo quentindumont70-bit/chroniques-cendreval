@@ -4,6 +4,11 @@ const $=id=>document.getElementById(id),MAX=20*1024*1024;
 let selected=null,busy=false;
 function report(msg,error=false){const el=$('binch-direct-import-status');if(el){el.textContent=msg;el.dataset.state=error?'error':'ok'}const old=$('grimoire-bridge-status');if(old)old.textContent=msg}
 let selectionId=0;
+function alreadyImported(){
+ selected=null;
+ $('binch-direct-run').disabled=true;
+ report('Cette capture est déjà importée sur cet appareil. Rien à refaire. Sélectionne une nouvelle capture après /reload dans WoW.');
+}
 async function setFile(file){
  const sequence=++selectionId;
  selected=null;
@@ -21,6 +26,7 @@ async function setFile(file){
   const snap=window.BinchSync.parsePayload(raw);
   try{window.BinchSync.assertImportRealm?.(snap)}
   catch(e){report(e.message,true);return}
+  if(window.BinchSync.isAlreadyImported?.(snap)){alreadyImported();return}
   selected=snap;
   const captured=window.BinchCapture?.fromGameSeconds(snap.timestamp);
   const when=captured?'Capturé le '+new Date(captured).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):'Date de capture inconnue';
@@ -38,6 +44,7 @@ async function run(){
  busy=true;$('binch-direct-run').disabled=true;
  try{
   const snapshot=selected;
+  if(window.BinchSync.isAlreadyImported?.(snapshot)){alreadyImported();return}
   report('Fichier reconnu : '+snapshot.name+' · niveau '+snapshot.level+' · import en cours…');
   const result=window.BinchSync.importCharacter(snapshot);
   if(result===false)report('Import annulé : ton ancien profil est conservé.',true);
