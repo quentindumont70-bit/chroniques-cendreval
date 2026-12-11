@@ -24,7 +24,10 @@ async function setFile(file){
   const raw=typeof file.text==='function'?await file.text():await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(reader.error);reader.readAsText(file)});
   if(sequence!==selectionId)return;
   const snap=window.BinchSync.parsePayload(raw);
-  try{window.BinchSync.assertImportRealm?.(snap)}
+  try{
+   window.BinchSync.assertImportRealm?.(snap);
+   window.BinchSync.assertImportFreshness?.(snap);
+  }
   catch(e){report(e.message,true);return}
   if(window.BinchSync.isAlreadyImported?.(snap)){alreadyImported();return}
   selected=snap;
