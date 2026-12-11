@@ -1,7 +1,7 @@
 /* V130 : Studio orienté prochaine action. Réutilise le journal Passions, sans nouvelle base. */
 (function(){
 'use strict';
-const KEY='big-cthu-v2-passions-v1',LIMIT=1500;
+const KEY='big-cthu-v2-passions-v1',LIMIT=1500,PAGE=20;
 const MODES=['nutrition','muscu','escalade','musique','gaming'];
 const STATUS=['planned','active','done'];
 const $=id=>document.getElementById(id);
@@ -10,7 +10,7 @@ const valid=x=>!!x&&typeof x.id==='string'&&x.id.length>0&&x.id.length<=120&&
  typeof x.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&
  typeof x.metric==='string'&&x.metric.length<=60&&
  typeof x.note==='string'&&x.note.length<=1200&&STATUS.includes(x.status);
-let blocked=false,rows=[];
+let blocked=false,rows=[],pageSize=PAGE;
 function read(){
  try{
   const raw=localStorage.getItem(KEY);
@@ -47,16 +47,24 @@ function element(tag,css,text){
  const x=document.createElement(tag);if(css)x.className=css;
  if(text!==undefined)x.textContent=text;return x;
 }
-function render(){
+function linkedProjectId(){
+ const hash=typeof location!=='undefined'&&typeof location.hash==='string'?location.hash:'';
+ if(!hash.startsWith('#studio='))return '';
+ try{return decodeURIComponent(hash.slice(8))}catch{return ''}
+}
+function render(jumpToLink=true){
  const host=$('studio-list');if(!host)return;
  host.replaceChildren();
  const current=rows.filter(x=>x.mode==='musique'&&x.status!=='done')
   .sort((a,b)=>(a.status==='active'?0:1)-(b.status==='active'?0:1)||b.date.localeCompare(a.date));
  const count=$('studio-count');if(count){const active=current.filter(x=>x.status==='active').length;count.textContent=active?active+' en cours · '+(current.length-active)+' à démarrer':current.length+' piste(s) à démarrer'}
  if(!current.length){host.append(element('p','muted','Aucun projet en cours : une idée suffit pour commencer.'));return}
- for(const item of current.slice(0,20)){
+ const linkedId=linkedProjectId();
+ const visible=current.slice(0,pageSize),linked=current.find(x=>x.id===linkedId);
+ if(linked&&!visible.includes(linked))visible.unshift(linked);
+ for(const item of visible){
   const card=element('article','project'),name=element('strong','',item.title),date=element('small','',item.date+' · '+(item.status==='active'?'En cours':'À démarrer'));
-  card.id='studio-'+item.id;
+  card.id='studio-'+item.id;card.tabIndex=-1;
   card.append(name,date);
   if(item.note)card.append(element('p','',item.note));
   const actions=element('div','project-actions');
@@ -98,15 +106,24 @@ function render(){
   const link=element('a','','Historique');link.href='./passions.html#musique';
   actions.append(done,edit,link);card.append(actions);host.append(card);
  }
- if(current.length>20)host.append(element('p','muted','+'+(current.length-20)+' projets dans l’atelier complet.'));
- const hash=typeof location!=='undefined'&&typeof location.hash==='string'?location.hash:'';
- if(hash.startsWith('#studio=')){
-  let id;try{id=decodeURIComponent(hash.slice(8))}catch(e){return}
-  const target=document.getElementById('studio-'+id);if(target)target.classList.add('is-deep-linked');
-  if(target&&typeof target.scrollIntoView==='function'){
-   const jump=()=>target.scrollIntoView({block:'center',behavior:'auto'});
-   if(typeof requestAnimationFrame==='function')requestAnimationFrame(jump);else jump();
-  }
+ const remaining=current.length-visible.length;
+ if(remaining>0){
+  const next=element('button','primary studio-more','Afficher '+Math.min(PAGE,remaining)+' projet'+(Math.min(PAGE,remaining)>1?'s':'')+' de plus');
+  next.type='button';
+  next.setAttribute('aria-controls','studio-list');
+  next.addEventListener('click',()=>{
+   const firstNew=current.slice(pageSize,pageSize+PAGE).find(x=>!visible.includes(x));
+   pageSize+=PAGE;
+   render(false);
+   if(firstNew)$('studio-'+firstNew.id)?.focus();
+  });
+  host.append(next);
+ }
+ const target=linked?$('studio-'+linked.id):null;
+ if(target)target.classList.add('is-deep-linked');
+ if(target&&jumpToLink&&typeof target.scrollIntoView==='function'){
+  const jump=()=>target.scrollIntoView({block:'center',behavior:'auto'});
+  if(typeof requestAnimationFrame==='function')requestAnimationFrame(jump);else jump();
  }
 }
 function setup(){
@@ -125,6 +142,7 @@ function setup(){
   if(persist([...loaded,item])){$('studio-title').value='';$('studio-next').value='';render();$('studio-title').focus()}
  });
  window.addEventListener('storage',event=>{if(event.key===KEY){blocked=false;const loaded=read();if(loaded!==null)rows=loaded;render()}});
+ window.addEventListener('hashchange',()=>render());
  window.addEventListener('pageshow',()=>{if(!blocked){const loaded=read();if(loaded!==null)rows=loaded;render()}});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();
