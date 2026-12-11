@@ -110,6 +110,19 @@ function render(jumpToLink=true){
    card.append(form);input.focus();
   });
   const link=element('a','','Historique');link.href='./passions.html#musique';
+  if(item.status==='planned'){
+   const start=element('button','','Démarrer');start.type='button';
+   start.setAttribute('aria-label','Démarrer le projet '+item.title);
+   start.addEventListener('click',()=>{
+    const loaded=currentData();if(!loaded)return;
+    const target=loaded.find(x=>x.id===item.id&&x.mode==='musique');
+    if(!target||target.status!=='planned'){rows=loaded;render(false);notice('Ce projet a changé ailleurs : liste actualisée.',true);return}
+    if(persist(loaded.map(x=>x.id===item.id?{...x,status:'active'}:x))){
+     render(false);$('studio-'+item.id)?.focus();notice('Projet passé en cours.',false);
+    }
+   });
+   actions.append(start);
+  }
   actions.append(done,edit,link);card.append(actions);host.append(card);
  }
  const remaining=current.length-visible.length;
