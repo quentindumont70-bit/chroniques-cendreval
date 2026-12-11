@@ -19,6 +19,8 @@ async function setFile(file){
   const raw=typeof file.text==='function'?await file.text():await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(reader.error);reader.readAsText(file)});
   if(sequence!==selectionId)return;
   const snap=window.BinchSync.parsePayload(raw);
+  try{window.BinchSync.assertImportRealm?.(snap)}
+  catch(e){report(e.message,true);return}
   selected=snap;
   const captured=window.BinchCapture?.fromGameSeconds(snap.timestamp);
   const when=captured?'Capturé le '+new Date(captured).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):'Date de capture inconnue';
