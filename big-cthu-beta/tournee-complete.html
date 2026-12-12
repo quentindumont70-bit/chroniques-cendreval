@@ -2720,6 +2720,28 @@ function remPreviewOpen(){
  document.getElementById("pk").classList.add("on");
  document.getElementById("rem-preview-title").focus();
 }
+async function remGuestNormalizePhoto(file){
+ if(!file||!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size<1||file.size>4000000)throw Error("Photo PNG, JPEG ou WebP de 4 Mo maximum.");
+ const url=URL.createObjectURL(file);
+ try{
+  const loaded=new Image();
+  loaded.src=url;
+  await loaded.decode();
+  if(!loaded.naturalWidth||!loaded.naturalHeight||loaded.naturalWidth*loaded.naturalHeight>25000000)throw Error("Dimensions de photo non prises en charge.");
+  const ratio=Math.min(1,1200/Math.max(loaded.naturalWidth,loaded.naturalHeight));
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.max(1,Math.round(loaded.naturalWidth*ratio));
+  canvas.height=Math.max(1,Math.round(loaded.naturalHeight*ratio));
+  const context=canvas.getContext("2d");
+  if(!context)throw Error("Photo non prise en charge.");
+  context.fillStyle="#ffffff";
+  context.fillRect(0,0,canvas.width,canvas.height);
+  context.drawImage(loaded,0,0,canvas.width,canvas.height);
+  const photo=canvas.toDataURL("image/jpeg",.74);
+  if(!photo.startsWith("data:image/jpeg;base64,")||photo.length>650000)throw Error("Photo trop volumineuse.");
+  return photo;
+ }finally{URL.revokeObjectURL(url)}
+}
 async function remGuestPreviewOpen(){
  const record=REMPS[RSEL], dates=remPreviewDays(record);
  if(!dates||dates.length!==1||CFG.ref||!secureBooted||!secureKey||secureConflictDetected)return;
@@ -2734,12 +2756,13 @@ async function remGuestPreviewOpen(){
   if(!pane.isConnected||!secureKey||secureKey!==key||!secureBooted||secureConflictDetected||secureGen!==generation||REMPS[RSEL]!==record)return;
   tqWeeks(true);
   tourCommandReadRules();
+  const stillOpen=()=>pane.isConnected&&secureBooted&&secureKey===key&&!secureConflictDetected&&secureGen===generation&&REMPS[RSEL]===record;
   const snapshot=projectGuestDay(date,{
-   rowsForDay:d=>list(d).map(p=>({date:d,id:p.id,n:p.n,h:p.h,a:p.a,etage:p.etage})),
-   absentIdsForDay:absSet,overridesForDay:hxGet
+   rowsForDay:d=>list(d).map(p=>({date:d,id:p.id,n:p.n,h:p.h,a:p.a,etage:p.etage,acces:p.acces})),
+   absentIdsForDay:absSet,overridesForDay:hxGet,includeAccess:true,accessAsText:toTxt
   });
   const put=(parent,tag,content)=>{const node=document.createElement(tag);node.textContent=content;parent.append(node);return node};
-  const intro=put(pane,"p","Sur cet appareil seulement. Aucun lien créé. Les codes et les photos ne sont pas inclus dans cet aperçu.");
+  const intro=put(pane,"p","Aperçu sur ton appareil. Rien n’est envoyé. Choisis au besoin une photo d’entrée par fiche.");
   intro.className="sub";
   put(pane,"h4",DT(date).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}));
   const progress=put(pane,"p","");progress.setAttribute("role","status");
@@ -2752,6 +2775,29 @@ async function remGuestPreviewOpen(){
    put(detail,"summary",(stop.time||"Horaire non renseigné")+" · "+stop.name);
    if(stop.address)put(detail,"p",stop.address);
    if(stop.floor)put(detail,"p",stop.floor);
+   if(stop.access){
+    const access=put(detail,"details","");
+    put(access,"summary","Infos d’accès");
+    put(access,"p",stop.access).style.whiteSpace="pre-wrap";
+   }
+   const photoLabel=put(detail,"label","Photo d’entrée (facultative) ");
+   const picker=document.createElement("input");picker.type="file";picker.accept="image/jpeg,image/png,image/webp";
+   photoLabel.append(picker);
+   const photoPane=put(detail,"div","");
+   let sequence=0;
+   picker.addEventListener("change",async()=>{
+    const ticket=++sequence,file=picker.files?.[0];
+    picker.value="";
+    if(!file||!stillOpen())return;
+    try{
+     const photo=await remGuestNormalizePhoto(file);
+     if(!stillOpen()||ticket!==sequence)return;
+     const img=document.createElement("img");img.alt="Photo d’entrée choisie";img.src=photo;img.style.maxWidth="100%";
+     const remove=put(document.createElement("div"),"button","Retirer cette photo");remove.type="button";
+     remove.addEventListener("click",()=>{++sequence;photoPane.replaceChildren()});
+     photoPane.replaceChildren(img,remove);
+    }catch(_){if(stillOpen()&&ticket===sequence)photoPane.textContent="Photo non ajoutée. Utilise un fichier JPEG, PNG ou WebP de moins de 4 Mo."}
+   });
    const label=put(detail,"label","");
    const input=document.createElement("input");input.type="checkbox";
    label.append(input,document.createTextNode(" Cocher pour se repérer"));
