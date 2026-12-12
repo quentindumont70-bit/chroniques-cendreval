@@ -4,14 +4,29 @@ const $=id=>document.getElementById(id),MAX=20*1024*1024;
 let selected=null,busy=false;
 function report(msg,error=false){const el=$('binch-direct-import-status');if(el){el.textContent=msg;el.dataset.state=error?'error':'ok'}const old=$('grimoire-bridge-status');if(old)old.textContent=msg}
 let selectionId=0;
-function alreadyImported(){
+function showPreview(identity='',detail=''){
+ const box=$('binch-direct-preview'),name=$('binch-direct-preview-identity'),date=$('binch-direct-preview-date');
+ if(!box||!name||!date)return;
+ name.textContent=identity;
+ date.textContent=detail;
+ box.hidden=!identity;
+}
+function clearSelection(){
+ ++selectionId;
  selected=null;
- $('binch-direct-run').disabled=true;
+ const field=$('binch-direct-path'),button=$('binch-direct-run'),input=$('binch-direct-file');
+ if(field)field.value='';
+ if(button)button.disabled=true;
+ if(input)input.value='';
+ showPreview();
+}
+function alreadyImported(){
+ clearSelection();
  report('Cette capture est déjà importée sur cet appareil. Rien à refaire. Sélectionne une nouvelle capture après /reload dans WoW.');
 }
 async function setFile(file){
- const sequence=++selectionId;
- selected=null;
+ clearSelection();
+ const sequence=selectionId;
  const field=$('binch-direct-path'),runButton=$('binch-direct-run');
  if(field)field.value=file?.name||'';
  runButton.disabled=true;
@@ -34,7 +49,8 @@ async function setFile(file){
   const captured=window.BinchCapture?.fromGameSeconds(snap.timestamp);
   const when=captured?'Capturé le '+new Date(captured).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):'Date de capture inconnue';
   const identity=snap.name+(snap.realm?' ('+snap.realm+')':'');
-  report('Fichier valide : '+identity+' · niveau '+snap.level+(snap.zone?' · '+snap.zone:'')+' · '+when+'. Confirme avec « Importer mon personnage ».');
+  showPreview(identity+' · niveau '+snap.level,when+(snap.zone?' · '+snap.zone:''));
+  report($('binch-direct-preview')?'Capture valide. Vérifie le personnage et la date avant de confirmer l’import.':'Capture valide : '+identity+' · niveau '+snap.level+' · '+when+'. Confirme l’import.');
   runButton.disabled=busy;
  }catch(error){
   if(sequence!==selectionId)return;
@@ -51,7 +67,10 @@ async function run(){
   report('Fichier reconnu : '+snapshot.name+' · niveau '+snapshot.level+' · import en cours…');
   const result=window.BinchSync.importCharacter(snapshot);
   if(result===false)report('Import annulé : ton ancien profil est conservé.',true);
-  else report('Import confirmé : '+snapshot.name+' · niveau '+snapshot.level+'. Le profil va être actualisé.');
+  else {
+   clearSelection();
+   report('Import confirmé : '+snapshot.name+' · niveau '+snapshot.level+'. Le profil va être actualisé.');
+  }
  }catch(e){report('Échec de l’import : '+(e?.message||String(e)),true)}
  finally{busy=false;$('binch-direct-run').disabled=!selected}
 }
@@ -86,6 +105,11 @@ function mount(){
  });
  drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();input.click()}});
  $('binch-direct-run').addEventListener('click',run);
+ $('binch-direct-cancel')?.addEventListener('click',()=>{
+  clearSelection();
+  report('Sélection annulée. Ton profil n’a pas changé.');
+  drop.focus();
+ });
  for(const el of [drop,box]){
   el.addEventListener('dragover',e=>{if(e.dataTransfer?.types?.includes('Files')){e.preventDefault();drop.classList.add('binch-drag-active')}});
   el.addEventListener('dragleave',e=>{if(!el.contains(e.relatedTarget))drop.classList.remove('binch-drag-active')});
