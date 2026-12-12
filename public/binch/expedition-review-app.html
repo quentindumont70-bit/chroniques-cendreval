@@ -332,8 +332,8 @@ border:1px solid #6f6b50aa;border-radius:6px;color:#f2e3bc;font-size:.72rem}
  background-position:center,66% center,center;
 }
 #page-hub #binch-adventure-home[data-exp-mode="nuit"] .binch-character-card{background-image:linear-gradient(90deg,#07111eea 0%,#091528c7 42%,#10253738 100%),var(--exp-wall,var(--pattern)),linear-gradient(120deg,#0f1826,var(--race2))}
-#page-hub #binch-adventure-home[data-exp-race="Tauren"][data-exp-mode="jour"]{--exp-wall:url("https://raw.githubusercontent.com/quentindumont70-bit/chroniques-cendreval/3efcdbae9d387d0066ef05166343b2b6dbd86c13/public/binch/plaines-tauren-jour.webp")}
-#page-hub #binch-adventure-home[data-exp-race="Tauren"][data-exp-mode="nuit"]{--exp-wall:url("https://raw.githubusercontent.com/quentindumont70-bit/chroniques-cendreval/3efcdbae9d387d0066ef05166343b2b6dbd86c13/public/binch/plaines-tauren-nuit.webp")}
+#page-hub #binch-adventure-home[data-exp-race="Tauren"][data-exp-mode="jour"]{--exp-wall:url("https://raw.githubusercontent.com/quentindumont70-bit/chroniques-cendreval/8d6138743c600db1d273317af9b5a6880bbd1294/public/binch/plaines-tauren-jour.webp")}
+#page-hub #binch-adventure-home[data-exp-race="Tauren"][data-exp-mode="nuit"]{--exp-wall:url("https://raw.githubusercontent.com/quentindumont70-bit/chroniques-cendreval/8d6138743c600db1d273317af9b5a6880bbd1294/public/binch/plaines-tauren-nuit.webp")}
 #page-hub #binch-adventure-home[data-exp-race="Tauren"] .binch-character-card{margin-top:0;border-color:color-mix(in srgb,var(--race) 49%,#806747);min-height:320px}
 #page-hub #binch-adventure-home[data-exp-race] #binch-home-name{font-family:var(--exp-face)}
 #page-hub #binch-adventure-home[data-exp-race] :is(.binch-portrait,.binch-exp-quick-actions button,.binch-exp-grid button){border-radius:var(--exp-shape);border-top-color:color-mix(in srgb,var(--class) 56%,#8c7049)}
@@ -350,6 +350,12 @@ border:1px solid #6f6b50aa;border-radius:6px;color:#f2e3bc;font-size:.72rem}
  #page-hub #binch-adventure-home[data-exp-race="Tauren"] .binch-character-card{min-height:0;background-position:center,63% center,center}
  #page-hub #binch-adventure-home .binch-character-card .binch-level{grid-column:2;grid-row:2}
  #page-hub #binch-adventure-home .binch-exp-mast{margin-top:2px}
+}
+#app #binch-exp-menu{display:none}
+@media(max-width:750px){
+ #app:has(#page-hub.active .binch-exp-quick) #binch-exp-menu{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 7px 5px;padding:7px 10px;border:1px solid #977b57;border-radius:8px;color:#f6e1ba;background:#182722;font:700 .79rem Inter,system-ui,sans-serif;cursor:pointer}
+ #app.binch-exp-menu-collapsed:has(#page-hub.active .binch-exp-quick) > :is(nav.nav,#binch-mobile-tools,#binch-quicknav-launch,#binch-display-comfort){display:none!important}
+ #app:has(#page-hub.active .binch-exp-quick) > .app-head{margin-bottom:4px}
 }
 </style>
 </head><body><div id="race-layer"></div><div id="class-layer"></div>
@@ -1641,6 +1647,22 @@ body:has(#binch-intendant-panel:not([hidden]),#binch-faith-dialogue:not([hidden]
    const home=document.getElementById('binch-adventure-home');
    const hero=home?.querySelector('.binch-character-card');
    if (!hero||home.querySelector('.binch-exp-quick')) return;
+   const app=document.getElementById('app');
+   const mainNav=app?.querySelector('nav.nav');
+   const exit=app?.querySelector('a.binch-cthu-return');
+   if(mainNav&&exit&&!document.getElementById('binch-exp-menu')){
+     if(!mainNav.id)mainNav.id='binch-exp-primary-nav';
+     const menu=document.createElement('button');menu.type='button';menu.id='binch-exp-menu';
+     menu.textContent='☷ Rubriques et outils';
+     menu.setAttribute('aria-controls',mainNav.id);
+     menu.setAttribute('aria-expanded','false');
+     menu.addEventListener('click',()=>{
+       const open=menu.getAttribute('aria-expanded')!=='true';
+       menu.setAttribute('aria-expanded',String(open));
+       app.classList.toggle('binch-exp-menu-collapsed',!open);
+     });
+     exit.after(menu);app.classList.add('binch-exp-menu-collapsed');
+   }
    const nav=document.createElement('nav');
    nav.className='binch-exp-quick';
    nav.setAttribute('aria-label','Atlas du voyageur');
