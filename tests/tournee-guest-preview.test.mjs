@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import * as link from "../big-cthu-beta/tournee-passation-link.js";
 const day="2026-12-14", records=[{a:day,z:day,qui:"Julie"}], REMPS=records, RSEL=0, CFG={ref:null};
 let secureBooted=true,secureKey={},secureConflictDetected=false,secureGen=0, dates=[day];
-const remPreviewDays=()=>dates, tqWeeks=()=>{}, tourCommandReadRules=()=>{};
-const P=[{id:"fic-a",n:"Patiente fictive",a:"Rue fictive",h:"7h",acces:"ACCÈS FICTIF",soins:"Soin"},{id:"fic-b",n:"HORS PÉRIODE",a:"",h:"8h"}];
+const remPreviewDays=()=>dates, tqWeeks=()=>{}, tourCommandReadRules=()=>{}, cyk=()=>"";
+const P=[{id:"fic-a",n:"Patiente fictive",a:"Rue fictive",h:"7h",acces:"ACCÈS FICTIF",soins:"Soin",tel:["SECRET-TEL"],all:"SECRET-ALLERGIE",atcd:"SECRET-ATCD",naissance:"SECRET-1950"},{id:"fic-b",n:"HORS PÉRIODE",a:"",h:"8h"}];
 let calls=[];
 const list=d=>(calls.push(d),[P[0]]);
 const vault={tidel_Pl:JSON.stringify(P),"tidel_pn_fic-a":'"note fictive"',"tidel_pn_fic-b":'"SECRET"',["tidel_hx_"+day]:'{"fic-a":"7h15"}',tidel_pb:'[{"t":"SECRET"}]',tidel_ordos:JSON.stringify([{pid:"fic-a",fin:day},{pid:"fic-b",fin:day}])};
@@ -19,6 +19,7 @@ const remGuestNormalizePhoto=async file=>{if(file.type!=="image/jpeg")throw Erro
 class N{
  constructor(tag){this.tag=tag;this.textContent="";this.nodes=[];this.style={};this.handlers={};this.isConnected=true;this.classList={add(){}};this.value=""}
  append(...nodes){this.nodes.push(...nodes)}
+ prepend(...nodes){this.nodes.unshift(...nodes)}
  replaceChildren(...children){this.textContent="";this.nodes=children}
  setAttribute(){}
  focus(){}
@@ -34,13 +35,15 @@ const start=source.indexOf("async function remGuestPreviewOpen()");
 const end=source.indexOf("function importPassationLink()",start);
 assert(start>=0&&end>start,"le vrai bouton utilise ce gestionnaire");
 const remGuestPreviewOpen=eval("("+source.slice(start,end).trim()+")");
-test("feuille titulaire : période, fiches concernées, photo facultative, lien copiable",async()=>{
+test("feuille titulaire : période, fiche réduite, photo facultative, lien copiable",async()=>{
  await remGuestPreviewOpen();
  assert.deepEqual(calls,[day]);
  const all=flatten(pane);
  const intro=all.find(x=>x.tag==="p");
  assert.match(intro.textContent,/^Julie verra la vraie Tournée, en lecture seule/);
- assert.match(intro.textContent,/1 jour, 1 fiche complète/);
+ assert.match(intro.textContent,/1 patient, avec horaire, adresse, accès et soins du jour\. Rien d’autre : ni historique, ni ordonnances/);
+ const boxes=all.filter(x=>x.tag==="input"&&x.type==="checkbox");
+ assert.equal(boxes.length,2);assert(boxes.every(b=>!b.checked),"options décochées par défaut");
  assert(!all.some(x=>/HORS PÉRIODE/.test(x.textContent||"")));
  const picker=all.find(x=>x.tag==="input"&&x.type==="file");
  picker.files=[{type:"image/jpeg"}];await picker.handlers.change();
@@ -48,16 +51,24 @@ test("feuille titulaire : période, fiches concernées, photo facultative, lien 
  const make=flatten(pane).find(x=>x.tag==="button"&&x.textContent==="Créer le lien");
  await make.handlers.click();
  const box=flatten(pane).find(x=>x.tag==="textarea");
- assert.match(box.value,/^https:\/\/exemple\.test\/big-cthu-beta\/tournee-complete\.html#t2\./);
+ assert.match(box.value,/^https:\/\/exemple\.test\/big-cthu-beta\/tournee-complete\.html#t3\./);
  const g=await link.openPassation(box.value,{now:Date.parse("2026-12-13T10:00:00Z")});
- assert.deepEqual(Object.keys(g.state).sort(),["tidel_Pl","tidel_hx_"+day,"tidel_ordos","tidel_pn_fic-a","tidel_who"]);
- assert.deepEqual(JSON.parse(g.state.tidel_Pl).map(p=>p.id),["fic-a"]);
- assert.deepEqual(JSON.parse(g.state.tidel_ordos).map(o=>o.pid),["fic-a"]);
+ assert.deepEqual(Object.keys(g.state).sort(),["tidel_Pl","tidel_hx_"+day,"tidel_ordos","tidel_who"]);
+ assert.deepEqual(JSON.parse(g.state.tidel_Pl),[{id:"fic-a",n:"Patiente fictive",a:"Rue fictive",h:"7h",soins:"Soin",acces:"ACCÈS FICTIF"}]);
+ assert.deepEqual(JSON.parse(g.state.tidel_ordos),[]);
+ assert.deepEqual(g.opts,{history:false,ordos:false});
  assert.equal(JSON.parse(g.state.tidel_who),"Julie");
  assert(!JSON.stringify(g).includes("SECRET"));
  assert.equal(Object.keys(g.photos).join(),"fic-a");
  await flatten(pane).find(x=>x.tag==="button"&&x.textContent==="Copier le lien").handlers.click();
  assert.equal(copied,box.value);
+ // Options cochées : ordonnances et notes de la période s'ajoutent, toujours pour fic-a seulement.
+ boxes[0].checked=true;boxes[1].checked=true;
+ await make.handlers.click();
+ const g2=await link.openPassation(flatten(pane).find(x=>x.tag==="textarea").value,{now:Date.parse("2026-12-13T10:00:00Z")});
+ assert.deepEqual(JSON.parse(g2.state.tidel_ordos).map(o=>o.pid),["fic-a"]);
+ assert.equal(JSON.parse(g2.state["tidel_pn_fic-a"]),"note fictive");
+ assert(!JSON.stringify(g2).includes("SECRET"));
 });
 test("verrouillage, conflit ou période trop longue : aucun passage lu",async()=>{
  calls=[];dates=null;await remGuestPreviewOpen();assert.deepEqual(calls,[]);

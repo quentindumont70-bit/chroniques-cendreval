@@ -588,6 +588,9 @@ body.tournee-locked #tour-save-strip{display:none}
 <style id="tour-guest-style">
 body.tournee-guest #tour-save-strip,body.tournee-guest #tour-absence-panel,body.tournee-guest #tour-security-gate,body.tournee-guest nav button[data-t=pb],body.tournee-guest nav button[data-t=remp],body.tournee-guest #tq-header-chat,body.tournee-guest #tq-header-home{display:none!important}
 #tour-guest-banner{position:sticky;top:0;z-index:60;background:#0b6e69;color:#fff;font:600 14px/1.35 system-ui,sans-serif;padding:max(9px,env(safe-area-inset-top)) 14px 9px}
+body.tournee-guest .tq-sticky,body.tournee-guest button[onclick^="qaForm"],body.tournee-guest button[onclick^="tqOpenAssistant"],body.tournee-guest button[onclick^="tqFocusSticky"],body.tournee-guest button[onclick^="memoForm"]{display:none!important}
+body.tournee-guest .sheet{z-index:70}
+body.tournee-guest.tgx-no-notes nav button[data-t=notes],body.tournee-guest.tgx-no-ordo nav button[data-t=ordo]{display:none!important}
 .tournee-guest-stop{max-width:34rem;margin:0 auto;padding:2rem 1.2rem;font:17px/1.5 system-ui,sans-serif}
 </style>
 </head>
@@ -2766,7 +2769,12 @@ async function remGuestPreviewOpen(){
   const patients=P.filter(p=>ids.has(p.id));
   const first=DT(dates[0]).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
   const span=dates.length===1?first:first+" → "+DT(dates[dates.length-1]).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
-  put(pane,"p",(record.qui?record.qui+" verra ":"Ton remplaçant verra ")+"la vraie Tournée, en lecture seule, du "+span+" : "+dates.length+" jour"+(dates.length>1?"s":"")+", "+patients.length+" fiche"+(patients.length>1?"s":"")+" complète"+(patients.length>1?"s":"")+". Les autres jours et les autres patients ne sont pas dans le lien. Il expire le lendemain du dernier jour à midi.").className="sub";
+  put(pane,"p",(record.qui?record.qui+" verra ":"Ton remplaçant verra ")+"la vraie Tournée, en lecture seule, du "+span+" : "+patients.length+" patient"+(patients.length>1?"s":"")+", avec horaire, adresse, accès et soins du jour. Rien d’autre : ni historique, ni ordonnances, ni téléphone, ni date de naissance, ni dossier médical. Les autres jours et les autres patients ne sont pas dans le lien. Il expire le lendemain du dernier jour à midi. Pas de code : qui a le lien voit ces passages jusqu’à l’expiration, alors envoie-le à elle seule.").className="sub";
+  const extra=put(pane,"details","");extra.className="blk";
+  put(extra,"summary","Ajouter en plus (facultatif, décoché par défaut)");
+  const optBox=label=>{const row=put(extra,"label","");row.style.display="block";row.style.margin="8px 0";const box=document.createElement("input");box.type="checkbox";row.prepend(box);row.append(" "+label);return box};
+  const wantOrdos=optBox("Les ordonnances en cours de ces patients");
+  const wantHistory=optBox("L’historique de suivi de la période (passages faits, constantes, absences, notes)");
   const photos=new Map();
   const group=put(pane,"details","");group.className="blk";
   put(group,"summary","Photos d’entrée (facultatif)");
@@ -2799,21 +2807,24 @@ async function remGuestPreviewOpen(){
    if(!stillOpen())return;
    make.disabled=true;status.textContent="Chiffrement sur ce téléphone…";out.replaceChildren();
    try{
-    const {buildPassationLink,pickState,defaultExpiry,shrinkDataUrl}=await importPassationLink();
+    const {buildPassationLink,pickState,pickPatient,defaultExpiry,shrinkDataUrl}=await importPassationLink();
     if(!stillOpen())return;
+    const opts={history:wantHistory.checked,ordos:wantOrdos.checked};
     const source={};
     for(const k of TOUR_STORE.keys())if(k.startsWith("tidel_"))source[k]=TOUR_STORE.getItem(k);
-    const state=pickState(source,dates,[...ids]);
-    state.tidel_Pl=JSON.stringify(patients);
+    const state=pickState(source,dates,[...ids],opts);
+    // Fiche réduite : nom, horaire, adresse, étage, accès et soins du jour (par jour si le cycle les fait varier).
+    const careOn=(p,d)=>cyk(p,d)==="gr"&&p.soinsG?p.soinsG:(p.soins||"");
+    state.tidel_Pl=JSON.stringify(patients.map(p=>{const byDay={};for(const d of dates)if(on[d].includes(p.id))byDay[d]=careOn(p,d);return pickPatient(p,byDay)}));
     const ordos=st.get("ordos",[]);
-    state.tidel_ordos=JSON.stringify(Array.isArray(ordos)?ordos.filter(o=>o&&ids.has(o.pid)):[]);
+    state.tidel_ordos=JSON.stringify(opts.ordos&&Array.isArray(ordos)?ordos.filter(o=>o&&ids.has(o.pid)):[]);
     if(record.qui)state.tidel_who=JSON.stringify(String(record.qui).slice(0,40));else delete state.tidel_who;
     const exp=defaultExpiry(dates[dates.length-1]);
-    const result=await buildPassationLink({days:dates,exp,on,state,photos:Object.fromEntries(photos)},{base:location.href.split("#")[0],shrinkPhoto:shrinkDataUrl});
+    const result=await buildPassationLink({days:dates,exp,on,opts,state,photos:Object.fromEntries(photos)},{base:location.href.split("#")[0],shrinkPhoto:shrinkDataUrl});
     if(!stillOpen())return;
     const until=new Date(exp).toLocaleString("fr-FR",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});
     status.textContent="Lien prêt · valable jusqu’au "+until+(result.photos?" · "+result.photos+" photo"+(result.photos>1?"s":""):"")+". Transmets-le toi-même sur WhatsApp.";
-    const box=document.createElement("textarea");box.readOnly=true;box.value=result.link;box.rows=3;box.style.width="100%";box.setAttribute("aria-label","Lien invité");out.append(box);
+    const box=document.createElement("textarea");box.readOnly=true;box.id="rem-guest-link";box.value=result.link;box.rows=3;box.style.width="100%";box.setAttribute("aria-label","Lien invité");out.append(box);
     const acts=put(out,"div","");acts.className="acts";
     const copy=put(acts,"button","Copier le lien");copy.type="button";copy.className="btn";
     copy.addEventListener("click",async()=>{
@@ -4204,12 +4215,14 @@ document.getElementById('tour-recovery-direct').addEventListener('click',openTou
 document.getElementById('tour-recovery-close').addEventListener('click',()=>{document.getElementById('tour-security-gate').hidden=true});
 document.getElementById('tour-import').addEventListener('click',()=>login(true));
 document.getElementById('tour-saved-status').textContent='Import JSON disponible depuis cette application.';
-/* Passation : ouverture d'un lien invité en lecture seule, sans coffre local.
-   La tranche reçue reste en mémoire ; rien n'est chiffré ni écrit sur ce téléphone. */
+/* Passation : ouverture d'un lien invité en lecture seule, sans coffre local ni code.
+   La tranche reçue reste en mémoire ; rien n'est chiffré ni écrit sur ce téléphone.
+   Seul l'onglet garde le lien (sessionStorage) pour survivre à un rechargement. */
 const GUEST_TAB_KEY='tournee-passation-lien';
+const GUEST_EXPIRED='Ce lien a expiré. Demande un nouveau lien si besoin.';
 function tourneeGuestFragment(){
- if(/^#t2\./.test(location.hash))return location.hash.slice(1);
- try{const saved=sessionStorage.getItem(GUEST_TAB_KEY);return saved&&/^t2\./.test(saved)?saved:null}catch(e){return null}
+ if(/^#t\d+\./.test(location.hash))return location.hash.slice(1);
+ try{const saved=sessionStorage.getItem(GUEST_TAB_KEY);return saved&&/^t3\./.test(saved)?saved:null}catch(e){return null}
 }
 function tourneeGuestStop(message,withPaste){
  try{sessionStorage.removeItem(GUEST_TAB_KEY)}catch(e){}
@@ -4220,10 +4233,10 @@ function tourneeGuestStop(message,withPaste){
  box.append(title,text);
  if(withPaste){
   // Secours : si WhatsApp a coupé le lien, coller le message entier.
-  const area=document.createElement('textarea');area.rows=4;area.style.width='100%';area.setAttribute('aria-label','Message reçu');
-  const go=document.createElement('button');go.type='button';go.textContent='Ouvrir la tournée';
+  const area=document.createElement('textarea');area.rows=4;area.style.cssText='width:100%;box-sizing:border-box;font-size:16px';area.setAttribute('aria-label','Message reçu');
+  const go=document.createElement('button');go.type='button';go.textContent='Ouvrir la tournée';go.style.cssText='font-size:18px;padding:12px 18px;margin-top:8px';
   const help=document.createElement('p');help.textContent='Appuie longuement sur le message WhatsApp, choisis Copier, puis colle-le ici.';
-  go.addEventListener('click',()=>{const m=/(t2\.[A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{40,})(?![A-Za-z0-9_-])/.exec(area.value);if(!m){help.textContent='Ce texte ne contient pas de lien de passation complet.';return}location.hash=m[1];location.reload()});
+  go.addEventListener('click',()=>{const m=/(t3\.[A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{40,})(?![A-Za-z0-9_-])/.exec(area.value);if(!m){help.textContent='Ce texte ne contient pas de lien de passation complet.';return}try{sessionStorage.setItem(GUEST_TAB_KEY,m[1])}catch(e){}location.reload()});
   box.append(help,area,go);
  }
  document.body.classList.remove('tournee-locked','tournee-checking');document.body.replaceChildren(box);
@@ -4236,33 +4249,55 @@ async function tourneeGuestBoot(fragment){
   const {openPassation}=await import('./tournee-passation-link.js');
   const g=await openPassation(fragment);
   try{sessionStorage.setItem(GUEST_TAB_KEY,fragment)}catch(e){}
-  window.TOURNEE_GUEST={days:g.days,exp:g.exp,photos:g.photos,on:Object.fromEntries(Object.entries(g.on).map(([d,ids])=>[d,new Set(ids)]))};
-  // Pas de visite guidée ni de « Quoi de neuf » au démarrage d'une invitée.
-  const news=/const NEWS="([^"]{1,20})"/.exec(document.getElementById('tour-source-js')?.textContent||'');
-  secureState=Object.assign(Object.create(null),g.state,{tidel_guided:'1',tidel_swhint:'3'},news?{tidel_news:JSON.stringify(news[1])}:{});
-  launch();
-  tourneeGuestApply();
+  tourneeGuestStart(g);
  }catch(e){
-  if(e&&e.expired)tourneeGuestStop('Ce lien a expiré. Demande un nouveau lien si besoin.');
-  else tourneeGuestStop('Lien incomplet ou modifié. Il a peut-être été coupé en route.',true);
+  if(e&&e.expired)tourneeGuestStop(GUEST_EXPIRED);
+  else tourneeGuestStop(/^t[0-2]\./.test(fragment)?'Ce lien vient d’une ancienne version. Demande un nouveau lien.':'Lien incomplet ou modifié. Il a peut-être été coupé en route.',true);
  }
+}
+function tourneeGuestStart(g){
+ window.TOURNEE_GUEST={days:g.days,exp:g.exp,photos:g.photos,opts:g.opts,on:Object.fromEntries(Object.entries(g.on).map(([d,ids])=>[d,new Set(ids)]))};
+ // Pas de visite guidée ni de « Quoi de neuf » au démarrage d'une invitée.
+ const news=/const NEWS="([^"]{1,20})"/.exec(document.getElementById('tour-source-js')?.textContent||'');
+ secureState=Object.assign(Object.create(null),g.state,{tidel_guided:'1',tidel_swhint:'3'},news?{tidel_news:JSON.stringify(news[1])}:{});
+ launch();
+ tourneeGuestApply();
 }
 function tourneeGuestApply(){
  const G=window.TOURNEE_GUEST,days=G.days;
  for(const [id,url] of Object.entries(G.photos))PH[id]=[url];
  onDate=function(p,s){return !!(G.on[s]&&p&&G.on[s].has(p.id))};
+ // Soins du jour : une seule version, sauf cycle qui les fait varier d'un jour à l'autre.
+ sx=function(p){const v=p.sj&&p.sj[day];return typeof v==='string'?v:(p.soins||'')};
+ // Fiche réduite, sans formulaire : adresse, accès, soins du jour, photo d'entrée.
+ fiche=function(id,keep){
+  curF=id;const sh=document.getElementById('sheet');sh.classList.remove('fm');
+  const p=P.find(x=>x.id===id);if(!p){closeF();return}
+  const ph=photosOf(p);
+  sh.innerHTML=`<div class="sh"><div class="t"><button class="hbtn" onclick="closeF()" aria-label="Retour">‹</button><h2>${p.n}</h2></div><div class="meta">${hOf(p).replace(" fin"," · fin de tournée")}${p.etage?" · "+p.etage:""}</div></div><div class="sb">
+ <div class="blk"><div class="lab">Adresse</div><div class="big" style="font-weight:700">${p.a}</div><div class="acts" style="margin-top:11px"><a class="btn" href="${maps(p.a)}" target="_blank" rel="noopener">${IC.nav}Itinéraire</a><button class="btn ghost" onclick="copyTxt('${esc(p.a).replace(/'/g,"\\'")}')">⧉ Adresse</button></div></div>
+ ${p.acces?`<div class="blk"><div class="lab">🔑 Accès</div>${p.acces}</div>`:""}
+ <div class="blk"><div class="lab">🩺 Soins</div>${sx(p)}</div>
+ ${ph.length?`<div class="blk"><div class="lab">📷 Photo d’entrée</div><div class="ph">${ph.map(s=>`<img loading="lazy" decoding="async" src="${s}" alt="Photo d’entrée · ${esc(p.n)}" onclick="zoom(this.src)">`).join("")}</div></div>`:""}
+ <div class="pn"><button class="btn ghost" onclick="navF('${p.id}',-1)">‹ Précédent</button><button class="btn ghost" onclick="navF('${p.id}',1)">Suivant ›</button></div>
+ </div>`;
+  if(!keep){sh.scrollTop=0;sh.classList.add('on');try{history.pushState({f:1},"")}catch(e){}}
+ };
  const pick=()=>days.includes(TODAY)?TODAY:TODAY<days[0]?days[0]:days[days.length-1];
  day=pick();
  if(typeof PER!=='undefined')PER=days.slice();
  const baseRender=render;
  render=function(){
-  if(Date.now()>G.exp){tourneeGuestStop('Ce lien a expiré. Demande un nouveau lien si besoin.');return}
+  if(Date.now()>G.exp){tourneeGuestStop(GUEST_EXPIRED);return}
   if(!days.includes(day))day=day<days[0]?days[0]:days[days.length-1];
-  if(tab==='pb'||tab==='remp')tab='tour';
+  if(tab==='pb'||tab==='remp'||(tab==='notes'&&!G.opts.history)||(tab==='ordo'&&!G.opts.ordos))tab='tour';
+  for(const p of P)if(p.sj&&typeof p.sj[day]==='string')p.soins=p.sj[day];
   return baseRender.apply(this,arguments);
  };
  EDIT=false;
  document.body.classList.remove('tournee-checking');
+ if(!G.opts.history)document.body.classList.add('tgx-no-notes');
+ if(!G.opts.ordos)document.body.classList.add('tgx-no-ordo');
  // Pas d'accueil ni de nouveautés pour une invitée : la tournée s'ouvre directement.
  try{if(typeof NEWS!=='undefined')st.set('news',NEWS);st.set('guided',1)}catch(e){}
  document.getElementById('pk').classList.remove('on');document.getElementById('pki').replaceChildren();
@@ -4271,7 +4306,7 @@ function tourneeGuestApply(){
  banner.textContent='Lecture seule · '+(days.length===1?fmt(days[0]):fmt(days[0])+' → '+fmt(days[days.length-1]))+' · valable jusqu’au '+new Date(G.exp).toLocaleString('fr-FR',{weekday:'long',hour:'2-digit',minute:'2-digit'})+'. Rien n’est enregistré ni envoyé.';
  document.body.prepend(banner);
  render();
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()>G.exp)tourneeGuestStop('Ce lien a expiré. Demande un nouveau lien si besoin.')});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()>G.exp)tourneeGuestStop(GUEST_EXPIRED)});
 }
 function updateTourNetworkStatus(){
  const tag=document.getElementById('tour-network-state');

@@ -3,7 +3,10 @@
 const assert = require("node:assert/strict");
 // Lancement : PLAYWRIGHT_BROWSERS_PATH=… CHROME_PATH=/usr/bin/google-chrome node tests/tournee-passation-browser.cjs
 let pw; try { pw = require("playwright"); } catch (_) { pw = require("playwright-core"); }
-const {chromium, firefox} = pw;
+const {chromium, firefox, webkit, devices} = pw;
+// GUEST_ENGINE=webkit : l'invitée tourne sur le moteur de Safari, en profil iPhone.
+const IPHONE = process.env.GUEST_ENGINE === "webkit";
+const guestOpts = extra => ({timezoneId: "Europe/Paris", locale: "fr-FR", ...(IPHONE ? devices["iPhone 13"] : {viewport: {width: 390, height: 844}}), ...extra});
 const http = require("node:http"), fs = require("node:fs"), path = require("node:path");
 const ROOT = path.resolve(__dirname, "../big-cthu-beta");
 const PORT = 8770, BASE = "http://127.0.0.1:" + PORT + "/tournee-complete.html";
@@ -29,13 +32,18 @@ const log = (...a) => console.log("✓", ...a);
 
 const FIXTURE = {
   tidel_Pl: JSON.stringify([
-    {id: "fic-a", n: "ALPHA Patiente Fictive", a: "1 rue Imaginaire, Villefictive", h: "7h30", j: [1], soins: "Pansement fictif", acces: 'Digicode <span class="code">FICTIF-11</span><br>Boîte à clé fictive', etage: "2e étage"},
+    {id: "fic-a", n: "ALPHA Patiente Fictive", a: "1 rue Imaginaire, Villefictive", h: "7h30", j: [1], soins: "Pansement fictif", acces: 'Digicode <span class="code">FICTIF-11</span><br>Boîte à clé fictive', etage: "2e étage",
+      tel: ["0600000000"], telNote: "SECRET-CONTACT", all: "SECRET-ALLERGIE", atcd: "SECRET-ANTECEDENTS", med: "SECRET-MEDECIN", hab: "SECRET-HABITUDES", alerte: "SECRET-ALERTE", trt: [{m: "SECRET-TRAITEMENT"}], hosp: [{a: "2026-01-01", motif: "SECRET-HOSPIT"}]},
     {id: "fic-b", n: "BRAVO Patient Fictif", a: "2 rue Inventée", h: "8h", j: [2], soins: "Soin du mardi", acces: 'Code <span class="code">FICTIF-22</span>', etage: ""},
     {id: "fic-c", n: "CHARLIE Patient Fictif", a: "3 impasse Chimère", h: "9h", j: [0, 1, 2, 3, 4, 5, 6], soins: 'Injection fictive <img src=x onerror="window.__pwned=1">', acces: "Sonner deux fois", etage: "RDC"}
   ]),
-  "tidel_pn_fic-a": JSON.stringify("Note fictive Alpha : pansement à refaire"),
+  "tidel_pn_fic-a": JSON.stringify("SECRET-NOTE-ALPHA historique de suivi"),
+  "tidel_fh_fic-a": JSON.stringify([{at: 1, by: "x", ch: ["SECRET-MODIF"]}]),
+  "tidel_rdv_fic-a": JSON.stringify([{d: "2026-12-20", t: "SECRET-RDV"}]),
+  tidel_ordos: JSON.stringify([{id: "o1", pid: "fic-a", fin: "2027-01-31", t: "SECRET-ORDONNANCE"}]),
+  ["tidel_hx_" + MON]: JSON.stringify({"fic-a": "7h45"}),
   "tidel_pn_fic-b": JSON.stringify("SECRET-BRAVO note hors période"),
-  ["tidel_memo_" + MON]: JSON.stringify([{k: "m1", t: "Mémo fictif du lundi"}]),
+  ["tidel_memo_" + MON]: JSON.stringify([{k: "m1", t: "SECRET-MEMO-PERSO du lundi"}]),
   ["tidel_memo_" + TUE]: JSON.stringify([{k: "m2", t: "SECRET-MARDI mémo"}]),
   ["tidel_fac_" + MON]: JSON.stringify({secret: "SECRET-FACTURATION"}),
   tidel_notes_gen: JSON.stringify("SECRET-GENERAL transmissions générales"),
@@ -46,7 +54,7 @@ const FIXTURE = {
 (async () => {
   await new Promise(r => server.listen(PORT, "127.0.0.1", r));
   const chrome = await chromium.launch({executablePath: process.env.CHROME_PATH || undefined, args: ["--no-sandbox"]});
-  const fox = await firefox.launch();
+  const fox = await (IPHONE ? webkit : firefox).launch();
   try {
     // ---------- Titulaire (Chrome) ----------
     const owner = await chrome.newContext({timezoneId: "Europe/Paris", locale: "fr-FR", viewport: {width: 430, height: 900}});
@@ -71,7 +79,8 @@ const FIXTURE = {
     await op.waitForSelector("#rem-guest-content button.btn");
     const intro = await op.textContent("#rem-guest-content p.sub");
     assert.match(intro, /Julie verra la vraie Tournée/);
-    assert.match(intro, /1 jour, 2 fiches complètes/);
+    assert.match(intro, /2 patients, avec horaire, adresse, accès et soins du jour\. Rien d’autre/);
+    assert.equal(await op.locator("#rem-guest-content input[type=checkbox]:checked").count(), 0, "options décochées");
     log("titulaire : feuille de partage → « " + intro.slice(0, 80) + "… »");
     // Photo d'entrée fictive pour Alpha (fichier de 1600×1200).
     const pickers = op.locator("#rem-guest-content details input[type=file]");
@@ -79,7 +88,7 @@ const FIXTURE = {
     await pickers.first().setInputFiles(fakePhoto());
     await op.waitForSelector("#rem-guest-content details img",{state:"attached"});
     await op.getByRole("button", {name: "Créer le lien"}).click();
-    try { await op.waitForFunction(() => document.querySelector("#rem-guest-content textarea")?.value.includes("#t2."), null, {timeout: 15000}); }
+    try { await op.waitForFunction(() => document.querySelector("#rem-guest-content textarea")?.value.includes("#t3."), null, {timeout: 15000}); }
     catch (e) { await op.screenshot({path:"/tmp/owner-fail.png"}); console.log("PKI:", (await op.evaluate(() => document.getElementById("pki").innerText)).slice(0,500), oerr); throw e; }
     const link = await op.inputValue("#rem-guest-content textarea");
     const status = await op.textContent("#rem-guest-content p[role=status]");
@@ -94,12 +103,14 @@ const FIXTURE = {
     const dump = JSON.stringify(g.state);
     assert.deepEqual(g.days, [MON]);
     assert.deepEqual(JSON.parse(g.state.tidel_Pl).map(p => p.id).sort(), ["fic-a", "fic-c"]);
-    for (const secret of ["SECRET-BRAVO", "SECRET-MARDI", "SECRET-FACTURATION", "SECRET-GENERAL", "SECRET-PENSE-BETE", "BRAVO", "remps"]) assert(!dump.includes(secret), "absent du lien : " + secret);
+    assert(!/SECRET/.test(dump) && !dump.includes("BRAVO") && !dump.includes("remps") && !dump.includes("0600000000"), "aucun canari dans le lien : " + dump.match(/SECRET-[A-Z-]+/g));
+    assert.deepEqual(keys, ["tidel_Pl", "tidel_hx_" + MON, "tidel_ordos", "tidel_who"]);
+    assert.deepEqual(Object.keys(JSON.parse(g.state.tidel_Pl).find(p => p.id === "fic-a")).sort(), ["a", "acces", "etage", "h", "id", "n", "soins"]);
     assert(Object.keys(g.photos).length === 1 && g.photos["fic-a"].startsWith("data:image/jpeg"));
     log("paquet : jours=" + g.days + " · clés=" + keys.join(", ") + " · photo=fic-a");
 
     // ---------- Invitée (Firefox, autre moteur, aucun coffre) ----------
-    const guest = await fox.newContext({timezoneId: "Europe/Paris", locale: "fr-FR", viewport: {width: 390, height: 844}});
+    const guest = await fox.newContext(guestOpts());
     const gp = await guest.newPage();
     const gerr = [];
     gp.on("pageerror", e => gerr.push(e.message));
@@ -121,8 +132,10 @@ const FIXTURE = {
     const ficheText = await gp.evaluate(() => document.body.innerText);
     assert(ficheText.includes("FICTIF-11") && ficheText.includes("2e étage"));
     assert(await gp.evaluate(async () => { const src = [...document.images].find(i => i.src.startsWith("data:image/jpeg"))?.src; if (!src) return false; const im = new Image(); im.src = src; await im.decode(); return im.naturalWidth > 100; }));
-    assert(ficheText.includes("Note fictive Alpha"));
-    log("invitée : fiche Alpha complète (code d’accès fictif, étage, note, photo d’entrée)");
+    assert(ficheText.includes("7h45") && ficheText.includes("Pansement fictif") && ficheText.includes("Villefictive"));
+    assert(!/SECRET|Date de naissance|Notes \/ transmissions|Pense-bêtes|Synthèse médecin/.test(ficheText), "fiche réduite");
+    assert.equal(await gp.locator("#sheet textarea, #sheet input").count(), 0, "aucun champ modifiable");
+    log("invitée : fiche Alpha réduite (horaire du jour, adresse, code d’accès fictif, étage, soins, photo d’entrée)");
     await gp.screenshot({path: (process.env.SHOTS || "/tmp") + "/guest-fiche.png"});
     await gp.evaluate(() => { try { closeF(); } catch (_) {} });
 
@@ -137,12 +150,9 @@ const FIXTURE = {
     await gp.click("nav button[data-t=pat]");
     const patText = await gp.innerText("#app");
     assert(!patText.includes("BRAVO"));
-    await gp.click("nav button[data-t=notes]");
-    const notesText = await gp.innerText("#app");
-    for (const s of ["SECRET-BRAVO", "SECRET-GENERAL", "SECRET-MARDI"]) assert(!notesText.includes(s));
-    assert.equal(await gp.isVisible("nav button[data-t=remp]"), false);
-    assert.equal(await gp.isVisible("nav button[data-t=pb]"), false);
-    log("invitée : mardi/dimanche refusés, fiche Bravo absente, Remplas et Pense-bête masqués");
+    assert(!/SECRET/.test(await gp.evaluate(() => document.body.innerText)));
+    for (const t of ["remp", "pb", "notes", "ordo"]) assert.equal(await gp.isVisible("nav button[data-t=" + t + "]"), false, "onglet masqué : " + t);
+    log("invitée : mardi/dimanche refusés, fiche Bravo absente, Remplas, Pense-bête, Transmissions et Ordos masqués");
 
     // Texte piégé neutralisé.
     assert.equal(await gp.evaluate(() => window.__pwned), undefined);
@@ -175,7 +185,7 @@ const FIXTURE = {
     log("invitée : message WhatsApp collé dans l’écran de secours → tournée ouverte");
 
     // Lien expiré : refusé (horloge du téléphone au mardi 15, 13 h).
-    const late = await fox.newContext({timezoneId: "Europe/Paris", locale: "fr-FR"});
+    const late = await fox.newContext(guestOpts());
     const lp = await late.newPage();
     await lp.clock.install({time: new Date("2026-12-15T13:00:00+01:00")});
     await lp.goto(link);
@@ -190,7 +200,7 @@ const FIXTURE = {
     const preview = await owner.newPage();
     await preview.goto(link);
     await preview.waitForSelector("#tour-guest-banner");
-    await preview.evaluate(t => { st.set("done_" + t, ["fic-c"]); st.set("pn_fic-a", "modif invitée"); render(); }, MON);
+    await preview.evaluate(t => { st.set("done_" + t, ["fic-c"]); st.set("hx_" + t, {"fic-a": "6h"}); render(); }, MON);
     await preview.waitForTimeout(1500);
     await preview.close();
     await op.waitForTimeout(500);
@@ -200,7 +210,7 @@ const FIXTURE = {
     assert.equal(await op.evaluate(() => P.length), 3);
     log("titulaire : aperçu ouvert sur le même téléphone, coffre chiffré strictement identique");
 
-    assert.deepEqual(gerr, [], "erreurs Firefox : " + gerr.join(" | "));
+    assert.deepEqual(gerr, [], "erreurs invitée : " + gerr.join(" | "));
     assert.deepEqual(oerr, [], "erreurs Chrome : " + oerr.join(" | "));
     console.log("\nTOUT EST VERT");
   } finally {

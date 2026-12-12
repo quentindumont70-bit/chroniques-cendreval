@@ -9,32 +9,43 @@ Remplas → choisir le remplacement (1 à 7 jours) → **Lien invité · lecture
 photos d'entrée facultatives → **Créer le lien** → **Copier le lien** ou **Partager…**
 (WhatsApp). **Voir comme l'invitée** ouvre l'aperçu dans un nouvel onglet.
 
+Pas de code ni de compte : l'invitée ouvre le lien, la tournée s'affiche (choix du
+titulaire, 12 décembre 2026). Qui a le lien voit cette tranche jusqu'à l'expiration :
+on l'envoie à la remplaçante seule, pas dans un groupe.
+
 ## Ce que voit l'invitée
 
-La vraie `tournee-complete.html`, démarrée en mode invitée :
+La vraie `tournee-complete.html`, démarrée en mode invitée, avec **le strict nécessaire** :
 
-- uniquement les jours de la période (les autres jours affichent la période) ;
-- uniquement les fiches des patients prévus ces jours-là, complètes : accès, codes,
-  soins, ardoise, notes, rendez-vous, historique de la fiche, ordonnances liées ;
-- bandeau « Lecture seule · … · valable jusqu'au … » ; Remplas, Pense-bête,
-  journal des absences, sauvegarde et retour au cockpit masqués ;
-- les cases cochées restent en mémoire : rien n'est chiffré, écrit ni envoyé,
-  aucun effet sur la facturation (`fac_*` n'est jamais transmis).
+- les passages des jours de la période, et seulement eux ;
+- par patient : nom, horaire (y compris l'horaire modifié du jour), adresse
+  (bouton Itinéraire), étage, accès / codes, soins du jour, photo d'entrée choisie ;
+- **jamais** : téléphone, date de naissance, dossier (médecin, allergies,
+  antécédents), traitements, hospitalisations, rendez-vous, ardoise, facturation,
+  pense-bêtes / mémos, transmissions générales ;
+- **par défaut, ni historique ni ordonnances**. Deux cases facultatives, décochées :
+  « ordonnances en cours de ces patients » et « historique de suivi de la période »
+  (passages faits, constantes, absences, notes de fiche, modifications de fiche) ;
+- une fiche réduite, sans aucun champ modifiable ; bandeau « Lecture seule · … ·
+  valable jusqu'au … » ; Remplas, Pense-bête, Transmissions, Ordos, ajout de passage,
+  post-it et assistant masqués ;
+- les cases de progression restent en mémoire : rien n'est chiffré, écrit ni
+  envoyé, aucun effet sur la facturation.
 
 ## Comment ça marche
 
 `big-cthu-beta/tournee-passation-link.js` :
 
-1. `pickState` garde une liste blanche de clés du coffre : `tidel_Pl` (filtré),
-   `ordos` (filtré par patient), `theme`, `who`, clés par jour de la période
-   (`ord_ hx_ abs_ memo_ memod_ dt_ cs_ done_`) et par patient concerné
-   (`pn_ ard_ rdv_ fh_ nais_ tk_`). Tout le reste est exclu (`fac_`, `pb`,
-   `notes_gen`, `remps`, autres jours, autres patients…).
+1. `pickState` garde une liste blanche de clés du coffre : par défaut seulement
+   `ord_` et `hx_` des jours de la période ; avec l'option historique, aussi
+   `done_ dt_ cs_ abs_` (jours) et `pn_ fh_` (patients concernés). `pickPatient`
+   réduit chaque fiche à `id n a h etage acces soins` (+ `sj`, soins jour par jour
+   si un cycle les fait varier). `tidel_ordos` vaut `[]` sauf option cochée.
 2. Le paquet est compressé (deflate) puis chiffré AES-GCM 256 avec une clé
-   aléatoire par lien. Lien : `…/tournee-complete.html#t2.<clé>.<données>`.
+   aléatoire par lien. Lien : `…/tournee-complete.html#t3.<clé>.<données>`.
    Le fragment après `#` n'est jamais envoyé à GitHub Pages.
 3. À l'ouverture, le paquet est revalidé (mêmes règles de liste blanche,
-   jours, expiration) et **chaque texte est neutralisé** (`cleanText`) : seules
+   jours, expiration ; tout champ de fiche non prévu est ignoré) et **chaque texte est neutralisé** (`cleanText`) : seules
    `<br> <b> <i> <u> <strong> <em> <span class="code">` survivent ; chevrons,
    guillemets, apostrophes et `&` deviennent des signes typographiques. Un lien
    fabriqué par un tiers ne peut donc pas exécuter de code sur l'origine où vit
@@ -53,6 +64,8 @@ La vraie `tournee-complete.html`, démarrée en mode invitée :
   au-delà de 4 096 caractères non vérifié sur un vrai téléphone : écran de
   secours « colle le message » prévu si le lien arrive coupé.
 - Un lien sans le fragment (coupé avant `#`) ouvre une Tournée vide.
+- Les anciens liens `t2` (version précédente, jamais déployée) sont refusés.
+- Les cases cochées par l'invitée ne survivent pas à un rechargement de l'onglet.
 
 ## Plus tard : base en ligne
 
@@ -63,8 +76,9 @@ départ, mais demande un hébergement de données de santé (HDS) à arbitrer.
 ## Vérifications
 
 - `node --test tests/tournee-passation-link.test.mjs tests/tournee-guest-preview.test.mjs`
-- `tests/tournee-passation-browser.cjs` : titulaire Chrome, invitée Firefox,
-  données fictives (bon jour, autres jours et fiches refusés, lien altéré,
+- `tests/tournee-passation-browser.cjs` : titulaire Chrome, invitée Firefox
+  (ou `GUEST_ENGINE=webkit` : moteur Safari, profil iPhone 13),
+  données fictives piégées de canaris `SECRET-*` (aucun dans le lien ; bon jour, autres jours et fiches refusés, lien altéré,
   expiration, écran de secours, coffre du titulaire inchangé après l'aperçu).
 - `npm run test:big-cthu` : 35 échecs déjà présents sur la branche de base,
   identiques avant/après ce correctif.
