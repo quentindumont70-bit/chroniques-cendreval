@@ -1057,12 +1057,25 @@ const conditions=r=>[r.variant,r.load,r.tempo].filter(Boolean).join(' · ');
 const label=r=>[r.date,r.name,conditions(r),r.series.join(' / ')+' '+units[r.unit],r.note].filter(Boolean).join(' · ');
 let pending=null;
 function resetReview(){pending=null;review.replaceChildren();submit.hidden=true}
+function useConditions(r){
+ if((f.elements.results.value||f.elements.note.value)&&!root.confirm('Remplacer la saisie non enregistrée ?'))return;
+ for(const k of ['name','variant','load','tempo','unit'])f.elements[k].value=r[k];
+ f.elements.date.value=today();
+ f.elements.results.value='';f.elements.note.value='';f.elements.propre.checked=false;
+ status.textContent='Conditions reprises. Saisis les séries réellement faites avant d’ajouter au carnet.';
+ f.elements.results.focus();
+}
 function paint(){
  const rows=read(localStorage),history=q('sp-route-history'),best=q('sp-route-pb');
  history.replaceChildren();best.replaceChildren();
  for(const {row,value} of pbs(rows))best.append(E('li',row.name+' · '+value+' '+units[row.unit]+' · '+conditions(row)+' · '+row.date));
  if(!best.childElementCount)best.append(E('li','Pas encore de repère comparable. Indique la variante, la charge et le tempo des séries propres.'));
- for(const r of rows.slice().reverse().sort((x,y)=>y.date.localeCompare(x.date)).slice(0,30))history.append(E('li',label(r)));
+ for(const r of rows.slice().reverse().sort((x,y)=>y.date.localeCompare(x.date)).slice(0,30)){
+  const line=E('li',''),button=E('button','Reprendre les conditions');
+  button.type='button';button.setAttribute('aria-label','Reprendre les conditions : '+r.name+' du '+r.date);
+  button.onclick=()=>useConditions(r);
+  line.append(E('span',label(r)+' '),button);history.append(line);
+ }
  if(!history.childElementCount)history.append(E('li','Aucun résultat consigné.'));
 }
 function persist(entries){
