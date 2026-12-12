@@ -1,6 +1,6 @@
 // Passation Tournée : lien autoporteur vers la vraie Tournée, en lecture seule.
-// Le strict nécessaire de la période (passages, horaires, adresse, accès, soins du
-// jour, photos d'entrée choisies) est compressé puis chiffré (AES-GCM 256) sur le
+// La période (passages, fiches complètes des patients concernés, notes, ordonnances
+// en cours, photos d'entrée choisies) est compressée puis chiffré (AES-GCM 256) sur le
 // téléphone du titulaire, avec une clé aléatoire propre à chaque lien. Clé et données
 // voyagent après le « # » : ce fragment n'est jamais envoyé à GitHub Pages ni à un serveur.
 // Pas de code à saisir : qui a le lien voit cette tranche, jusqu'à l'expiration.
@@ -17,17 +17,17 @@ const PHOTO = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/;
 const MAX_STATE_CHARS = 3_000_000;
 const MAX_SPAN = (MAX_DAYS + 2) * 24 * 3600_000;
 
-// Clés du coffre qu'une invitée peut recevoir. Tout le reste est refusé à l'ouverture.
-// Par défaut : seulement l'ordre du jour et les horaires modifiés.
-export const PER_DAY = Object.freeze(["ord_", "hx_"]);
-// Facultatif « historique de suivi » (décoché par défaut) : passages faits, constantes, absences, notes.
-export const HISTORY_PER_DAY = Object.freeze(["done_", "dt_", "cs_", "abs_"]);
-export const HISTORY_PER_PATIENT = Object.freeze(["pn_", "fh_"]);
+// Clés du coffre qu'une invitée peut recevoir. Tout le reste est refusé à l'ouverture
+// (facturation, ardoise, journal des modifications, pense-bête, autres jours, autres patients…).
+export const PER_DAY = Object.freeze(["ord_", "hx_", "memo_", "done_", "dt_", "cs_", "abs_"]);
+export const PER_PATIENT = Object.freeze(["pn_", "rdv_", "nais_", "tk_"]);
 const GLOBAL = new Set(["tidel_Pl", "tidel_ordos", "tidel_who"]);
-// Champs d'une fiche patient transmis. Téléphone, naissance, dossier médical,
-// traitements, allergies, hospitalisations, facturation et rythme complet restent chez le titulaire.
-export const PATIENT_FIELDS = Object.freeze(["id", "n", "a", "h", "etage", "acces", "soins", "sj"]);
-const FIELD_MAX = {n: 200, a: 300, h: 40, etage: 80, acces: 2000, soins: 4000};
+// Champs de fiche transmis : tout ce qui sert sur le terrain. Restent chez le titulaire :
+// cotation (facturation) et règles de rythme (le planning de la période est calculé chez lui).
+const TEXT_FIELDS = Object.freeze({n: 200, a: 300, lieu: 300, h: 40, etage: 200, acces: 4000, soins: 6000, alerte: 1000,
+  telNote: 500, all: 1000, med: 300, medtel: 40, atcd: 6000, hab: 6000, pil: 4000, labo: 200, nais: 10, exc: 1000});
+const LIST_FIELDS = Object.freeze({tel: 10, trt: 100, taches: 50, hosp: 50});
+export const PATIENT_FIELDS = Object.freeze(["id", ...Object.keys(TEXT_FIELDS), ...Object.keys(LIST_FIELDS), "sj"]);
 // Réductions successives des photos jusqu'à ce que le lien tienne dans un message.
 export const PHOTO_STEPS = Object.freeze([[560, .6], [460, .55], [380, .5], [320, .45], [260, .4], [210, .36]]);
 
@@ -99,42 +99,46 @@ export function cleanDeep(value, depth = 0) {
 }
 
 // ---------- Périmètre ----------
-function normOpts(opts) {
-  const o = opts && typeof opts === "object" ? opts : {};
-  return {history: o.history === true, ordos: o.ordos === true};
-}
-function allowedKey(key, days, ids, opts) {
-  if (GLOBAL.has(key)) return true; // le contenu de tidel_ordos est contrôlé à part
+function allowedKey(key, days, ids) {
+  if (GLOBAL.has(key)) return true;
   if (!key.startsWith("tidel_")) return false;
   const rest = key.slice(6);
-  const perDay = opts.history ? [...PER_DAY, ...HISTORY_PER_DAY] : PER_DAY;
-  for (const p of perDay) if (rest.startsWith(p) && days.has(rest.slice(p.length))) return true;
-  if (opts.history) for (const p of HISTORY_PER_PATIENT) {
+  for (const p of PER_DAY) if (rest.startsWith(p) && days.has(rest.slice(p.length))) return true;
+  for (const p of PER_PATIENT) {
     if (!rest.startsWith(p)) continue;
     const tail = rest.slice(p.length);
-    for (const id of ids) if (tail === id) return true;
+    for (const id of ids) if (tail === id || tail.startsWith(id + "_")) return true;
   }
   return false;
 }
 
 // Côté titulaire : ne garde que les clés de la période et des patients concernés.
-export function pickState(source, days, ids, opts) {
-  const daySet = new Set(days), idSet = new Set(ids), o = normOpts(opts), out = {};
-  for (const [k, v] of Object.entries(source)) if (typeof v === "string" && !GLOBAL.has(k) && allowedKey(k, daySet, idSet, o)) out[k] = v;
+// Les pense-bêtes du jour ne gardent que ceux attachés à un patient de la période.
+export function pickState(source, days, ids) {
+  const daySet = new Set(days), idSet = new Set(ids), out = {};
+  for (const [k, v] of Object.entries(source)) {
+    if (typeof v !== "string" || GLOBAL.has(k) || !allowedKey(k, daySet, idSet)) continue;
+    if (k.startsWith("tidel_memo_")) {
+      let list; try { list = JSON.parse(v); } catch (_) { continue; }
+      const kept = Array.isArray(list) ? list.filter(m => m && idSet.has(m.p)) : [];
+      if (kept.length) out[k] = JSON.stringify(kept);
+      continue;
+    }
+    out[k] = v;
+  }
   return out;
 }
 
-// Fiche minimale : nom, horaire, adresse, étage, accès, soins du jour.
-// soinsByDay = {jour: texte des soins ce jour-là}. Si le texte varie selon le jour, il est conservé jour par jour.
+// Fiche transmise : tous les champs utiles. soinsByDay = {jour: soins ce jour-là} ;
+// si le texte varie (cycle), il est conservé jour par jour dans « sj ».
 export function pickPatient(p, soinsByDay = {}) {
-  const str = (v, max) => typeof v === "string" ? v.slice(0, max) : "";
+  const out = {id: p.id};
+  for (const [k, max] of Object.entries(TEXT_FIELDS)) if (typeof p[k] === "string" && p[k]) out[k] = p[k].slice(0, max);
+  for (const [k, max] of Object.entries(LIST_FIELDS)) if (Array.isArray(p[k]) && p[k].length) out[k] = p[k].slice(0, max);
+  for (const k of ["n", "a", "h"]) if (typeof out[k] !== "string") out[k] = "";
   const days = Object.keys(soinsByDay).filter(validDay).sort();
-  const texts = days.map(d => str(soinsByDay[d], FIELD_MAX.soins));
-  const out = {id: p.id, n: str(p.n, FIELD_MAX.n), a: str(p.a, FIELD_MAX.a), h: str(p.h, FIELD_MAX.h)};
-  const etage = str(p.etage, FIELD_MAX.etage), acces = str(p.acces, FIELD_MAX.acces);
-  if (etage) out.etage = etage;
-  if (acces) out.acces = acces;
-  out.soins = texts[0] ?? "";
+  const texts = days.map(d => String(soinsByDay[d] ?? "").slice(0, TEXT_FIELDS.soins));
+  out.soins = texts[0] ?? (out.soins || "");
   if (new Set(texts).size > 1) out.sj = Object.fromEntries(days.map((d, i) => [d, texts[i]]));
   return out;
 }
@@ -142,17 +146,24 @@ export function pickPatient(p, soinsByDay = {}) {
 function checkPatient(x) {
   if (!x || typeof x !== "object" || Array.isArray(x) || !ID.test(x.id)) throw new TypeError("Fiches invalides");
   const out = {id: x.id};
-  for (const key of ["n", "a", "h", "soins", "etage", "acces"]) {
-    const optional = key === "etage" || key === "acces";
-    if (optional && x[key] === undefined) continue;
-    if (typeof x[key] !== "string" || x[key].length > FIELD_MAX[key]) throw new TypeError("Fiche invalide");
-    out[key] = x[key];
+  for (const [k, max] of Object.entries(TEXT_FIELDS)) {
+    if (x[k] === undefined) continue;
+    if (typeof x[k] !== "string" || x[k].length > max) throw new TypeError("Fiche invalide");
+    out[k] = x[k];
+  }
+  for (const k of ["n", "a", "h", "soins"]) if (typeof out[k] !== "string") throw new TypeError("Fiche invalide");
+  for (const [k, max] of Object.entries(LIST_FIELDS)) {
+    if (x[k] === undefined) continue;
+    const v = x[k];
+    const itemOk = k === "tel" ? (t => typeof t === "string" && t.length <= 40) : (o => o && typeof o === "object" && !Array.isArray(o));
+    if (!Array.isArray(v) || v.length > max || !v.every(itemOk)) throw new TypeError("Fiche invalide");
+    out[k] = v;
   }
   if (x.sj !== undefined) {
     if (!x.sj || typeof x.sj !== "object" || Array.isArray(x.sj) || Object.keys(x.sj).length > MAX_DAYS) throw new TypeError("Fiche invalide");
     out.sj = {};
     for (const [d, v] of Object.entries(x.sj)) {
-      if (!validDay(d) || typeof v !== "string" || v.length > FIELD_MAX.soins) throw new TypeError("Fiche invalide");
+      if (!validDay(d) || typeof v !== "string" || v.length > TEXT_FIELDS.soins) throw new TypeError("Fiche invalide");
       out.sj[d] = v;
     }
   }
@@ -161,13 +172,11 @@ function checkPatient(x) {
 
 // Validation + nettoyage d'un paquet reçu. Retourne un état prêt pour Tournée.
 export function checkPassation(p) {
-  if (!p || typeof p !== "object" || Object.keys(p).sort().join() !== "days,exp,on,opts,photos,state,version" || p.version !== 3
+  if (!p || typeof p !== "object" || Object.keys(p).sort().join() !== "days,exp,on,photos,state,version" || p.version !== 3
     || !Array.isArray(p.days) || p.days.length < 1 || p.days.length > MAX_DAYS || !p.days.every(validDay)
     || new Set(p.days).size !== p.days.length || p.days.some((d, i) => i && d <= p.days[i - 1]) || !Number.isSafeInteger(p.exp)) {
     throw new TypeError("Passation invalide");
   }
-  if (!p.opts || typeof p.opts !== "object" || Object.keys(p.opts).sort().join() !== "history,ordos" || typeof p.opts.history !== "boolean" || typeof p.opts.ordos !== "boolean") throw new TypeError("Options invalides");
-  const opts = normOpts(p.opts);
   const start = Date.parse(p.days[0] + "T00:00:00Z");
   if (p.exp <= start || p.exp - Date.parse(p.days.at(-1) + "T00:00:00Z") > 3 * 24 * 3600_000 || p.exp - start > MAX_SPAN) throw new TypeError("Validité incohérente");
   if (!p.state || typeof p.state !== "object" || Array.isArray(p.state) || typeof p.state.tidel_Pl !== "string") throw new TypeError("Tournée absente");
@@ -181,8 +190,11 @@ export function checkPassation(p) {
   const ids = new Set(patients.map(x => x.id));
   if (ids.size !== patients.length) throw new TypeError("Fiche en double");
   const daySet = new Set(p.days);
-  if (Object.keys(p.state).some(k => !allowedKey(k, daySet, ids, opts))) throw new TypeError("Donnée hors période");
-  if (!opts.ordos && Object.hasOwn(p.state, "tidel_ordos") && p.state.tidel_ordos !== "[]") throw new TypeError("Ordonnances non autorisées");
+  if (Object.keys(p.state).some(k => !allowedKey(k, daySet, ids))) throw new TypeError("Donnée hors période");
+  if (Object.hasOwn(p.state, "tidel_ordos")) {
+    let ord; try { ord = JSON.parse(p.state.tidel_ordos); } catch (_) { ord = null; }
+    if (!Array.isArray(ord) || ord.some(o => !o || typeof o !== "object" || !ids.has(o.pid))) throw new TypeError("Ordonnance hors fiches");
+  }
   if (!p.on || typeof p.on !== "object" || Array.isArray(p.on) || Object.keys(p.on).some(d => !daySet.has(d))) throw new TypeError("Planning invalide");
   const on = {};
   for (const d of p.days) {
@@ -204,7 +216,7 @@ export function checkPassation(p) {
     try { parsed = JSON.parse(v); } catch (_) { isJson = false; }
     state[k] = isJson ? JSON.stringify(cleanDeep(parsed)) : cleanText(v);
   }
-  return {days: [...p.days], exp: p.exp, on, opts, photos, state};
+  return {days: [...p.days], exp: p.exp, on, photos, state};
 }
 
 const AAD = new TextEncoder().encode(AAD_TEXT);
@@ -250,7 +262,7 @@ export async function openPassation(text, {now = Date.now(), cryptoApi = globalT
 }
 
 // Construit le lien en réduisant les photos jusqu'à tenir dans le budget d'un message.
-export async function buildPassationLink({days, exp, on, opts, state, photos = {}}, {base, shrinkPhoto, maxLength = MAX_LINK_LENGTH, cryptoApi = globalThis.crypto}) {
+export async function buildPassationLink({days, exp, on, state, photos = {}}, {base, shrinkPhoto, maxLength = MAX_LINK_LENGTH, cryptoApi = globalThis.crypto}) {
   const target = new URL(base);
   if (target.protocol !== "https:" && target.hostname !== "localhost" && target.hostname !== "127.0.0.1") throw new TypeError("Adresse HTTPS requise");
   target.hash = "";
@@ -262,7 +274,7 @@ export async function buildPassationLink({days, exp, on, opts, state, photos = {
       const out = await shrinkPhoto(url, step[0], step[1]);
       if (typeof out === "string" && PHOTO.test(out)) small[id] = out;
     }
-    const link = target.href + "#" + await sealPassation({version: 3, days, exp, on, opts: normOpts(opts), state, photos: small}, cryptoApi);
+    const link = target.href + "#" + await sealPassation({version: 3, days, exp, on, state, photos: small}, cryptoApi);
     if (link.length <= maxLength) return {link, photos: Object.keys(small).length, length: link.length};
   }
   throw new RangeError(entries.length ? "Lien trop long : retire une ou deux photos, ou raccourcis la période." : "Période trop chargée pour un seul lien : raccourcis-la.");

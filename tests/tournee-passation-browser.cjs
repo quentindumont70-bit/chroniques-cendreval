@@ -33,14 +33,14 @@ const log = (...a) => console.log("✓", ...a);
 const FIXTURE = {
   tidel_Pl: JSON.stringify([
     {id: "fic-a", n: "ALPHA Patiente Fictive", a: "1 rue Imaginaire, Villefictive", h: "7h30", j: [1], soins: "Pansement fictif", acces: 'Digicode <span class="code">FICTIF-11</span><br>Boîte à clé fictive', etage: "2e étage",
-      tel: ["0600000000"], telNote: "SECRET-CONTACT", all: "SECRET-ALLERGIE", atcd: "SECRET-ANTECEDENTS", med: "SECRET-MEDECIN", hab: "SECRET-HABITUDES", alerte: "SECRET-ALERTE", trt: [{m: "SECRET-TRAITEMENT"}], hosp: [{a: "2026-01-01", motif: "SECRET-HOSPIT"}]},
+      tel: ["0611223344"], telNote: "Fille fictive", all: "Allergie fictive", atcd: "Antécédents fictifs", med: "Dr Fictif", hab: "Chien fictif gentil", alerte: "Alerte fictive", cot: "SECRET-COTATION"},
     {id: "fic-b", n: "BRAVO Patient Fictif", a: "2 rue Inventée", h: "8h", j: [2], soins: "Soin du mardi", acces: 'Code <span class="code">FICTIF-22</span>', etage: ""},
     {id: "fic-c", n: "CHARLIE Patient Fictif", a: "3 impasse Chimère", h: "9h", j: [0, 1, 2, 3, 4, 5, 6], soins: 'Injection fictive <img src=x onerror="window.__pwned=1">', acces: "Sonner deux fois", etage: "RDC"}
   ]),
-  "tidel_pn_fic-a": JSON.stringify("SECRET-NOTE-ALPHA historique de suivi"),
+  "tidel_pn_fic-a": JSON.stringify("Note fictive Alpha : pansement à refaire"),
+  "tidel_ard_fic-a": JSON.stringify([{k: "a1", t: "SECRET-ARDOISE", c: 5}]),
   "tidel_fh_fic-a": JSON.stringify([{at: 1, by: "x", ch: ["SECRET-MODIF"]}]),
-  "tidel_rdv_fic-a": JSON.stringify([{d: "2026-12-20", t: "SECRET-RDV"}]),
-  tidel_ordos: JSON.stringify([{id: "o1", pid: "fic-a", fin: "2027-01-31", t: "SECRET-ORDONNANCE"}]),
+  tidel_ordos: JSON.stringify([{id: "o1", pid: "fic-a", fin: "2027-01-31"}, {id: "o2", pid: "fic-b", fin: "2027-01-31", t: "SECRET-ORDO-BRAVO"}]),
   ["tidel_hx_" + MON]: JSON.stringify({"fic-a": "7h45"}),
   "tidel_pn_fic-b": JSON.stringify("SECRET-BRAVO note hors période"),
   ["tidel_memo_" + MON]: JSON.stringify([{k: "m1", t: "SECRET-MEMO-PERSO du lundi"}]),
@@ -75,20 +75,19 @@ const FIXTURE = {
 
     await op.click("nav button[data-t=remp]");
     await op.evaluate(() => { useRem(0); render(); });
-    await op.getByRole("button", {name: "Lien invité · lecture seule"}).click();
-    await op.waitForSelector("#rem-guest-content button.btn");
+    await op.getByRole("button", {name: "🔗 Générer un lien remplaçant"}).click();
+    await op.waitForFunction(() => document.querySelector("#rem-guest-link")?.value.includes("#t3."), null, {timeout: 15000});
+    log("titulaire : un appui sur « Générer un lien remplaçant » → lien prêt");
     const intro = await op.textContent("#rem-guest-content p.sub");
-    assert.match(intro, /Julie verra la vraie Tournée/);
-    assert.match(intro, /2 patients, avec horaire, adresse, accès et soins du jour\. Rien d’autre/);
-    assert.equal(await op.locator("#rem-guest-content input[type=checkbox]:checked").count(), 0, "options décochées");
+    assert.match(intro, /Julie verra ta Tournée du lundi 14 décembre en lecture seule/);
+    assert.match(intro, /2 patients, fiches complètes/);
     log("titulaire : feuille de partage → « " + intro.slice(0, 80) + "… »");
     // Photo d'entrée fictive pour Alpha (fichier de 1600×1200).
     const pickers = op.locator("#rem-guest-content details input[type=file]");
     assert.equal(await pickers.count(), 2);
     await pickers.first().setInputFiles(fakePhoto());
     await op.waitForSelector("#rem-guest-content details img",{state:"attached"});
-    await op.getByRole("button", {name: "Créer le lien"}).click();
-    try { await op.waitForFunction(() => document.querySelector("#rem-guest-content textarea")?.value.includes("#t3."), null, {timeout: 15000}); }
+    try { await op.waitForFunction(() => /photo/.test(document.querySelector("#rem-guest-content p[role=status]")?.textContent || ""), null, {timeout: 15000}); }
     catch (e) { await op.screenshot({path:"/tmp/owner-fail.png"}); console.log("PKI:", (await op.evaluate(() => document.getElementById("pki").innerText)).slice(0,500), oerr); throw e; }
     const link = await op.inputValue("#rem-guest-content textarea");
     const status = await op.textContent("#rem-guest-content p[role=status]");
@@ -104,8 +103,8 @@ const FIXTURE = {
     assert.deepEqual(g.days, [MON]);
     assert.deepEqual(JSON.parse(g.state.tidel_Pl).map(p => p.id).sort(), ["fic-a", "fic-c"]);
     assert(!/SECRET/.test(dump) && !dump.includes("BRAVO") && !dump.includes("remps") && !dump.includes("0600000000"), "aucun canari dans le lien : " + dump.match(/SECRET-[A-Z-]+/g));
-    assert.deepEqual(keys, ["tidel_Pl", "tidel_hx_" + MON, "tidel_ordos", "tidel_who"]);
-    assert.deepEqual(Object.keys(JSON.parse(g.state.tidel_Pl).find(p => p.id === "fic-a")).sort(), ["a", "acces", "etage", "h", "id", "n", "soins"]);
+    assert.deepEqual(keys, ["tidel_Pl", "tidel_hx_" + MON, "tidel_ordos", "tidel_pn_fic-a", "tidel_who"]);
+    assert.deepEqual(JSON.parse(g.state.tidel_ordos).map(o => o.id), ["o1"]);
     assert(Object.keys(g.photos).length === 1 && g.photos["fic-a"].startsWith("data:image/jpeg"));
     log("paquet : jours=" + g.days + " · clés=" + keys.join(", ") + " · photo=fic-a");
 
@@ -133,9 +132,12 @@ const FIXTURE = {
     assert(ficheText.includes("FICTIF-11") && ficheText.includes("2e étage"));
     assert(await gp.evaluate(async () => { const src = [...document.images].find(i => i.src.startsWith("data:image/jpeg"))?.src; if (!src) return false; const im = new Image(); im.src = src; await im.decode(); return im.naturalWidth > 100; }));
     assert(ficheText.includes("7h45") && ficheText.includes("Pansement fictif") && ficheText.includes("Villefictive"));
-    assert(!/SECRET|Date de naissance|Notes \/ transmissions|Pense-bêtes|Synthèse médecin/.test(ficheText), "fiche réduite");
-    assert.equal(await gp.locator("#sheet textarea, #sheet input").count(), 0, "aucun champ modifiable");
-    log("invitée : fiche Alpha réduite (horaire du jour, adresse, code d’accès fictif, étage, soins, photo d’entrée)");
+    for (const t of ["Allergie fictive", "Antécédents fictifs", "Dr Fictif", "Chien fictif", "Alerte fictive", "Note fictive Alpha", "06 11 22 33 44"]) assert(ficheText.includes(t), "fiche complète : " + t);
+    assert(!/SECRET/.test(ficheText), "ni cotation ni ardoise");
+    assert(!/Ardoise/.test(await gp.innerText("#sheet")), "pas de bloc ardoise");
+    assert.equal(await gp.locator("#sheet textarea:not([disabled]), #sheet input:not([disabled])").count(), 0, "aucun champ modifiable");
+    assert.equal(await gp.locator("#sheet button[onclick^=editP]:visible, #sheet .qn:visible").count(), 0, "aucun bouton d’édition");
+    log("invitée : fiche Alpha complète en lecture seule (accès, soins, téléphone, allergies, antécédents, médecin, notes, photo)");
     await gp.screenshot({path: (process.env.SHOTS || "/tmp") + "/guest-fiche.png"});
     await gp.evaluate(() => { try { closeF(); } catch (_) {} });
 

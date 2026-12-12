@@ -5,42 +5,42 @@ Statut : prêt à relire, **non déployé** (aucun push sur main).
 
 ## Geste titulaire
 
-Remplas → choisir le remplacement (1 à 7 jours) → **Lien invité · lecture seule** →
-photos d'entrée facultatives → **Créer le lien** → **Copier le lien** ou **Partager…**
-(WhatsApp). **Voir comme l'invitée** ouvre l'aperçu dans un nouvel onglet.
+Remplas → créer le remplacement (dates, prénom) comme avant → **🔗 Générer un lien
+remplaçant** : le lien est prêt tout de suite → **Copier le lien** ou **Partager…**
+(WhatsApp). **Voir comme le remplaçant** ouvre l'aperçu. Facultatif : « ＋ Photo
+d'entrée » par patient, le lien se recrée tout seul. Période de 1 à 14 jours.
 
-Pas de code ni de compte : l'invitée ouvre le lien, la tournée s'affiche (choix du
+Pas de code ni de compte : le remplaçant ouvre le lien, la tournée s'affiche (choix du
 titulaire, 12 décembre 2026). Qui a le lien voit cette tranche jusqu'à l'expiration :
-on l'envoie à la remplaçante seule, pas dans un groupe.
+on l'envoie au remplaçant seul, pas dans un groupe.
 
-## Ce que voit l'invitée
+## Ce que voit le remplaçant
 
-La vraie `tournee-complete.html`, démarrée en mode invitée, avec **le strict nécessaire** :
+La vraie `tournee-complete.html`, en lecture seule (demande du 12 décembre :
+« toutes les infos possibles et utiles ») :
 
 - les passages des jours de la période, et seulement eux ;
-- par patient : nom, horaire (y compris l'horaire modifié du jour), adresse
-  (bouton Itinéraire), étage, accès / codes, soins du jour, photo d'entrée choisie ;
-- **jamais** : téléphone, date de naissance, dossier (médecin, allergies,
-  antécédents), traitements, hospitalisations, rendez-vous, ardoise, facturation,
-  pense-bêtes / mémos, transmissions générales ;
-- **par défaut, ni historique ni ordonnances**. Deux cases facultatives, décochées :
-  « ordonnances en cours de ces patients » et « historique de suivi de la période »
-  (passages faits, constantes, absences, notes de fiche, modifications de fiche) ;
-- une fiche réduite, sans aucun champ modifiable ; bandeau « Lecture seule · … ·
-  valable jusqu'au … » ; Remplas, Pense-bête, Transmissions, Ordos, ajout de passage,
-  post-it et assistant masqués ;
-- les cases de progression restent en mémoire : rien n'est chiffré, écrit ni
-  envoyé, aucun effet sur la facturation.
+- les fiches complètes des patients de ces jours : adresse, étage, accès et codes,
+  soins du jour, alerte, téléphones et contact, médecin, allergies, antécédents,
+  habitudes, traitements, pilulier, laboratoire, hospitalisations, rappels,
+  date de naissance, notes de transmission, rendez-vous, ordonnances en cours,
+  pense-bêtes liés à ces patients, photo d'entrée choisie ;
+- **jamais** : cotation, ardoise et facturation, journal des modifications de fiche,
+  pense-bêtes perso, transmissions générales, autres jours, autres patients ;
+- aucun champ modifiable ni bouton d'édition ; Remplas, Pense-bête, Transmissions,
+  Ordos, ajout de passage, post-it et assistant masqués ;
+- les cases de progression restent en mémoire : rien n'est écrit ni envoyé, aucun
+  effet sur la facturation.
 
 ## Comment ça marche
 
 `big-cthu-beta/tournee-passation-link.js` :
 
-1. `pickState` garde une liste blanche de clés du coffre : par défaut seulement
-   `ord_` et `hx_` des jours de la période ; avec l'option historique, aussi
-   `done_ dt_ cs_ abs_` (jours) et `pn_ fh_` (patients concernés). `pickPatient`
-   réduit chaque fiche à `id n a h etage acces soins` (+ `sj`, soins jour par jour
-   si un cycle les fait varier). `tidel_ordos` vaut `[]` sauf option cochée.
+1. `pickState` garde une liste blanche : par jour de la période `ord_ hx_ memo_
+   done_ dt_ cs_ abs_` (pense-bêtes filtrés sur les patients concernés), par patient
+   concerné `pn_ rdv_ nais_ tk_`. `pickPatient` copie les champs utiles de la fiche
+   (liste fermée, sans `cot` ni règles de rythme ; `sj` = soins jour par jour si un
+   cycle les fait varier). `tidel_ordos` = ordonnances en cours de ces patients.
 2. Le paquet est compressé (deflate) puis chiffré AES-GCM 256 avec une clé
    aléatoire par lien. Lien : `…/tournee-complete.html#t3.<clé>.<données>`.
    Le fragment après `#` n'est jamais envoyé à GitHub Pages.

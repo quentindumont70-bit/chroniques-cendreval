@@ -8,10 +8,9 @@ const patients = [
   {id: "fic-a", n: "ALPHA Fictive", a: "1 rue Imaginaire", h: "7h30", soins: "Pansement", acces: 'Code <span class="code">FICTIF-11</span>'},
   {id: "fic-c", n: "CHARLIE Fictif", a: "3 impasse Chimère", h: "9h", soins: "Injection"}
 ];
-const NO = {history: false, ordos: false};
 const exp = L.defaultExpiry(MON);
 const packet = (over = {}) => ({
-  version: 3, days: [MON], exp, on: {[MON]: ["fic-a", "fic-c"]}, opts: NO, photos: {},
+  version: 3, days: [MON], exp, on: {[MON]: ["fic-a", "fic-c"]}, photos: {},
   state: {tidel_Pl: JSON.stringify(patients), ["tidel_hx_" + MON]: JSON.stringify({"fic-a": "7h45"}), tidel_ordos: "[]"},
   ...over
 });
@@ -54,10 +53,10 @@ test("expiration : le lendemain midi, le lien ne s'ouvre plus", async () => {
 
 test("hors période : jour, fiche ou clé non prévus sont refusés à la création comme à l'ouverture", async () => {
   await assert.rejects(L.sealPassation(packet({state: {...packet().state, ["tidel_hx_" + TUE]: "{}"}})), /hors période/);
-  await assert.rejects(L.sealPassation(packet({state: {...packet().state, ["tidel_memo_" + MON]: "[]"}})), /hors période/);
-  await assert.rejects(L.sealPassation(packet({state: {...packet().state, "tidel_pn_fic-a": "\"x\""}})), /hors période/);
-  await assert.rejects(L.sealPassation(packet({state: {...packet().state, "tidel_rdv_fic-a": "[]"}})), /hors période/);
-  await assert.rejects(L.sealPassation(packet({state: {...packet().state, tidel_ordos: JSON.stringify([{pid: "fic-a"}])}})), /Ordonnances/);
+  await assert.rejects(L.sealPassation(packet({state: {...packet().state, "tidel_pn_fic-b": "\"x\""}})), /hors période/);
+  await assert.rejects(L.sealPassation(packet({state: {...packet().state, "tidel_ard_fic-a": "[]"}})), /hors période/);
+  await assert.rejects(L.sealPassation(packet({state: {...packet().state, "tidel_fh_fic-a": "[]"}})), /hors période/);
+  await assert.rejects(L.sealPassation(packet({state: {...packet().state, tidel_ordos: JSON.stringify([{pid: "fic-b"}])}})), /Ordonnance hors fiches/);
   await assert.rejects(L.sealPassation(packet({state: {...packet().state, ["tidel_fac_" + MON]: "{}"}})), /hors période/);
   await assert.rejects(L.sealPassation(packet({state: {...packet().state, tidel_notes_gen: "\"x\""}})), /hors période/);
   await assert.rejects(L.sealPassation(packet({state: {...packet().state, tidel_remps: "[]"}})), /hors période/);
@@ -67,41 +66,38 @@ test("hors période : jour, fiche ou clé non prévus sont refusés à la créat
   await assert.rejects(L.sealPassation(packet({exp: exp + 10 * 24 * 3600_000})), /Validité/);
 });
 
-test("par défaut : ni historique, ni ordonnances, ni mémos, seulement ordre et horaires du jour", () => {
+test("pickState : jours et patients choisis, sans facturation, ardoise ni pense-bête perso", () => {
   const source = {
     tidel_Pl: "[]", tidel_ordos: "[1]", tidel_theme: "\"nuit\"", tidel_pb: "[]", tidel_notes_gen: "\"x\"", tidel_remps: "[]",
-    ["tidel_hx_" + MON]: "{}", ["tidel_hx_" + TUE]: "{}", ["tidel_ord_" + MON]: "[]", ["tidel_fac_" + MON]: "{}", ["tidel_memo_" + MON]: "[]",
-    ["tidel_done_" + MON]: "[]", ["tidel_cs_" + MON]: "{}", "tidel_fh_fic-a": "[]", "tidel_rdv_fic-a": "[]", "tidel_ard_fic-a": "[]", "tidel_nais_fic-a": "\"1950\"",
+    ["tidel_hx_" + MON]: "{}", ["tidel_hx_" + TUE]: "{}", ["tidel_ord_" + MON]: "[]", ["tidel_fac_" + MON]: "{}",
+    ["tidel_memo_" + MON]: JSON.stringify([{k: "1", p: "fic-a", t: "pour Alpha"}, {k: "2", p: null, t: "perso"}, {k: "3", p: "fic-b", t: "autre"}]),
+    ["tidel_done_" + MON]: "[]", ["tidel_cs_" + MON]: "{}", "tidel_fh_fic-a": "[]", "tidel_rdv_fic-a": "[]", "tidel_ard_fic-a": "[]", "tidel_nais_fic-a": "\"1950-01-01\"",
     "tidel_pn_fic-a": "\"a\"", "tidel_pn_fic-ab": "\"homonyme\"", "tidel_tk_fic-a_pil_x": "1", "tidel_pn_fic-b": "\"b\"", bigcthu_tournee_full_encrypted_v1: "coffre"
   };
-  assert.deepEqual(Object.keys(L.pickState(source, [MON], ["fic-a"])).sort(), ["tidel_hx_" + MON, "tidel_ord_" + MON].sort());
-  assert.deepEqual(Object.keys(L.pickState(source, [MON], ["fic-a"], {history: true, ordos: false})).sort(),
-    ["tidel_cs_" + MON, "tidel_done_" + MON, "tidel_fh_fic-a", "tidel_hx_" + MON, "tidel_ord_" + MON, "tidel_pn_fic-a"].sort());
+  const out = L.pickState(source, [MON], ["fic-a"]);
+  assert.deepEqual(Object.keys(out).sort(), ["tidel_cs_" + MON, "tidel_done_" + MON, "tidel_hx_" + MON, "tidel_memo_" + MON, "tidel_nais_fic-a",
+    "tidel_ord_" + MON, "tidel_pn_fic-a", "tidel_rdv_fic-a", "tidel_tk_fic-a_pil_x"].sort());
+  assert.deepEqual(JSON.parse(out["tidel_memo_" + MON]).map(m => m.t), ["pour Alpha"]);
 });
 
-test("fiche réduite : nom, horaire, adresse, étage, accès, soins du jour, rien d'autre", () => {
+test("fiche complète : tout ce qui sert sur le terrain, sans cotation ni règles de rythme", () => {
   const full = {id: "fic-a", n: "ALPHA", a: "1 rue", h: "7h30", etage: "2e", acces: "Code", soins: "Pansement", soinsG: "Grand soin",
-    tel: ["0600000000"], telNote: "fille", all: "SECRET-ALLERGIE", atcd: "SECRET-ATCD", trt: [{m: "SECRET"}], hosp: [{a: "x"}], med: "Dr Fictif",
-    j: [1], cyc: {a: [1]}, hab: "chien", labo: "Labo", taches: [{k: "t"}], naissance: "1950-01-01", alerte: "SECRET-ALERTE"};
+    tel: ["0600000000"], telNote: "fille", all: "Allergie", atcd: "Antécédents", trt: [{m: "Médoc", q: ["1", "0", "1"]}], hosp: [{a: "2026-01-01"}], med: "Dr Fictif", medtel: "0400000000",
+    hab: "chien", labo: "Labo", taches: [{k: "t", txt: "Pilulier", f: "hebdo"}], pil: "Pilulier dimanche", alerte: "Diabète", nais: "1950-01-01",
+    cot: "AMI 1 SECRET", j: [1], cyc: {a: [1]}, susp: [], fin: "2027-01-01"};
   const one = L.pickPatient(full, {[MON]: "Pansement"});
-  assert.deepEqual(one, {id: "fic-a", n: "ALPHA", a: "1 rue", h: "7h30", etage: "2e", acces: "Code", soins: "Pansement"});
+  for (const k of ["tel", "telNote", "all", "atcd", "trt", "hosp", "med", "medtel", "hab", "labo", "taches", "pil", "alerte", "nais", "acces", "etage"]) assert.deepEqual(one[k], full[k], k);
+  for (const k of ["cot", "j", "cyc", "susp", "fin", "soinsG"]) assert.equal(one[k], undefined, k);
   const two = L.pickPatient(full, {[TUE]: "Grand soin", [MON]: "Pansement"});
   assert.deepEqual(two.sj, {[MON]: "Pansement", [TUE]: "Grand soin"});
-  assert.equal(two.soins, "Pansement");
-  assert.deepEqual(Object.keys(L.pickPatient({id: "x", n: "N", a: "A", h: "8h", soins: "S"}, {[MON]: "S"})).sort(), ["a", "h", "id", "n", "soins"]);
 });
 
-test("à l'ouverture, un champ de fiche non prévu est ignoré", async () => {
-  const sneaky = [{...patients[0], tel: ["0600000000"], all: "SECRET"}];
+test("à l'ouverture, un champ de fiche non prévu est ignoré, une liste mal formée refusée", async () => {
+  const sneaky = [{...patients[0], cot: "SECRET", tel: ["0600000000"]}];
   const g = await L.openPassation(await L.sealPassation(packet({state: {tidel_Pl: JSON.stringify(sneaky)}, on: {[MON]: ["fic-a"]}})), {now});
-  assert.deepEqual(Object.keys(JSON.parse(g.state.tidel_Pl)[0]).sort(), ["a", "acces", "h", "id", "n", "soins"]);
-});
-
-test("option ordonnances : seulement si cochée", async () => {
-  const ord = JSON.stringify([{pid: "fic-a", fin: "2027-01-01"}]);
-  const g = await L.openPassation(await L.sealPassation(packet({opts: {history: false, ordos: true}, state: {...packet().state, tidel_ordos: ord}})), {now});
-  assert.equal(JSON.parse(g.state.tidel_ordos)[0].pid, "fic-a");
-  await assert.rejects(L.sealPassation(packet({opts: {history: false}})), /Options/);
+  const p = JSON.parse(g.state.tidel_Pl)[0];
+  assert.equal(p.cot, undefined); assert.deepEqual(p.tel, ["0600000000"]);
+  await assert.rejects(L.sealPassation(packet({state: {tidel_Pl: JSON.stringify([{...patients[0], trt: "pas une liste"}])}, on: {[MON]: ["fic-a"]}})), /Fiche invalide/);
 });
 
 test("texte piégé : aucune balise active, aucun guillemet ne sort d'un attribut", async () => {
@@ -124,7 +120,7 @@ test("photos : réduites pas à pas jusqu'à tenir dans un message", async () =>
   const B = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
   const fakeJpeg = n => "data:image/jpeg;base64," + Array.from(crypto.getRandomValues(new Uint8Array(n)), b => B[b & 63]).join("");
   const shrinkPhoto = async (_url, side) => { sizes.push(side); return fakeJpeg(side * 40); };
-  const r = await L.buildPassationLink({days: [MON], exp, on: {[MON]: ["fic-a"]}, opts: NO, state: {tidel_Pl: JSON.stringify([patients[0]])}, photos: {"fic-a": fakeJpeg(10)}},
+  const r = await L.buildPassationLink({days: [MON], exp, on: {[MON]: ["fic-a"]}, state: {tidel_Pl: JSON.stringify([patients[0]])}, photos: {"fic-a": fakeJpeg(10)}},
     {base: "https://exemple.test/big-cthu-beta/tournee-complete.html#ancien", shrinkPhoto, maxLength: 14000});
   assert(r.length <= 14000 && r.photos === 1, JSON.stringify({length: r.length, photos: r.photos, sizes}));
   assert(sizes.length > 1 && sizes[0] > sizes.at(-1), "plusieurs passes de réduction : " + sizes);

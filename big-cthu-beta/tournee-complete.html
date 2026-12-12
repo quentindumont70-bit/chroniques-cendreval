@@ -588,9 +588,8 @@ body.tournee-locked #tour-save-strip{display:none}
 <style id="tour-guest-style">
 body.tournee-guest #tour-save-strip,body.tournee-guest #tour-absence-panel,body.tournee-guest #tour-security-gate,body.tournee-guest nav button[data-t=pb],body.tournee-guest nav button[data-t=remp],body.tournee-guest #tq-header-chat,body.tournee-guest #tq-header-home{display:none!important}
 #tour-guest-banner{position:sticky;top:0;z-index:60;background:#0b6e69;color:#fff;font:600 14px/1.35 system-ui,sans-serif;padding:max(9px,env(safe-area-inset-top)) 14px 9px}
-body.tournee-guest .tq-sticky,body.tournee-guest button[onclick^="qaForm"],body.tournee-guest button[onclick^="tqOpenAssistant"],body.tournee-guest button[onclick^="tqFocusSticky"],body.tournee-guest button[onclick^="memoForm"]{display:none!important}
+body.tournee-guest .tq-sticky,body.tournee-guest nav button[data-t=notes],body.tournee-guest nav button[data-t=ordo],body.tournee-guest button[onclick^="qaForm"],body.tournee-guest button[onclick^="tqOpenAssistant"],body.tournee-guest button[onclick^="tqFocusSticky"],body.tournee-guest button[onclick^="memoForm"],body.tournee-guest #sheet button[onclick^="editP"],body.tournee-guest #sheet button[onclick^="editPassageDays"],body.tournee-guest #sheet button[onclick^="editTemporaryPause"],body.tournee-guest #sheet button[onclick^="editEndOfCare"],body.tournee-guest #sheet button[onclick^="stampNote"],body.tournee-guest #sheet [onclick*="photoPick"],body.tournee-guest #sheet [onclick*="aiPick"],body.tournee-guest #sheet .upl,body.tournee-guest #sheet .qn,body.tournee-guest #sheet .saved{display:none!important}
 body.tournee-guest .sheet{z-index:70}
-body.tournee-guest.tgx-no-notes nav button[data-t=notes],body.tournee-guest.tgx-no-ordo nav button[data-t=ordo]{display:none!important}
 .tournee-guest-stop{max-width:34rem;margin:0 auto;padding:2rem 1.2rem;font:17px/1.5 system-ui,sans-serif}
 </style>
 </head>
@@ -2750,12 +2749,19 @@ async function remGuestNormalizePhoto(file){
   return photo;
  }finally{URL.revokeObjectURL(url)}
 }
+// Lien remplaçant : un appui, le lien est prêt. Fiches complètes des patients de la période,
+// en lecture seule ; facturation, ardoise, pense-bête perso, autres jours et autres patients exclus.
+function remLinkDays(r){
+ const ISO=/^\d{4}-\d{2}-\d{2}$/;
+ if(!r||![r.a,r.z].every(d=>typeof d==="string"&&ISO.test(d)&&!Number.isNaN(DT(d).valueOf())&&iso(DT(d))===d)||r.z<r.a||r.z>addD(r.a,13))return null;
+ return mkPer(r.a,r.z);
+}
 async function remGuestPreviewOpen(){
- const record=REMPS[RSEL], dates=remPreviewDays(record);
+ const record=REMPS[RSEL], dates=remLinkDays(record);
  if(!dates||CFG.ref||!secureBooted||!secureKey||secureConflictDetected)return;
  const generation=secureGen, key=secureKey;
  const host=document.getElementById("pki");
- host.innerHTML='<div class="grab"></div><h3 id="rem-preview-title" tabindex="-1">Lien invité · lecture seule</h3><div id="rem-guest-content"></div><button type="button" class="btn ghost" onclick="closePk()">Fermer</button>';
+ host.innerHTML='<div class="grab"></div><h3 id="rem-preview-title" tabindex="-1">Lien remplaçant</h3><div id="rem-guest-content"></div><button type="button" class="btn ghost" onclick="closePk()">Fermer</button>';
  document.getElementById("pk").classList.add("on");
  document.getElementById("rem-preview-title").focus();
  const pane=document.getElementById("rem-guest-content");
@@ -2767,64 +2773,36 @@ async function remGuestPreviewOpen(){
   const on={}, ids=new Set();
   for(const d of dates){on[d]=list(d).map(p=>p.id);on[d].forEach(id=>ids.add(id))}
   const patients=P.filter(p=>ids.has(p.id));
-  const first=DT(dates[0]).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
-  const span=dates.length===1?first:first+" → "+DT(dates[dates.length-1]).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
-  put(pane,"p",(record.qui?record.qui+" verra ":"Ton remplaçant verra ")+"la vraie Tournée, en lecture seule, du "+span+" : "+patients.length+" patient"+(patients.length>1?"s":"")+", avec horaire, adresse, accès et soins du jour. Rien d’autre : ni historique, ni ordonnances, ni téléphone, ni date de naissance, ni dossier médical. Les autres jours et les autres patients ne sont pas dans le lien. Il expire le lendemain du dernier jour à midi. Pas de code : qui a le lien voit ces passages jusqu’à l’expiration, alors envoie-le à elle seule.").className="sub";
-  const extra=put(pane,"details","");extra.className="blk";
-  put(extra,"summary","Ajouter en plus (facultatif, décoché par défaut)");
-  const optBox=label=>{const row=put(extra,"label","");row.style.display="block";row.style.margin="8px 0";const box=document.createElement("input");box.type="checkbox";row.prepend(box);row.append(" "+label);return box};
-  const wantOrdos=optBox("Les ordonnances en cours de ces patients");
-  const wantHistory=optBox("L’historique de suivi de la période (passages faits, constantes, absences, notes)");
-  const photos=new Map();
-  const group=put(pane,"details","");group.className="blk";
-  put(group,"summary","Photos d’entrée (facultatif)");
-  for(const p of patients){
-   const row=put(group,"div","");row.style.margin="8px 0";
-   const label=put(row,"label",p.n.replace(/<[^>]+>/g,"")+" ");
-   const picker=document.createElement("input");picker.type="file";picker.accept="image/jpeg,image/png,image/webp";
-   label.append(picker);
-   const photoPane=put(row,"div","");
-   let sequence=0;
-   picker.addEventListener("change",async()=>{
-    const ticket=++sequence,file=picker.files?.[0];
-    picker.value="";
-    if(!file||!stillOpen())return;
-    try{
-     const photo=await remGuestNormalizePhoto(file);
-     if(!stillOpen()||ticket!==sequence)return;
-     photos.set(p.id,photo);
-     const img=document.createElement("img");img.alt="Photo d’entrée choisie";img.src=photo;img.style.maxWidth="100%";
-     const remove=put(document.createElement("div"),"button","Retirer cette photo");remove.type="button";
-     remove.addEventListener("click",()=>{++sequence;photos.delete(p.id);photoPane.replaceChildren()});
-     photoPane.replaceChildren(img,remove);
-    }catch(_){if(stillOpen()&&ticket===sequence)photoPane.textContent="Photo non ajoutée. Utilise un fichier JPEG, PNG ou WebP de moins de 4 Mo."}
-   });
-  }
-  const make=put(pane,"button","Créer le lien");make.type="button";make.className="btn";
+  const fmt=d=>DT(d).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
+  const span=dates.length===1?fmt(dates[0]):fmt(dates[0])+" → "+fmt(dates[dates.length-1]);
+  const who=record.qui||"Ton remplaçant";
+  put(pane,"p",who+" verra ta Tournée du "+span+" en lecture seule : "+patients.length+" patient"+(patients.length>1?"s":"")+", fiches complètes (accès, soins, contacts, traitements, notes, ordonnances en cours). Pas la facturation, ni les autres jours, ni les autres patients. Pas de code : envoie le lien à "+(record.qui||"ton remplaçant")+" seulement.").className="sub";
   const status=put(pane,"p","");status.setAttribute("role","status");status.className="sub";
   const out=put(pane,"div","");
-  make.addEventListener("click",async()=>{
+  const photos=new Map();
+  for(const p of patients){const own=(photosOf(p)||[]).find(u=>typeof u==="string"&&u.startsWith("data:image/"));if(own)photos.set(p.id,own)}
+  let ticket=0;
+  const generate=async()=>{
+   const mine=++ticket;
    if(!stillOpen())return;
-   make.disabled=true;status.textContent="Chiffrement sur ce téléphone…";out.replaceChildren();
+   status.textContent="Création du lien sur ce téléphone…";out.replaceChildren();
    try{
     const {buildPassationLink,pickState,pickPatient,defaultExpiry,shrinkDataUrl}=await importPassationLink();
-    if(!stillOpen())return;
-    const opts={history:wantHistory.checked,ordos:wantOrdos.checked};
+    if(!stillOpen()||mine!==ticket)return;
     const source={};
     for(const k of TOUR_STORE.keys())if(k.startsWith("tidel_"))source[k]=TOUR_STORE.getItem(k);
-    const state=pickState(source,dates,[...ids],opts);
-    // Fiche réduite : nom, horaire, adresse, étage, accès et soins du jour (par jour si le cycle les fait varier).
+    const state=pickState(source,dates,[...ids]);
     const careOn=(p,d)=>cyk(p,d)==="gr"&&p.soinsG?p.soinsG:(p.soins||"");
     state.tidel_Pl=JSON.stringify(patients.map(p=>{const byDay={};for(const d of dates)if(on[d].includes(p.id))byDay[d]=careOn(p,d);return pickPatient(p,byDay)}));
     const ordos=st.get("ordos",[]);
-    state.tidel_ordos=JSON.stringify(opts.ordos&&Array.isArray(ordos)?ordos.filter(o=>o&&ids.has(o.pid)):[]);
-    if(record.qui)state.tidel_who=JSON.stringify(String(record.qui).slice(0,40));else delete state.tidel_who;
+    state.tidel_ordos=JSON.stringify(Array.isArray(ordos)?ordos.filter(o=>o&&ids.has(o.pid)&&!o.done):[]);
+    if(record.qui)state.tidel_who=JSON.stringify(String(record.qui).slice(0,40));
     const exp=defaultExpiry(dates[dates.length-1]);
-    const result=await buildPassationLink({days:dates,exp,on,opts,state,photos:Object.fromEntries(photos)},{base:location.href.split("#")[0],shrinkPhoto:shrinkDataUrl});
-    if(!stillOpen())return;
+    const result=await buildPassationLink({days:dates,exp,on,state,photos:Object.fromEntries(photos)},{base:location.href.split("#")[0],shrinkPhoto:shrinkDataUrl});
+    if(!stillOpen()||mine!==ticket)return;
     const until=new Date(exp).toLocaleString("fr-FR",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});
-    status.textContent="Lien prêt · valable jusqu’au "+until+(result.photos?" · "+result.photos+" photo"+(result.photos>1?"s":""):"")+". Transmets-le toi-même sur WhatsApp.";
-    const box=document.createElement("textarea");box.readOnly=true;box.id="rem-guest-link";box.value=result.link;box.rows=3;box.style.width="100%";box.setAttribute("aria-label","Lien invité");out.append(box);
+    status.textContent="✓ Lien prêt · valable jusqu’au "+until+(result.photos?" · "+result.photos+" photo"+(result.photos>1?"s":"")+" d’entrée":"")+". Envoie-le sur WhatsApp.";
+    const box=document.createElement("textarea");box.readOnly=true;box.id="rem-guest-link";box.value=result.link;box.rows=3;box.style.width="100%";box.setAttribute("aria-label","Lien remplaçant");out.append(box);
     const acts=put(out,"div","");acts.className="acts";
     const copy=put(acts,"button","Copier le lien");copy.type="button";copy.className="btn";
     copy.addEventListener("click",async()=>{
@@ -2835,11 +2813,37 @@ async function remGuestPreviewOpen(){
      const share=put(acts,"button","Partager…");share.type="button";share.className="btn ghost";
      share.addEventListener("click",()=>{navigator.share({title:"Tournée",text:"Tournée du "+span+" (lecture seule)",url:result.link}).catch(()=>{})});
     }
-    const look=put(acts,"button","Voir comme l’invitée");look.type="button";look.className="btn ghost";
+    const look=put(acts,"button","Voir comme le remplaçant");look.type="button";look.className="btn ghost";
     look.addEventListener("click",()=>{window.open(result.link,"_blank","noopener")});
-   }catch(e){if(stillOpen())status.textContent=e&&e.message?e.message:"Lien non créé. Aucune donnée n’a été partagée."}
-   finally{make.disabled=false}
-  });
+   }catch(e){if(stillOpen()&&mine===ticket)status.textContent=e&&e.message?e.message:"Lien non créé. Aucune donnée n’a été partagée."}
+  };
+  // Photo d'entrée facultative : le lien se recrée tout seul après chaque ajout ou retrait.
+  const group=put(pane,"details","");group.className="blk";
+  put(group,"summary","＋ Photo d’entrée (facultatif)");
+  for(const p of patients){
+   const row=put(group,"div","");row.style.margin="8px 0";
+   const label=put(row,"label",p.n.replace(/<[^>]+>/g,"")+" ");
+   const picker=document.createElement("input");picker.type="file";picker.accept="image/jpeg,image/png,image/webp";
+   label.append(picker);
+   const photoPane=put(row,"div","");
+   let sequence=0;
+   picker.addEventListener("change",async()=>{
+    const mine=++sequence,file=picker.files?.[0];
+    picker.value="";
+    if(!file||!stillOpen())return;
+    try{
+     const photo=await remGuestNormalizePhoto(file);
+     if(!stillOpen()||mine!==sequence)return;
+     photos.set(p.id,photo);
+     const img=document.createElement("img");img.alt="Photo d’entrée choisie";img.src=photo;img.style.maxWidth="100%";
+     const remove=put(document.createElement("div"),"button","Retirer cette photo");remove.type="button";
+     remove.addEventListener("click",()=>{++sequence;photos.delete(p.id);photoPane.replaceChildren();generate()});
+     photoPane.replaceChildren(img,remove);
+     generate();
+    }catch(_){if(stillOpen()&&mine===sequence)photoPane.textContent="Photo non ajoutée. Utilise un fichier JPEG, PNG ou WebP de moins de 4 Mo."}
+   });
+  }
+  await generate();
  }catch(_){if(pane.isConnected)pane.textContent="Lien indisponible. Aucune donnée n’a été partagée."}
 }
 function importPassationLink(){return import("./tournee-passation-link.js")}
@@ -2847,7 +2851,7 @@ function remStat(r){const R=mkPer(r.a,r.z);let tot=0,vu=0;R.forEach(d=>{const L=
 function viewRem(){const S=REMPS.map((r,i)=>[r,i]).sort((x,y)=>x[0].a<y[0].a?1:-1);
  return `${S.map(([r,i])=>{const s=remStat(r),pc=s.tot?Math.round(s.vu/s.tot*100):0;return `<button class="rc ${i===RSEL?"on":""}" onclick="useRem(${i});render()"><div class="rch"><b>${remLabel(r)}</b><span class="ob ${s.st==="en cours"?"ok":s.st==="à venir"?"due":""}">${s.st}</span></div><div class="sub">${r.qui?"Remplaçant(e) : "+esc(r.qui)+" · ":""}${mkPer(r.a,r.z).length} jours · ${s.vu}/${s.tot} passages validés</div><div class="svb" style="margin-top:6px"><i class="ok" style="width:${pc}%"></i></div></button>`}).join("")}
  ${EDIT||!CFG.ref?`<details class="hst blk"><summary>＋ Nouveau remplacement</summary><label class="fl">Premier jour<input type="date" id="ra"></label><label class="fl">Dernier jour<input type="date" id="rz"></label><label class="fl">Remplaçant(e)<input type="search" id="rq" placeholder="Prénom"></label><button class="btn" onclick="remAdd()">Créer</button></details>`:""}
- ${REMPS[RSEL]?`<div class="grp">Remplacement sélectionné · ${remLabel(REMPS[RSEL])}</div><div class="acts" style="margin-bottom:12px"><button class="btn" onclick="day=PER[0];document.querySelector('[data-t=tour]').click()">Voir la tournée du ${short(PER[0])}</button>${remPreviewDays(REMPS[RSEL])?`<button type="button" class="btn ghost" onclick="remPreviewOpen()">Vérifier la semaine · aperçu privé</button>`:""}${!CFG.ref&&remPreviewDays(REMPS[RSEL])?`<button type="button" class="btn ghost" onclick="remGuestPreviewOpen()">Lien invité · lecture seule</button>`:""}${!CFG.ref&&remEditable(REMPS[RSEL],TODAY)?`<button type="button" class="btn ghost" onclick="remEditOpen()">Modifier les dates</button>`:""}${!CFG.ref?`<button type="button" class="btn ghost" onclick="remDelOpen()">Supprimer le remplacement</button>`:EDIT&&REMPS.length>1?`<button class="btn ghost" id="rdel" onclick="remDel(this)">Supprimer</button>`:""}</div>${suivi()}${viewPlan()}<div class="blk"><div class="lab">Jours particuliers · ${perLabel()}</div>${P.filter(p=>perDays(p).length<PER.length).map(p=>`<div style="margin:7px 0;display:flex;justify-content:space-between;gap:10px"><b>${p.n}</b><span class="sub" style="text-align:right">${perDays(p).map(short).join(", ")||"aucun passage"}</span></div>`).join("")}</div>${statsBlock()}`:""}
+ ${REMPS[RSEL]?`<div class="grp">Remplacement sélectionné · ${remLabel(REMPS[RSEL])}</div><div class="acts" style="margin-bottom:12px"><button class="btn" onclick="day=PER[0];document.querySelector('[data-t=tour]').click()">Voir la tournée du ${short(PER[0])}</button>${remPreviewDays(REMPS[RSEL])?`<button type="button" class="btn ghost" onclick="remPreviewOpen()">Vérifier la semaine · aperçu privé</button>`:""}${!CFG.ref&&remLinkDays(REMPS[RSEL])?`<button type="button" class="btn" onclick="remGuestPreviewOpen()">🔗 Générer un lien remplaçant</button>`:""}${!CFG.ref&&remEditable(REMPS[RSEL],TODAY)?`<button type="button" class="btn ghost" onclick="remEditOpen()">Modifier les dates</button>`:""}${!CFG.ref?`<button type="button" class="btn ghost" onclick="remDelOpen()">Supprimer le remplacement</button>`:EDIT&&REMPS.length>1?`<button class="btn ghost" id="rdel" onclick="remDel(this)">Supprimer</button>`:""}</div>${suivi()}${viewPlan()}<div class="blk"><div class="lab">Jours particuliers · ${perLabel()}</div>${P.filter(p=>perDays(p).length<PER.length).map(p=>`<div style="margin:7px 0;display:flex;justify-content:space-between;gap:10px"><b>${p.n}</b><span class="sub" style="text-align:right">${perDays(p).map(short).join(", ")||"aucun passage"}</span></div>`).join("")}</div>${statsBlock()}`:""}
  ${ARCH.length?`<div class="grp">Anciennes archives</div>${ARCH.map(a=>`<button class="li" onclick="showArch('${a.id}')"><span class="av">📁</span><span class="x"><div><b>${perOf(a)}</b></div></span><span class="ar">›</span></button>`).join("")}`:""}`}
 async function remSave(msg){st.set("remps",REMPS);if(CFG.ref)await cfgSave(msg);else toast(msg)}
 async function remAdd(){const a=document.getElementById("ra").value,z=document.getElementById("rz").value,q=document.getElementById("rq").value.trim();if(!a||!z||z<a){toast("Vérifie les dates");return}REMPS=REMPS.concat({a,z,qui:q});useRem(REMPS.length-1);await remSave("Remplacement créé");render()}
@@ -4256,7 +4260,7 @@ async function tourneeGuestBoot(fragment){
  }
 }
 function tourneeGuestStart(g){
- window.TOURNEE_GUEST={days:g.days,exp:g.exp,photos:g.photos,opts:g.opts,on:Object.fromEntries(Object.entries(g.on).map(([d,ids])=>[d,new Set(ids)]))};
+ window.TOURNEE_GUEST={days:g.days,exp:g.exp,photos:g.photos,on:Object.fromEntries(Object.entries(g.on).map(([d,ids])=>[d,new Set(ids)]))};
  // Pas de visite guidée ni de « Quoi de neuf » au démarrage d'une invitée.
  const news=/const NEWS="([^"]{1,20})"/.exec(document.getElementById('tour-source-js')?.textContent||'');
  secureState=Object.assign(Object.create(null),g.state,{tidel_guided:'1',tidel_swhint:'3'},news?{tidel_news:JSON.stringify(news[1])}:{});
@@ -4269,19 +4273,16 @@ function tourneeGuestApply(){
  onDate=function(p,s){return !!(G.on[s]&&p&&G.on[s].has(p.id))};
  // Soins du jour : une seule version, sauf cycle qui les fait varier d'un jour à l'autre.
  sx=function(p){const v=p.sj&&p.sj[day];return typeof v==='string'?v:(p.soins||'')};
- // Fiche réduite, sans formulaire : adresse, accès, soins du jour, photo d'entrée.
+ // Vraie fiche complète, mise en lecture seule : aucun champ modifiable, aucun bouton d'édition.
+ const baseFiche=fiche;
  fiche=function(id,keep){
-  curF=id;const sh=document.getElementById('sheet');sh.classList.remove('fm');
-  const p=P.find(x=>x.id===id);if(!p){closeF();return}
-  const ph=photosOf(p);
-  sh.innerHTML=`<div class="sh"><div class="t"><button class="hbtn" onclick="closeF()" aria-label="Retour">‹</button><h2>${p.n}</h2></div><div class="meta">${hOf(p).replace(" fin"," · fin de tournée")}${p.etage?" · "+p.etage:""}</div></div><div class="sb">
- <div class="blk"><div class="lab">Adresse</div><div class="big" style="font-weight:700">${p.a}</div><div class="acts" style="margin-top:11px"><a class="btn" href="${maps(p.a)}" target="_blank" rel="noopener">${IC.nav}Itinéraire</a><button class="btn ghost" onclick="copyTxt('${esc(p.a).replace(/'/g,"\\'")}')">⧉ Adresse</button></div></div>
- ${p.acces?`<div class="blk"><div class="lab">🔑 Accès</div>${p.acces}</div>`:""}
- <div class="blk"><div class="lab">🩺 Soins</div>${sx(p)}</div>
- ${ph.length?`<div class="blk"><div class="lab">📷 Photo d’entrée</div><div class="ph">${ph.map(s=>`<img loading="lazy" decoding="async" src="${s}" alt="Photo d’entrée · ${esc(p.n)}" onclick="zoom(this.src)">`).join("")}</div></div>`:""}
- <div class="pn"><button class="btn ghost" onclick="navF('${p.id}',-1)">‹ Précédent</button><button class="btn ghost" onclick="navF('${p.id}',1)">Suivant ›</button></div>
- </div>`;
-  if(!keep){sh.scrollTop=0;sh.classList.add('on');try{history.pushState({f:1},"")}catch(e){}}
+  baseFiche(id,keep);
+  const sh=document.getElementById('sheet');
+  sh.querySelectorAll('textarea,input,select').forEach(el=>{el.readOnly=true;el.disabled=true;el.removeAttribute('oninput');el.removeAttribute('onchange')});
+  // Ardoise (argent) et date de naissance vide : sans objet pour le remplaçant.
+  sh.querySelectorAll('.blk').forEach(b=>{const l=b.querySelector('.lab')?.textContent||'';if(/Ardoise/.test(l)||(/naissance/i.test(l)&&!b.querySelector('input')?.value))b.remove()});
+  sh.querySelectorAll('.fnav button').forEach(b=>{if(/Ardoise/.test(b.textContent))b.remove()});
+  sh.querySelectorAll('.hxb').forEach(el=>{el.removeAttribute('onclick');el.disabled=true;el.textContent=el.textContent.replace(/\s*✎\s*$/,'')});
  };
  const pick=()=>days.includes(TODAY)?TODAY:TODAY<days[0]?days[0]:days[days.length-1];
  day=pick();
@@ -4290,14 +4291,12 @@ function tourneeGuestApply(){
  render=function(){
   if(Date.now()>G.exp){tourneeGuestStop(GUEST_EXPIRED);return}
   if(!days.includes(day))day=day<days[0]?days[0]:days[days.length-1];
-  if(tab==='pb'||tab==='remp'||(tab==='notes'&&!G.opts.history)||(tab==='ordo'&&!G.opts.ordos))tab='tour';
+  if(tab==='pb'||tab==='remp'||tab==='notes'||tab==='ordo')tab='tour';
   for(const p of P)if(p.sj&&typeof p.sj[day]==='string')p.soins=p.sj[day];
   return baseRender.apply(this,arguments);
  };
  EDIT=false;
  document.body.classList.remove('tournee-checking');
- if(!G.opts.history)document.body.classList.add('tgx-no-notes');
- if(!G.opts.ordos)document.body.classList.add('tgx-no-ordo');
  // Pas d'accueil ni de nouveautés pour une invitée : la tournée s'ouvre directement.
  try{if(typeof NEWS!=='undefined')st.set('news',NEWS);st.set('guided',1)}catch(e){}
  document.getElementById('pk').classList.remove('on');document.getElementById('pki').replaceChildren();
