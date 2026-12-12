@@ -4,6 +4,7 @@ import {webcrypto as c} from "node:crypto";
 import {sealDay,openDay,randomToken} from "../src/tournee/guest-envelope.mjs";
 import {createGuestRelay} from "../src/tournee/guest-relay.mjs";
 import {inviteFetch} from "../src/tournee/guest-http.mjs";
+import {createGuestClient,parseGuestLink} from "../src/tournee/guest-client.mjs";
 const PIN="4138";
 const monday={date:"2026-12-14",version:1,stops:[{key:"1",name:"Personne fictive",access:"Entrée fictive"}]};
 async function prepare() {
@@ -87,4 +88,28 @@ test("entrée HTTP sans compte Julie, aucun jeton dans le lien serveur et aucune
  assert.deepEqual(await openDay(id,sealed.keyFragment,(await opened.json()).envelope,c),monday);
  assert.equal((await post("revoke",{id},owner,auth)).status,200);
  assert.equal((await post("read",{id},guest,lease)).status,403);
+});
+
+test("deux clients : lien créé côté titulaire, ouverture côté invité et retrait, sans transmettre la clé",async()=>{
+ const {relay}=await prepare();
+ const owner="https://owner.example", guest="https://guest.example",auth="test_owner_signed_12345";
+ const adapter=inviteFetch({relay,guestOrigin:guest,ownerOrigin:owner});
+ const requests=[];
+ const Browser=origin=>createGuestClient({origin,cryptoApi:c,fetcher:(url,opts)=>{
+   requests.push({url:url.href,options:opts});
+   return adapter(new Request(url,{...opts,headers:{...opts.headers,origin}}));
+ }});
+ const A=Browser(owner), B=Browser(guest);
+ const {id,link}=await A.makeInvite(monday,{pin:PIN,expiresAt:Date.parse("2026-12-14T16:00:00Z"),ownerToken:auth,guestOrigin:guest});
+ assert.equal(new URL(link).search,"");
+ const parsed=parseGuestLink(link,guest);
+ assert.equal(parsed.id,id);
+ assert.throws(()=>parseGuestLink(link,"https://other.example"));
+ const lease=await B.claim(id,PIN);
+ assert.deepEqual(await B.read(parsed,lease),monday);
+ assert.deepEqual(await B.read(parsed,lease),monday);
+ assert(!JSON.stringify(requests).includes(parsed.keyFragment));
+ assert(requests.every(x=>!new URL(x.url).hash&&!new URL(x.url).search));
+ await A.revoke(id,auth);
+ await assert.rejects(B.read(parsed,lease),/indisponible/);
 });

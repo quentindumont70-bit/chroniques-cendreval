@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<title>Tournée · Passation</title>
+<style>body{font:1rem system-ui;max-width:35rem;margin:0 auto;padding:1.5rem;color:#10273b;background:#f2f7fa} h1{font-size:1.6rem} details,form{padding:.8rem;background:white;border-radius:.6rem} ol{padding-left:1.4rem} li{margin:.5rem 0} summary{padding:.4rem 0;font-weight:650} img{max-width:100%;height:auto;border-radius:.4rem} button,input{font:inherit;padding:.45rem;margin:.5rem 0} input[type=checkbox]{width:1.35rem;height:1.35rem;vertical-align:middle} .access{white-space:pre-wrap}[hidden]{display:none!important}</style>
+</head><body><h1>Tournée · Passation</h1><p id="notice" role="status"></p>
+<form hidden><label for="pin">Code à quatre chiffres</label><br><input id="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required><br><button>Ouvrir la tournée</button></form>
+<main hidden><h2 id="day"></h2><p id="progress" role="status"></p><ol id="entries"></ol></main>
+<script type="module" src="./guest-screen.mjs"></script>
+</body></html>
