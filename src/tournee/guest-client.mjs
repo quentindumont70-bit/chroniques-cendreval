@@ -14,12 +14,12 @@ export function parseGuestLink(href,expectedOrigin){
   if(parts.length!==2||!parts.every(s=>TOKEN.test(s)))throw new TypeError("Lien de passation incomplet");
   return {id:parts[0],keyFragment:parts[1]};
 }
-export function createGuestClient({origin,fetcher=globalThis.fetch,cryptoApi=globalThis.crypto}){
-  const safeOrigin=checkOrigin(origin);
+export function createGuestClient({origin,relayOrigin=origin,fetcher=globalThis.fetch,cryptoApi=globalThis.crypto}){
+  const safeOrigin=checkOrigin(origin), endpoint=checkOrigin(relayOrigin);
   async function post(op,body,token){
     const headers={"Content-Type":"application/json"};
     if(token)headers.Authorization="Bearer "+token;
-    const r=await fetcher(new URL(URL_PATH+op,safeOrigin),{method:"POST",headers,
+    const r=await fetcher(new URL(URL_PATH+op,endpoint),{method:"POST",headers,
       body:JSON.stringify(body),cache:"no-store",credentials:"omit",redirect:"error",referrerPolicy:"no-referrer"});
     if(!r.ok)throw Error(r.status===503?"Relais indisponible. Réessaie sans recréer de lien.":"Accès indisponible ou code incorrect.");
     const result=await r.json();if(result?.ok!==true)throw Error("Réponse du relais invalide");

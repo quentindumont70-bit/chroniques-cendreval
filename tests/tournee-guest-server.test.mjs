@@ -30,3 +30,22 @@ test("serveur réel sur boucle locale : écran HTML, lien, code, fiche et coupur
   await assert.rejects(b.read(parsed,lease));
  }finally{app.closeAllConnections();await new Promise(r=>app.close(r));db.close()}
 });
+
+test("origine Tournée distincte : le relais autorise le dépôt chiffré mais pas un site tiers",async()=>{
+ const origin="https://passation.example", ownerOrigin="https://tournee.example", db=new DatabaseSync(":memory:");db.exec(sql);
+ const owner=randomToken(c), pin="4736";
+ const app=await makePassationServer({origin,ownerOrigin,rawOwnerToken:owner,rawPepper:randomToken(c),db});
+ app.listen(0,"127.0.0.1");await once(app,"listening");
+ const local="http://127.0.0.1:"+app.address().port;
+ try{
+  const path="/api/tournee-invite/create";
+  const preflight=who=>fetch(local+path,{method:"OPTIONS",headers:{Origin:who,"Access-Control-Request-Method":"POST","Access-Control-Request-Headers":"authorization, content-type"}});
+  const ok=await preflight(ownerOrigin);
+  assert.equal(ok.status,204);assert.equal(ok.headers.get("Access-Control-Allow-Origin"),ownerOrigin);
+  assert.equal((await preflight("https://imposteur.example")).status,403);
+  const a=createGuestClient({origin:ownerOrigin,relayOrigin:origin,cryptoApi:c,fetcher:(u,opts)=>fetch(local+u.pathname,{...opts,headers:{...opts.headers,Origin:ownerOrigin}})});
+  const {link}=await a.makeInvite({version:1,date:"2026-12-14",stops:[{key:"1",name:"Exemple fictif"}]},
+   {pin,expiresAt:Date.now()+60_000,ownerToken:owner,guestOrigin:origin});
+  assert.equal(new URL(link).origin,origin);
+ }finally{app.closeAllConnections();await new Promise(r=>app.close(r));db.close()}
+});

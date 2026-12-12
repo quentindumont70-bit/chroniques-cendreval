@@ -19,7 +19,7 @@ export const wrapSqlite=db=>({prepare:sql=>({bind:(...args)=>({
   first:async()=>db.prepare(sql).get(...args)??null,
   run:async()=>({success:true,meta:{changes:Number(db.prepare(sql).run(...args).changes)}})
 })})});
-export async function makePassationServer({origin,rawOwnerToken,rawPepper,db,clock=Date.now}){
+export async function makePassationServer({origin,ownerOrigin=origin,rawOwnerToken,rawPepper,db,clock=Date.now}){
  const publicURL=new URL(origin);
  if(publicURL.origin!==origin||publicURL.protocol!=="https:"||!TOKEN.test(rawOwnerToken||"")||!TOKEN.test(rawPepper||""))
     throw TypeError("Origine HTTPS et deux secrets distincts requis.");
@@ -30,7 +30,7 @@ export async function makePassationServer({origin,rawOwnerToken,rawPepper,db,clo
    if(typeof token!=="string"||!TOKEN.test(token))return null;
    try{const b=Buffer.from(fromB64(token));return b.length===32&&timingSafeEqual(owner,b)?"titulaire":null}catch(_){return null}
  }});
- const api=inviteFetch({relay,guestOrigin:origin,ownerOrigin:origin});
+ const api=inviteFetch({relay,guestOrigin:origin,ownerOrigin,relayOrigin:origin});
  const staticResponses=new Map(await Promise.all(Object.entries(assets).map(async([url,[file,type]])=>
    [url,{body:await readFile(new URL(file,import.meta.url)),type}])));
  const server=createServer(async (req,res)=>{
