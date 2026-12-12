@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#11181a">
+<title>La Binch · Fenêtres d’Azeroth</title>
+<link rel="icon" href="./binch-favicon.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;color:#f8ecd5;background:radial-gradient(ellipse at 60% 0,#294039,#11181a 50%);font:1rem/1.5 system-ui,sans-serif;min-height:100vh}main{max-width:980px;margin:auto;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+a{color:#f5cf9d}a,button{min-height:44px}a:focus-visible,button:focus-visible{outline:2px solid #ffdc92;outline-offset:3px}.back{display:inline-flex;align-items:center;margin-bottom:8px;font-size:.86rem;text-underline-offset:.2em}
+.eyebrow{margin:0;color:#e3ba82;font-weight:800;font-size:.69rem;letter-spacing:.15em}
+h1,h2{font-family:Georgia,serif;line-height:1.04;margin:7px 0}.intro{margin:7px 0 16px;color:#d9d4c6;font-size:.94rem}
+.pickers{display:grid;grid-template-columns:2fr 1fr;gap:8px;padding:8px 0 12px}.pickers div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.pickers div+div{grid-template-columns:repeat(2,minmax(0,1fr))}
+button{padding:5px 6px;border:1px solid #917956;background:#202d2a;color:#fff4de;border-radius:8px;font:700 .82rem/1.1 system-ui,sans-serif;cursor:pointer}button[aria-pressed=true]{background:#e8c38b;color:#15201a}
+figure{margin:0;position:relative;overflow:hidden;border:1px solid #ad8b59;border-radius:15px;background:#1a2a27;box-shadow:0 12px 30px #0005}img{display:block;width:100%;height:auto;min-height:250px;object-fit:cover;object-position:67% center;aspect-ratio:2}
+figcaption{position:absolute;inset:auto 0 0;padding:16px;background:linear-gradient(180deg,transparent,#08100ff0 45%);pointer-events:none}h2{font-size:clamp(1.45rem,6vw,2.4rem)}#scene-text{margin:5px 0 0;color:#f2e7d0;font-size:.91rem}
+.note{margin:12px 0 0;color:#cfcabc;font-size:.84rem}
+@media(max-width:500px){.pickers{grid-template-columns:1fr}.pickers div+div{width:min(230px,100%)}img{aspect-ratio:1.14;min-height:280px}h1{font-size:2rem}}
+</style>
+</head>
+<body><main>
+<a class="back" href="./">← Retour au carnet</a>
+<p class="eyebrow">LA BINCH / CARNET D’ILLUSTRATIONS</p>
+<h1>Fenêtres d’Azeroth</h1>
+<p class="intro">Trois terres, deux lumières. Regarde les décors sans changer de personnage.</p>
+<div class="pickers">
+<div role="group" aria-label="Paysage"><button type="button" data-land="tauren" aria-pressed="true">Taurens</button><button type="button" data-land="elfe" aria-pressed="false">Elfes</button><button type="button" data-land="reprouve" aria-pressed="false">Réprouvés</button></div>
+<div role="group" aria-label="Heure"><button type="button" data-time="jour" aria-pressed="true">☀ Jour</button><button type="button" data-time="nuit" aria-pressed="false">☾ Nuit</button></div>
+</div>
+<figure><img id="scene-image" src="./plaines-tauren-jour.webp" width="1260" height="630" alt=""><figcaption aria-live="polite"><p class="eyebrow" id="scene-time">JOUR</p><h2 id="scene-title">Les hautes plaines</h2><p id="scene-text">Le jour se lève derrière les falaises de Mulgore.</p></figcaption></figure>
+<p class="note">Illustrations originales inspirées de WoW. Dans le carnet, les décors suivent la race de ton personnage.</p>
+</main><script>
+(()=>{
+ const worlds={
+  tauren:{file:'plaines-tauren',title:'Les hautes plaines',jour:'Le jour se lève derrière les falaises de Mulgore.',nuit:'Les torches réveillent les passerelles au-dessus de la plaine.'},
+  elfe:{file:'foret-elfe',title:'La canopée des anciens',jour:'La lumière glisse jusqu’aux bassins sous les arbres-mondes.',nuit:'Les bassins reflètent la lune entre les racines.'},
+  reprouve:{file:'ruines-reprouve',title:'Les ruines de Tirisfal',jour:'La brume monte vers les flèches de l’ancienne abbaye.',nuit:'Les lanternes vertes éclairent le chemin vers l’abbaye.'}
+ };
+ let land='tauren',time='jour';
+ const image=document.getElementById('scene-image'),title=document.getElementById('scene-title'),label=document.getElementById('scene-time'),caption=document.getElementById('scene-text');
+ const update=()=>{
+   const scene=worlds[land];
+   image.src='./'+scene.file+'-'+time+'.webp';title.textContent=scene.title;label.textContent=time==='jour'?'JOUR':'NUIT';caption.textContent=scene[time];
+   for(const b of document.querySelectorAll('[data-land],[data-time]'))b.setAttribute('aria-pressed',String((b.dataset.land||b.dataset.time)===(b.dataset.land?land:time)));
+ };
+ document.querySelector('.pickers').addEventListener('click',e=>{
+   const b=e.target.closest('button');
+   if(!b)return;
+   if(b.dataset.land&&Object.hasOwn(worlds,b.dataset.land))land=b.dataset.land;
+   else if(['jour','nuit'].includes(b.dataset.time))time=b.dataset.time;
+   else return;
+   update();
+ });
+})();
+</script></body></html>
