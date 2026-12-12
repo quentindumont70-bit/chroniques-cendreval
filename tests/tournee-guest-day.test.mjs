@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { projectGuestDay, setGuestCheck, guestProgress } from "../src/tournee/guest-day.mjs";
+import { projectGuestDay, setGuestCheck, guestProgress } from "../big-cthu-beta/tournee-guest-day.js";
 const MON = "2026-12-14", TUE = "2026-12-15";
 const sample = {date: MON, id:"OWNER_ID", n:"Patient fictif", h:"7h00",
   a:"Adresse fictive", etage:"2", acces:"Entrée fictive", soins:"NO_SOINS",
