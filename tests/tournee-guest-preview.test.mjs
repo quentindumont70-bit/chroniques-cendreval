@@ -1,54 +1,68 @@
 import test from "node:test";
 import {readFileSync} from "node:fs";
 import assert from "node:assert/strict";
-import * as core from "../big-cthu-beta/tournee-guest-day.js";
-const day="2026-12-14", records=[{a:day,z:day}], REMPS=records, RSEL=0, CFG={ref:null};
+import * as link from "../big-cthu-beta/tournee-passation-link.js";
+const day="2026-12-14", records=[{a:day,z:day,qui:"Julie"}], REMPS=records, RSEL=0, CFG={ref:null};
 let secureBooted=true,secureKey={},secureConflictDetected=false,secureGen=0, dates=[day];
-const remPreviewDays=()=>dates, tqWeeks=()=>{}, tourCommandReadRules=()=>{},hxGet=()=>({p:"7h15"}),absSet=()=>["abs"];
+const remPreviewDays=()=>dates, tqWeeks=()=>{}, tourCommandReadRules=()=>{};
+const P=[{id:"fic-a",n:"Patiente fictive",a:"Rue fictive",h:"7h",acces:"ACCÈS FICTIF",soins:"Soin"},{id:"fic-b",n:"HORS PÉRIODE",a:"",h:"8h"}];
 let calls=[];
-const list=d=>(calls.push(d), [{id:"p",n:"Patient fictif",a:"Rue fictive",etage:"2",h:"7h",acces:"ACCÈS FICTIF",soins:"NEVER"},{id:"abs",n:"EXCLU"}]);
+const list=d=>(calls.push(d),[P[0]]);
+const vault={tidel_Pl:JSON.stringify(P),"tidel_pn_fic-a":'"note fictive"',"tidel_pn_fic-b":'"SECRET"',["tidel_hx_"+day]:'{"fic-a":"7h15"}',tidel_pb:'[{"t":"SECRET"}]',tidel_ordos:JSON.stringify([{pid:"fic-a",fin:day},{pid:"fic-b",fin:day}])};
+const TOUR_STORE={keys:()=>Object.keys(vault),getItem:k=>vault[k]??null};
+const st={get:(k,d)=>{const v=vault["tidel_"+k];return v==null?d:JSON.parse(v)}};
 const DT=iso=>new Date(iso+"T12:00Z");
-const toTxt=s=>s;
-const remGuestNormalizePhoto=async file=>{if(file.type!=="image/jpeg")throw Error("format");return "data:image/jpeg;base64,AAAA"};
+const location={href:"https://exemple.test/big-cthu-beta/tournee-complete.html#ancien"};
+let copied="";const navigator={clipboard:{writeText:async t=>{copied=t}}};
+const toast=()=>{};
+const remGuestNormalizePhoto=async file=>{if(file.type!=="image/jpeg")throw Error("format");return "data:image/jpeg;base64,/9j/AAAA"};
 class N{
- constructor(tag){this.tag=tag;this.textContent="";this.nodes=[];this.style={};this.handlers={};this.isConnected=true;this.classList={add(){}}}
+ constructor(tag){this.tag=tag;this.textContent="";this.nodes=[];this.style={};this.handlers={};this.isConnected=true;this.classList={add(){}};this.value=""}
  append(...nodes){this.nodes.push(...nodes)}
  replaceChildren(...children){this.textContent="";this.nodes=children}
  setAttribute(){}
  focus(){}
+ select(){}
  addEventListener(type,fn){this.handlers[type]=fn}
 }
 const pane=new N("section"),nodes={"rem-guest-content":pane,"rem-preview-title":new N("h3"),pki:new N("div"),pk:new N("div")};
 const document={createElement:t=>new N(t),createTextNode:t=>t,getElementById:id=>nodes[id]};
 const flatten=x=>[x,...(x.nodes||[]).flatMap(flatten)];
-let lockDuringImport=false;
-const importModule=async()=>{if(lockDuringImport)secureKey=null;return core};
+const importPassationLink=async()=>({...link,shrinkDataUrl:async u=>u});
 const source=readFileSync(new URL("../big-cthu-beta/tournee-complete.html",import.meta.url),"utf8");
 const start=source.indexOf("async function remGuestPreviewOpen()");
-const end=source.indexOf("function remStat(r)",start);
+const end=source.indexOf("function importPassationLink()",start);
 assert(start>=0&&end>start,"le vrai bouton utilise ce gestionnaire");
-const remGuestPreviewOpen=eval("("+source.slice(start,end).trim().replace('import("./tournee-guest-day.js")','importModule()')+")");
-test("parcours modal : un jour exact, fiche repliable et compte indépendant",async()=>{
+const remGuestPreviewOpen=eval("("+source.slice(start,end).trim()+")");
+test("feuille titulaire : période, fiches concernées, photo facultative, lien copiable",async()=>{
  await remGuestPreviewOpen();
  assert.deepEqual(calls,[day]);
  const all=flatten(pane);
- const line=all.find(x=>x.tag==="summary");assert.equal(line.textContent,"7h15 · Patient fictif");
- assert(!all.some(x=>/EXCLU|NEVER|retard/i.test(x.textContent||"")));
- assert(all.some(x=>x.tag==="summary"&&x.textContent==="Infos d’accès"));
- assert(all.some(x=>x.textContent==="ACCÈS FICTIF"));
+ const intro=all.find(x=>x.tag==="p");
+ assert.match(intro.textContent,/^Julie verra la vraie Tournée, en lecture seule/);
+ assert.match(intro.textContent,/1 jour, 1 fiche complète/);
+ assert(!all.some(x=>/HORS PÉRIODE/.test(x.textContent||"")));
  const picker=all.find(x=>x.tag==="input"&&x.type==="file");
- assert(!all.some(x=>x.tag==="img"));
  picker.files=[{type:"image/jpeg"}];await picker.handlers.change();
- assert(flatten(pane).some(x=>x.tag==="img"&&x.src.startsWith("data:image/jpeg"))); 
- flatten(pane).find(x=>x.textContent==="Retirer cette photo").handlers.click();
- assert(!flatten(pane).some(x=>x.tag==="img")); 
- const box=all.find(x=>x.tag==="input"&&x.type==="checkbox"), meter=pane.nodes[2];assert.match(meter.textContent,/^0 sur 1/);
- box.checked=true;box.handlers.change();assert.match(meter.textContent,/^1 sur 1/);
- box.checked=false;box.handlers.change();assert.match(meter.textContent,/^0 sur 1/);
+ assert(flatten(pane).some(x=>x.tag==="img"&&x.src.startsWith("data:image/jpeg")));
+ const make=flatten(pane).find(x=>x.tag==="button"&&x.textContent==="Créer le lien");
+ await make.handlers.click();
+ const box=flatten(pane).find(x=>x.tag==="textarea");
+ assert.match(box.value,/^https:\/\/exemple\.test\/big-cthu-beta\/tournee-complete\.html#t2\./);
+ const g=await link.openPassation(box.value,{now:Date.parse("2026-12-13T10:00:00Z")});
+ assert.deepEqual(Object.keys(g.state).sort(),["tidel_Pl","tidel_hx_"+day,"tidel_ordos","tidel_pn_fic-a","tidel_who"]);
+ assert.deepEqual(JSON.parse(g.state.tidel_Pl).map(p=>p.id),["fic-a"]);
+ assert.deepEqual(JSON.parse(g.state.tidel_ordos).map(o=>o.pid),["fic-a"]);
+ assert.equal(JSON.parse(g.state.tidel_who),"Julie");
+ assert(!JSON.stringify(g).includes("SECRET"));
+ assert.equal(Object.keys(g.photos).join(),"fic-a");
+ await flatten(pane).find(x=>x.tag==="button"&&x.textContent==="Copier le lien").handlers.click();
+ assert.equal(copied,box.value);
 });
-test("choix sur plusieurs jours et verrouillage pendant l'ouverture ne lisent pas les passages",async()=>{
- calls=[];dates=[day,"2026-12-15"];await remGuestPreviewOpen();assert.deepEqual(calls,[]);
- dates=[day];lockDuringImport=true;await remGuestPreviewOpen();assert.deepEqual(calls,[]);
+test("verrouillage, conflit ou période trop longue : aucun passage lu",async()=>{
+ calls=[];dates=null;await remGuestPreviewOpen();assert.deepEqual(calls,[]);
+ dates=[day];secureConflictDetected=true;await remGuestPreviewOpen();assert.deepEqual(calls,[]);
+ secureConflictDetected=false;
 });
 
 test("la normalisation refuse SVG et gros fichiers avant décodage",async()=>{

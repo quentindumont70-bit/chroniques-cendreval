@@ -24,3 +24,15 @@ Non modifiés volontairement (PR #129 ouverte dessus) : `ah-market.js`, `ah-craf
 ## Statut
 
 Livré en PR (voir `docs/BINCH-TRADING.md`). Périmètre réservé jusqu’à fusion ou abandon de la PR.
+
+---
+
+# Claude — Tournée · passation par lien (12 décembre 2026)
+
+Base : fcda365 (`dot/tournee-passation-jour-unique`). Branche : `claude/tournee-lien-autoporteur`. Aucun push sur main.
+
+Périmètre : `big-cthu-beta/tournee-passation-link.js` (nouveau), mode invitée et feuille « Lien invité » dans
+`big-cthu-beta/tournee-complete.html`, `big-cthu-beta/sw.js` (cache v325 + nouveau module), tests
+`tests/tournee-passation-*.{mjs,cjs}`, `tests/tournee-guest-preview.test.mjs`, `docs/TOURNEE-PASSATION.md`.
+
+Statut : PR ouverte, en attente de relecture et d’essai sur iPhone.

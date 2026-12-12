@@ -15,3 +15,5 @@ ne font pas partie de cette preuve.
 Chaîne vérifiée : démarrer le serveur de test, GET de l’écran, création de
 l'invitation fictive, ouverture par deux clients isolés, révocation, accès
 refusé. Pas de donnée réelle ni de partage externe.
+
+Statut 12 décembre 2026 : relais non retenu pour lundi (hébergement de données de santé à arbitrer). La passation passe par un lien autoporteur chiffré, voir `docs/TOURNEE-PASSATION.md`. Ce code reste la base d’une future version en direct.
