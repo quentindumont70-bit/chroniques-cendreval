@@ -2614,7 +2614,7 @@ function around(s,b,a){return mkPer(addD(s,-b),addD(s,a))}
 let REMPS=st.get("remps",[]),RSEL=0;
 function remOf(d){return REMPS.find(r=>d>=r.a&&d<=r.z)}
 function pickRem(){const i=REMPS.findIndex(r=>TODAY>=r.a&&TODAY<=r.z);if(i>=0)return i;const up=REMPS.map((r,i)=>[r,i]).filter(([r])=>r.a>TODAY).sort((x,y)=>x[0].a<y[0].a?-1:1);if(up.length)return up[0][1];return Math.max(0,REMPS.length-1)}
-function useRem(i){RSEL=i;const r=REMPS[i];if(r)PER=mkPer(r.a,r.z)}
+function useRem(i){RSEL=i;const r=REMPS[i];if(r)PER=mkPer(r.a,r.z);else if(!CFG.ref)PER=mkPer(TODAY,addD(TODAY,6))}
 useRem(pickRem());
 function remLabel(r){const o={day:"numeric",month:"short"};return DT(r.a).toLocaleDateString("fr-FR",o)+" → "+DT(r.z).toLocaleDateString("fr-FR",o)}
 /* Aperçu de passation local : uniquement les données opérationnelles de la période choisie. */
@@ -2659,6 +2659,30 @@ async function remEditSave(event){
  }catch(e){if(feedback.isConnected)feedback.textContent=e.message;else toast(e.message)}
  finally{button.disabled=false}
 }
+let remDelTarget=null;
+function remDelOpen(){
+ const r=REMPS[RSEL];
+ if(CFG.ref||!r||!secureBooted||!secureKey||secureConflictDetected)return;
+ remDelTarget={index:RSEL,raw:TOUR_STORE.getItem(REM_EDIT_KEY)};
+ document.getElementById("pki").innerHTML=`<div class="grab"></div><h3 id="rem-del-title" tabindex="-1">Supprimer le remplacement ?</h3><p class="sub">${r.qui?esc(r.qui)+" · ":""}${remLabel(r)}. Seule cette période est supprimée. Les passages et les fiches restent en place.</p><p class="sub" id="rem-del-feedback" role="status"></p><div class="acts"><button type="button" class="btn" id="rem-del-save" onclick="remDelConfirm()">Confirmer la suppression</button><button type="button" class="btn ghost" onclick="closePk()">Annuler</button></div>`;
+ document.getElementById("pk").classList.add("on");
+ document.getElementById("rem-del-title").focus();
+}
+async function remDelConfirm(){
+ const target=remDelTarget,button=document.getElementById("rem-del-save"),feedback=document.getElementById("rem-del-feedback");
+ if(!target||!button||button.disabled||CFG.ref||!secureBooted||!secureKey||secureConflictDetected)return;
+ button.disabled=true;feedback.textContent="";
+ try{
+  const {index,raw}=target;
+  if(RSEL!==index||!REMPS[index]||TOUR_STORE.getItem(REM_EDIT_KEY)!==raw||raw!==JSON.stringify(REMPS))throw Error("Le registre a changé. Ferme puis rouvre la période.");
+  const next=REMPS.filter((_,i)=>i!==index);
+  await tqCommitVaultKey(REM_EDIT_KEY,JSON.stringify(next),raw);
+  REMPS=next;useRem(pickRem());
+  if(remDelTarget===target){remDelTarget=null;closePk()}
+  render();toast("Remplacement supprimé sur cet appareil.");
+ }catch(e){if(feedback.isConnected)feedback.textContent=e.message;else toast(e.message)}
+ finally{button.disabled=false}
+}
 function remPreviewDays(r){
  const ISO=/^\d{4}-\d{2}-\d{2}$/;
  if(!r||![r.a,r.z].every(d=>typeof d==="string"&&ISO.test(d)&&!Number.isNaN(DT(d).valueOf())&&iso(DT(d))===d)||r.z<r.a||r.z>addD(r.a,6))return null;
@@ -2700,7 +2724,7 @@ function remStat(r){const R=mkPer(r.a,r.z);let tot=0,vu=0;R.forEach(d=>{const L=
 function viewRem(){const S=REMPS.map((r,i)=>[r,i]).sort((x,y)=>x[0].a<y[0].a?1:-1);
  return `${S.map(([r,i])=>{const s=remStat(r),pc=s.tot?Math.round(s.vu/s.tot*100):0;return `<button class="rc ${i===RSEL?"on":""}" onclick="useRem(${i});render()"><div class="rch"><b>${remLabel(r)}</b><span class="ob ${s.st==="en cours"?"ok":s.st==="à venir"?"due":""}">${s.st}</span></div><div class="sub">${r.qui?"Remplaçant(e) : "+esc(r.qui)+" · ":""}${mkPer(r.a,r.z).length} jours · ${s.vu}/${s.tot} passages validés</div><div class="svb" style="margin-top:6px"><i class="ok" style="width:${pc}%"></i></div></button>`}).join("")}
  ${EDIT||!CFG.ref?`<details class="hst blk"><summary>＋ Nouveau remplacement</summary><label class="fl">Premier jour<input type="date" id="ra"></label><label class="fl">Dernier jour<input type="date" id="rz"></label><label class="fl">Remplaçant(e)<input type="search" id="rq" placeholder="Prénom"></label><button class="btn" onclick="remAdd()">Créer</button></details>`:""}
- ${REMPS[RSEL]?`<div class="grp">Remplacement sélectionné · ${remLabel(REMPS[RSEL])}</div><div class="acts" style="margin-bottom:12px"><button class="btn" onclick="day=PER[0];document.querySelector('[data-t=tour]').click()">Voir la tournée du ${short(PER[0])}</button>${remPreviewDays(REMPS[RSEL])?`<button type="button" class="btn ghost" onclick="remPreviewOpen()">Vérifier la semaine · aperçu privé</button>`:""}${!CFG.ref&&remEditable(REMPS[RSEL],TODAY)?`<button type="button" class="btn ghost" onclick="remEditOpen()">Modifier les dates</button>`:""}${EDIT&&REMPS.length>1?`<button class="btn ghost" id="rdel" onclick="remDel(this)">Supprimer</button>`:""}</div>${suivi()}${viewPlan()}<div class="blk"><div class="lab">Jours particuliers · ${perLabel()}</div>${P.filter(p=>perDays(p).length<PER.length).map(p=>`<div style="margin:7px 0;display:flex;justify-content:space-between;gap:10px"><b>${p.n}</b><span class="sub" style="text-align:right">${perDays(p).map(short).join(", ")||"aucun passage"}</span></div>`).join("")}</div>${statsBlock()}`:""}
+ ${REMPS[RSEL]?`<div class="grp">Remplacement sélectionné · ${remLabel(REMPS[RSEL])}</div><div class="acts" style="margin-bottom:12px"><button class="btn" onclick="day=PER[0];document.querySelector('[data-t=tour]').click()">Voir la tournée du ${short(PER[0])}</button>${remPreviewDays(REMPS[RSEL])?`<button type="button" class="btn ghost" onclick="remPreviewOpen()">Vérifier la semaine · aperçu privé</button>`:""}${!CFG.ref&&remEditable(REMPS[RSEL],TODAY)?`<button type="button" class="btn ghost" onclick="remEditOpen()">Modifier les dates</button>`:""}${!CFG.ref?`<button type="button" class="btn ghost" onclick="remDelOpen()">Supprimer le remplacement</button>`:EDIT&&REMPS.length>1?`<button class="btn ghost" id="rdel" onclick="remDel(this)">Supprimer</button>`:""}</div>${suivi()}${viewPlan()}<div class="blk"><div class="lab">Jours particuliers · ${perLabel()}</div>${P.filter(p=>perDays(p).length<PER.length).map(p=>`<div style="margin:7px 0;display:flex;justify-content:space-between;gap:10px"><b>${p.n}</b><span class="sub" style="text-align:right">${perDays(p).map(short).join(", ")||"aucun passage"}</span></div>`).join("")}</div>${statsBlock()}`:""}
  ${ARCH.length?`<div class="grp">Anciennes archives</div>${ARCH.map(a=>`<button class="li" onclick="showArch('${a.id}')"><span class="av">📁</span><span class="x"><div><b>${perOf(a)}</b></div></span><span class="ar">›</span></button>`).join("")}`:""}`}
 async function remSave(msg){st.set("remps",REMPS);if(CFG.ref)await cfgSave(msg);else toast(msg)}
 async function remAdd(){const a=document.getElementById("ra").value,z=document.getElementById("rz").value,q=document.getElementById("rq").value.trim();if(!a||!z||z<a){toast("Vérifie les dates");return}REMPS=REMPS.concat({a,z,qui:q});useRem(REMPS.length-1);await remSave("Remplacement créé");render()}
