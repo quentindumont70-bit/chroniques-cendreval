@@ -80,3 +80,50 @@ test('V129: routes réelles, thème partagé, cache iPhone et Tournée isolée',
  assert.doesNotMatch(js,/localStorage\.setItem|fetch\(|XMLHttpRequest|WebSocket|tidel_|Topaze/);
  assert.doesNotMatch(tournee,/nutrition-hub\.js/);
 });
+
+test('Kitchen: le minuteur de la session se contrôle directement à côté de l’étape', async()=>{
+ const page=await read('kitchen.html');
+ assert.match(page, /id="cookStep"[\s\S]*?class="cook-inline-timer"[\s\S]*?id="cookInlineToggle"[\s\S]*?id="cookStock"/);
+ const timer=page.match(/function left\(\)[\s\S]+?(?=\$\('timerMinutes'\)\.onchange)/)[0];
+ const handlers=page.match(/\$\('timerStart'\)\.onclick=[\s\S]+?(?=\$\('timerReset'\)\.onclick)/)[0];
+ const nodes=new Map();
+ function $(id){
+  if(!nodes.has(id))nodes.set(id,{textContent:'',disabled:false,classList:{toggle(){}},click(){if(!this.disabled)this.onclick();}});
+  return nodes.get(id);
+ }
+ let now=1000,writes=0;
+ const ctx={$,Date:{now:()=>now},cookBlocked:false,cooking:{deadline:null,remaining:300000,duration:300000},
+  saveCook(next){writes++;ctx.cooking=next;ctx.drawTimer();}};
+ runInNewContext(timer+handlers,ctx,{timeout:1000});
+ const quick=$('cookInlineToggle');
+ const expectClock=(value,label)=>{
+  assert.equal($('cookInlineTime').textContent,value);
+  assert.equal($('timerDisplay').textContent,value);
+  assert.equal(quick.textContent,label);
+ };
+ ctx.drawTimer();
+ expectClock('05:00','Démarrer');
+ quick.click();
+ expectClock('05:00','Pause');
+ now+=21000;
+ ctx.drawTimer();
+ expectClock('04:39','Pause');
+ quick.click();
+ expectClock('04:39','Reprendre');
+ now+=20000;
+ ctx.drawTimer();
+ expectClock('04:39','Reprendre');
+ quick.click();
+ now+=279000;
+ ctx.drawTimer();
+ expectClock('00:00','Relancer');
+ assert.match($('timerStatus').textContent,/Temps écoulé/);
+ quick.click();
+ expectClock('05:00','Pause');
+ assert.equal(writes,4);
+ ctx.cookBlocked=true;
+ ctx.drawTimer();
+ assert.equal(quick.disabled,true);
+ quick.click();
+ assert.equal(writes,4);
+});
