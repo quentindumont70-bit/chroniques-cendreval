@@ -34,6 +34,8 @@ figcaption{position:absolute;inset:auto 0 0;padding:16px;background:linear-gradi
   body[data-gallery-land="veille"] main{isolation:isolate}
   body[data-gallery-land="veille"] .pickers{background:#101820de;border-color:#bc8f5a80}
   body[data-gallery-land="veille"] figure{box-shadow:0 12px 45px #040b1699;border-color:#c4955e}
+  .gallery-apply{display:flex;width:fit-content;align-items:center;padding:0 12px;border:1px solid #b78a5a;border-radius:8px;background:#131d25;color:#ffe0a6;font-weight:700;text-decoration:none;margin:8px 0}
+  .gallery-apply[hidden]{display:none}
   .jukebox{margin:14px 0 0;padding:13px 15px;border:1px solid #b78a5a71;border-radius:12px;background:#111c21e8}
   .jukebox summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;color:#ffdfa8;font:700 1rem Georgia,serif}
   .jukebox summary::before{content:"♫";display:grid;place-items:center;width:25px;height:25px;border:1px solid #c297655e;border-radius:7px;color:#f5ca91}
@@ -55,6 +57,7 @@ figcaption{position:absolute;inset:auto 0 0;padding:16px;background:linear-gradi
 </div>
 <figure><img id="scene-image" src="./plaines-tauren-jour.webp" width="1260" height="630" alt=""><figcaption aria-live="polite"><p class="eyebrow" id="scene-time">JOUR</p><h2 id="scene-title">Les hautes plaines</h2><p id="scene-text">Le jour se lève derrière les falaises de Mulgore.</p></figcaption></figure>
 <div class="gallery-controls"><p class="note">Illustrations originales inspirées de WoW. Dans le carnet, les décors suivent la race de ton personnage.</p><button class="gallery-open" id="gallery-open" type="button" aria-haspopup="dialog">Voir le paysage en entier</button></div>
+<a class="gallery-apply" id="gallery-apply" href="./?decor=veille" hidden>Utiliser comme fond du carnet ↗</a>
 <details class="jukebox" id="gallery-jukebox">
   <summary>Mini juke-box</summary>
   <p>Deux boucles originales 8 bits. À écouter quand tu en as envie.</p>
@@ -107,6 +110,9 @@ figcaption{position:absolute;inset:auto 0 0;padding:16px;background:linear-gradi
    const scene=worlds[land];
    const src='./'+scene.file+'-'+time+'.'+(scene.ext||'webp');
    document.body.dataset.galleryLand=land;
+   const apply=document.getElementById('gallery-apply');
+   apply.hidden=land!=='veille';
+   if(!apply.hidden)apply.href='./?decor=veille&lumiere='+time;
    if(land==='veille')document.body.style.setProperty('--veil-scene','url("'+src+'")');
    else document.body.style.removeProperty('--veil-scene');
    if(image.getAttribute('src')!==src)image.src=src;title.textContent=scene.title;label.textContent=time==='jour'?'JOUR':'NUIT';caption.textContent=scene[time];
