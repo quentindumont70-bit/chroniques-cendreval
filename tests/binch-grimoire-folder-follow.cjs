@@ -22,7 +22,7 @@ function ctx({folder=false,file=false,replacement=null,perm='granted',remembered
  const indexedDB={open:()=>{const q={result:{close(){},transaction(){const t={objectStore(){return {get(){const v={result:remembered};queueMicrotask(()=>v.onsuccess());return v},put(h){remembered=h;queueMicrotask(()=>t.oncomplete())}}}};return t}}};queueMicrotask(()=>q.onsuccess());return q}};
  vm.runInNewContext(code,{MutationObserver:class {constructor(cb){this.cb=cb}observe(n,opts){assert.equal(opts.childList,true);watches.set(n,this.cb)}},document:doc,window,indexedDB,localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)},setTimeout:(fn,delay)=>{assert.equal(delay,30000);timers.set(++i,fn);return i},clearTimeout:id=>timers.delete(id)});
  return {fake,doc,nodes,listeners,timers,imports,lookups,
- movePanelToLegacy:()=>{const slot=nodes['binch-easy-sync-slot'],box=slot.child,legacy=node('binch-sync-import-slot');box.parentNode=legacy;slot.child=null;legacy.child=box;watches.get(slot)?.();return box;},read:()=>read,requests:()=>requests,setFile:f=>replacement=f,
+ movePanelToLegacy:()=>{const slot=nodes['binch-easy-sync-slot'],box=nodes['binch-easy-sync-slot'].child??node('binch-sync-import-slot').child,legacy=node('binch-sync-import-slot');box.parentNode=legacy;slot.child=null;legacy.child=box;watches.get(slot)?.();return box;},read:()=>read,requests:()=>requests,setFile:f=>replacement=f,
  click:async id=>{await nodes[id].listeners.click();await flush()},
  toggle:async flag=>{await nodes['binch-easy-auto'].listeners.change({target:{checked:flag}});await flush()},
  visible:async flag=>{doc.visibilityState=flag?'visible':'hidden';listeners.visibilitychange();await flush()},
@@ -36,6 +36,10 @@ function ctx({folder=false,file=false,replacement=null,perm='granted',remembered
  assert.equal(A.movePanelToLegacy(),anchored);
  assert.equal(anchored.parentNode,A.nodes['binch-easy-sync-slot'],'repair later relocation without replacing panel');
  assert(A.nodes['binch-easy-folder']);assert(A.nodes['binch-easy-auto'].disabled);assert.equal(A.requests(),0);assert.equal(A.read(),0);
+ A.movePanelToLegacy();A.movePanelToLegacy();A.movePanelToLegacy();
+ assert.equal(anchored.parentNode.id,'binch-sync-import-slot','bound repeated adversarial moves');
+ A.listeners.focus();await flush();
+ assert.equal(anchored.parentNode,A.nodes['binch-easy-sync-slot'],'focus retries placement without polling');
  const legacy=ctx({folder:true,legacy:true,ready:'complete'});await flush();assert.equal(legacy.nodes['binch-easy-sync'].parent,'grimoire-bridge');
  A.setFile(A.fake('GrimoireSync-derniere-capture.json',21));
  await A.click('binch-easy-folder');assert.deepEqual(A.imports,[21]);
