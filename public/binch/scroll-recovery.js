@@ -52,11 +52,8 @@ function init(){
  window.addEventListener('scroll',schedule,{passive:true});window.addEventListener('resize',schedule,{passive:true});
  const nav=document.querySelector('#app nav.nav');
  nav?.addEventListener('click',()=>setTimeout(()=>{unlock();paint()},0));
- // Touch scroll is native; only forward a desktop wheel over the horizontal nav.
- nav?.addEventListener('wheel',e=>{
-  if(!matchMedia('(pointer:fine)').matches||modal()||native()||Math.abs(e.deltaX)>=Math.abs(e.deltaY)||!e.deltaY)return;
-  e.preventDefault();unlock();window.scrollBy({top:e.deltaY,behavior:'instant'});
- },{passive:false});
+
+ // Leave wheel and touch gestures to the browser. The button below is an explicit fallback.
  document.addEventListener('binch:display-preferences',()=>{unlock();paint()});
  document.addEventListener('keydown',e=>{if(e.key!=='PageDown'||modal()||native()||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;
   const start=window.scrollY;setTimeout(()=>{if(window.scrollY===start)unlock()},100);
