@@ -1,6 +1,7 @@
 /* La Binch · reminder on the command screen, with a single quest record in Secrets & incontournables. */
 (()=>{'use strict';
 const GUIDE='https://wow-forever.gg/guides/collections/cozy-sleeping-bag/';
+const QUEST_START='https://wowforever.gg/fr/atlas/savoirs/quetes/and-that-note-you-found-q79007/';
 const BUILD='https://www.icy-veins.com/wow-forever/feral-druid-leveling/';
 const STORE='grimoire.hub.v3',QUEST='bag-quest',DONE='grimoire.discovery.done.v1';
 const $=id=>document.getElementById(id);
@@ -25,9 +26,9 @@ async function copy(value,button){
  catch{window.prompt('Copier les coordonnées',value)}
 }
 const locations=[
- ['Tarides, sud du camp Taurajo','/way #1413 46.1 74.3','Départ de la chaîne : dépouille calcinée.'],
- ['Marche de l’Ouest, ferme d’Alexston','/way #1436 37.3 50.4','Remettre la note et prendre Stepping Stones (territoire Alliance).'],
- ['Serres-Rocheuses, camp abandonné','/way #1442 40.6 52.4','Cliquer Pocket Litter : sac Old Toolbox 12 places.']
+ ['Les Tarides, au sud du camp Taurajo','/way #1413 46.35 73.89','Clique les Restes brûlés dans la tour calcinée et accepte « … et cette note que vous avez trouvée ».'],
+ ['Marche de l’Ouest, ferme d’Alexston','/way #1436 37.41 50.70','Rends la note aux Restes brûlés, puis prends « Tort-tue » sur la Planche à clous toute proche (territoire Alliance).'],
+ ['Les Serres-Rocheuses, campement abandonné','/way #1442 40.8 52.6','Rends « Tort-tue » à la Litière de poche et récupère la Vieille boîte à outils, un sac de 12 places.']
 ];
 function paint(){
  const panel=$('binch-remember-bag');if(!panel)return;
@@ -41,7 +42,7 @@ function mount(){
  if($('binch-remember-bag'))return;
  const home=$('page-hub');if(!home)return;
  const panel=document.createElement('section');panel.id='binch-remember-bag';panel.className='binch-remember-bag panel section';
- panel.innerHTML='<header class="binch-remember-head"><div><div class="eyebrow">NE PAS OUBLIER · INCONTOURNABLES</div><h2>Sac 12 places gratuit dès le niveau 14</h2><p id="binch-remember-profile">Tauren · Horde</p></div><strong id="binch-remember-state">À faire dès le niveau 14</strong></header><p>La chaîne cachée du <strong>Cozy Sleeping Bag</strong> donne à la Horde l’<strong>Old Toolbox (12 emplacements)</strong> dès la quête <em>Stepping Stones</em>. Tu peux poursuivre ensuite pour le sac de couchage et son bonus XP.</p><details id="binch-remember-details"><summary>Mini-guide du trajet Tauren (3 étapes pour le sac)</summary><ol>'+locations.map(x=>'<li><strong>'+x[0]+'</strong><small>'+x[2]+'</small><div class="binch-remember-copy"><code>'+x[1]+'</code><button type="button" data-way="'+x[1]+'">Copier /way</button></div></li>').join('')+'</ol><p>Attention : trajet intercontinental et zone Alliance potentiellement dangereuse à bas niveau. La chaîne est accessible dès le niveau 14.</p></details><div class="binch-remember-actions"><button id="binch-remember-open" type="button">Voir dans Secrets & incontournables</button><button id="binch-remember-done" type="button">✓ Marquer terminé</button><a href="'+GUIDE+'" target="_blank" rel="noopener noreferrer">Guide détaillé</a><a href="'+BUILD+'" target="_blank" rel="noopener noreferrer">Mon build druide farouche pex ↗</a></div>';
+ panel.innerHTML='<header class="binch-remember-head"><div><div class="eyebrow">NE PAS OUBLIER · INCONTOURNABLES</div><h2>Sac 12 places gratuit dès le niveau 14</h2><p id="binch-remember-profile">Tauren · Horde</p></div><strong id="binch-remember-state">À faire dès le niveau 14</strong></header><p id="binch-remember-quest-start"><strong>Quête de départ (Horde) : <a href="'+QUEST_START+'" target="_blank" rel="noopener noreferrer">… et cette note que vous avez trouvée</a>.</strong><br>Clique les <strong>Restes brûlés</strong> dans la tour calcinée au sud du camp Taurajo, aux Tarides <strong>(46,35 / 73,89)</strong>.</p><p>Le sac de 12 places (<strong>Vieille boîte à outils</strong>) se récupère en rendant <strong>Tort-tue</strong> aux Serres-Rocheuses. Tu peux ensuite poursuivre la chaîne pour le sac de couchage et son bonus XP.</p><details id="binch-remember-details"><summary>Mini-guide du trajet Tauren (3 étapes pour le sac)</summary><ol>'+locations.map(x=>'<li><strong>'+x[0]+'</strong><small>'+x[2]+'</small><div class="binch-remember-copy"><code>'+x[1]+'</code><button type="button" data-way="'+x[1]+'">Copier /way</button></div></li>').join('')+'</ol><p>Attention : trajet intercontinental et zone Alliance potentiellement dangereuse à bas niveau. La chaîne est accessible dès le niveau 14.</p></details><div class="binch-remember-actions"><button id="binch-remember-open" type="button">Voir dans Secrets & incontournables</button><button id="binch-remember-done" type="button">✓ Marquer terminé</button><a href="'+GUIDE+'" target="_blank" rel="noopener noreferrer">Guide détaillé</a><a href="'+BUILD+'" target="_blank" rel="noopener noreferrer">Mon build druide farouche pex ↗</a></div>';
  // Place above other home cards while respecting the command-style hero.
  const front=$('binch-front');
  if(front)front.after(panel);else home.prepend(panel);
