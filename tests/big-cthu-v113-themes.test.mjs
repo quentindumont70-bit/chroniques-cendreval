@@ -16,7 +16,7 @@ function fixture(js,{initial=null,failStorage=false}={}){
   contains(target){return target===this},
   focus(){focusCount++}
  });
- const choices=['premium','organic','medical'].map(name=>make({dataset:{cthuChoice:name}}));
+ const choices=['premium','organic','medical','garden','tidecrypt'].map(name=>make({dataset:{cthuChoice:name}}));
  const toggle=make(),status=make({textContent:''}),label=make({textContent:''});
  const menu=make({hidden:true,querySelectorAll:()=>choices});
  const elements={cthuThemeToggle:toggle,cthuThemeMenu:menu,cthuThemeStatus:status,cthuThemeCurrent:label};
@@ -102,4 +102,57 @@ test('V113: préchargement sans scintillement et styles respectueux du mouvement
  assert.match(css,/#cthuThemeMenu\[hidden\]/);
  assert.match(css,/--cthu-accent/);
  assert.match(sw,/const CACHE='big-cthu-public-v2-v\d+'/);
+});
+
+test('Crypte des marées : menu, sélection persistante et autres décors inchangés', async()=>{
+ const [home,skin,js,asset,sw]=await Promise.all(['index.html','cockpit-skins.css','cockpit-themes.js','skin-tidecrypt.svg','sw.js'].map(read));
+ assert.match(home,/data-cthu-choice="tidecrypt"/);
+ assert.match(home,/class="skin-stage skin-tidecrypt" aria-labelledby="tidecrypt-title"/);
+ for(const target of ['agenda','capture','musique','maison'])assert.match(home,new RegExp('href="./'+target+'.html"'));
+ assert.match(skin,/tidecrypt[^\n]+skin-tidecrypt\{display:block\}/);
+ assert.match(skin,/url\('\.\/skin-tidecrypt\.svg'\)/);
+ assert.match(asset,/<svg /);
+ assert.match(sw,/'\.\/skin-tidecrypt\.svg','\.\/tidecrypt-player\.js'/);
+ const f=fixture(js);
+ f.toggle.handlers.click();
+ f.choices[4].handlers.click();
+ assert.equal(f.document.documentElement.dataset.cthuTheme,'tidecrypt');
+ assert.equal(f.label.textContent,'La Crypte des marées');
+ assert.equal(f.choices[4].attrs['aria-pressed'],'true');
+ assert.equal(f.menu.hidden,true);
+ const reopened=fixture(js,{initial:f.store.get('big-cthu-cockpit-theme-v1')});
+ assert.equal(reopened.document.documentElement.dataset.cthuTheme,'tidecrypt');
+ reopened.toggle.handlers.click();
+ reopened.choices[1].handlers.click();
+ assert.equal(reopened.document.documentElement.dataset.cthuTheme,'organic');
+ assert.equal(reopened.choices[4].attrs['aria-pressed'],'false');
+});
+
+test('Radio du phare : deux WAV originaux, jamais de lecture automatique',async()=>{
+ const [home,js]=await Promise.all(['index.html','tidecrypt-player.js'].map(read));
+ assert.match(home,/<audio id="tidecrypt-audio" controls preload="none"/);
+ assert.doesNotMatch(js,/\.play\s*\(/);
+ const addListeners=base=>({...base,addEventListener(key,fn){this[key]=fn}});
+ const radio=addListeners({open:false}),select=addListeners({value:'phare'});
+ let paused=0,observe,files=[],closed=[];
+ const audio={pause(){paused++},load(){},removeAttribute(){delete this.src}};
+ const nodes={'tidecrypt-radio':radio,'tidecrypt-track':select,'tidecrypt-audio':audio};
+ const root={dataset:{cthuTheme:'tidecrypt'}};
+ runInNewContext(js,{Blob,document:{documentElement:root,getElementById:id=>nodes[id]},window:addListeners({}),
+  URL:{createObjectURL(blob){files.push(blob);return 'blob:'+files.length},revokeObjectURL(url){closed.push(url)}},
+  MutationObserver:class{constructor(fn){observe=fn}observe(){}}
+ },{timeout:1000});
+ assert.equal(files.length,0);
+ radio.open=true; radio.toggle();
+ assert.equal(audio.src,'blob:1');
+ select.value='corail';select.change();
+ assert.equal(audio.src,'blob:2');
+ assert.equal(files[0].type,'audio/wav');
+ assert.equal(Buffer.from(await files[0].arrayBuffer()).subarray(0,4).toString(),'RIFF');
+ assert.notEqual(files[0].size,files[1].size);
+ root.dataset.cthuTheme='garden'; observe();
+ assert.equal(radio.open,false);
+ assert.equal(audio.src,undefined);
+ assert.equal(paused,2);
+ assert.deepEqual(closed,['blob:1','blob:2']);
 });
