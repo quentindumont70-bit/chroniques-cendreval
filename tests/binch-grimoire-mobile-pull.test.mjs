@@ -30,3 +30,11 @@ test('The observed 1.1 MB payload fits with room for its envelope',async()=>{
  assert.equal((await f.pull.refresh()).state,'updated');
  assert.equal(f.imports(),1);
 });
+
+test('The native Drive text capture works without waiting for the JSON wrapper',async()=>{
+ const raw='GF6|C:Druide%20Fictif,Royaume%20Fictif,22,DRUID,TAUREN,Horde,Durotar,0,'+recent+'|';
+ const f=make({raw});
+ assert.deepEqual(await f.pull.refresh(),{state:'updated',level:22,capturedAt:recent*1000});
+ const unrelated=make({raw:'return { secret = "not a capture" }'});
+ assert.equal((await unrelated.pull.refresh()).state,'invalid-capture');
+});
