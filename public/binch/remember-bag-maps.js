@@ -3,9 +3,9 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
 const maps=[
- {zone:'Les Tarides',subtitle:'1. Départ au sud du camp Taurajo',x:46.1,y:74.3,way:'/way #1413 46.1 74.3',img:'https://assets.wow-forever.gg/maps/wow_classic_beta/17.png?v=8a20388fbb'},
- {zone:'Marche de l’Ouest',subtitle:'2. Chariot brûlé de la ferme d’Alexston',x:37.3,y:50.4,way:'/way #1436 37.3 50.4',img:'https://assets.wow-forever.gg/maps/wow_classic_beta/40.png?v=952aa8539a'},
- {zone:'Serres-Rocheuses',subtitle:'3. Camp de Pocket Litter : Old Toolbox',x:40.6,y:52.4,way:'/way #1442 40.6 52.4',img:'https://assets.wow-forever.gg/maps/wow_classic_beta/406.png?v=3dc6cedef3'}
+ {zone:'Les Tarides',subtitle:'1. Restes brûlés : … et cette note que vous avez trouvée',x:46.35,y:73.89,way:'/way #1413 46.35 73.89',img:'https://assets.wow-forever.gg/maps/wow_classic_beta/17.png?v=8a20388fbb'},
+ {zone:'Marche de l’Ouest',subtitle:'2. Ferme d’Alexston : rends la note, puis prends Tort-tue',x:37.41,y:50.70,way:'/way #1436 37.41 50.70',img:'https://assets.wow-forever.gg/maps/wow_classic_beta/40.png?v=952aa8539a'},
+ {zone:'Serres-Rocheuses',subtitle:'3. Litière de poche : rends Tort-tue et récupère le sac',x:40.8,y:52.6,way:'/way #1442 40.8 52.6',img:'https://assets.wow-forever.gg/maps/wow_classic_beta/406.png?v=3dc6cedef3'}
 ];
 let active=0;
 function paint(){
