@@ -29,7 +29,7 @@ figcaption{position:absolute;inset:auto 0 0;padding:16px;background:linear-gradi
  #gallery-full-image{width:100%;height:auto;max-height:72vh;max-height:72dvh;min-height:0;aspect-ratio:auto;object-fit:contain;object-position:center;background:#0a1013;border-radius:7px}
  .gallery-dialog-note{margin:6px 0 0;font-size:.81rem;color:#d9d4c6}
 
-  body[data-gallery-land="veille"]{--veil-pigment:#ffdea6;background:#0d1921}
+  body[data-gallery-land="veille"]{--veil-pigment:#ffdea6;background:#0d1921;isolation:isolate}
   body[data-gallery-land="veille"]::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,#0b141dc2,#11212bb0 50%,#0b1521ee),var(--veil-scene) center/cover no-repeat;pointer-events:none}
   body[data-gallery-land="veille"] main{isolation:isolate}
   body[data-gallery-land="veille"] .pickers{background:#101820de;border-color:#bc8f5a80}
@@ -76,7 +76,7 @@ figcaption{position:absolute;inset:auto 0 0;padding:16px;background:linear-gradi
 </main><script>
 (()=>{
  const worlds={
-  veille:{file:'veille-ambre',ext:'svg',title:'La Veille d’ambre',jour:'Au petit matin, un pont suspendu relie les deux postes au-dessus du lac.',nuit:'Deux sentinelles se répondent par les lanternes. La lune se brise dans l’eau.'},
+  veille:{file:'veille-ambre',cover:true,bitmaps:{jour:'veille-ambre-aurore-v2.webp',nuit:'veille-ambre-lune-v2.webp'},title:'La Veille d’ambre',jour:'Au petit matin, un pont suspendu relie les deux postes au-dessus du lac.',nuit:'Deux sentinelles se répondent par les lanternes. La lune se brise dans l’eau.'},
   tauren:{file:'plaines-tauren',title:'Les hautes plaines',jour:'Le jour se lève derrière les falaises de Mulgore.',nuit:'Les torches réveillent les passerelles au-dessus de la plaine.'},
   elfe:{file:'foret-elfe',title:'La canopée des anciens',jour:'La lumière glisse jusqu’aux bassins sous les arbres-mondes.',nuit:'Les bassins reflètent la lune entre les racines.'},
   orc:{"file":"porte-orque","title":"La porte de Durotar","jour":"La lumière accroche les palissades au pied du canyon.","nuit":"Les braseros rougissent la grande porte d’Orgrimmar."},
@@ -108,7 +108,7 @@ figcaption{position:absolute;inset:auto 0 0;padding:16px;background:linear-gradi
  const image=document.getElementById('scene-image'),title=document.getElementById('scene-title'),label=document.getElementById('scene-time'),caption=document.getElementById('scene-text');
  const update=()=>{
    const scene=worlds[land];
-   const src='./'+scene.file+'-'+time+'.'+(scene.ext||'webp');
+   const src='./'+(scene.bitmaps?.[time]??scene.file+'-'+time+'.webp');
    document.body.dataset.galleryLand=land;
    const apply=document.getElementById('gallery-apply');
    apply.hidden=land!=='veille';
