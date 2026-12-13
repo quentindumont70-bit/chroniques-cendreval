@@ -14,15 +14,22 @@ export function createMobileCapturePull({readPrivateCapture,bridge,pairedCharact
   try{raw=await readPrivateCapture();}catch{return status('source-unreachable');}
   if(raw==null)return status('no-capture');
   if(typeof raw!=='string'||raw.length>MAX_CAPTURE_BYTES||new TextEncoder().encode(raw).length>MAX_CAPTURE_BYTES)return status('invalid-capture');
-  let envelope,snap;
+  let envelope=null,snap;
   try{
-   envelope=JSON.parse(raw);
-   if(envelope?.schema!=='labinch.capture.v1'||!Number.isSafeInteger(envelope.capturedUnix))return status('invalid-capture');
-   snap=bridge.parsePayload(raw);
+   const source=raw.trim();
+   if(source.startsWith('{')){
+    envelope=JSON.parse(source);
+    if(envelope?.schema!=='labinch.capture.v1'||!Number.isSafeInteger(envelope.capturedUnix))return status('invalid-capture');
+   }else if(!/^GF[3456]\|C:/.test(source)){
+    return status('invalid-capture');
+   }
+   // The existing Windows kit writes both the lean GF text file and a JSON
+   // envelope. Drive can synchronize the text earlier, or use it alone.
+   snap=bridge.parsePayload(source);
   }catch{return status('invalid-capture');}
   if(!same(snap,pairedCharacter))return status('identity-mismatch');
   const stamp=snap.timestamp*1000;
-  if(!Number.isSafeInteger(stamp)||stamp<=0||stamp>now()+MAX_FUTURE_MS||snap.timestamp!==envelope.capturedUnix)return status('invalid-capture');
+  if(!Number.isSafeInteger(stamp)||stamp<=0||stamp>now()+MAX_FUTURE_MS||(envelope&&snap.timestamp!==envelope.capturedUnix))return status('invalid-capture');
   try{
    const current=await readImported();
    // An exact timestamp is already accepted. A different currently selected
