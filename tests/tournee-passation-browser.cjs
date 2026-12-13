@@ -85,7 +85,7 @@ const FIXTURE = {
     // Photo d'entrée fictive pour Alpha (fichier de 1600×1200).
     const pickers = op.locator("#rem-guest-content details input[type=file]");
     assert.equal(await pickers.count(), 2);
-    await pickers.first().setInputFiles(fakePhoto());
+    await pickers.first().setInputFiles([fakePhoto(), fakePhoto()]);
     await op.waitForSelector("#rem-guest-content details img",{state:"attached"});
     try { await op.waitForFunction(() => /photo/.test(document.querySelector("#rem-guest-content p[role=status]")?.textContent || ""), null, {timeout: 15000}); }
     catch (e) { await op.screenshot({path:"/tmp/owner-fail.png"}); console.log("PKI:", (await op.evaluate(() => document.getElementById("pki").innerText)).slice(0,500), oerr); throw e; }
@@ -105,7 +105,7 @@ const FIXTURE = {
     assert(!/SECRET/.test(dump) && !dump.includes("BRAVO") && !dump.includes("remps") && !dump.includes("0600000000"), "aucun canari dans le lien : " + dump.match(/SECRET-[A-Z-]+/g));
     assert.deepEqual(keys, ["tidel_Pl", "tidel_hx_" + MON, "tidel_ordos", "tidel_pn_fic-a", "tidel_who"]);
     assert.deepEqual(JSON.parse(g.state.tidel_ordos).map(o => o.id), ["o1"]);
-    assert(Object.keys(g.photos).length === 1 && g.photos["fic-a"].startsWith("data:image/jpeg"));
+    assert(Object.keys(g.photos).length === 1 && g.photos["fic-a"].length === 2 && g.photos["fic-a"].every(u => u.startsWith("data:image/jpeg")), "deux photos pour Alpha");
     log("paquet : jours=" + g.days + " · clés=" + keys.join(", ") + " · photo=fic-a");
 
     // ---------- Invitée (Firefox, autre moteur, aucun coffre) ----------

@@ -29,6 +29,7 @@ const TEXT_FIELDS = Object.freeze({n: 200, a: 300, lieu: 300, h: 40, etage: 200,
 const LIST_FIELDS = Object.freeze({tel: 10, trt: 100, taches: 50, hosp: 50});
 export const PATIENT_FIELDS = Object.freeze(["id", ...Object.keys(TEXT_FIELDS), ...Object.keys(LIST_FIELDS), "sj"]);
 // Réductions successives des photos jusqu'à ce que le lien tienne dans un message.
+export const MAX_PHOTOS_PER_PATIENT = 12;
 export const PHOTO_STEPS = Object.freeze([[560, .6], [460, .55], [380, .5], [320, .45], [260, .4], [210, .36]]);
 
 export function b64u(bytes) {
@@ -204,9 +205,12 @@ export function checkPassation(p) {
   }
   if (!p.photos || typeof p.photos !== "object" || Array.isArray(p.photos)) throw new TypeError("Photos invalides");
   const photos = {};
-  for (const [id, url] of Object.entries(p.photos)) {
-    if (!ids.has(id) || typeof url !== "string" || url.length > 400_000 || !PHOTO.test(url)) throw new TypeError("Photo invalide");
-    photos[id] = url;
+  for (const [id, value] of Object.entries(p.photos)) {
+    // Une photo (ancien format) ou une liste de photos par patient.
+    const list = Array.isArray(value) ? value : [value];
+    if (!ids.has(id) || !list.length || list.length > MAX_PHOTOS_PER_PATIENT
+      || list.some(url => typeof url !== "string" || url.length > 400_000 || !PHOTO.test(url))) throw new TypeError("Photo invalide");
+    photos[id] = list;
   }
   // Nettoyage de chaque valeur : JSON nettoyé en profondeur, texte brut nettoyé tel quel.
   const state = Object.create(null);
@@ -266,16 +270,32 @@ export async function buildPassationLink({days, exp, on, state, photos = {}}, {b
   const target = new URL(base);
   if (target.protocol !== "https:" && target.hostname !== "localhost" && target.hostname !== "127.0.0.1") throw new TypeError("Adresse HTTPS requise");
   target.hash = "";
-  const entries = Object.entries(photos).filter(([, url]) => typeof url === "string" && url.startsWith("data:image/"));
-  const steps = entries.length ? PHOTO_STEPS : [null];
-  for (const step of steps) {
+  const asList = v => (Array.isArray(v) ? v : [v]).filter(url => typeof url === "string" && url.startsWith("data:image/")).slice(0, MAX_PHOTOS_PER_PATIENT);
+  const entries = Object.entries(photos).map(([id, v]) => [id, asList(v)]).filter(([, list]) => list.length);
+  const total = entries.reduce((n, [, list]) => n + list.length, 0);
+  // D'abord toutes les photos, de plus en plus petites ; si ça ne tient toujours pas, on retire les dernières de chaque patient.
+  const last = PHOTO_STEPS[PHOTO_STEPS.length - 1];
+  const plans = entries.length ? PHOTO_STEPS.map(step => [step, MAX_PHOTOS_PER_PATIENT]) : [[null, 0]];
+  if (entries.length) for (let keep = MAX_PHOTOS_PER_PATIENT - 1; keep >= 1; keep--) plans.push([last, keep]);
+  const cache = new Map();
+  const shrunk = async (step, id, index, url) => {
+    const key = step[0] + ":" + step[1] + ":" + id + ":" + index;
+    if (!cache.has(key)) cache.set(key, await shrinkPhoto(url, step[0], step[1]));
+    return cache.get(key);
+  };
+  for (const [step, keep] of plans) {
     const small = {};
-    if (step) for (const [id, url] of entries) {
-      const out = await shrinkPhoto(url, step[0], step[1]);
-      if (typeof out === "string" && PHOTO.test(out)) small[id] = out;
+    let count = 0;
+    if (step) for (const [id, list] of entries) {
+      const done = [];
+      for (const [index, url] of list.slice(0, keep).entries()) {
+        const out = await shrunk(step, id, index, url);
+        if (typeof out === "string" && PHOTO.test(out)) done.push(out);
+      }
+      if (done.length) { small[id] = done; count += done.length; }
     }
     const link = target.href + "#" + await sealPassation({version: 3, days, exp, on, state, photos: small}, cryptoApi);
-    if (link.length <= maxLength) return {link, photos: Object.keys(small).length, length: link.length};
+    if (link.length <= maxLength) return {link, photos: count, dropped: total - count, length: link.length};
   }
   throw new RangeError(entries.length ? "Lien trop long : retire une ou deux photos, ou raccourcis la période." : "Période trop chargée pour un seul lien : raccourcis-la.");
 }

@@ -36,3 +36,16 @@ Périmètre : `big-cthu-beta/tournee-passation-link.js` (nouveau), mode invitée
 `tests/tournee-passation-*.{mjs,cjs}`, `tests/tournee-guest-preview.test.mjs`, `docs/TOURNEE-PASSATION.md`.
 
 Statut : PR ouverte, en attente de relecture et d’essai sur iPhone.
+
+---
+
+# Claude — Tournée · lien remplaçant : plusieurs photos par patient (13 décembre 2026)
+
+Base : 31af78c (main). Branche : `claude/tournee-lien-toutes-photos`. Aucun push sur main.
+
+Périmètre : `big-cthu-beta/tournee-passation-link.js` (photos en liste), feuille « Lien invité » de
+`big-cthu-beta/tournee-complete.html` (sélecteur multiple), `big-cthu-beta/sw.js` (cache v328),
+tests `tests/tournee-passation-link.test.mjs`, `tests/tournee-guest-preview.test.mjs`,
+`tests/tournee-passation-browser.cjs`, `docs/TOURNEE-PASSATION.md`.
+
+Statut : PR ouverte, en attente d'intégration (lien de Julie du lundi 14 décembre).

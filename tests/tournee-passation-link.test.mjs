@@ -129,3 +129,31 @@ test("photos : réduites pas à pas jusqu'à tenir dans un message", async () =>
     {base: "https://exemple.test/t.html", shrinkPhoto: async () => fakeJpeg(60000), maxLength: 5000}), /retire une ou deux photos/);
   await assert.rejects(L.buildPassationLink({days: [MON], exp, on: {}, state: {tidel_Pl: "[]"}}, {base: "http://exemple.test/t.html"}), /HTTPS/);
 });
+
+test("photos : toutes les photos d'un patient voyagent dans le lien, l'ancien format reste lu", async () => {
+  const B = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  const fakeJpeg = n => "data:image/jpeg;base64," + Array.from(crypto.getRandomValues(new Uint8Array(n)), b => B[b & 63]).join("");
+  const png = "data:image/png;base64,AAAA";
+  const shrinkPhoto = async (_url, side) => fakeJpeg(side * 4);
+  const state = {tidel_Pl: JSON.stringify(patients)};
+  const base = "https://exemple.test/big-cthu-beta/tournee-complete.html";
+  // Trois photos pour un patient, une pour l'autre, dans un seul lien.
+  const r = await L.buildPassationLink({days: [MON], exp, on: {[MON]: ["fic-a", "fic-c"]}, state, photos: {"fic-a": [png, png, png], "fic-c": [png]}}, {base, shrinkPhoto});
+  assert.equal(r.photos, 4); assert.equal(r.dropped, 0);
+  const g = await L.openPassation(r.link, {now});
+  assert.equal(g.photos["fic-a"].length, 3); assert.equal(g.photos["fic-c"].length, 1);
+  // Ancien format (une seule chaîne) : toujours accepté, relu comme une liste.
+  const old = await L.buildPassationLink({days: [MON], exp, on: {[MON]: ["fic-a"]}, state, photos: {"fic-a": png}}, {base, shrinkPhoto});
+  assert.equal(old.photos, 1);
+  assert.equal((await L.openPassation(old.link, {now})).photos["fic-a"].length, 1);
+  const legacy = await L.sealPassation(packet({photos: {"fic-a": fakeJpeg(200)}}));
+  assert.equal((await L.openPassation(base + "#" + legacy, {now})).photos["fic-a"].length, 1);
+  // Trop de photos pour le budget : on retire les dernières, on le dit, le lien reste valide.
+  const heavy = await L.buildPassationLink({days: [MON], exp, on: {[MON]: ["fic-a"]}, state, photos: {"fic-a": Array(12).fill(png)}},
+    {base, shrinkPhoto: async () => fakeJpeg(6000), maxLength: 30000});
+  assert(heavy.length <= 30000 && heavy.photos >= 1 && heavy.photos < 12 && heavy.dropped === 12 - heavy.photos, JSON.stringify(heavy.photos));
+  assert.equal((await L.openPassation(heavy.link, {now})).photos["fic-a"].length, heavy.photos);
+  // Plus de 12 photos par patient ou une photo hors fiche : refusé.
+  await assert.rejects(L.sealPassation(packet({photos: {"fic-a": Array(13).fill(fakeJpeg(50))}})), /Photo invalide/);
+  await assert.rejects(L.sealPassation(packet({photos: {"inconnu": [fakeJpeg(50)]}})), /Photo invalide/);
+});
