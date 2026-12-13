@@ -6,12 +6,16 @@ const milestones={Guerrier:[[10,'Posture défensive'],[30,'Posture berserker']],
 function read(k,f={}){try{return JSON.parse(localStorage.getItem(k))||f}catch{return f}}
 function profile(){const p=read(PROFILE),d=p.data||{},last=read('grimoire.bridge.last'),name=d.pseudo||'Aventurier',same=String(last.name||'').trim().toLocaleLowerCase('fr')===String(name).trim().toLocaleLowerCase('fr');return {...p,name,level:Math.max(1,Math.min(60,+d.level||1)),zone:(same?last.zone:null)||d.zone||'Zone non synchronisée'}}
 function key(p){return (p.name+'-'+p.race+'-'+p.classe).toLowerCase().replace(/[^a-z0-9]+/g,'-')}
+function cabestanReminder(p){
+ const q=window.BinchDiscoveries?.guideReminder?.('bag-ratchet');
+ return q?{id:q.id,n:q.level,c:q.category,t:q.title,d:q.description,source:q.source,s:p.level>=q.level?'now':'future',done:q.done}:null;
+}
 function route(p){
  const alliance=['Humain','Nain','Elfe','Gnome'],horde=['Orc','Tauren','Troll','MortVivant'];
  const faction=alliance.includes(p.race)?'Alliance':horde.includes(p.race)?'Horde':'Neutre';
  const allowed=z=>z&&Array.isArray(z.levels)&&z.levels.length>=2&&
    (['Neutre','Mixte'].includes(z.faction||'Neutre')||faction==='Neutre'||z.faction===faction);
- const out=[],zone=(window.GRIMOIRE_ZONES||[]).filter(z=>allowed(z)&&z.levels[0]<=p.level+5&&z.levels[1]>=p.level-2)
+ const cabestan=cabestanReminder(p),out=cabestan?[cabestan]:[],zone=(window.GRIMOIRE_ZONES||[]).filter(z=>allowed(z)&&z.levels[0]<=p.level+5&&z.levels[1]>=p.level-2)
    .sort((a,b)=>Math.abs(a.levels[0]-p.level)-Math.abs(b.levels[0]-p.level))[0];if(zone)out.push({id:'z-'+zone.id,n:p.level,c:'Zone',t:'Explorer '+zone.name,d:zone.places,s:'now'});for(const [n,t] of (milestones[p.classe]||[]).filter(x=>x[0]>=p.level-2&&x[0]<=p.level+12).slice(0,2))out.push({id:'c-'+n+'-'+t,n,c:'Quête de classe',t,d:'Étape essentielle pour '+p.classe+'.',s:n<=p.level?'now':'next'});const dungeon=(window.GRIMOIRE_DUNGEONS||[]).filter(d=>d.levels[0]<=p.level+8&&d.levels[1]>=p.level).sort((a,b)=>Math.abs(a.levels[0]-p.level)-Math.abs(b.levels[0]-p.level))[0];if(dungeon)out.push({id:'d-'+dungeon.id,n:dungeon.levels[0],c:'Donjon',t:dungeon.name,d:'Rassemble les quêtes avant le départ.',s:dungeon.levels[0]<=p.level?'now':'next'});for(const job of (p.jobs||[]).slice(0,2))out.push({id:'j-'+job,n:p.level,c:'Métier',t:'Faire progresser '+job,d:'Maître, recettes et composants à vérifier.',s:'now'});out.push({id:'sleep',n:14,c:'Secret',t:'La chaîne du sac de couchage',d:'Un incontournable Forever à préparer tôt.',s:p.level>=12?'now':'future'},{id:'level',n:Math.min(60,p.level+1),c:'Progression',t:'Préparer le niveau '+Math.min(60,p.level+1),d:'Compétences, consommables et prochain trajet.',s:'next'});return out.sort((a,b)=>a.n-b.n)}
 
 function pins(p=profile()){const v=read(PIN+key(p),{});return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}
@@ -192,6 +196,8 @@ function renderResume(p,all,done,stored){
 }
 function renderRoute(){
  const p=profile(),natural=route(p),stored=pins(p),done=read(DONE+key(p));
+ // The Cabestan card is the source of truth, including after reload or manual undo.
+ const bag=natural.find(q=>q.id==='discovery:bag-ratchet');if(bag)done[bag.id]=bag.done;
  const all=natural.concat(Object.values(stored).filter(i=>i&&!natural.some(n=>n.id===i.id)))
    .sort((a,b)=>Number(a.n)-Number(b.n)||String(a.t).localeCompare(String(b.t),'fr'));
  const pinned=all.filter(i=>stored[i.id]);

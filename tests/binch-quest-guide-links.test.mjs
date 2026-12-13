@@ -35,7 +35,7 @@ test('public entry keeps native hash history and loads every reminder variant',(
  assert.match(index,/addEventListener\('hashchange',routeChanged\)/);
  assert.match(index,/id="sac-tarides"/);
  assert.match(index,/remember-bag\.js\?v=004/);
- assert.match(index,/player-home\.js\?v=032/);
+ assert.match(index,/player-home\.js\?v=033/);
  assert.match(index,/ultimate-briefing\.js\?v=007/);
  assert.match(read('remember-bag.js'),/href=".*guideHref\(QUEST\)/);
  assert.match(read('player-home.js'),/id==='sleep'\?'bag-quest':id/);
