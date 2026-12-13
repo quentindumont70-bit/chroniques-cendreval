@@ -44,10 +44,10 @@ test('stale or unavailable active log and other realm never claim current progre
 
 test('actual guide entry feeds progress only to the sleeping-bag card',()=>{
  const html=readFileSync(new URL('../public/binch/index.html',import.meta.url),'utf8');
- assert.match(html,/src="\.\/quest-bag-progress\.js\?v=001"/);
+ assert.match(html,/src="\.\/quest-bag-progress\.js\?v=002"/);
  assert.match(html,/opened&&q.id==='bag-quest'&&window.BinchBagProgress/);
  assert.match(html,/id="sac-tarides"/);
- const render=html.match(/function bagProgress\(profile,done\)\{[\s\S]*?(?=function showGuide\(hash\))/)[0];
+ const render=html.match(/function bagPoints\(step,mode,copy=false\)\{[\s\S]*?(?=function showGuide\(hash\))/)[0];
  const active=capture({questLog:[{id:79192,complete:true}],questIdList:['79007']});
  const content=runInNewContext(render+'\n;bagProgress(toon,{})',{
   window:{...window,BinchCapture:{state:()=>({kind:'recent'}),label:()=>'Capture récente'}},toon,esc:s=>s,
