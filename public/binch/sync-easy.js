@@ -5,7 +5,7 @@ const supportsFile=Boolean(window.showOpenFilePicker&&window.indexedDB);
 const supportsFolder=Boolean(window.showDirectoryPicker&&window.indexedDB);
 const supported=supportsFile||supportsFolder;
 const CAPTURES=['GrimoireSync.lua','GrimoireSync-derniere-capture.json'];
-let busy=false,handle=null,auto=false,timer=null;
+let busy=false,handle=null,auto=false,timer=null,restorePanel=()=>{};
 function status(msg,state='ok'){for(const id of ['binch-easy-status','binch-sync-assistant-status']){const e=$(id);if(e){e.textContent=msg;e.dataset.state=state}}}
 function database(){return new Promise((resolve,reject)=>{const q=indexedDB.open(DB,1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains(STORE))q.result.createObjectStore(STORE)};q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error||Error('Stockage indisponible'))})}
 async function put(h){const db=await database();try{await new Promise((yes,no)=>{const t=db.transaction(STORE,'readwrite');t.objectStore(STORE).put(h,KEY);t.oncomplete=yes;t.onerror=()=>no(t.error)})}finally{db.close()}}
@@ -63,6 +63,7 @@ async function refresh(){
  if(auto){try{if(await permission(handle))startAuto()}catch{}}
 }
 function resumeAuto(){
+ restorePanel();
  if(!auto||document.visibilityState!=='visible')return;
  readNow(false,true).finally(startAuto);
 }
@@ -79,9 +80,22 @@ function startAuto(){
  },30000);
 }
 async function toggleAuto(e){auto=Boolean(e.target.checked);if(auto){if(!handle){auto=false;status('Sélectionne d’abord ton fichier','warning')}else if(!await permission(handle,true)){auto=false;status('Le navigateur demande ton autorisation de lecture','warning')}else{status('Surveillance active tant que cet onglet est ouvert. /reload met à jour le fichier.');await readNow(false,true)}}else status('Surveillance mise en pause.');localStorage.setItem(AUTO_KEY,auto?'1':'0');startAuto();paint()}
-async function mount(){const host=$('binch-easy-sync-slot')||$('grimoire-bridge');if(!host||$('binch-easy-sync'))return;const box=document.createElement('div');box.id='binch-easy-sync';box.className='binch-easy-panel';
+function pinInVisibleSlot(slot,box){
+ if(!slot)return;
+ // Some legacy UI builders move existing panels while setting up their own slots.
+ // Repair only removal from the visible slot; reuse this node to keep its handlers and live state.
+ let remaining=3;
+ const pin=()=>{if(box.parentNode!==slot&&remaining>0){remaining--;slot.prepend(box)}};
+ restorePanel=()=>{remaining=3;pin()};
+ pin();
+ if(typeof MutationObserver!=='undefined')new MutationObserver(pin).observe(slot,{childList:true});
+}
+async function mount(){
+ const slot=$('binch-easy-sync-slot'),host=slot||$('grimoire-bridge');
+ if(!host||$('binch-easy-sync'))return;
+ const box=document.createElement('div');box.id='binch-easy-sync';box.className='binch-easy-panel';
 box.innerHTML='<div class="binch-easy-heading"><div><span class="binch-easy-eyebrow">Synchronisation · mode facile</span><h3>Ton personnage, sans ressaisie</h3><p>Installe GrimoireSync une fois, fais <code>/reload</code> en jeu. Choisis ici le dossier qui contient <code>GrimoireSync.lua</code> (ou le dossier Drive de capture), puis active le suivi automatique.</p></div><span class="binch-easy-mark" aria-hidden="true">↻</span></div>'+
-(supported?'<div class="binch-easy-actions">'+(supportsFolder?'<button type="button" id="binch-easy-folder">Choisir le dossier de capture</button>':'')+(supportsFile?'<button type="button" id="binch-easy-action">Choisir un fichier</button>':'')+'<button type="button" id="binch-easy-refresh">Actualiser</button></div><label class="binch-easy-toggle"><input type="checkbox" id="binch-easy-auto"><span><strong>Suivre automatiquement les prochains /reload</strong><small>Lecture à ton retour dans l’onglet puis toutes les 30 secondes tant qu’il est visible. Le dossier est recommandé si WoW ou Drive remplace le fichier. La Binch n’envoie aucune capture sur Internet.</small></span></label><p id="binch-easy-status" role="status" aria-live="polite">Aucun fichier sélectionné.</p><div class="binch-easy-explain">Ton navigateur peut demander à nouveau l’autorisation au prochain lancement. Sinon, utilise le bouton d’import manuel situé plus bas.</div>':'<div class="binch-easy-explain">Le suivi local est disponible sur Chrome et Edge compatibles sur PC. Ici, utilise l’import manuel plus bas (capture Lua ou JSON Drive).</div><p id="binch-easy-status" role="status">Import manuel disponible.</p>');host.prepend(box);
+(supported?'<div class="binch-easy-actions">'+(supportsFolder?'<button type="button" id="binch-easy-folder">Choisir le dossier de capture</button>':'')+(supportsFile?'<button type="button" id="binch-easy-action">Choisir un fichier</button>':'')+'<button type="button" id="binch-easy-refresh">Actualiser</button></div><label class="binch-easy-toggle"><input type="checkbox" id="binch-easy-auto"><span><strong>Suivre automatiquement les prochains /reload</strong><small>Lecture à ton retour dans l’onglet puis toutes les 30 secondes tant qu’il est visible. Le dossier est recommandé si WoW ou Drive remplace le fichier. La Binch n’envoie aucune capture sur Internet.</small></span></label><p id="binch-easy-status" role="status" aria-live="polite">Aucun fichier sélectionné.</p><div class="binch-easy-explain">Ton navigateur peut demander à nouveau l’autorisation au prochain lancement. Sinon, utilise le bouton d’import manuel situé plus bas.</div>':'<div class="binch-easy-explain">Le suivi local est disponible sur Chrome et Edge compatibles sur PC. Ici, utilise l’import manuel plus bas (capture Lua ou JSON Drive).</div><p id="binch-easy-status" role="status">Import manuel disponible.</p>');host.prepend(box);pinInVisibleSlot(slot,box);
 if(!supported)return;try{handle=await get()}catch(e){status('Mémorisation indisponible : '+e.message,'warning')}
 $('binch-easy-folder')?.addEventListener('click',()=>choose(true));$('binch-easy-action')?.addEventListener('click',()=>choose(false));$('binch-easy-refresh').addEventListener('click',refresh);$('binch-easy-auto').addEventListener('change',toggleAuto);paint();
 if(handle){auto=localStorage.getItem(AUTO_KEY)==='1';paint();status(auto?'Suivi automatique enregistré. Contrôle de la permission de lecture…':'Fichier mémorisé : clique sur Actualiser, ou active le suivi automatique.');try{if(auto&&await permission(handle)){await readNow(false,true);startAuto()}else if(auto){status('Suivi mémorisé, mais permission expirée : clique sur Actualiser pour la renouveler.','warning')}}catch(e){status('Accès au fichier : '+e.message,'warning')}}
