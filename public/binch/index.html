@@ -379,6 +379,14 @@ border:1px solid #6f6b50aa;border-radius:6px;color:#f2e3bc;font-size:.72rem}
 #page-hub #binch-adventure-home[data-exp-race="MortVivant"] .binch-character-card{border-color:#8e9b65;background-position:center,73% center,center}
 #page-hub #binch-adventure-home .binch-exp-modes a{display:inline-flex;align-items:center;min-height:44px;padding:4px 8px;color:#ffe4b2;text-underline-offset:.2em;font:700 .76rem Inter,system-ui,sans-serif}
 </style>
+<style id="binch-capture-delta-style">
+#app #binch-capture-delta{border:1px solid #aa956bbb;border-inline-start:3px solid #d5b879;border-radius:8px;padding:0 10px 6px;background:#1a2e2ce8;color:#fff4db}
+#app #binch-capture-delta summary{min-height:44px;padding:10px 0;color:#f4d296;font-size:.81rem;font-weight:750;cursor:pointer;overflow-wrap:anywhere}
+#app #binch-capture-delta summary:focus-visible{outline:2px solid #ffdc92;outline-offset:3px}
+#app #binch-capture-delta ul{margin:0 0 6px;padding-inline-start:20px;overflow-wrap:anywhere}
+#app #binch-capture-delta small{font-size:.73rem;color:#e3ddcc}
+</style>
+<script src="./grimoire-capture-delta.js?v=001" defer></script>
 <style id="binch-viewport-scenes">
 /* A fixed scene owns the viewport; contents can scroll on top on iOS. */
 body:has(#app:not(.hidden) #binch-adventure-home){
@@ -1763,6 +1771,9 @@ function importCharacter(snap){
  const last={name:next,realm:snap.realm,level:snap.level,zone:snap.zone,xp:snap.xp,xpMax:snap.xpMax,restedXP:snap.restedXP,questIds:snap.questIds.length,questLog:snap.questLog||[],questLogAPI:snap.questLogAPI||'unavailable',inventory:snap.inventory,equipment:snap.equipment,capturedAt:window.BinchCapture.fromGameSeconds(snap.timestamp),updated:new Date().toISOString(),completed};
  last.bagQuestStep=BAG_CHAIN.reduce((a,[id,label])=>snap.questIds.includes(id)?label:a,'Pas encore détectée');
  last.questIdList=snap.questIds;
+ let previousCapture=null;
+ try{previousCapture=JSON.parse(localStorage.getItem('grimoire.bridge.last'))}catch{}
+ last.sessionDelta=window.BinchCaptureDelta?.compare(previousCapture,last)||null;
  localStorage.setItem('grimoire.bridge.last',JSON.stringify(last));
  const craftKey='grimoire.craft.v1';let craft={};try{craft=JSON.parse(localStorage.getItem(craftKey))||{}}catch{}craft.imports=craft.imports||{};craft.imports=Object.assign(craft.imports,{[next.trim().toLowerCase()+'-'+newRace+'-'+newClass]:{skills:snap.skills||{},updated:new Date().toISOString()}});localStorage.setItem(craftKey,JSON.stringify(craft));
  renderStatus('Profil importé : '+next+' · niveau '+snap.level+' · '+snap.zone+' · '+(snap.questLogAPI!=='unavailable'?(snap.questLog||[]).length+' quêtes actives identifiées':'journal de quêtes indisponible')+' · '+completed+' découverte(s) validée(s) · '+Object.keys(snap.skills||{}).length+' métiers.');
