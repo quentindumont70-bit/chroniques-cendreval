@@ -105,14 +105,18 @@ test('V113: préchargement sans scintillement et styles respectueux du mouvement
 });
 
 test('Crypte des marées : menu, sélection persistante et autres décors inchangés', async()=>{
- const [home,skin,js,asset,sw]=await Promise.all(['index.html','cockpit-skins.css','cockpit-themes.js','skin-tidecrypt.svg','sw.js'].map(read));
+ const [home,skin,js,sw]=await Promise.all(['index.html','cockpit-skins.css','cockpit-themes.js','sw.js'].map(read));
+ const asset=await readFile(new URL('skin-tidecrypt-horizon-v2.webp',base));
  assert.match(home,/data-cthu-choice="tidecrypt"/);
  assert.match(home,/class="skin-stage skin-tidecrypt" aria-labelledby="tidecrypt-title"/);
  for(const target of ['agenda','capture','musique','maison'])assert.match(home,new RegExp('href="./'+target+'.html"'));
  assert.match(skin,/tidecrypt[^\n]+skin-tidecrypt\{display:block\}/);
- assert.match(skin,/url\('\.\/skin-tidecrypt\.svg'\)/);
- assert.match(asset,/<svg /);
- assert.match(sw,/'\.\/skin-tidecrypt\.svg','\.\/tidecrypt-player\.js'/);
+ assert.equal(asset.subarray(8,12).toString('ascii'),'WEBP');
+ const fixed=skin.match(/html\[data-cthu-theme=tidecrypt\] body\[data-cthu-skin-live\] \.page::before\{([^}]+)\}/);
+ assert.match(fixed?.[1]||'',/position:fixed/);
+ assert.match(fixed?.[1]||'',/skin-tidecrypt-horizon-v2\.webp/);
+ assert.doesNotMatch(skin.match(/\.tidecrypt-lighthouse \{([^}]+)\}/)?.[1]||'',/url\(/);
+ assert.match(sw,/'\.\/skin-tidecrypt-horizon-v2\.webp','\.\/tidecrypt-player\.js'/);
  const f=fixture(js);
  f.toggle.handlers.click();
  f.choices[4].handlers.click();
