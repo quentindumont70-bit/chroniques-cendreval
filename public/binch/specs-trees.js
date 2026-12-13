@@ -99,13 +99,28 @@ function validateRoute(){
 }
 function render(){
  const host=$('binch-spec-tree-visual');if(!host)return;
- const select=$('binch-specs-level'),level=Number(select?.value)||10,g=$('binch-specs-selection')?.textContent||'';
+ const select=$('binch-specs-level'),level=Number(select?.value)||10,g=$('binch-specs-selection')?.textContent||'',brief=$('binch-talent-brief');
+ if(brief)brief.hidden=true;
  if(!g.includes('Druide')){host.hidden=true;const old=$('binch-specs-route');if(old)old.hidden=false;return}host.hidden=false;const old=$('binch-specs-route');if(old)old.hidden=false;
  if(!dataset){host.innerHTML='<div class="binch-tree-info"><strong>Arbres du druide Forever</strong><p>'+esc(error||'Chargement des arbres de talents sourcés…')+'</p><a href="'+calc+'" target="_blank" rel="noopener noreferrer">Voir le calculateur Forever</a></div>';return}
  const isLeveling=String(g).toLocaleLowerCase('fr').includes('pex');
  const preset=presetCounts(g,level),presetValid=validatePreset(preset);
  const valid=isLeveling&&validateRoute(),earned=valid?points(level):new Map(),counts=valid?points(viewMode==='full'?60:level):presetValid?preset.counts:new Map(),next=valid?routes.find(x=>x.level===level+1):null;
  if(old)old.hidden=valid||presetValid;
+ if(brief&&valid){
+  const current=routes.find(x=>x.level===level);
+  const showRank=(talent,extra)=>{
+   if(!talent)return '';
+   const max=dataset.find(t=>t.name===talent.tree)?.talents.find(x=>x.name===talent.name)?.max;
+   const rank=(earned.get(talent.tree+'|'+talent.name)||0)+extra;
+   return talent.name+(max?' · '+rank+'/'+max:'');
+  };
+  $('binch-talent-now').textContent=showRank(current,0)||'Aucun rang prévu';
+  $('binch-talent-now-level').textContent='Niveau '+level;
+  $('binch-talent-next').textContent=showRank(next,1)||'Plan terminé';
+  $('binch-talent-next-level').textContent=next?'Niveau '+next.level:'Niveau 60';
+  brief.hidden=false;
+ }
  const treeHTML=dataset.map(t=>{
  const current=t.talents.reduce((n,x)=>n+(counts.get(t.name+'|'+x.name)||0),0);
  const cells=t.talents.map(x=>{
@@ -165,7 +180,7 @@ async function load(){
 function mount(){
  if($('binch-spec-tree-visual'))return;
  const page=$('page-specs'),route=$('binch-specs-route');if(!page||!route)return;
- const host=document.createElement('section');host.id='binch-spec-tree-visual';host.className='binch-spec-tree-visual';
+ const host=document.createElement('section');host.id='binch-spec-tree-visual';host.className='binch-spec-tree-visual';host.tabIndex=-1;host.setAttribute('aria-label','Arbres du druide et ordre des talents');
  route.before(host);
  const level=$('binch-specs-level'),cards=$('binch-specs-cards');
  level?.addEventListener('change',render);
@@ -174,6 +189,7 @@ function mount(){
  page.querySelector('#binch-specs-class')?.addEventListener('change',()=>setTimeout(render,0));
  document.querySelector('#app nav.nav [data-page="specs"]')?.addEventListener('click',()=>setTimeout(render,0));
  document.addEventListener('grimoire:sync',render);
+ document.addEventListener('binch:profile-updated',render);
  load();
 }
 function start(){if(mount())return;const main=$('#app main');if(!main)return;const observer=new MutationObserver(()=>{if(mount())observer.disconnect()});observer.observe(main,{childList:true});setTimeout(()=>observer.disconnect(),10000)}
