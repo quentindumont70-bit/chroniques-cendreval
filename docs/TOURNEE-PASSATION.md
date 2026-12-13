@@ -94,3 +94,17 @@ départ, mais demande un hébergement de données de santé (HDS) à arbitrer.
   « N retirée(s) : lien trop long » l'indique. Un lien déjà envoyé ne gagne pas de photos : en recréer un.
 - Dans la page ouverte depuis Claude (base de photos disponible), toutes les photos validées du patient
   sont aussi téléchargées puis embarquées ; non testé sur un vrai téléphone.
+
+## Photos gardées sur l'appareil (13 décembre 2026)
+
+Dans la page GitHub Pages, chaque fiche a « 📷 Prendre » et « 🖼 Galerie » : les photos (12 par patient)
+sont réduites (1100 px, JPEG), **chiffrées avec la clé du coffre** (AES-GCM, liée au patient et à la photo)
+et rangées dans IndexedDB (`bigcthu_tournee_photos_v1`), séparément du coffre JSON qui reste léger.
+Module : `big-cthu-beta/tournee-photo-store.js`. Le lien remplaçant les prend **toutes seules** :
+rien à rechoisir. Suppression photo par photo dans « Photos de cet appareil ».
+
+Limites connues :
+- les photos ne sont **pas** dans l'export/sauvegarde JSON du coffre (elles restent sur l'appareil) ;
+- si le coffre est recréé avec une autre clé, les anciennes photos deviennent illisibles (ignorées, pas effacées) ;
+- vider les données du site efface aussi les photos ;
+- la version ouverte depuis Claude garde son propre système de photos, inchangé.

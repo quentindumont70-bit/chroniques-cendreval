@@ -18,10 +18,10 @@ const server = http.createServer((req, res) => {
   res.end(fs.readFileSync(file));
 });
 // Photo d'entrée fictive : un PNG uni généré à la volée (aucune vraie photo).
-function fakePhoto() {
+function fakePhoto(seed = 0) {
   const zlib = require("node:zlib"), w = 900, h = 700;
   const raw = Buffer.alloc((w * 3 + 1) * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = y * (w * 3 + 1) + 1 + x * 3; raw[o] = 60 + (x % 97); raw[o + 1] = 90 + (y % 61); raw[o + 2] = 140; }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = y * (w * 3 + 1) + 1 + x * 3; raw[o] = 60 + (x % 97); raw[o + 1] = 90 + (y % 61); raw[o + 2] = 100 + seed; }
   const crc = b => { let c, t = []; for (let n = 0; n < 256; n++) { c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } c = 0xffffffff; for (const x of b) c = t[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
   const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([len, td, c]); };
   const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
@@ -73,6 +73,18 @@ const FIXTURE = {
     log("titulaire : coffre fictif chiffré et rechargé (3 fiches)");
     const vaultBefore = await op.evaluate(() => localStorage.getItem(SECURE_KEY));
 
+    // Photos gardées sur l'appareil : ajout depuis la fiche de Charlie, conservées après rechargement, chiffrées.
+    await op.evaluate(() => fiche("fic-c"));
+    await op.waitForSelector("#sheet input[type=file][multiple]", {state: "attached"});
+    await op.locator("#sheet input[type=file][multiple]").setInputFiles([fakePhoto(0), fakePhoto(90)]);
+    await op.waitForFunction(() => (PH["fic-c"] || []).length === 2, null, {timeout: 20000});
+    await op.reload();
+    await op.waitForFunction(() => typeof secureBooted !== "undefined" && secureBooted && typeof P !== "undefined" && P.length === 3 && (PH["fic-c"] || []).length === 2, null, {timeout: 20000});
+    const rawPhotos = await op.evaluate(async () => { const db = await new Promise((ok, ko) => { const r = indexedDB.open("bigcthu_tournee_photos_v1"); r.onsuccess = () => ok(r.result); r.onerror = ko; });
+      return await new Promise(ok => { const q = db.transaction("photos").objectStore("photos").getAll(); q.onsuccess = () => ok(JSON.stringify(q.result)); }); });
+    assert(!rawPhotos.includes("data:image") && !rawPhotos.includes("/9j/"), "photos chiffrées dans le stockage");
+    log("titulaire : 2 photos ajoutées dans la fiche Charlie, relues après rechargement, chiffrées dans IndexedDB");
+
     await op.click("nav button[data-t=remp]");
     await op.evaluate(() => { useRem(0); render(); });
     await op.getByRole("button", {name: "🔗 Générer un lien remplaçant"}).click();
@@ -105,7 +117,8 @@ const FIXTURE = {
     assert(!/SECRET/.test(dump) && !dump.includes("BRAVO") && !dump.includes("remps") && !dump.includes("0600000000"), "aucun canari dans le lien : " + dump.match(/SECRET-[A-Z-]+/g));
     assert.deepEqual(keys, ["tidel_Pl", "tidel_hx_" + MON, "tidel_ordos", "tidel_pn_fic-a", "tidel_who"]);
     assert.deepEqual(JSON.parse(g.state.tidel_ordos).map(o => o.id), ["o1"]);
-    assert(Object.keys(g.photos).length === 1 && g.photos["fic-a"].length === 2 && g.photos["fic-a"].every(u => u.startsWith("data:image/jpeg")), "deux photos pour Alpha");
+    assert(g.photos["fic-c"] && g.photos["fic-c"].length === 2 && g.photos["fic-c"].every(u => u.startsWith("data:image/jpeg")), "photos de Charlie prises toutes seules, sans les choisir");
+    assert(Object.keys(g.photos).length === 2 && g.photos["fic-a"].length === 2 && g.photos["fic-a"].every(u => u.startsWith("data:image/jpeg")), "deux photos pour Alpha");
     log("paquet : jours=" + g.days + " · clés=" + keys.join(", ") + " · photo=fic-a");
 
     // ---------- Invitée (Firefox, autre moteur, aucun coffre) ----------

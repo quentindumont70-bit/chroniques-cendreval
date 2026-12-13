@@ -49,3 +49,16 @@ tests `tests/tournee-passation-link.test.mjs`, `tests/tournee-guest-preview.test
 `tests/tournee-passation-browser.cjs`, `docs/TOURNEE-PASSATION.md`.
 
 Statut : PR ouverte, en attente d'intégration (lien de Julie du lundi 14 décembre).
+
+---
+
+# Claude — Tournée · photos gardées sur l'appareil (13 décembre 2026)
+
+Base : f131ccc (main). Branche : `claude/tournee-photos-appareil`. Aucun push sur main.
+
+Périmètre : `big-cthu-beta/tournee-photo-store.js` (nouveau), blocs photos de `big-cthu-beta/tournee-complete.html`
+(photoAdd, photosBlock, lien remplaçant), `big-cthu-beta/sw.js` (cache v329 + nouveau module),
+tests `tests/tournee-photo-store.test.mjs`, `tests/tournee-passation-browser.cjs`, `tests/tournee-guest-preview.test.mjs`,
+`docs/TOURNEE-PASSATION.md`.
+
+Statut : PR ouverte, en attente de relecture et d'essai sur iPhone.
