@@ -1,5 +1,6 @@
 // Storage and transport are injected; do not activate without an explicitly paired source.
-const MAX_CAPTURE_BYTES=256*1024;
+// The Windows exporter bounds the payload at 5 MiB. Keep a little room for the JSON wrapper.
+const MAX_CAPTURE_BYTES=6*1024*1024;
 const MAX_FUTURE_MS=5*60*1000;
 const identity=v=>typeof v==='string'?v.normalize('NFC').trim().toLowerCase():'';
 const same=(a,b)=>identity(a?.name)!==''&&identity(a?.realm)!==''&&identity(a.name)===identity(b?.name)&&identity(a.realm)===identity(b?.realm);
