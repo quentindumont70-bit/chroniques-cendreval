@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 const KEY='big-cthu-cockpit-theme-v1';
-const themes={premium:'Cockpit classique',organic:'Les Abysses',medical:'Poste 07',garden:'Le Jardin'};
+const themes={premium:'Cockpit classique',organic:'Les Abysses',medical:'Poste 07',garden:'Le Jardin',tidecrypt:'La Crypte des marées'};
 const root=document.documentElement;
 function valid(name){return Object.prototype.hasOwnProperty.call(themes,name)}
 function stored(){
