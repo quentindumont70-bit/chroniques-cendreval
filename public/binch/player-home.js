@@ -199,6 +199,7 @@ function renderRoute(){
 }
 function render(){mount();if(!$('binch-adventure-home'))return;const p=profile(),imported=read('grimoire.bridge.last'),matches=String(imported.name||'').trim().toLocaleLowerCase('fr')===String(p.name).trim().toLocaleLowerCase('fr'),last=matches?imported:{},capture=matches?window.BinchCapture?.state(last):null;$('binch-home-name').textContent=p.name;$('binch-home-level').textContent=p.level;$('binch-home-zone').textContent=p.zone;$('binch-home-meta').textContent=[p.race,p.classe,p.data?.role].filter(Boolean).join(' · ');$('binch-race-glyph').textContent=glyph[p.race]||'◆';$('binch-class-glyph').textContent=glyph[p.classe]||'✦';const badge=$('binch-fresh');const marker=document.createElement('span');marker.textContent='● '+(capture?window.BinchCapture.label(capture):matches?'Capture non datée':'Profil manuel');marker.classList.toggle('fresh',capture?.kind==='recent');badge.replaceChildren(marker);$('binch-home-xp').innerHTML=xp(last);updateLevelRing(last,p);renderRoute()}
 const start=()=>setTimeout(render,0);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();document.addEventListener('grimoire:sync',render);
+document.addEventListener('binch:profile-opened',render);
 document.addEventListener('binch:pins-changed',()=>{if($('binch-route-list'))renderRoute()});
 document.addEventListener('click',event=>{
  const btn=event.target.closest('[data-route-pin-external]');
