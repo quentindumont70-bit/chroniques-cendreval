@@ -887,7 +887,21 @@ body:has(#binch-adventure-home[data-exp-race="Gnome"][data-exp-mode="nuit"]){--b
 <style id="binch-observatoire">
 #app #page-sync #binch-direct-import{border-color:#6f99acaa;background:linear-gradient(155deg,#152b3ceF,#121f25eF)}
 #app #page-sync .binch-sync-live-status{margin:8px 0 12px;padding:8px 10px;border:1px solid #6f99ac8c;border-radius:8px;background:#111f2a;color:#def2f8;line-height:1.4;overflow-wrap:anywhere}
-#app #page-sync .binch-sync-live-status[data-state="ok"]{border-color:#83b4a1;background:#18312b;color:#ddf6e8}
+#app #page-sync .binch-sync-live-status{display:grid;gap:3px;padding:12px 14px;border-inline-start:3px solid #8cc6da;background:linear-gradient(108deg,#112c3cdb,#13232cbb);box-shadow:inset 0 0 0 3px #0f202788}
+#app #page-sync .binch-sync-live-status span{color:#a7d7e5;text-transform:uppercase;letter-spacing:.14em;font-size:.62rem;font-weight:800}
+#app #page-sync .binch-sync-live-status strong{color:#edf9ff;font-family:Georgia,serif;font-size:1.04rem}
+#app #page-sync .binch-sync-live-status small{color:#b7d4e0}
+#app #page-sync .binch-sync-live-status[data-state="recent"]{border-inline-start-color:#98d9bb}
+#app #page-sync .binch-sync-live-status:is([data-state="stale"],[data-state="old"]){border-inline-start-color:#edc588}
+#app #page-sync .binch-observatoire-help{border-block-start:1px solid #79a3b85c;margin-top:8px}
+#app #page-sync .binch-observatoire-help summary{display:flex;align-items:center;gap:8px;min-height:44px;color:#c5e8f4;cursor:pointer}
+#app #page-sync .binch-observatoire-help summary::before{content:'›';font-size:1.25rem}
+#app #page-sync .binch-observatoire-help[open] summary::before{transform:rotate(90deg)}
+#app #page-sync .binch-capture-confirm{display:flex;gap:8px;flex-wrap:wrap}
+#app #page-sync :is(.binch-direct-select,.binch-capture-confirm button){min-height:44px;box-sizing:border-box}
+#app #page-sync #binch-direct-preview{border:1px solid #8cbfc5;background:#132d36}
+#app #page-sync #binch-direct-file:focus-visible{outline:2px solid #d5faff;outline-offset:3px}
+@media(max-width:650px){#app #page-sync #binch-direct-drop{display:none}}
 #app #page-sync .binch-observatoire-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;list-style:none;padding:0;margin:9px 0}
 #app #page-sync .binch-observatoire-steps li{display:grid;grid-template-columns:23px minmax(0,1fr);grid-template-rows:auto auto;column-gap:7px;padding:8px;border:1px solid #79a3b85c;border-radius:8px;background:#152733;color:#e5f4fa;line-height:1.3}
 #app #page-sync .binch-observatoire-steps li>span{grid-row:1/3;align-self:start;color:#aad7ea;font-size:.73rem;font-weight:800}
@@ -941,27 +955,27 @@ body:has(#binch-adventure-home[data-exp-race="Gnome"][data-exp-mode="nuit"]){--b
 <section id="binch-direct-import" class="panel section" aria-label="Importer les données WoW">
  <div class="eyebrow">SYNCHRONISATION LOCALE · GRIMOIRESYNC</div>
  <h2>Importer mon personnage WoW</h2>
-  <div id="binch-sync-live-status" class="binch-sync-live-status" data-state="none" role="status">Aucun import identifié sur cet appareil pour l’instant.</div>
- <p id="binch-drive-import-note"><strong>Sur iPhone :</strong> suis ces trois étapes. Rien ne change avant ta confirmation.</p>
- <ol class="binch-observatoire-steps" aria-label="Importer depuis l’iPhone">
-   <li><span aria-hidden="true">01</span><strong>Dans WoW, fais <code>/reload</code></strong><small>La capture est créée sur le PC.</small></li>
-   <li><span aria-hidden="true">02</span><strong>Sur l’iPhone, parcours Drive</strong><small>Choisis la dernière capture <code>.json</code> avec le bouton ci-dessous.</small></li>
-   <li><span aria-hidden="true">03</span><strong>Vérifie le nom et l’heure</strong><small>Confirme l’import seulement si la capture est la bonne.</small></li>
- </ol>
- <p id="binch-import-build" style="font-size:.76rem;color:#b9e5e8">Formats acceptés : .lua, .json et .txt</p>
+  <div id="binch-sync-live-status" class="binch-sync-live-status" data-state="none" role="status"><span>Registre local</span><strong id="binch-sync-record">Aucune capture importée</strong><small id="binch-sync-time">Sur cet appareil</small></div>
+ <p id="binch-drive-import-note">Sur iPhone : <strong>Parcourir → Google Drive</strong>, puis sélectionne la dernière capture. Tu la vérifies avant de l’importer.</p>
  <label id="binch-direct-drop" for="binch-direct-file" tabindex="0"><strong>↓ Dépose une capture GrimoireSync ici</strong><span>ou sélectionne le fichier depuis cet appareil</span></label>
  <div class="binch-direct-controls">
-  <div><label class="binch-direct-select" for="binch-direct-file">Parcourir les fichiers…</label><input id="binch-direct-file" type="file" accept=".lua,.txt,.json,application/json" aria-label="Choisir une capture GrimoireSync" aria-describedby="binch-drive-import-note"></div>
+  <div><label class="binch-direct-select" for="binch-direct-file">Choisir une capture</label><input id="binch-direct-file" type="file" accept=".lua,.txt,.json,application/json" aria-label="Choisir une capture GrimoireSync" aria-describedby="binch-drive-import-note"></div>
   <label class="binch-direct-path-label" for="binch-direct-path">Fichier sélectionné<input id="binch-direct-path" type="text" readonly placeholder="Aucun fichier sélectionné"></label>
-  <button id="binch-direct-run" type="button" disabled>Importer mon personnage</button>
  </div>
  <div id="binch-direct-preview" class="tile" hidden aria-labelledby="binch-direct-preview-title">
   <h3 id="binch-direct-preview-title">Avant d’importer</h3>
   <p id="binch-direct-preview-identity"></p>
   <p id="binch-direct-preview-date" class="muted"></p>
-  <button id="binch-direct-cancel" class="btn" type="button">Annuler la sélection</button>
+  <div class="binch-capture-confirm"><button id="binch-direct-run" type="button" disabled>Importer mon personnage</button><button id="binch-direct-cancel" class="btn" type="button">Annuler</button></div>
  </div>
  <p id="binch-direct-import-status" role="status" aria-live="polite">Sélectionne une capture GrimoireSync pour commencer.</p>
+ <details class="binch-observatoire-help"><summary>Comment récupérer une capture ?</summary>
+ <ol class="binch-observatoire-steps" aria-label="Importer depuis l’iPhone">
+   <li><span aria-hidden="true">01</span><strong>Dans WoW, fais <code>/reload</code></strong><small>La capture est créée sur le PC.</small></li>
+   <li><span aria-hidden="true">02</span><strong>Sur l’iPhone, parcours Drive</strong><small>Choisis la dernière capture <code>.json</code> avec le bouton ci-dessous.</small></li>
+   <li><span aria-hidden="true">03</span><strong>Vérifie le nom et l’heure</strong><small>Confirme l’import seulement si la capture est la bonne.</small></li>
+ </ol>
+ </details>
  <details id="binch-drive-first-check"><summary>Premier essai : du PC à l’iPhone avec le kit Drive</summary>
   <ol>
    <li><strong>Vérifie d’abord WoW :</strong> sur le personnage à importer, tape <code>/grimoire</code>. Si GrimoireSync affiche ton nom dans le chat, fais <code>/reload</code> pour écrire la première capture. Si la commande n’est pas reconnue, vérifie <strong>AddOns</strong> sur l’écran des personnages avant de lancer le kit.</li>
@@ -2173,11 +2187,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    let data;
    try{data=JSON.parse(localStorage.getItem('grimoire.bridge.last'))}catch{}
    if(data&&data.name){
-    const time=new Date(data.capturedAt||'');
-    info.dataset.state='ok';
-    info.textContent='Dernier import : '+data.name+' · niveau '+data.level+(data.zone?' · '+data.zone:'')+(Number.isFinite(+time)?' · capture du '+time.toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):' · heure de capture inconnue')+'.';
+    const capture=window.BinchCapture.state(data);
+    info.dataset.state=capture.kind;
+    document.getElementById('binch-sync-record').textContent=data.name+(data.level?' · niv. '+data.level:'')+(data.zone?' · '+data.zone:'');
+    document.getElementById('binch-sync-time').textContent=window.BinchCapture.label(capture);
    }else{
-    info.dataset.state='none';info.textContent='Aucun import sur cet appareil.';
+    info.dataset.state='none';document.getElementById('binch-sync-record').textContent='Aucune capture importée';document.getElementById('binch-sync-time').textContent='Sur cet appareil';
    }
   };
   refreshImportStatus();
