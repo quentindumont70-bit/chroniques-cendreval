@@ -735,6 +735,39 @@ body:has(#binch-adventure-home[data-exp-race="Gnome"][data-exp-mode="nuit"]){--b
  #app .binch-atlas-stamp,#app .binch-atlas-plate h1,#app .binch-atlas-plate small{color:CanvasText}
 }
 </style>
+<style id="binch-atlas-enluminures">
+/* The miniature previews use the very same landscapes as the corresponding folios. */
+#app [data-atlas-chapter="progression"]{--atlas-scene:url("./fenetre-route.webp");--atlas-x:67%;--atlas-y:45%;--atlas-cut:18px 5px 14px 5px}
+#app [data-atlas-chapter="specs"]{--atlas-scene:url("./fenetre-talents.webp");--atlas-x:66%;--atlas-y:49%;--atlas-cut:22px 22px 6px 6px}
+#app [data-atlas-chapter="discoveries"]{--atlas-scene:url("./foret-elfe-jour.webp");--atlas-x:67%;--atlas-y:52%;--atlas-cut:6px 18px 6px 18px}
+#app #binch-adventure-home[data-exp-mode="nuit"] [data-atlas-chapter="discoveries"]{--atlas-scene:url("./foret-elfe-nuit.webp")}
+#app [data-atlas-chapter="metiers"]{--atlas-scene:url("./fenetre-atelier.webp");--atlas-x:65%;--atlas-y:54%;--atlas-cut:5px 5px 15px 15px}
+#app [data-atlas-chapter="sync"]{--atlas-scene:url("./fenetre-relais.webp");--atlas-x:69%;--atlas-y:49%;--atlas-cut:7px 22px 7px 22px}
+#app #page-hub #binch-adventure-home .binch-exp-quick header{position:relative;padding:7px 32px 13px 10px;margin-bottom:12px;border-bottom:1px solid #d6ad656b}
+#app #page-hub #binch-adventure-home .binch-exp-quick header::after{content:"";position:absolute;right:9px;bottom:-4px;width:7px;height:7px;background:#d6ad65;transform:rotate(45deg);box-shadow:0 0 12px #e4ba70a6;pointer-events:none}
+#app #page-hub #binch-adventure-home .binch-exp-grid button[data-atlas-chapter]{
+ isolation:isolate;grid-template-columns:minmax(0,1fr) 42px;grid-template-rows:auto minmax(38px,1fr) auto auto;
+ min-height:143px;gap:4px;padding:12px;border-radius:var(--atlas-cut);border-color:color-mix(in srgb,var(--atlas-light) 51%,#352622);
+ background:linear-gradient(180deg,#07101245 0%,#10171b16 32%,#0d141ade 62%,#0b1216fa 86%),
+ var(--atlas-scene) var(--atlas-x) var(--atlas-y)/cover no-repeat,var(--atlas-base);
+ box-shadow:inset 0 1px #fff3,0 6px 14px #0006;
+}
+#app #page-hub #binch-adventure-home .binch-exp-grid button[data-atlas-chapter]::after{inset:5px;border-radius:inherit;border-color:#ffe8b938}
+#app #page-hub #binch-adventure-home .binch-exp-grid button[data-atlas-chapter] .binch-atlas-serial{
+ justify-self:start;align-self:start;padding:4px 5px;border:1px solid #f4d49842;border-radius:3px;background:#10181ce8;letter-spacing:.1em;
+}
+#app .binch-exp-grid button[data-atlas-chapter] .binch-atlas-stamp{width:37px;height:37px;filter:drop-shadow(0 1px 3px #000) drop-shadow(0 0 7px #000)}
+#app .binch-exp-grid button[data-atlas-chapter] strong{grid-row:3;text-shadow:0 1px 5px #000;line-height:1.16}
+#app .binch-exp-grid button[data-atlas-chapter] small{grid-row:4;text-shadow:0 1px 4px #000}
+#app #page-hub #binch-adventure-home .binch-exp-grid button[data-atlas-chapter="sync"]{grid-column:1/-1;min-height:103px;grid-template-rows:auto minmax(8px,1fr) auto auto;background:linear-gradient(90deg,#0c161ff5 0%,#0c161fbd 47%,#0c161f16 83%),var(--atlas-scene) var(--atlas-x) var(--atlas-y)/cover no-repeat,var(--atlas-base)}
+#app #page-hub #binch-adventure-home .binch-exp-grid button[data-atlas-chapter]:focus-visible{outline:2px solid #ffdf97;outline-offset:3px}
+#app #page-hub #binch-adventure-home[data-exp-mode="jour"] .binch-exp-grid button[data-atlas-chapter]{box-shadow:inset 0 1px #fff6,0 6px 14px #0007}
+@media(min-width:751px){#app #page-hub #binch-adventure-home .binch-exp-grid button[data-atlas-chapter]{min-height:161px}}
+@media(forced-colors:active){
+ #app #page-hub #binch-adventure-home .binch-exp-grid button[data-atlas-chapter]{color:ButtonText;background:Canvas;border-color:ButtonText;box-shadow:none}
+ #app #page-hub #binch-adventure-home .binch-exp-grid button[data-atlas-chapter] :is(.binch-atlas-serial,.binch-atlas-stamp,strong,small){color:ButtonText;background:none;filter:none;text-shadow:none}
+}
+</style>
 <style id="binch-bag-route-style">
 #sac-tarides .binch-bag-completion{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;padding:7px 0;border-bottom:1px solid #ddb47a36}
 #sac-tarides .binch-bag-completion p{margin:0;color:#e3cda9;font-size:.78rem}
@@ -2143,8 +2176,8 @@ body:has(#binch-intendant-panel:not([hidden]),#binch-faith-dialogue:not([hidden]
    const chapters=[["progression","I","Parcours","Zones et quêtes","La route des éclaireurs","M3 32 16 11l10 15 7-10 12 16H3Zm8-11 5 4 5-4m8 1 4 3 4-2M5 38c10-4 19 3 25-2m4 0h8M33 8h.1"],["specs","II","Talents","Spécialisations","Le sanctuaire des talents","M24 7 28 20l13 4-13 4-4 13-4-13-13-4 13-4 4-13Zm-12 5 5 5m14 14 5 5m0-24-5 5M17 31l-5 5m12-16 4 4-4 4-4-4 4-4Z"],["discoveries","III","Découvertes","Sacs et secrets","Le cabinet des curiosités","M10 19 15 14h18l5 5v15H10V19Zm0 4h28m-19 0v11m10-11v11m-7-11v5h4v-5M8 11l3 2m25-1 4-3m-16-1V5"],["metiers","IV","Métiers","Récolte et artisanat","L’atelier des artisans","M12 37 31 16m-7-5 5-5 10 9-5 6-10-10Zm-14 3 1 7 5 3m-6-10 5 5m-2 15h24m-23 0v4h20v-4M7 9h.1m32 18h.1"]];
    const syncChapter=["sync","V","Grimoire","Synchronisation","L’observatoire du Grimoire","M10 12q8-2 14 3 6-5 14-3v20q-8-2-14 3-6-5-14-3V12Zm14 3v20M15 19l5 2m-5 4 5 2m9-6 5-2m-5 8 5-2M24 4v5m-2-3h4"];
    const stamp=path=>'<svg class="binch-atlas-stamp" viewBox="0 0 48 48" fill="none" stroke="currentColor" aria-hidden="true" focusable="false"><path d="M24 2 44 14v20L24 46 4 34V14Z" fill="currentColor" fill-opacity=".08" stroke-opacity=".5"/><path d="M24 5 41 15v18L24 43 7 33V15Z" stroke-width=".6" stroke-dasharray="1 2"/><path d="'+path+'" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-   nav.innerHTML='<header><span>CARNET D’AZEROTH · QUATRE CHAPITRES</span><h2>L’atlas du voyageur</h2></header><div class="binch-exp-grid">'+
-     chapters.map(([id,n,title,desc,,path])=>'<button type="button" data-exp-page="'+id+'" data-atlas-chapter="'+id+'"><span class="binch-atlas-serial" aria-hidden="true">FOLIO '+n+'</span>'+stamp(path)+'<strong>'+title+'</strong><small>'+desc+'</small></button>').join('')+'</div>';
+   nav.innerHTML='<header><span>CARNET D’AZEROTH · CINQ FOLIOS</span><h2>L’atlas du voyageur</h2></header><div class="binch-exp-grid">'+
+     [...chapters,syncChapter].map(([id,n,title,desc,,path])=>'<button type="button" data-exp-page="'+id+'" data-atlas-chapter="'+id+'"><span class="binch-atlas-serial" aria-hidden="true">FOLIO '+n+'</span>'+stamp(path)+'<strong>'+title+'</strong><small>'+desc+'</small></button>').join('')+'</div>';
    const installPlates=()=>{
      for(const [id,n,title,,headline,path] of [...chapters,syncChapter]){
        const page=document.getElementById('page-'+id);
