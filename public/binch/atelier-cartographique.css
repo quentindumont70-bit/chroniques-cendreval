@@ -66,13 +66,20 @@
 @media (max-width:520px){
  #app #page-hub #binch-adventure-home .binch-profile-copy #binch-home-name{font-size:clamp(1.46rem,6.35vw,1.95rem)}
  #app #page-hub #binch-adventure-home .binch-exp-grid button[data-atlas-chapter="progression"]{
-  grid-column:1/-1;min-height:125px;grid-template-rows:auto minmax(14px,1fr) auto auto;
+  min-height:125px;grid-template-rows:auto minmax(14px,1fr) auto auto;
   background:linear-gradient(90deg,#0b171bf5 1%,#112327c9 42%,#0b171b12 84%),var(--atlas-scene) var(--atlas-x) var(--atlas-y)/cover no-repeat,var(--atlas-base);
  }
  #app #page-hub #binch-adventure-home .binch-exp-grid button[data-atlas-chapter] strong{font-size:1.06rem}
  #app #binch-resume .binch-resume-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
  #app #binch-resume .binch-resume-actions .binch-resume-primary{grid-column:1/-1;justify-content:flex-start}
  #app .page > .binch-atlas-plate{grid-template-columns:32px minmax(0,1fr) auto;gap:7px;min-height:86px;padding:12px 9px}
+}
+@media (min-width:380px) and (max-width:520px){
+ #app #page-hub #binch-adventure-home .binch-exp-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ #app #page-hub #binch-adventure-home .binch-exp-grid button[data-atlas-chapter="progression"]{grid-column:1/-1}
+ #app #page-hub #binch-adventure-home .binch-exp-grid button[data-atlas-chapter]:not([data-atlas-chapter="progression"],[data-atlas-chapter="sync"]){padding:8px;grid-template-columns:minmax(0,1fr) 28px}
+ #app .binch-exp-grid button[data-atlas-chapter]:not([data-atlas-chapter="progression"],[data-atlas-chapter="sync"]) .binch-atlas-stamp{width:26px;height:26px}
+ #app #page-hub #binch-adventure-home .binch-exp-grid button[data-atlas-chapter]:not([data-atlas-chapter="progression"],[data-atlas-chapter="sync"]) strong{font-size:.96rem}
 }
 @media (forced-colors:active){
  #app #page-hub #binch-adventure-home[data-exp-race] .binch-character-card,#app #page-hub #binch-adventure-home #binch-resume,#app .page > .binch-atlas-plate{background:Canvas;border-color:CanvasText;box-shadow:none}
