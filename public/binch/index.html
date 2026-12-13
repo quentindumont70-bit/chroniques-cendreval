@@ -692,6 +692,7 @@ body:has(#binch-adventure-home[data-exp-race="Gnome"][data-exp-mode="nuit"]){--b
 #app [data-atlas-chapter="progression"]{--atlas-light:#a9d1c4;--atlas-wash:#244744;--atlas-base:#102222}
 #app [data-atlas-chapter="specs"]{--atlas-light:#dbbaee;--atlas-wash:#4a335e;--atlas-base:#21192d}
 #app [data-atlas-chapter="discoveries"]{--atlas-light:#f0cc88;--atlas-wash:#554028;--atlas-base:#2b2218}
+#app [data-atlas-chapter="sync"]{--atlas-light:#acdce9;--atlas-wash:#294761;--atlas-base:#122431}
 #app [data-atlas-chapter="metiers"]{--atlas-light:#ecb18c;--atlas-wash:#503329;--atlas-base:#241c19}
 #app #page-hub #binch-adventure-home .binch-exp-quick header{padding:3px 0 11px;margin-bottom:9px}
 #app #page-hub #binch-adventure-home .binch-exp-grid button[data-atlas-chapter]{
@@ -748,6 +749,17 @@ body:has(#binch-adventure-home[data-exp-race="Gnome"][data-exp-mode="nuit"]){--b
 #sac-tarides .binch-bag-steps small{display:block;color:#e3cda9;font-size:.75rem}
 @media(max-width:600px){#sac-tarides .binch-bag-route{grid-template-columns:minmax(0,1fr);gap:7px}#sac-tarides .binch-bag-chart{grid-row:2}}
 </style>
+<style id="binch-observatoire">
+#app #page-sync #binch-direct-import{border-color:#6f99acaa;background:linear-gradient(155deg,#152b3ceF,#121f25eF)}
+#app #page-sync .binch-sync-live-status{margin:8px 0 12px;padding:8px 10px;border:1px solid #6f99ac8c;border-radius:8px;background:#111f2a;color:#def2f8;line-height:1.4;overflow-wrap:anywhere}
+#app #page-sync .binch-sync-live-status[data-state="ok"]{border-color:#83b4a1;background:#18312b;color:#ddf6e8}
+#app #page-sync .binch-observatoire-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;list-style:none;padding:0;margin:9px 0}
+#app #page-sync .binch-observatoire-steps li{display:grid;grid-template-columns:23px minmax(0,1fr);grid-template-rows:auto auto;column-gap:7px;padding:8px;border:1px solid #79a3b85c;border-radius:8px;background:#152733;color:#e5f4fa;line-height:1.3}
+#app #page-sync .binch-observatoire-steps li>span{grid-row:1/3;align-self:start;color:#aad7ea;font-size:.73rem;font-weight:800}
+#app #page-sync .binch-observatoire-steps strong{font-size:.81rem}
+#app #page-sync .binch-observatoire-steps small{grid-column:2;font-size:.74rem;color:#c1dce8}
+@media(max-width:650px){#app #page-sync .binch-observatoire-steps{grid-template-columns:minmax(0,1fr)}}
+</style>
 </head><body><div id="race-layer"></div><div id="class-layer"></div>
 <section id="onboarding" class="onboard"><div class="panel onboard-card"><a class="binch-cthu-return" href="../big-cthu-beta/">← Big Cthu</a><div class="brand"><span class="mark binch-crest" aria-hidden="true"><b>B</b><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22160%22%20height%3D%22160%22%20viewBox%3D%220%200%20160%20160%22%20role%3D%22img%22%20aria-label%3D%22La%20Binch%22%3E%0A%3Cdefs%3E%0A%3CradialGradient%20id%3D%22bg%22%3E%3Cstop%20stop-color%3D%22%23345447%22%2F%3E%3Cstop%20offset%3D%22.62%22%20stop-color%3D%22%23172822%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2308110f%22%2F%3E%3C%2FradialGradient%3E%0A%3ClinearGradient%20id%3D%22gold%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23fff1b9%22%2F%3E%3Cstop%20offset%3D%22.38%22%20stop-color%3D%22%23efcb77%22%2F%3E%3Cstop%20offset%3D%22.72%22%20stop-color%3D%22%23b98b45%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff1ad%22%2F%3E%3C%2FlinearGradient%3E%0A%3ClinearGradient%20id%3D%22glass%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%22.75%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23f6d48f%22%2F%3E%3Cstop%20offset%3D%22.55%22%20stop-color%3D%22%23ae7f40%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%236e491e%22%2F%3E%3C%2FlinearGradient%3E%0A%3Cfilter%20id%3D%22shine%22%20x%3D%22-20%25%22%20y%3D%22-20%25%22%20width%3D%22140%25%22%20height%3D%22140%25%22%3E%3CfeGaussianBlur%20stdDeviation%3D%221.25%22%2F%3E%3C%2Ffilter%3E%0A%3C%2Fdefs%3E%0A%3Cpath%20d%3D%22M80%203%20146%2039v80l-66%2038-66-38V39Z%22%20fill%3D%22%23050c09%22%20stroke%3D%22%23ac844b%22%20stroke-width%3D%226%22%2F%3E%0A%3Cpath%20d%3D%22M80%2010%20139%2043v72l-59%2034-59-34V43Z%22%20fill%3D%22url(%23bg)%22%20stroke%3D%22url(%23gold)%22%20stroke-width%3D%223%22%2F%3E%0A%3Cpath%20d%3D%22M80%2019%20129%2047v62l-49%2029-49-29V47Z%22%20fill%3D%22none%22%20stroke%3D%22%23e0bc7965%22%20stroke-width%3D%221.5%22%2F%3E%0A%3Cg%20opacity%3D%22.7%22%20fill%3D%22url(%23gold)%22%3E%3Cpath%20d%3D%22M80%2013v14l-5-6%205-8%205%208-5%206Z%22%2F%3E%3Cpath%20d%3D%22M80%20145v-12l-5%205%205%207%205-7-5-5Z%22%2F%3E%3Cpath%20d%3D%22M26%2079h12l-6-5-6%205%206%205%206-5Z%22%2F%3E%3Cpath%20d%3D%22M134%2079h-12l6-5%206%205-6%205-6-5Z%22%2F%3E%3C%2Fg%3E%0A%3C!--%20etched%20barley%20wreath%20--%3E%0A%3Cpath%20d%3D%22M48%2047c-18%2015-19%2043-5%2063M112%2047c18%2015%2019%2043%205%2063%22%20stroke%3D%22%23c2a16a%22%20stroke-width%3D%223%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%2F%3E%0A%3Cg%20fill%3D%22%23bd995b%22%3E%0A%3Cpath%20d%3D%22m45%2049-9-4%206%2011%207%204-4-11ZM39%2061l-9-1%208%209%207%202-6-10ZM36%2076l-9%203%2010%205%207-1-8-7ZM37%2092l-7%206%2011%202%205-5-9-3ZM44%20106l-2%209%2011-4%203-6-12%201Z%22%2F%3E%0A%3Cpath%20d%3D%22m115%2049%209-4-6%2011-7%204%204-11ZM121%2061l9-1-8%209-7%202%206-10ZM124%2076l9%203-10%205-7-1%208-7ZM123%2092l7%206-11%202-5-5%209-3ZM116%20106l2%209-11-4-3-6%2012%201Z%22%2F%3E%3C%2Fg%3E%0A%3C!--%20fantasy%20tankard%20silhouette%20--%3E%0A%3Cpath%20d%3D%22M58%2054h45v49q0%2013-12%2013H69q-11%200-11-13Z%22%20fill%3D%22%232b1d12%22%20stroke%3D%22url(%23gold)%22%20stroke-width%3D%224%22%2F%3E%0A%3Cpath%20d%3D%22M103%2066h10q14%201%2012%2014-2%2013-20%2012%22%20fill%3D%22none%22%20stroke%3D%22%23e5bf79%22%20stroke-width%3D%228%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%3Cpath%20d%3D%22M104%2069h9q9%201%207%2010-1%208-15%208%22%20fill%3D%22none%22%20stroke%3D%22%23584125%22%20stroke-width%3D%223%22%2F%3E%0A%3Cpath%20d%3D%22M64%2057h34v45q0%208-8%208H73q-9%200-9-8Z%22%20fill%3D%22url(%23glass)%22%2F%3E%0A%3Cpath%20d%3D%22M68%2059v45%22%20stroke%3D%22%23ffdf97%22%20stroke-width%3D%224%22%20opacity%3D%22.65%22%2F%3E%0A%3Cpath%20d%3D%22M89%2060v44%22%20stroke%3D%22%23533819%22%20stroke-width%3D%225%22%20opacity%3D%22.5%22%2F%3E%0A%3C!--%20foam%20foam%2C%20whimsical%20--%3E%0A%3Cpath%20d%3D%22M60%2056q-4-9%205-12%204-9%2015-4%2010-8%2017%201%2012-1%2011%209-1%208-8%208H65q-5%200-5-2Z%22%20fill%3D%22%23fff4c7%22%20stroke%3D%22%23cba45f%22%20stroke-width%3D%223%22%2F%3E%0A%3Cpath%20d%3D%22M74%2055v13q5%207%208-1V55%22%20fill%3D%22%23fff4c7%22%20stroke%3D%22%23cba45f%22%20stroke-width%3D%222%22%2F%3E%0A%3Cpath%20d%3D%22M94%2054v11q5%207%208-2V54%22%20fill%3D%22%23fff4c7%22%20stroke%3D%22%23cba45f%22%20stroke-width%3D%222%22%2F%3E%0A%3C!--%20geometric%20B%20burned%20into%20metal%20--%3E%0A%3Cpath%20d%3D%22M77%2073v23h13q8-2%204-10-2-3-4-3%206-7-2-10H77Zm7%205h3q4%200%200%204h-3Zm0%209h4q5%201%200%205h-4Z%22%20fill%3D%22%2346301a%22%20fill-rule%3D%22evenodd%22%20stroke%3D%22%23f2d48d%22%20stroke-width%3D%22.8%22%2F%3E%0A%3Cpath%20d%3D%22M59%20121h43%22%20stroke%3D%22%23d5ae69%22%20stroke-width%3D%222%22%2F%3E%0A%3Ccircle%20cx%3D%2280%22%20cy%3D%22126%22%20r%3D%223%22%20fill%3D%22%23fce5a5%22%2F%3E%0A%3C%2Fsvg%3E" alt="" width="58" height="58" loading="eager"></span><div class="binch-wordmark"><b>LA BINCH</b><small>Forge ton quartier général</small></div></div><div class="progress"><i class="active"></i><i></i><i></i></div>
 <div id="step-0"><div class="eyebrow">Première ouverture · étape 1</div><h1>De quel peuple portes-tu l’héritage ?</h1><p class="muted">Ta race façonne la matière, les motifs et l’atmosphère du Grimoire.</p><div id="race-choices" class="choices"></div></div>
@@ -790,9 +802,15 @@ body:has(#binch-adventure-home[data-exp-race="Gnome"][data-exp-mode="nuit"]){--b
 <section id="page-sync" class="page">
 <section id="binch-direct-import" class="panel section" aria-label="Importer les données WoW">
  <div class="eyebrow">SYNCHRONISATION LOCALE · GRIMOIRESYNC</div>
- <p id="binch-import-build" style="font-size:.76rem;color:#b9e5e8">Formats acceptés : .lua, .json et .txt</p>
  <h2>Importer mon personnage WoW</h2>
- <p id="binch-drive-import-note"><strong>Sur iPhone :</strong> choisis la dernière capture <code>.json</code> dans Drive. Vérifie le personnage et l’heure avant de confirmer l’import.</p>
+  <div id="binch-sync-live-status" class="binch-sync-live-status" data-state="none" role="status">Aucun import identifié sur cet appareil pour l’instant.</div>
+ <p id="binch-drive-import-note"><strong>Sur iPhone :</strong> suis ces trois étapes. Rien ne change avant ta confirmation.</p>
+ <ol class="binch-observatoire-steps" aria-label="Importer depuis l’iPhone">
+   <li><span aria-hidden="true">01</span><strong>Dans WoW, fais <code>/reload</code></strong><small>La capture est créée sur le PC.</small></li>
+   <li><span aria-hidden="true">02</span><strong>Sur l’iPhone, parcours Drive</strong><small>Choisis la dernière capture <code>.json</code> avec le bouton ci-dessous.</small></li>
+   <li><span aria-hidden="true">03</span><strong>Vérifie le nom et l’heure</strong><small>Confirme l’import seulement si la capture est la bonne.</small></li>
+ </ol>
+ <p id="binch-import-build" style="font-size:.76rem;color:#b9e5e8">Formats acceptés : .lua, .json et .txt</p>
  <label id="binch-direct-drop" for="binch-direct-file" tabindex="0"><strong>↓ Dépose une capture GrimoireSync ici</strong><span>ou sélectionne le fichier depuis cet appareil</span></label>
  <div class="binch-direct-controls">
   <div><label class="binch-direct-select" for="binch-direct-file">Parcourir les fichiers…</label><input id="binch-direct-file" type="file" accept=".lua,.txt,.json,application/json" aria-label="Choisir une capture GrimoireSync" aria-describedby="binch-drive-import-note"></div>
@@ -825,7 +843,6 @@ body:has(#binch-adventure-home[data-exp-race="Gnome"][data-exp-mode="nuit"]){--b
   <h2>Relier ton personnage WoW en 4 étapes</h2>
   <p>Une installation à faire une seule fois sur ton PC, puis un import rapide quand tu veux actualiser ton personnage. Pas de compte, pas de clé API. Tes fichiers sont lus localement dans ton navigateur.</p>
   <span class="binch-sync-badge">PC Windows · WoW Forever · GrimoireSync bêta</span>
-  <div id="binch-sync-live-status" class="binch-sync-live-status" data-state="none" role="status">Aucun import identifié sur cet appareil pour l'instant.</div>
   <p><button type="button" class="btn primary" data-binch-file-picker>Choisir une capture WoW</button></p><p class="muted">Après /reload dans WoW, choisis le fichier du dossier WTF/Account/.../SavedVariables. Aucun nouveau téléchargement de l’addon nécessaire.</p>
  </div>
  <div class="binch-sync-steps">
@@ -2004,15 +2021,20 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    };
   });
   const info=document.getElementById('binch-sync-live-status');if(!info)return;
-  let data;
-  try{data=JSON.parse(localStorage.getItem('grimoire.bridge.last'))}catch{}
-  if(data&&data.name){
-   info.dataset.state='ok';
-   const time=data.updated?new Date(data.updated):null;
-   info.textContent='Dernier personnage importé : '+data.name+' · niveau '+data.level+(data.zone?' · '+data.zone:'')+' · '+window.BinchCapture.label(window.BinchCapture.state(data))+(time&&!isNaN(+time)?' · importé le '+time.toLocaleDateString('fr-FR'):'')+'.';
-  }else{
-   info.dataset.state='none';info.textContent='Pas encore de personnage importé sur cet appareil. Suis les étapes ci-dessous.';
-  }
+  const refreshImportStatus=()=>{
+   let data;
+   try{data=JSON.parse(localStorage.getItem('grimoire.bridge.last'))}catch{}
+   if(data&&data.name){
+    const time=new Date(data.capturedAt||'');
+    info.dataset.state='ok';
+    info.textContent='Dernier import : '+data.name+' · niveau '+data.level+(data.zone?' · '+data.zone:'')+(Number.isFinite(+time)?' · capture du '+time.toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):' · heure de capture inconnue')+'.';
+   }else{
+    info.dataset.state='none';info.textContent='Aucun import sur cet appareil.';
+   }
+  };
+  refreshImportStatus();
+  document.addEventListener('grimoire:sync',refreshImportStatus);
+  window.addEventListener('storage',e=>{if(e.key==='grimoire.bridge.last'||e.key===null)refreshImportStatus()});
  };
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
@@ -2101,11 +2123,12 @@ body:has(#binch-intendant-panel:not([hidden]),#binch-faith-dialogue:not([hidden]
    nav.className='binch-exp-quick';
    nav.setAttribute('aria-label','Atlas du voyageur');
    const chapters=[["progression","I","Parcours","Zones et quêtes","La route des éclaireurs","M3 32 16 11l10 15 7-10 12 16H3Zm8-11 5 4 5-4m8 1 4 3 4-2M5 38c10-4 19 3 25-2m4 0h8M33 8h.1"],["specs","II","Talents","Spécialisations","Le sanctuaire des talents","M24 7 28 20l13 4-13 4-4 13-4-13-13-4 13-4 4-13Zm-12 5 5 5m14 14 5 5m0-24-5 5M17 31l-5 5m12-16 4 4-4 4-4-4 4-4Z"],["discoveries","III","Découvertes","Sacs et secrets","Le cabinet des curiosités","M10 19 15 14h18l5 5v15H10V19Zm0 4h28m-19 0v11m10-11v11m-7-11v5h4v-5M8 11l3 2m25-1 4-3m-16-1V5"],["metiers","IV","Métiers","Récolte et artisanat","L’atelier des artisans","M12 37 31 16m-7-5 5-5 10 9-5 6-10-10Zm-14 3 1 7 5 3m-6-10 5 5m-2 15h24m-23 0v4h20v-4M7 9h.1m32 18h.1"]];
+   const syncChapter=["sync","V","Grimoire","Synchronisation","L’observatoire du Grimoire","M10 12q8-2 14 3 6-5 14-3v20q-8-2-14 3-6-5-14-3V12Zm14 3v20M15 19l5 2m-5 4 5 2m9-6 5-2m-5 8 5-2M24 4v5m-2-3h4"];
    const stamp=path=>'<svg class="binch-atlas-stamp" viewBox="0 0 48 48" fill="none" stroke="currentColor" aria-hidden="true" focusable="false"><path d="M24 2 44 14v20L24 46 4 34V14Z" fill="currentColor" fill-opacity=".08" stroke-opacity=".5"/><path d="M24 5 41 15v18L24 43 7 33V15Z" stroke-width=".6" stroke-dasharray="1 2"/><path d="'+path+'" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>';
    nav.innerHTML='<header><span>CARNET D’AZEROTH · QUATRE CHAPITRES</span><h2>L’atlas du voyageur</h2></header><div class="binch-exp-grid">'+
      chapters.map(([id,n,title,desc,,path])=>'<button type="button" data-exp-page="'+id+'" data-atlas-chapter="'+id+'"><span class="binch-atlas-serial" aria-hidden="true">FOLIO '+n+'</span>'+stamp(path)+'<strong>'+title+'</strong><small>'+desc+'</small></button>').join('')+'</div>';
    const installPlates=()=>{
-     for(const [id,n,title,,headline,path] of chapters){
+     for(const [id,n,title,,headline,path] of [...chapters,syncChapter]){
        const page=document.getElementById('page-'+id);
        if(!page||page.querySelector(':scope > .binch-atlas-plate'))continue;
        const plate=document.createElement('header');plate.className='binch-atlas-plate';plate.dataset.atlasChapter=id;
