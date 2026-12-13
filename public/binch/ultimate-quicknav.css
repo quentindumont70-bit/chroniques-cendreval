@@ -17,3 +17,12 @@
 .binch-quicknav-dialog small{font-size:.7rem;color:#aec3b3}
 .binch-quicknav-dialog :is(button,input):focus-visible{outline:3px solid #f0d9aa;outline-offset:2px}
 @media(max-width:640px){.binch-quicknav-dialog{top:9vh;max-height:77dvh}#binch-quicknav-launch{margin-inline:0;width:100%}}
+
+#binch-quicknav-edit{display:none}
+@media (max-width:750px){
+ .binch-quicknav-dialog{box-sizing:border-box;top:calc(env(safe-area-inset-top,0px) + 10px);max-height:73vh;max-height:73dvh;padding:13px;border-radius:12px}
+ #binch-quicknav-close,#binch-quicknav-edit,.binch-quicknav-item button{min-height:44px}
+ #binch-quicknav-search{box-sizing:border-box;font-size:16px}
+ #binch-quicknav-edit{display:block;width:100%;margin-top:8px;border:1px solid #aa9366;border-radius:8px;background:#233b33;color:#fff0ce;text-align:left;padding:7px 10px;font-size:.81rem}
+ .binch-quicknav-keyhint{display:none}
+}
