@@ -1267,7 +1267,7 @@ function relevant(q,p){const raw=state();return (!q.classe||q.classe===raw.class
 function available(q,p){return p.level>=q.level}
 function urgency(q,p){return p.level<q.level?'future':p.level<q.rec?'early':p.level>q.rec+12?'late':'now'}
 function active(q,p,done){return relevant(q,p)&&available(q,p)&&!done[q.id]}
-function esc(s){return String(s||'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[x]))}
+function esc(s){return String(s||'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]))}
 function badge(q,p){if(p.level<q.level)return 'À venir · niv. '+q.level;if(p.level>q.rec+12)return 'Passée · encore consultable';return p.level>=q.rec?'À faire maintenant':'Accessible · conseillé niv. '+q.rec}
 function item(q,p,done,short){
  const isdone=!!done[q.id],pinId='discovery:'+q.id,pinned=!!window.BinchPinned?.has(pinId);
@@ -2161,6 +2161,22 @@ body:has(#binch-intendant-panel:not([hidden]),#binch-faith-dialogue:not([hidden]
    quick.innerHTML='<a href="#sac-tarides">Quête du sac <span aria-hidden="true">↓</span></a><button type="button" data-exp-page="sync">Grimoire <span aria-hidden="true">↻</span></button>';
    const go=e=>{const btn=e.target.closest('button[data-exp-page]');if(!btn)return;installPlates();const id=btn.dataset.expPage;document.querySelector('#app nav.nav button[data-page="'+id+'"]')?.click();requestAnimationFrame(()=>document.querySelector('#page-'+id+'.active > .binch-atlas-plate h1')?.focus({preventScroll:true}));};
    nav.addEventListener('click',go);quick.addEventListener('click',go);
+   const chapterIds=new Set([...chapters,syncChapter].map(([id])=>id));
+   let restoringRoute=false;
+   const pageButton=id=>app.querySelector('nav.nav button[data-page="'+id+'"]');
+   const writeFragment=hash=>{
+     if(location.hash===hash)return;
+     const url=new URL(location.href);url.hash=hash;
+     try{history.pushState(null,'',url)}catch{}
+   };
+   app.addEventListener('click',e=>{
+     const node=e.target.closest('nav.nav button[data-page]');
+     if(!node||restoringRoute||app.classList.contains('hidden'))return;
+     const id=node.dataset.page;
+     if(!document.getElementById('page-'+id)?.classList.contains('active'))return;
+     if(chapterIds.has(id))writeFragment('#page-'+id);
+     else if((location.hash.startsWith('#page-')&&chapterIds.has(location.hash.slice(6)))||location.hash==='#sac-tarides')writeFragment('');
+   });
    const gear=document.createElement('div');gear.className='binch-exp-craft';gear.setAttribute('aria-label','Métiers du personnage');
    const modes=document.createElement('div');modes.className='binch-exp-modes';modes.setAttribute('role','group');modes.setAttribute('aria-label','Ambiance jour ou nuit');
    modes.innerHTML='<button type="button" data-exp-mode="jour" aria-pressed="false">☀ Jour</button><button type="button" data-exp-mode="nuit" aria-pressed="false">☾ Nuit</button><a href="./ambiances.html">Galerie ↗</a>';
@@ -2257,17 +2273,43 @@ body:has(#binch-intendant-panel:not([hidden]),#binch-faith-dialogue:not([hidden]
    pinLink.addEventListener('click',e=>{
      if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0)return;
      e.preventDefault();
-     const url=new URL(location.href);url.hash='sac-tarides';
-     if(location.hash!==url.hash)history.pushState(null,'',url);
+     writeFragment('#sac-tarides');
      reveal(true);
    });
    const syncOrder=()=>{applyIdentity();reveal(!anchored&&location.hash==='#sac-tarides'&&!document.getElementById('app').classList.contains('hidden'));};
+   const restoreRoute=(allowHome=false)=>{
+     if(app.classList.contains('hidden'))return;
+     const hash=location.hash;
+     const id=hash.startsWith('#page-')?hash.slice(6):'';
+     if(!chapterIds.has(id)&&hash!=='#sac-tarides'&&!(allowHome&&!hash))return;
+     const pageId=chapterIds.has(id)?id:'hub';
+     const jump=pageButton(pageId);
+     if(!jump)return;
+     installPlates();
+     if(!document.getElementById('page-'+pageId)?.classList.contains('active')){
+       restoringRoute=true;
+       try{jump.click()}finally{restoringRoute=false}
+     }
+     if(hash==='#sac-tarides')reveal(true);
+   };
+   let locationFrame=0;
+   const routeChanged=()=>{
+     if(locationFrame)cancelAnimationFrame(locationFrame);
+     locationFrame=requestAnimationFrame(()=>{locationFrame=0;restoreRoute(true)});
+   };
+   window.addEventListener('popstate',routeChanged);
+   window.addEventListener('hashchange',routeChanged);
+   window.addEventListener('load',()=>restoreRoute(),{once:true});
    const place=new MutationObserver(syncOrder);
    place.observe(hub,{childList:true});
    place.observe(home,{childList:true});
-   place.observe(document.getElementById('app'),{attributes:true,attributeFilter:['class']});
+   const activeApp=new MutationObserver(records=>{
+     if(records.some(r=>r.oldValue?.split(/\s+/).includes('hidden'))&&!app.classList.contains('hidden'))restoreRoute();
+   });
+   activeApp.observe(app,{attributes:true,attributeOldValue:true,attributeFilter:['class']});
    syncOrder();
    applyIdentity();
+   restoreRoute();
  };
  document.addEventListener('binch:adventure-ready',setup);
  if (document.readyState==='loading') document.addEventListener('DOMContentLoaded',setup); else setup();
