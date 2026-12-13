@@ -540,6 +540,82 @@ body:has(#binch-adventure-home[data-exp-race="Gnome"][data-exp-mode="nuit"]){--b
  .binch-exp-horizon button,.binch-cinema-close{background:#151525;border-color:#e1c89d}
 }
 </style>
+<style id="binch-atelier-finitions">
+/* Quelques pièces de métal gravé, sans couvrir le paysage du carnet. */
+#app .app-head .profile-switch{
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;
+ padding:6px 10px;border:1px solid #c5a37080;border-radius:8px;
+ background:linear-gradient(145deg,#2c3a32,#13221ddd);color:#f4dfb9;
+ font:700 .77rem/1.2 system-ui,sans-serif;text-align:center;cursor:pointer;
+}
+#app .app-head .profile-switch:focus-visible{outline:2px solid #ffe4a8;outline-offset:3px}
+#app .app-head .profile-switch .spark{color:#e6be83}
+@media(max-width:750px){
+ #app #page-hub #binch-adventure-home .binch-character-card .binch-level{
+  grid-column:1/-1;grid-row:auto;justify-self:stretch;
+  width:100%;height:auto;min-width:0;max-width:none;min-height:44px;max-height:none;
+  padding:7px 10px;display:grid;grid-template-columns:24px auto auto minmax(0,1fr);
+  align-items:center;gap:7px;border-radius:8px!important;
+  background:linear-gradient(105deg,#172e26ef,#10201bbf);
+  border-color:color-mix(in srgb,var(--binch-foil) 47%,#223733);
+  box-shadow:inset 0 1px #fff2;
+ }
+ #app #page-hub #binch-adventure-home .binch-character-card .binch-level #binch-level-ring{
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));
+  mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));
+ }
+ #app #page-hub #binch-adventure-home .binch-character-card .binch-level #binch-home-zone{
+  min-width:0;max-width:none;margin:0;text-align:right;overflow-wrap:anywhere;
+ }
+}
+
+#app #page-hub #binch-adventure-home{
+ --binch-foil:color-mix(in srgb,var(--race,#d6af75) 58%,#f4d8a8);
+ --binch-enamel:color-mix(in srgb,var(--class,#8cae9e) 50%,#b5b79c);
+}
+#app #page-hub #binch-adventure-home .binch-character-card::after{
+ inset:6px;z-index:0;border-color:color-mix(in srgb,var(--binch-foil) 25%,transparent);
+ background:
+ linear-gradient(90deg,transparent 5%,var(--exp-job1,#806747) 26%,var(--binch-foil) 50%,var(--exp-job2,#806747) 74%,transparent 95%) top / 100% 1px no-repeat,
+ linear-gradient(var(--binch-foil),transparent) top left / 1px 14px no-repeat,
+ linear-gradient(var(--binch-foil),transparent) top right / 1px 14px no-repeat,
+ linear-gradient(transparent,var(--binch-enamel)) bottom left / 1px 14px no-repeat,
+ linear-gradient(transparent,var(--binch-enamel)) bottom right / 1px 14px no-repeat,
+ linear-gradient(90deg,var(--binch-foil),transparent) top left / 14px 1px no-repeat,
+ linear-gradient(270deg,var(--binch-foil),transparent) top right / 14px 1px no-repeat,
+ linear-gradient(90deg,var(--binch-enamel),transparent) bottom left / 14px 1px no-repeat,
+ linear-gradient(270deg,var(--binch-enamel),transparent) bottom right / 14px 1px no-repeat;
+}
+#app #page-hub #binch-adventure-home .binch-exp-horizon{
+ border-bottom:0;padding-bottom:8px;
+ background:linear-gradient(90deg,#d9ba8020,color-mix(in srgb,var(--binch-foil) 57%,transparent) 44%,transparent 96%) bottom / 100% 1px no-repeat;
+}
+.binch-exp-horizon > svg{filter:drop-shadow(0 1px 1px #000b)}
+#app #page-hub #binch-adventure-home .binch-exp-craft span{
+ box-shadow:inset 0 1px #ffffff18;
+ border-color:color-mix(in srgb,var(--exp-craft-color) 68%,#463b32);
+ background:linear-gradient(143deg,color-mix(in srgb,var(--exp-craft-color) 16%,#101918),#0b1717ed);
+}
+#app #page-hub #binch-adventure-home .binch-exp-modes button[aria-pressed="true"]{
+ background:linear-gradient(155deg,#fff1ce,var(--binch-foil));
+ border-color:#fff1ce;box-shadow:inset 0 1px #fff9,0 1px 5px #0006;
+}
+#app #page-hub #binch-adventure-home .binch-exp-quick header{padding-bottom:7px;
+ background:linear-gradient(90deg,var(--binch-foil),transparent 82%) bottom left / min(180px,55%) 1px no-repeat;}
+#app #page-hub #binch-adventure-home .binch-exp-grid button{
+ position:relative;overflow:hidden;padding-right:10px;
+}
+#app #page-hub #binch-adventure-home .binch-exp-grid button>span{
+ display:inline-flex;align-items:center;gap:6px;color:#edcf98;
+}
+.binch-exp-grid button>span>svg{width:18px;height:18px;flex:none;color:var(--binch-foil,#e3bc80)}
+.binch-exp-grid button::after{content:"";position:absolute;inset:auto 5px 5px auto;width:10px;height:10px;pointer-events:none;
+ border-right:1px solid #e8c68c55;border-bottom:1px solid #e8c68c55;border-bottom-right-radius:4px;}
+@media (forced-colors:active){
+ #app #page-hub #binch-adventure-home .binch-exp-modes button[aria-pressed="true"]{border:2px solid Highlight}
+ #app #page-hub #binch-adventure-home .binch-character-card::after,.binch-exp-grid button::after{display:none}
+}
+</style>
 </head><body><div id="race-layer"></div><div id="class-layer"></div>
 <section id="onboarding" class="onboard"><div class="panel onboard-card"><a class="binch-cthu-return" href="../big-cthu-beta/">← Big Cthu</a><div class="brand"><span class="mark binch-crest" aria-hidden="true"><b>B</b><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22160%22%20height%3D%22160%22%20viewBox%3D%220%200%20160%20160%22%20role%3D%22img%22%20aria-label%3D%22La%20Binch%22%3E%0A%3Cdefs%3E%0A%3CradialGradient%20id%3D%22bg%22%3E%3Cstop%20stop-color%3D%22%23345447%22%2F%3E%3Cstop%20offset%3D%22.62%22%20stop-color%3D%22%23172822%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2308110f%22%2F%3E%3C%2FradialGradient%3E%0A%3ClinearGradient%20id%3D%22gold%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23fff1b9%22%2F%3E%3Cstop%20offset%3D%22.38%22%20stop-color%3D%22%23efcb77%22%2F%3E%3Cstop%20offset%3D%22.72%22%20stop-color%3D%22%23b98b45%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff1ad%22%2F%3E%3C%2FlinearGradient%3E%0A%3ClinearGradient%20id%3D%22glass%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%22.75%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23f6d48f%22%2F%3E%3Cstop%20offset%3D%22.55%22%20stop-color%3D%22%23ae7f40%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%236e491e%22%2F%3E%3C%2FlinearGradient%3E%0A%3Cfilter%20id%3D%22shine%22%20x%3D%22-20%25%22%20y%3D%22-20%25%22%20width%3D%22140%25%22%20height%3D%22140%25%22%3E%3CfeGaussianBlur%20stdDeviation%3D%221.25%22%2F%3E%3C%2Ffilter%3E%0A%3C%2Fdefs%3E%0A%3Cpath%20d%3D%22M80%203%20146%2039v80l-66%2038-66-38V39Z%22%20fill%3D%22%23050c09%22%20stroke%3D%22%23ac844b%22%20stroke-width%3D%226%22%2F%3E%0A%3Cpath%20d%3D%22M80%2010%20139%2043v72l-59%2034-59-34V43Z%22%20fill%3D%22url(%23bg)%22%20stroke%3D%22url(%23gold)%22%20stroke-width%3D%223%22%2F%3E%0A%3Cpath%20d%3D%22M80%2019%20129%2047v62l-49%2029-49-29V47Z%22%20fill%3D%22none%22%20stroke%3D%22%23e0bc7965%22%20stroke-width%3D%221.5%22%2F%3E%0A%3Cg%20opacity%3D%22.7%22%20fill%3D%22url(%23gold)%22%3E%3Cpath%20d%3D%22M80%2013v14l-5-6%205-8%205%208-5%206Z%22%2F%3E%3Cpath%20d%3D%22M80%20145v-12l-5%205%205%207%205-7-5-5Z%22%2F%3E%3Cpath%20d%3D%22M26%2079h12l-6-5-6%205%206%205%206-5Z%22%2F%3E%3Cpath%20d%3D%22M134%2079h-12l6-5%206%205-6%205-6-5Z%22%2F%3E%3C%2Fg%3E%0A%3C!--%20etched%20barley%20wreath%20--%3E%0A%3Cpath%20d%3D%22M48%2047c-18%2015-19%2043-5%2063M112%2047c18%2015%2019%2043%205%2063%22%20stroke%3D%22%23c2a16a%22%20stroke-width%3D%223%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%2F%3E%0A%3Cg%20fill%3D%22%23bd995b%22%3E%0A%3Cpath%20d%3D%22m45%2049-9-4%206%2011%207%204-4-11ZM39%2061l-9-1%208%209%207%202-6-10ZM36%2076l-9%203%2010%205%207-1-8-7ZM37%2092l-7%206%2011%202%205-5-9-3ZM44%20106l-2%209%2011-4%203-6-12%201Z%22%2F%3E%0A%3Cpath%20d%3D%22m115%2049%209-4-6%2011-7%204%204-11ZM121%2061l9-1-8%209-7%202%206-10ZM124%2076l9%203-10%205-7-1%208-7ZM123%2092l7%206-11%202-5-5%209-3ZM116%20106l2%209-11-4-3-6%2012%201Z%22%2F%3E%3C%2Fg%3E%0A%3C!--%20fantasy%20tankard%20silhouette%20--%3E%0A%3Cpath%20d%3D%22M58%2054h45v49q0%2013-12%2013H69q-11%200-11-13Z%22%20fill%3D%22%232b1d12%22%20stroke%3D%22url(%23gold)%22%20stroke-width%3D%224%22%2F%3E%0A%3Cpath%20d%3D%22M103%2066h10q14%201%2012%2014-2%2013-20%2012%22%20fill%3D%22none%22%20stroke%3D%22%23e5bf79%22%20stroke-width%3D%228%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%3Cpath%20d%3D%22M104%2069h9q9%201%207%2010-1%208-15%208%22%20fill%3D%22none%22%20stroke%3D%22%23584125%22%20stroke-width%3D%223%22%2F%3E%0A%3Cpath%20d%3D%22M64%2057h34v45q0%208-8%208H73q-9%200-9-8Z%22%20fill%3D%22url(%23glass)%22%2F%3E%0A%3Cpath%20d%3D%22M68%2059v45%22%20stroke%3D%22%23ffdf97%22%20stroke-width%3D%224%22%20opacity%3D%22.65%22%2F%3E%0A%3Cpath%20d%3D%22M89%2060v44%22%20stroke%3D%22%23533819%22%20stroke-width%3D%225%22%20opacity%3D%22.5%22%2F%3E%0A%3C!--%20foam%20foam%2C%20whimsical%20--%3E%0A%3Cpath%20d%3D%22M60%2056q-4-9%205-12%204-9%2015-4%2010-8%2017%201%2012-1%2011%209-1%208-8%208H65q-5%200-5-2Z%22%20fill%3D%22%23fff4c7%22%20stroke%3D%22%23cba45f%22%20stroke-width%3D%223%22%2F%3E%0A%3Cpath%20d%3D%22M74%2055v13q5%207%208-1V55%22%20fill%3D%22%23fff4c7%22%20stroke%3D%22%23cba45f%22%20stroke-width%3D%222%22%2F%3E%0A%3Cpath%20d%3D%22M94%2054v11q5%207%208-2V54%22%20fill%3D%22%23fff4c7%22%20stroke%3D%22%23cba45f%22%20stroke-width%3D%222%22%2F%3E%0A%3C!--%20geometric%20B%20burned%20into%20metal%20--%3E%0A%3Cpath%20d%3D%22M77%2073v23h13q8-2%204-10-2-3-4-3%206-7-2-10H77Zm7%205h3q4%200%200%204h-3Zm0%209h4q5%201%200%205h-4Z%22%20fill%3D%22%2346301a%22%20fill-rule%3D%22evenodd%22%20stroke%3D%22%23f2d48d%22%20stroke-width%3D%22.8%22%2F%3E%0A%3Cpath%20d%3D%22M59%20121h43%22%20stroke%3D%22%23d5ae69%22%20stroke-width%3D%222%22%2F%3E%0A%3Ccircle%20cx%3D%2280%22%20cy%3D%22126%22%20r%3D%223%22%20fill%3D%22%23fce5a5%22%2F%3E%0A%3C%2Fsvg%3E" alt="" width="58" height="58" loading="eager"></span><div class="binch-wordmark"><b>LA BINCH</b><small>Forge ton quartier général</small></div></div><div class="progress"><i class="active"></i><i></i><i></i></div>
 <div id="step-0"><div class="eyebrow">Première ouverture · étape 1</div><h1>De quel peuple portes-tu l’héritage ?</h1><p class="muted">Ta race façonne la matière, les motifs et l’atmosphère du Grimoire.</p><div id="race-choices" class="choices"></div></div>
@@ -1864,10 +1940,10 @@ body:has(#binch-intendant-panel:not([hidden]),#binch-faith-dialogue:not([hidden]
    nav.className='binch-exp-quick';
    nav.setAttribute('aria-label','Atlas du voyageur');
    nav.innerHTML='<header><span>LA BINCH / EXPLORER</span><h2>L’atlas du voyageur</h2></header><div class="binch-exp-grid">'+
-     '<button type="button" data-exp-page="progression"><span aria-hidden="true">01</span><strong>Parcours</strong><small>Zones & quêtes</small></button>'+
-     '<button type="button" data-exp-page="specs"><span aria-hidden="true">02</span><strong>Talents</strong><small>Spécialisations</small></button>'+
-     '<button type="button" data-exp-page="discoveries"><span aria-hidden="true">03</span><strong>Découvertes</strong><small>Sacs & secrets</small></button>'+
-     '<button type="button" data-exp-page="metiers"><span aria-hidden="true">04</span><strong>Métiers</strong><small>Récolte & artisanat</small></button></div>';
+     '<button type="button" data-exp-page="progression"><span aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17 7 5l5 8 3-4 4 8H3Zm3-7 1-3 2 3"/></svg>01</span><strong>Parcours</strong><small>Zones & quêtes</small></button>'+
+     '<button type="button" data-exp-page="specs"><span aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3v14M3 10h14m-12-5 10 10M5 15 15 5M10 7l3 3-3 3-3-3z"/></svg>02</span><strong>Talents</strong><small>Spécialisations</small></button>'+
+     '<button type="button" data-exp-page="discoveries"><span aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><path d="m10 3 7 7-7 7-7-7z M10 7v6m-3-3h6"/></svg>03</span><strong>Découvertes</strong><small>Sacs & secrets</small></button>'+
+     '<button type="button" data-exp-page="metiers"><span aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16 15 6M4 13l3 3m5-12h5v5M3 17l2-2"/></svg>04</span><strong>Métiers</strong><small>Récolte & artisanat</small></button></div>';
    const quick=document.createElement('div');quick.className='binch-exp-quick-actions';
    quick.innerHTML='<a href="#sac-tarides">Quête du sac <span aria-hidden="true">↓</span></a><button type="button" data-exp-page="sync">Grimoire <span aria-hidden="true">↻</span></button>';
    const go=e=>{const btn=e.target.closest('button[data-exp-page]');if(!btn)return;document.querySelector('#app nav.nav button[data-page="'+btn.dataset.expPage+'"]')?.click();};
@@ -1913,7 +1989,7 @@ body:has(#binch-intendant-panel:not([hidden]),#binch-faith-dialogue:not([hidden]
      Nain:'Les montagnes naines',Gnome:'L’atelier des gnomes'
    };
    const horizon=document.createElement('div');horizon.className='binch-exp-horizon';
-   horizon.innerHTML='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="16" cy="16" r="13"/><path d="M16 3v26M3 16h26M16 9l4 7-4 7-4-7z"/></svg>'+
+   horizon.innerHTML='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="16" cy="16" r="13.4" stroke-width=".8"/><circle cx="16" cy="16" r="10.6" stroke-dasharray=".8 2.5"/><path d="M16 1.5v4m0 21v4M1.5 16h4m21 0h4M7 7l2 2m14 14 2 2m0-18-2 2M9 23l-2 2" stroke-width=".9"/><path d="m16 7 3 6 6 3-6 3-3 6-3-6-6-3 6-3z" stroke-width=".8"/><path d="m16 7 3 6-3 3z" fill="currentColor" stroke="none"/><circle cx="16" cy="16" r="1" fill="currentColor"/></svg>'+
      '<div><small data-horizon-phase></small><strong data-horizon-title></strong></div>'+
      '<button type="button" aria-haspopup="dialog" aria-controls="binch-cinema">Plein écran</button>';
    const cinema=document.createElement('dialog');cinema.id='binch-cinema';cinema.setAttribute('aria-labelledby','binch-cinema-title');
