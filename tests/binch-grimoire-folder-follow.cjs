@@ -1,8 +1,10 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const code=fs.readFileSync(__dirname+'/../public/binch/sync-easy.js','utf8');
+const page=fs.readFileSync(__dirname+'/../public/binch/index.html','utf8');
+assert.match(page,/<section id="binch-direct-import"[^>]*>[\s\S]*?<div id="binch-easy-sync-slot"><\/div>[\s\S]*?id="binch-direct-file"/);
 const flush=()=>new Promise(setImmediate);
 const slots={};
-function ctx({folder=false,file=false,replacement=null,perm='granted',remembered,autoSaved=false,grantOnRequest=false}={}){
+function ctx({folder=false,file=false,replacement=null,perm='granted',remembered,autoSaved=false,grantOnRequest=false,legacy=false,ready='interactive'}={}){
  const imports=[], timers=new Map(), listeners={}, nodes={}, data=new Map([['grimoire.hub.v3',JSON.stringify({data:{pseudo:'Fixture'}})],['grimoire.bridge.last',JSON.stringify({name:'Fixture',realm:'Realm'})]]);
  let i=0, read=0, requests=0, lookups=[], last=0;
  if(autoSaved)data.set('binch.sync.auto.v1','1');
@@ -10,9 +12,9 @@ function ctx({folder=false,file=false,replacement=null,perm='granted',remembered
  const fake=(name,n,p='Fixture',realm='Realm')=>({name,size:1024,lastModified:n,text:async()=>{read++;return JSON.stringify({name:p,realm,level:n})}});
  const nextFile=()=>({kind:'file',getFile:async()=>{if(!replacement)throw err('NotFoundError');return replacement},queryPermission:async()=>perm,requestPermission:async()=>{requests++;if(grantOnRequest)perm='granted';return perm}});
  const dir={kind:'directory',queryPermission:async()=>perm,requestPermission:async()=>{requests++;if(grantOnRequest)perm='granted';return perm},getFileHandle:async name=>{lookups.push(name);if(!replacement||replacement.name!==name)throw err('NotFoundError');return {getFile:async()=>replacement}}};
- function node(id){return nodes[id]??={id,dataset:{},listeners:{},addEventListener(e,cb){this.listeners[e]=cb},prepend(box){for(const x of box.innerHTML.matchAll(/id="([^"]+)"/g))node(x[1]);node(box.id)}}}
- node('grimoire-bridge');
- const doc={readyState:'complete',visibilityState:'visible',getElementById:id=>nodes[id],createElement:()=>({}),addEventListener:(e,fn)=>listeners[e]=fn};
+ function node(id){return nodes[id]??={id,dataset:{},listeners:{},addEventListener(e,cb){this.listeners[e]=cb},prepend(box){for(const x of box.innerHTML.matchAll(/id="([^"]+)"/g))node(x[1]);node(box.id).parent=id}}}
+ node(legacy?'grimoire-bridge':'binch-easy-sync-slot');
+ const doc={readyState:ready,visibilityState:'visible',getElementById:id=>nodes[id],createElement:()=>({}),addEventListener:(e,fn)=>listeners[e]=fn};
  const window={indexedDB:{},BinchSync:{parsePayload:JSON.parse,importCharacter:s=>{if(s.level<last)throw Error('capture ancienne');last=s.level;imports.push(s.level);return true}},addEventListener:(e,fn)=>listeners[e]=fn};
  if(file)window.showOpenFilePicker=async options=>{slots.options=options;return [nextFile()]};
  if(folder)window.showDirectoryPicker=async options=>{assert.equal(options.mode,'read');return dir};
@@ -27,6 +29,10 @@ function ctx({folder=false,file=false,replacement=null,perm='granted',remembered
 }
 (async()=>{
  const A=ctx({folder:true,file:true});await flush();
+ assert.equal(A.doc.readyState,'interactive');assert(!A.nodes['grimoire-bridge']);
+ assert.equal(A.nodes['binch-easy-sync'].parent,'binch-easy-sync-slot');
+ assert(A.nodes['binch-easy-folder']);assert(A.nodes['binch-easy-auto'].disabled);assert.equal(A.requests(),0);assert.equal(A.read(),0);
+ const legacy=ctx({folder:true,legacy:true,ready:'complete'});await flush();assert.equal(legacy.nodes['binch-easy-sync'].parent,'grimoire-bridge');
  A.setFile(A.fake('GrimoireSync-derniere-capture.json',21));
  await A.click('binch-easy-folder');assert.deepEqual(A.imports,[21]);
  await A.toggle(true);assert.deepEqual(A.imports,[21]);assert.equal(A.read(),1);
