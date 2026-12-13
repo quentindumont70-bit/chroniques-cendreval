@@ -121,6 +121,16 @@ function resumeCaptureHint(p){
  if(capture?.kind==='stale'||capture?.kind==='old')return captureApi.label(capture);
  return sameProfile?'Capture non datée':'Profil manuel · aucune capture pour ce personnage';
 }
+let lastResumeCompletion=null;
+function setRouteDone(p,id,value){
+ const state=read(DONE+key(p));
+ try{
+  state[id]=value;
+  localStorage.setItem(DONE+key(p),JSON.stringify(state));
+ }catch{return false}
+ document.dispatchEvent(new CustomEvent('binch:route-complete',{detail:{id,done:value}}));
+ return true;
+}
 function renderResume(p,all,done,stored){
  const panel=$('binch-resume');if(!panel)return;
  const available=all.filter(i=>!done[i.id]&&i.n<=p.level&&i.s!=='future');
@@ -133,9 +143,28 @@ function renderResume(p,all,done,stored){
  const source=resumeCaptureHint(p);
  const sourceHint=source?'<p class="binch-resume-kind">'+esc(source)+'</p>':'';
  const importButton=source?'<button type="button" data-resume-nav="sync">Importer une capture</button>':'';
- const html=content+sourceHint+'<div class="binch-resume-actions"><button type="button" class="binch-resume-primary" data-resume-route>'+ (hasGuide?'Ouvrir le guide':objective?'Reprendre':'Voir les étapes') +'</button>'+
-   '<button type="button" data-resume-nav="discoveries">Quêtes</button><button type="button" data-resume-nav="progression">Atlas</button>'+importButton+'</div>';
+ const canComplete=objective?.c==='Quête de classe';
+ const completion=lastResumeCompletion?.profile===key(p)&&done[lastResumeCompletion.id]?lastResumeCompletion:null;
+ const feedback=completion?'<p class="binch-resume-kind" role="status">'+esc(completion.title)+' : terminée.</p>':'';
+ const completeButton=canComplete?'<button type="button" data-resume-done>Déjà faite</button>':'';
+ const undoButton=completion?'<button type="button" data-resume-undo>Annuler</button>':'';
+ const html=content+sourceHint+feedback+'<div class="binch-resume-actions"><button type="button" class="binch-resume-primary" data-resume-route>'+ (hasGuide?'Ouvrir le guide':objective?'Reprendre':'Voir les étapes') +'</button>'+
+   '<button type="button" data-resume-nav="discoveries">Quêtes</button><button type="button" data-resume-nav="progression">Atlas</button>'+importButton+completeButton+undoButton+'</div>';
  if(panel.innerHTML!==html)panel.innerHTML=html;
+ const mark=panel.querySelector('[data-resume-done]');
+ if(mark)mark.onclick=()=>{
+  if(!setRouteDone(p,objective.id,true)){mark.textContent='Enregistrement impossible';return}
+  lastResumeCompletion={profile:key(p),id:objective.id,title:objective.t};
+  renderRoute();
+  panel.querySelector('[data-resume-undo]')?.focus({preventScroll:true});
+ };
+ const undo=panel.querySelector('[data-resume-undo]');
+ if(undo)undo.onclick=()=>{
+  if(!setRouteDone(p,completion.id,false)){undo.textContent='Annulation impossible';return}
+  lastResumeCompletion=null;
+  renderRoute();
+  panel.querySelector('[data-resume-done]')?.focus({preventScroll:true});
+ };
  panel.querySelector('[data-resume-route]').onclick=()=>{
   cat='Toutes';$('binch-route-search').value='';renderRoute();
   const list=$('binch-route-list');
@@ -170,9 +199,9 @@ function renderRoute(){
  const openGuides=new Set([...list.querySelectorAll('[data-route-guide][open]')].map(e=>e.dataset.routeGuide));
  list.innerHTML=selected.map((i,n)=>'<article data-category="'+esc(i.c)+'" class="binch-route-step '+esc(i.s||'next')+' cat-'+esc(i.c.toLocaleLowerCase('fr').replace(/[^a-z0-9]/g,'-'))+' '+(done[i.id]?'done':'')+' '+(stored[i.id]?'pinned':'')+'"><i>'+(done[i.id]?'✓':n+1)+'</i><div class="binch-route-task"><div class="binch-route-main"><small>'+esc(i.c)+' · niveau '+i.n+'</small><strong>'+esc(i.t)+'</strong><span>'+esc(i.d)+'</span></div><button type="button" class="binch-route-pin" data-route-pin="'+esc(i.id)+'" aria-label="'+(stored[i.id]?'Désépingler ':'Épingler ')+esc(i.t)+'" aria-pressed="'+!!stored[i.id]+'" title="Épingler / désépingler">'+(stored[i.id]?'★':'☆')+'</button>'+routeActions(i,p,!!done[i.id],openGuides.has(i.id))+'</div></article>').join('')||'<p class="binch-route-empty">Aucun résultat pour ce filtre.</p>';
  list.querySelectorAll('[data-done]').forEach(b=>b.onclick=()=>{
-  const id=b.dataset.done;done[id]=!done[id];
-  localStorage.setItem(DONE+key(p),JSON.stringify(done));
-  document.dispatchEvent(new CustomEvent('binch:route-complete',{detail:{id,done:!!done[id]}}));renderRoute();
+  const id=b.dataset.done;
+  if(!setRouteDone(p,id,!done[id]))return;
+  renderRoute();
   [...list.querySelectorAll('[data-done]')].find(next=>next.dataset.done===id)?.focus({preventScroll:true});
  });
  list.querySelectorAll('[data-route-open]').forEach(b=>b.onclick=()=>{
