@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="760" viewBox="0 0 1600 760">
+<title>Le phare au bord de la crypte sous-marine</title>
+<defs>
+ <linearGradient id="sea" x2="0" y2="1"><stop stop-color="#215564"/><stop offset=".45" stop-color="#163441"/><stop offset="1" stop-color="#07111a"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#92d1b3" stop-opacity=".85"/><stop offset=".7" stop-color="#539e94" stop-opacity=".22"/><stop offset="1" stop-color="#163441" stop-opacity="0"/></radialGradient>
+ <radialGradient id="warm"><stop stop-color="#ffecb3"/><stop offset=".25" stop-color="#e1ae6e" stop-opacity=".7"/><stop offset="1" stop-color="#a76b43" stop-opacity="0"/></radialGradient>
+ <linearGradient id="beam"><stop stop-color="#ffe2a0" stop-opacity=".76"/><stop offset="1" stop-color="#b3d2a9" stop-opacity="0"/></linearGradient>
+ <linearGradient id="sand" x2="0" y2="1"><stop stop-color="#26505a"/><stop offset=".72" stop-color="#08151f"/></linearGradient>
+ <pattern id="bubbles" width="140" height="150" patternUnits="userSpaceOnUse"><g fill="none" stroke="#a5d6c6" opacity=".23"><circle cx="23" cy="21" r="2"/><circle cx="79" cy="71" r="4"/><circle cx="99" cy="132" r="2"/><circle cx="132" cy="17" r="1"/><circle cx="42" cy="118" r="2.5"/></g></pattern>
+</defs>
+<path fill="url(#sea)" d="M0 0h1600v760H0z"/>
+<ellipse cx="1060" cy="202" rx="705" ry="324" fill="url(#glow)"/>
+<g fill="none" stroke="#9bdeca" opacity=".23"><path d="M0 50Q105 18 250 42T510 48T720 38T980 42T1260 29T1600 42"/><path d="M0 56Q130 40 315 62T700 52T1000 63T1600 52" stroke-width="2"/><path d="M43 69Q184 56 319 75T611 67M835 74Q972 58 1100 66T1450 62"/></g>
+<g fill="#8bd3ba" opacity=".10"><path d="M1020 15L760 536l340-140z"/><path d="M1040 12l60 496 230 27z"/><path d="M1190 25l173 340 177 62z"/></g>
+<!-- Ruined vaulted breakwater -->
+<g fill="#234651" stroke="#497079" stroke-width="3"><path d="M63 526V241h69V526M143 513V302q90-194 217-13v209h-26V315q-87-160-166 0v195z"/><path d="M364 495V219l45-17 45 14v289M459 513V311q96-174 211-31v207h-26V306q-89-123-160 7v195z"/><path d="M670 496V265l29-21 43 13v245"/></g>
+<g opacity=".43" fill="#68a39b"><path d="M84 264h20v7H84zM381 233h51v6h-51zM687 268h27v6h-27zM141 393h27v6h-27zM351 405h24v7h-24z"/></g>
+<!-- Tentacle-like silhouettes, deliberately at the edges -->
+<g fill="#0b2330" opacity=".89"><path d="M0 504C119 382 70 274 3 281c96-61 170 113 89 219-33 42-49 90-52 147L0 676z"/><path d="M1600 468c-134-46-219-153-194-261 10-40 62-59 110-28-81-8-98 59-42 133 31 40 74 66 126 80z"/><path d="M1600 557c-55-41-135-50-177-25-38 23-45 54-41 89-62-56-26-142 54-153 56-8 124 12 164 30z"/></g>
+<path d="M0 532Q265 472 454 534T778 526Q928 479 1118 523T1600 490v270H0z" fill="url(#sand)"/>
+<g stroke="#67928b" fill="none" opacity=".38"><path d="M476 580l178-29m-127 59 123-27m-175 102 286-42m412-88 251 33m-216 29 123 26m-98 16 163 39"/><path d="M754 546q94-58 201-43 92 14 150 56-115-29-231 13z" fill="#27444a"/></g>
+<!-- Phare IV -->
+<path d="M1025 258l516-139 39 252z" fill="url(#beam)" opacity=".68"/>
+<ellipse cx="1038" cy="249" rx="113" ry="103" fill="url(#warm)"/>
+<g stroke="#7ab1a0" stroke-width="3" stroke-linejoin="round"><path fill="#102b32" d="M932 534l46-235h104l41 250z"/><path fill="#172f35" d="M959 306h139v-24H959z"/><path fill="#355755" d="M977 278v-68h107v68z"/><path fill="#102b32" d="M958 209l73-48 73 48z"/><path d="M1031 163v-37" fill="none"/><path fill="#dfb371" d="M994 221h73v48h-73z"/><path fill="none" d="M1017 222v48m26-48v48m-87 119 141 17m-153 40 164 20"/></g>
+<path d="M1018 452h31v61h-31zm4-106h24v37h-24z" fill="#9faf89"/><text x="1031" y="431" fill="#bcdbbd" font-size="24" font-family="monospace" text-anchor="middle" opacity=".8">IV</text>
+<ellipse cx="1034" cy="253" rx="35" ry="38" fill="url(#warm)"/>
+<g fill="#7dc1b1" opacity=".48"><path d="M788 354q21-10 35 0l11-6v15l-11-6q-18 7-35-3z"/><path d="M861 312q17-9 30 0l9-5v12l-9-5q-17 6-30-2z"/><path d="M1231 290q17-9 30 0l9-5v12l-9-5q-17 6-30-2z"/></g>
+<path fill="url(#bubbles)" d="M0 0h1600v730H0z"/>
+<path d="M0 700q166-43 375-14t365 12q414-31 860 4v58H0z" fill="#07131b"/>
+</svg>
