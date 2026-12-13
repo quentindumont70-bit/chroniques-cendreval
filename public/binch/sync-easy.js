@@ -5,7 +5,7 @@ const supportsFile=Boolean(window.showOpenFilePicker&&window.indexedDB);
 const supportsFolder=Boolean(window.showDirectoryPicker&&window.indexedDB);
 const supported=supportsFile||supportsFolder;
 const CAPTURES=['GrimoireSync.lua','GrimoireSync-derniere-capture.json'];
-let busy=false,handle=null,auto=false,timer=null;
+let busy=false,handle=null,auto=false,timer=null,restorePanel=()=>{};
 function status(msg,state='ok'){for(const id of ['binch-easy-status','binch-sync-assistant-status']){const e=$(id);if(e){e.textContent=msg;e.dataset.state=state}}}
 function database(){return new Promise((resolve,reject)=>{const q=indexedDB.open(DB,1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains(STORE))q.result.createObjectStore(STORE)};q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error||Error('Stockage indisponible'))})}
 async function put(h){const db=await database();try{await new Promise((yes,no)=>{const t=db.transaction(STORE,'readwrite');t.objectStore(STORE).put(h,KEY);t.oncomplete=yes;t.onerror=()=>no(t.error)})}finally{db.close()}}
@@ -63,6 +63,7 @@ async function refresh(){
  if(auto){try{if(await permission(handle))startAuto()}catch{}}
 }
 function resumeAuto(){
+ restorePanel();
  if(!auto||document.visibilityState!=='visible')return;
  readNow(false,true).finally(startAuto);
 }
@@ -83,7 +84,9 @@ function pinInVisibleSlot(slot,box){
  if(!slot)return;
  // Some legacy UI builders move existing panels while setting up their own slots.
  // Repair only removal from the visible slot; reuse this node to keep its handlers and live state.
- const pin=()=>{if(box.parentNode!==slot)slot.prepend(box)};
+ let remaining=3;
+ const pin=()=>{if(box.parentNode!==slot&&remaining>0){remaining--;slot.prepend(box)}};
+ restorePanel=()=>{remaining=3;pin()};
  pin();
  if(typeof MutationObserver!=='undefined')new MutationObserver(pin).observe(slot,{childList:true});
 }
