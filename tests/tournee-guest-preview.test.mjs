@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import * as link from "../big-cthu-beta/tournee-passation-link.js";
 const day="2026-12-14", records=[{a:day,z:day,qui:"Julie"}], REMPS=records, RSEL=0, CFG={ref:null};
 let secureBooted=true,secureKey={},secureConflictDetected=false,secureGen=0, dates=[day];
-const remLinkDays=()=>dates, photosOf=()=>[], EXTRA={}, tqWeeks=()=>{}, tourCommandReadRules=()=>{}, cyk=()=>"";
+const remLinkDays=()=>dates, photosOf=()=>[], EXTRA={}, tqEnsureLocalPhotos=async()=>false, tqWeeks=()=>{}, tourCommandReadRules=()=>{}, cyk=()=>"";
 const P=[{id:"fic-a",n:"Patiente fictive",a:"Rue fictive",h:"7h",acces:"ACCÈS FICTIF",soins:"Soin",tel:["0600000000"],all:"Allergie fictive",cot:"SECRET-COTATION"},{id:"fic-b",n:"HORS PÉRIODE",a:"",h:"8h"}];
 let calls=[];
 const list=d=>(calls.push(d),[P[0]]);

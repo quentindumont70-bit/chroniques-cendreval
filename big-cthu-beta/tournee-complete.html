@@ -2781,6 +2781,7 @@ async function remGuestPreviewOpen(){
   const out=put(pane,"div","");
   const photos=new Map();
   const autoPhotos=new Map();let skippedPhotos=0;
+  await tqEnsureLocalPhotos();
   const asDataUrl=async u=>{
    if(typeof u!=="string"||!u)return null;
    if(u.startsWith("data:image/"))return u;
@@ -3145,8 +3146,55 @@ let PC="soin",PNOTE="";
 function pcat(c){return PCAT.find(x=>x[0]===(c||"acces"))}
 function xList(p,c){return(EXTRA[p.id]||[]).filter(x=>x.ok&&(c==="acces"?!x.c:x.c===c)).sort((a,b)=>b.at-a.at)}
 function photosOf(p){return(PH[p.id]||[]).concat(xList(p,"acces").map(x=>x.u))}
+/* --- Photos gardées sur l'appareil (appli hors Claude) : chiffrées avec la clé du coffre --- */
+const LOCALPH={};let LOCALPH_STATE=null,tqPhotoBackend=null;
+function tqLocalPhotosUsable(){return !window.TOURNEE_GUEST&&!(window.claude&&window.claude.use)&&!ASSETS&&!PHREF&&secureBooted&&!!secureKey&&typeof indexedDB!=="undefined"}
+function tqEnsureLocalPhotos(force){
+ if(!tqLocalPhotosUsable())return Promise.resolve(false);
+ if(LOCALPH_STATE&&!force)return LOCALPH_STATE;
+ LOCALPH_STATE=(async()=>{
+  const M=await import("./tournee-photo-store.js");
+  tqPhotoBackend=tqPhotoBackend||M.indexedDbBackend();
+  for(const p of P){
+   const list=await M.listLocalPhotos(tqPhotoBackend,secureKey,p.id);
+   if(list.length){LOCALPH[p.id]=list;PH[p.id]=list.map(x=>x.url)}else{delete LOCALPH[p.id];delete PH[p.id]}
+  }
+  return true;
+ })().then(v=>{try{softRender()}catch(_){}return v},()=>false);
+ return LOCALPH_STATE;
+}
+async function addLocalPhotos(pid,inp){
+ const files=[...(inp.files||[])];inp.value="";
+ if(!files.length)return;
+ if(!tqLocalPhotosUsable()){toast("Ajout de photo impossible ici");return}
+ toast("Enregistrement de "+files.length+" photo"+(files.length>1?"s":"")+"…");
+ let ok=0,fail=0,full=false;
+ try{
+  const M=await import("./tournee-photo-store.js");
+  tqPhotoBackend=tqPhotoBackend||M.indexedDbBackend();
+  for(const f of files){
+   try{await M.addLocalPhoto(tqPhotoBackend,secureKey,pid,await M.fileToJpegDataUrl(f));ok++}
+   catch(e){fail++;if(e instanceof RangeError){full=true;break}}
+  }
+  await tqEnsureLocalPhotos(true);
+ }catch(e){fail=files.length-ok}
+ toast(ok?ok+" photo"+(ok>1?"s":"")+" enregistrée"+(ok>1?"s":"")+(fail?" · "+fail+" refusée"+(fail>1?"s":"")+(full?" (12 maximum)":""):""):(full?"12 photos maximum par patient":"Photo non enregistrée"));
+ fiche(pid,true);
+}
+async function localPhotoDel(pid,id){
+ if(!confirm("Supprimer cette photo de cet appareil ?"))return;
+ try{const M=await import("./tournee-photo-store.js");tqPhotoBackend=tqPhotoBackend||M.indexedDbBackend();await M.removeLocalPhoto(tqPhotoBackend,pid,id);await tqEnsureLocalPhotos(true);toast("Photo supprimée")}
+ catch(e){toast("Suppression impossible")}
+ fiche(pid,true);
+}
+function localPhotoManage(p){
+ const L=LOCALPH[p.id]||[];
+ if(!L.length||!tqLocalPhotosUsable())return"";
+ return `<details class="hst" style="margin-top:8px"><summary>Photos de cet appareil (${L.length}) · supprimer</summary><div class="pgr">${L.map(x=>`<figure><img loading="lazy" decoding="async" src="${x.url}" alt="" onclick="zoom(this.src)"><figcaption><button class="lnk" onclick="localPhotoDel('${p.id}','${x.id}')">Supprimer</button></figcaption></figure>`).join("")}</div></details>`
+}
+try{tqEnsureLocalPhotos()}catch(_){}
 function shrink(file,max,q){max=max||1000;q=q||.72;return new Promise((ok,ko)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):ko(),"image/jpeg",q)};img.onerror=ko;img.src=u})}
-function photoAdd(p){return ASSETS&&PHREF?`<button class="btn ghost upl" onclick="PNOTE='';photoPick('${p.id}')">📷 Ajouter une photo ou un document</button>`:`<div class="sub">Ajout de photos : disponible depuis le lien de l'appli.</div>`}
+function photoAdd(p){return ASSETS&&PHREF?`<button class="btn ghost upl" onclick="PNOTE='';photoPick('${p.id}')">📷 Ajouter une photo ou un document</button>`:tqLocalPhotosUsable()?`<div class="acts"><label class="btn upl" style="flex:1;justify-content:center">📷 Prendre<input type="file" accept="image/*" capture="environment" hidden onchange="addLocalPhotos('${p.id}',this)"></label><label class="btn ghost upl" style="flex:1;justify-content:center">🖼 Galerie<input type="file" accept="image/*" multiple hidden onchange="addLocalPhotos('${p.id}',this)"></label></div><div class="sub" style="margin-top:6px">Gardées chiffrées sur ce téléphone (12 max). Elles partent toutes seules dans le lien remplaçant.</div>`:`<div class="sub">Ajout de photos : disponible depuis le lien de l'appli.</div>`}
 function photoPick(pid,c){if(c)PC=c;const p=P.find(x=>x.id===pid);document.getElementById("pki").innerHTML=`<div class="grab"></div><h3>Photo · ${esc(p.n.split(" ")[0])}</h3><div class="chips" style="flex-wrap:wrap;padding-bottom:8px">${PCAT.map(([k,e,l])=>`<button class="chip ${PC===k?"on":""}" style="flex:1 1 45%;padding:11px 0;flex-direction:row;gap:6px;justify-content:center" onclick="photoPick('${pid}','${k}')">${e} ${l}</button>`).join("")}</div>
  <label class="fl">${PC==="soin"?"Localisation et dimensions":"Légende (facultatif)"}<input type="search" id="phn" value="${esc(PNOTE)}" oninput="PNOTE=this.value" placeholder="${PC==="soin"?"Ex. talon droit, 3×2 cm, fibrine":PC==="doc"?"Ex. CR d'hospitalisation, ordonnance":"Ex. matériel, environnement"}"></label>
  <div class="acts" style="margin-top:10px"><label class="btn upl" style="flex:1;justify-content:center">📷 Prendre<input type="file" accept="image/*" capture="environment" hidden onchange="addPhoto('${pid}',this)"></label><label class="btn ghost upl" style="flex:1;justify-content:center">🖼 Galerie<input type="file" accept="image/*" multiple hidden onchange="addPhoto('${pid}',this)"></label></div>
@@ -3156,7 +3204,7 @@ function photoDel(pid,at){const items=JSON.parse(JSON.stringify(EXTRA)),old=(ite
 function pendingBlock(p){const pend=(EXTRA[p.id]||[]).filter(x=>!x.ok);if(!pend.length)return"";return `<div class="pend">${pend.map(x=>`<div class="pd"><img src="${x.u}" alt="Photo proposée pour ${esc(p.n)}" onclick="zoom(this.src)"><div><b>En attente de validation</b><div class="sub">${pcat(x.c)[1]} ${pcat(x.c)[2]}${x.by?" · par "+esc(x.by):""} · ${new Date(x.at).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})}${x.n?"<br>"+esc(x.n):""}</div>${OWNER?`<div class="acts" style="margin-top:6px"><button class="btn" onclick="judgePhoto('${p.id}',${x.at},true)">Valider</button><button class="btn ghost" onclick="judgePhoto('${p.id}',${x.at},false)">Refuser</button></div>`:""}</div></div>`).join("")}</div>`}
 function photosBlock(p){const ph=photosOf(p);
  const sec=(c)=>{const L=xList(p,c),m=pcat(c);if(!L.length)return"";return `<div class="lab" style="margin-top:14px">${m[1]} ${m[2]} · ${L.length}${c==="soin"&&L.length>1?` <button class="lnk" style="margin-left:auto" onclick="soinCmp('${p.id}')">⇄ Comparer</button>`:""}</div><div class="pgr">${L.map(x=>`<figure><img loading="lazy" decoding="async" src="${x.u}" alt="${esc(m[2])}" onclick="zoom(this.src)"><figcaption><b>${new Date(x.at).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})}</b>${x.by?" · "+esc(x.by):""}${x.n?`<br>${esc(x.n)}`:""}${x.todo?`<br><span class="tag xt">⏳ à analyser</span>`:""}${OWNER?`<br><button class="lnk" onclick="photoDel('${p.id}',${x.at})">Supprimer</button>`:""}</figcaption></figure>`).join("")}</div>`};
- return `<div class="blk"><div class="lab">📷 Photos</div>${pendingBlock(p)}<div class="lab" style="margin-top:4px">🚪 Accès & lieux${ph.length?" · "+ph.length:""}</div><div class="ph">${ph.length?ph.map(s=>`<img loading="lazy" decoding="async" src="${s}" alt="Photo · ${esc(p.n)}" onclick="zoom(this.src)">`).join(""):`<div class="no">Pas encore de photo d'accès</div>`}</div>${sec("soin")}${sec("doc")}${sec("autre")}<div style="margin-top:12px">${photoAdd(p)}${aiBtn(p)}</div></div>`}
+ return `<div class="blk"><div class="lab">📷 Photos</div>${pendingBlock(p)}<div class="lab" style="margin-top:4px">🚪 Accès & lieux${ph.length?" · "+ph.length:""}</div><div class="ph">${ph.length?ph.map(s=>`<img loading="lazy" decoding="async" src="${s}" alt="Photo · ${esc(p.n)}" onclick="zoom(this.src)">`).join(""):`<div class="no">Pas encore de photo d'accès</div>`}</div>${localPhotoManage(p)}${sec("soin")}${sec("doc")}${sec("autre")}<div style="margin-top:12px">${photoAdd(p)}${aiBtn(p)}</div></div>`}
 const AI_PROMPT="Tu aides une infirmière libérale. Sur les photos jointes (ordonnances, comptes rendus, consignes, photos de soins), extrais uniquement les informations utiles pour la fiche de ce patient : soins à réaliser, consignes, médicaments et posologies, rendez-vous, dates. N'invente rien : si une information est illisible ou incertaine, écris « à vérifier ». Ignore les données d'identité. Réponds uniquement par une liste à puces, une information par ligne, sans introduction.";
 function aiBtn(p){return (ASSETS&&PHREF?`<button class="btn ghost upl" style="margin-top:8px;width:100%" onclick="aiPick('${p.id}')">🤖 Analyser des photos avec Claude</button>`:"")+(typeof askBtn==="function"?askBtn(p):"")}
 function aiPick(pid){const p=P.find(x=>x.id===pid);const L=[...xList(p,"soin"),...xList(p,"doc"),...xList(p,"autre")];if(!L.length){toast("Aucune photo à analyser");return}
