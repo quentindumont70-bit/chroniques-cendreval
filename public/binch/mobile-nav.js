@@ -1,7 +1,7 @@
 /* La Binch — barre mobile personnalisable, sans timers permanents. */
 (()=>{'use strict';
 const $=s=>document.querySelector(s),KEY='binch.mobile.shortcuts.v2';
-const ITEMS=[['hub','Carnet','⌂'],['progression','Carte','◈'],['bibliotheque','Biblio','▤'],['gm','Guilde','♜'],['command','Cockpit','◉'],['lfg','LFG','⚔'],['equipment','Équipement','◇'],['market','Bourse','¤'],['trading','Trading','◇'],['coffre','Coffre','▣']];
+const ITEMS=[['hub','Carnet','⌂'],['progression','Carte','◈'],['bibliotheque','Biblio','▤'],['gm','Guilde','♜'],['command','Cockpit','◉'],['lfg','LFG','⚔'],['equipment','Équipement','◇'],['market','Bourse','¤'],['trading','Trading','◇'],['coffre','Coffre','▣'],['specs','Talents','✦'],['discoveries','Quêtes','⚑'],['metiers','Métiers','⚒'],['sync','Grimoire','↻']];
 const defaults=ITEMS.slice(0,4).map(x=>x[0]);
 function load(){try{const v=JSON.parse(localStorage.getItem(KEY));return Array.isArray(v)&&v.length===4&&v.every(id=>ITEMS.some(x=>x[0]===id))&&new Set(v).size===4?v:defaults.slice()}catch{return defaults.slice()}}
 function save(p){try{localStorage.setItem(KEY,JSON.stringify(p))}catch{}}
@@ -9,7 +9,7 @@ function init(){
  const app=$('#app'),original=$('#app nav.nav');if(!app||!original||$('#binch-mobile-navigation'))return;
  const nav=document.createElement('nav');nav.id='binch-mobile-navigation';
  nav.setAttribute('aria-label','Navigation rapide sur mobile');
- nav.innerHTML='<button type="button" id="binch-mobile-more" aria-expanded="false" aria-label="Afficher la navigation complète"><span aria-hidden="true">☷</span><small>Plus</small></button>';
+ nav.innerHTML='<button type="button" id="binch-mobile-more" aria-expanded="false" aria-label="Trouver une rubrique" aria-controls="binch-quicknav-dialog"><span aria-hidden="true">☷</span><small>Plus</small></button>';
  app.append(nav);app.classList.add('binch-mobile-nav-ready');
  const settings=document.createElement('section');settings.id='binch-mobile-shortcuts';settings.hidden=true;
  settings.innerHTML='<strong>Mes quatre raccourcis</strong><p>Choisis les accès rapides à conserver sur cet appareil.</p><div id="binch-mobile-shortcuts-fields"></div><button type="button" id="binch-mobile-shortcuts-close">Terminer</button>';
@@ -53,7 +53,12 @@ function init(){
  }
  nav.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.id==='binch-mobile-more'){expand(!expanded);if(expanded)original.scrollIntoView({behavior:'auto',block:'start'});return}
+  if(b.id==='binch-mobile-more'){
+   if(expanded){expand(false);return}
+   const event=new CustomEvent('binch:mobile-menu',{cancelable:true,detail:{trigger:b}});
+   if(!document.dispatchEvent(event))return;
+   expand(true);original.scrollIntoView({behavior:'auto',block:'start'});return;
+  }
   const target=original.querySelector('button[data-page="'+b.dataset.mobilePage+'"]');if(target)target.click();
   expand(false);window.scrollTo({top:0,behavior:'auto'});active();
  });
@@ -63,7 +68,8 @@ function init(){
   const other=picks.indexOf(value);if(other>=0&&other!==index)picks[other]=picks[index];
   picks[index]=value;save(picks);build();drawSettings()
  });
- $('#binch-mobile-shortcuts-close').onclick=()=>expand(false);
+ $('#binch-mobile-shortcuts-close').onclick=()=>{expand(false);$('#binch-mobile-more')?.focus({preventScroll:true});};
+ document.addEventListener('binch:edit-mobile-shortcuts',()=>{expand(true);original.classList.remove('binch-mobile-nav-expanded');$('#binch-mobile-shortcuts-close')?.focus({preventScroll:true});});
  original.addEventListener('click',()=>{expand(false);requestAnimationFrame(active)});
  function queue(){if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;active()})}
  const obs=new MutationObserver(queue);obs.observe(original,{subtree:true,attributes:true,attributeFilter:['class'],childList:true});
