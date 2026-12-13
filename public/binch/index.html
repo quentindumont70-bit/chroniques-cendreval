@@ -424,6 +424,14 @@ body:has(#app:not(.hidden) #page-gm.active){--binch-view-x:55%;--binch-view-y:43
 body:has(#app:not(.hidden) #page-lfg.active){--binch-view-x:87%;--binch-view-y:45%}
 body:has(#app:not(.hidden) #page-equipment.active){--binch-view-x:63%;--binch-view-y:74%}
 
+/* Optional home landscape; all chapter walls and character accents stay unchanged. */
+body[data-binch-home-scene="veille"]:has(#app:not(.hidden) #page-hub.active #binch-adventure-home[data-exp-mode="jour"]){--binch-wall:url("./veille-ambre-jour.svg");--binch-view-x:59%;--binch-view-y:50%}
+body[data-binch-home-scene="veille"]:has(#app:not(.hidden) #page-hub.active #binch-adventure-home[data-exp-mode="nuit"]){--binch-wall:url("./veille-ambre-nuit.svg");--binch-view-x:59%;--binch-view-y:50%}
+#binch-adventure-home .binch-cover-scene{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 0;color:#e5cfad}
+#binch-adventure-home .binch-cover-scene label{font-size:.77rem;font-weight:700}
+#binch-adventure-home .binch-cover-scene select{min-height:44px;max-width:100%;padding:5px 10px;background:#142028eb;border:1px solid #9a8057;border-radius:8px;color:#ffe9bd;font-size:1rem}
+#binch-adventure-home .binch-cover-scene select:focus-visible{outline:2px solid #ffe39d;outline-offset:2px}
+
 body:has(#app:not(.hidden) #binch-adventure-home):before{
   position:fixed;inset:0;pointer-events:none;
   background-image:var(--binch-wall);background-size:cover;
@@ -2612,9 +2620,38 @@ body:has(#binch-intendant-panel:not([hidden]),#binch-faith-dialogue:not([hidden]
    };
    const shape={Guerrier:'4px',Paladin:'5px 16px',Chasseur:'18px 4px',Voleur:'4px 13px 4px 13px',Prêtre:'16px',Chaman:'5px 17px 17px 5px',Mage:'5px 5px 16px 16px',Démoniste:'17px 5px 5px 17px',Druide:'17px 6px 17px 6px'};
    const faces={Humain:'Cinzel, Georgia, serif',Nain:'Georgia, serif',Elfe:'Palatino, Georgia, serif',Gnome:'Inter, system-ui, sans-serif',Orc:'system-ui, sans-serif',MortVivant:'Georgia, serif',Tauren:'Cinzel, Georgia, serif',Troll:'Palatino, Georgia, serif'};
+   const sceneKey='binch.exp.cover-scene.v1';
+   const sceneChooser=document.createElement('div');sceneChooser.className='binch-cover-scene';
+   sceneChooser.innerHTML='<label for="binch-cover-scene-select">Fond du carnet</label><select id="binch-cover-scene-select"><option value="race">Décor du personnage</option><option value="veille">La Veille d’ambre</option></select>';
+   const sceneSelect=sceneChooser.querySelector('select');
+   let homeScene='race';
+   try{if(localStorage.getItem(sceneKey)==='veille')homeScene='veille'}catch{}
+   const scenicURL=new URL(location.href);
+   const fromGallery=scenicURL.searchParams.get('decor')==='veille';
+   const galleryLight=scenicURL.searchParams.get('lumiere');
+   if(fromGallery){
+     homeScene='veille';
+     try{localStorage.setItem(sceneKey,homeScene)}catch{}
+     scenicURL.searchParams.delete('decor');scenicURL.searchParams.delete('lumiere');
+     try{history.replaceState(history.state,'',scenicURL)}catch{}
+   }
    const key='binch.exp.time.v1';
    let mode='';try{mode=localStorage.getItem(key)||''}catch{}
    if(!['jour','nuit'].includes(mode))mode=matchMedia('(prefers-color-scheme: dark)').matches?'nuit':'jour';
+   if(fromGallery&&['jour','nuit'].includes(galleryLight)){
+     mode=galleryLight;
+     try{localStorage.setItem(key,mode)}catch{}
+   }
+   const setCoverScene=()=>{
+     document.body.dataset.binchHomeScene=homeScene;
+     sceneSelect.value=homeScene;
+     paintHorizon();
+   };
+   sceneSelect.addEventListener('change',()=>{
+     homeScene=sceneSelect.value==='veille'?'veille':'race';
+     try{localStorage.setItem(sceneKey,homeScene)}catch{}
+     setCoverScene();
+   });
    const setMode=()=>{
      home.dataset.expMode=mode;
      for(const panel of [modes,cinema]) for(const b of panel.querySelectorAll('button[data-exp-mode]')){
@@ -2686,7 +2723,7 @@ body:has(#binch-intendant-panel:not([hidden]),#binch-faith-dialogue:not([hidden]
    openHorizon.hidden=typeof cinema.showModal!=='function';
    function paintHorizon(){
      const race=home.dataset.expRace;
-     const title=Object.hasOwn(landscapes,race)?landscapes[race]:'Les horizons d’Azeroth';
+     const title=homeScene==='veille'?'La Veille d’ambre':(Object.hasOwn(landscapes,race)?landscapes[race]:'Les horizons d’Azeroth');
      for(const panel of [horizon,cinema]){
        panel.querySelector('[data-horizon-title]').textContent=title;
        panel.querySelector('[data-horizon-phase]').textContent=mode==='nuit'?'Horizon · Nuit':'Horizon · Jour';
@@ -2696,10 +2733,10 @@ body:has(#binch-intendant-panel:not([hidden]),#binch-faith-dialogue:not([hidden]
    cinema.addEventListener('close',()=>openHorizon.focus());
    document.body.append(cinema);
    const viewBar=document.createElement('div');viewBar.className='binch-cover-horizon';viewBar.setAttribute('role','group');viewBar.setAttribute('aria-label','Horizon du carnet');
-   viewBar.append(horizon,modes);
+   viewBar.append(horizon,modes,sceneChooser);
    gear.classList.add('binch-cover-crest');
    hero.append(gear);
-   setMode();applyIdentity();
+   setCoverScene();setMode();applyIdentity();
    const refresh=new MutationObserver(applyIdentity);
    const meta=home.querySelector('#binch-home-meta');
    if(meta)refresh.observe(meta,{childList:true,characterData:true,subtree:true});
