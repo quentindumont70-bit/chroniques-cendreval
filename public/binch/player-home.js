@@ -35,7 +35,10 @@ function showGuard(p,all,done,activePins){
  const alertable=all.filter(i=>!done[i.id]&&i.n<=p.level+8&&['Quête de classe','Secret','Recette','Métier','Donjon'].includes(i.c));
  const suggest=alertable.filter(i=>!activePins[i.id]).slice(0,3);
  target.innerHTML='<header><div><span class="binch-kicker">VEILLE DE FAITH · OBJECTIFS ESSENTIELS</span><h2>Ne laisse rien derrière toi</h2><p>Un clic sur ☆, dans ta timeline ou dans les listes de recettes et de découvertes, épingle une étape ici.</p></div><span class="binch-guard-counter">'+selected.length+' épinglé(s)</span></header>'+
- '<div class="binch-guard-list">'+(selected.length?selected.map(i=>'<button type="button" data-guard-go="'+esc(i.id)+'"><small>'+esc(i.c)+' · niveau '+i.n+'</small><strong>'+esc(i.t)+'</strong><span>Retrouver dans la timeline ↗</span></button>').join(''):'<div class="binch-guard-empty">Aucun objectif épinglé. Choisis les priorités de ton aventure, sans obligation de tout faire.</div>')+'</div>'+
+ '<div class="binch-guard-list">'+(selected.length?selected.map(i=>{
+   const guide=questLink(i.id),label='<small>'+esc(i.c)+' · niveau '+i.n+'</small><strong>'+esc(i.t)+'</strong>';
+   return guide?'<a href="'+esc(guide)+'">'+label+'<span>Ouvrir le guide ↗</span></a>':'<button type="button" data-guard-go="'+esc(i.id)+'">'+label+'<span>Retrouver dans la timeline ↗</span></button>';
+  }).join(''):'<div class="binch-guard-empty">Aucun objectif épinglé. Choisis les priorités de ton aventure, sans obligation de tout faire.</div>')+'</div>'+
  (suggest.length?'<footer><span>À surveiller :</span>'+suggest.map(i=>'<button type="button" data-guard-pin="'+esc(i.id)+'">+ '+esc(i.t)+'</button>').join('')+'</footer>':'');
  target.querySelectorAll('[data-guard-go]').forEach(b=>b.onclick=()=>{cat='Épinglés';renderRoute();const el=[...document.querySelectorAll('#binch-route-list [data-route-pin]')].find(x=>x.dataset.routePin===b.dataset.guardGo)?.closest('.binch-route-step');el?.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
  target.querySelectorAll('[data-guard-pin]').forEach(b=>b.onclick=()=>{const i=all.find(i=>i.id===b.dataset.guardPin);if(i)pinItem(i,p)});
@@ -104,9 +107,11 @@ function routeGuide(item,p){
  '<li><b>Termine la chaîne :</b> suis la bénédiction, repasse voir Dendrite puis retourne chez Turak. Vérifie que la forme est apprise avant de cocher le jalon.</li></ol>'+
  '<a href="https://azeroth.wiki/forever/attunements/cat-form" target="_blank" rel="noopener noreferrer">Fiches de quêtes WoW Forever ↗</a>';
 }
+function questLink(id){return window.BinchDiscoveries?.guideHref(id==='sleep'?'bag-quest':id)||''}
 function routeActions(i,p,checked,guideOpen){
  const guide=routeGuide(i,p);
- const nav=i.c==='Zone'||i.c==='Donjon'?'<button type="button" class="binch-route-action" data-route-open="'+esc(i.id)+'">'+(i.c==='Zone'?'Carte ↗':'Préparer ↗')+'</button>':'';
+ const quest=questLink(i.id);
+ const nav=quest?'<a class="binch-route-action" href="'+esc(quest)+'">Ouvrir le guide ↗</a>':i.c==='Zone'||i.c==='Donjon'?'<button type="button" class="binch-route-action" data-route-open="'+esc(i.id)+'">'+(i.c==='Zone'?'Carte ↗':'Préparer ↗')+'</button>':'';
  return '<div class="binch-route-actions">'+nav+'<button type="button" class="binch-route-action" data-done="'+esc(i.id)+'" aria-label="Terminé : '+esc(i.t)+'" aria-pressed="'+checked+'">'+(checked?'↶ Remettre à faire':'✓ Marquer terminé')+'</button></div>'+
  (guide?'<details class="binch-route-guide" data-route-guide="'+esc(i.id)+'"'+(guideOpen?' open':'')+'><summary>Voir le guide</summary>'+guide+'</details>':'');
 }
@@ -137,7 +142,7 @@ function renderResume(p,all,done,stored){
  const objective=available.find(i=>stored[i.id])||
    available.filter(i=>i.c==='Quête de classe').sort((a,b)=>b.n-a.n)[0]||
    available.find(i=>i.s==='now');
- const hasGuide=objective&&!!routeGuide(objective,p);
+ const hasGuide=objective&&!!routeGuide(objective,p),quest=objective&&questLink(objective.id);
  const content=objective?'<p class="binch-resume-kind">'+(stored[objective.id]?'Objectif épinglé':'Étape conseillée')+' · '+esc(objective.c)+'</p><h2>'+esc(objective.t)+'</h2>':
    '<p class="binch-resume-kind">Ton carnet</p><h2>Choisir une étape</h2>';
  const source=resumeCaptureHint(p);
@@ -148,7 +153,7 @@ function renderResume(p,all,done,stored){
  const feedback=completion?'<p class="binch-resume-kind" role="status">'+esc(completion.title)+' : terminée.</p>':'';
  const completeButton=canComplete?'<button type="button" data-resume-done>Déjà faite</button>':'';
  const undoButton=completion?'<button type="button" data-resume-undo>Annuler</button>':'';
- const html=content+sourceHint+feedback+'<div class="binch-resume-actions"><button type="button" class="binch-resume-primary" data-resume-route>'+ (hasGuide?'Ouvrir le guide':objective?'Reprendre':'Voir les étapes') +'</button>'+
+ const html=content+sourceHint+feedback+'<div class="binch-resume-actions">'+(quest?'<a class="binch-resume-primary" href="'+esc(quest)+'">Ouvrir le guide</a>':'<button type="button" class="binch-resume-primary" data-resume-route>'+ (hasGuide?'Ouvrir le guide':objective?'Reprendre':'Voir les étapes') +'</button>')+
    '<button type="button" data-resume-nav="discoveries">Quêtes</button><button type="button" data-resume-nav="progression">Atlas</button>'+importButton+completeButton+undoButton+'</div>';
  if(panel.innerHTML!==html)panel.innerHTML=html;
  const mark=panel.querySelector('[data-resume-done]');
@@ -165,7 +170,8 @@ function renderResume(p,all,done,stored){
   renderRoute();
   panel.querySelector('[data-resume-done]')?.focus({preventScroll:true});
  };
- panel.querySelector('[data-resume-route]').onclick=()=>{
+ const resume=panel.querySelector('[data-resume-route]');
+ if(resume)resume.onclick=()=>{
   cat='Toutes';$('binch-route-search').value='';renderRoute();
   const list=$('binch-route-list');
   const row=objective&&[...list.querySelectorAll('[data-done]')].find(b=>b.dataset.done===objective.id)?.closest('article');
