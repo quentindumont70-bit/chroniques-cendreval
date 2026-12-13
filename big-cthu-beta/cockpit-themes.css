@@ -643,3 +643,6 @@ html[data-cthu-theme] body[data-cthu-area] :is(button,a,input,select,textarea):f
 
 html[data-cthu-theme="garden"]{--cthu-line:#66876e;--cthu-accent:#c9e8bc;--cthu-sub:#dce7d7}
 .cthu-theme-choice[data-theme="garden"] .cthu-theme-swatch{background:linear-gradient(145deg,#c8d6a5,#426254)}
+
+html[data-cthu-theme="tidecrypt"]{--cthu-line:#53898a;--cthu-accent:#e0bb81;--cthu-sub:#c3dfda}
+.cthu-theme-choice[data-theme="tidecrypt"] .cthu-theme-swatch{background:linear-gradient(145deg,#071622 20%,#408b8c 65%,#dfb878)}
