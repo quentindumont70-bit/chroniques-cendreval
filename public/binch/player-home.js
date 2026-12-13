@@ -151,6 +151,7 @@ function renderResume(p,all,done,stored){
    '<p class="binch-resume-kind">Ton carnet</p><h2>Choisir une étape</h2>';
  const source=resumeCaptureHint(p);
  const sourceHint=source?'<p class="binch-resume-kind">'+esc(source)+'</p>':'';
+ const pinnedButton=all.some(i=>stored[i.id]&&!done[i.id])?'<button type="button" data-resume-pins>Mes épingles</button>':'';
  const importButton=source?'<button type="button" data-resume-nav="sync">Importer une capture</button>':'';
  const canComplete=objective?.c==='Quête de classe';
  const completion=lastResumeCompletion?.profile===key(p)&&done[lastResumeCompletion.id]?lastResumeCompletion:null;
@@ -158,7 +159,7 @@ function renderResume(p,all,done,stored){
  const completeButton=canComplete?'<button type="button" data-resume-done>Déjà faite</button>':'';
  const undoButton=completion?'<button type="button" data-resume-undo>Annuler</button>':'';
  const html=content+sourceHint+feedback+'<div class="binch-resume-actions">'+(quest?'<a class="binch-resume-primary" href="'+esc(quest)+'">Ouvrir le guide</a>':'<button type="button" class="binch-resume-primary" data-resume-route>'+ (hasGuide?'Ouvrir le guide':objective?'Reprendre':'Voir les étapes') +'</button>')+
-   '<button type="button" data-resume-nav="discoveries">Quêtes</button><button type="button" data-resume-nav="progression">Atlas</button>'+importButton+completeButton+undoButton+'</div>';
+   '<button type="button" data-resume-nav="discoveries">Quêtes</button><button type="button" data-resume-nav="specs">Talents</button><button type="button" data-resume-nav="progression">Atlas</button>'+pinnedButton+importButton+completeButton+undoButton+'</div>';
  if(panel.innerHTML!==html)panel.innerHTML=html;
  const mark=panel.querySelector('[data-resume-done]');
  if(mark)mark.onclick=()=>{
@@ -174,6 +175,13 @@ function renderResume(p,all,done,stored){
   renderRoute();
   panel.querySelector('[data-resume-done]')?.focus({preventScroll:true});
  };
+ const pinned=panel.querySelector('[data-resume-pins]');
+ if(pinned)pinned.onclick=()=>{
+  cat='Épinglés';$('binch-route-search').value='';renderRoute();
+  const filter=$('binch-route-filters')?.querySelector('[data-cat="Épinglés"]');
+  filter?.focus({preventScroll:true});
+  filter?.scrollIntoView({block:'center',behavior:'auto'});
+ };
  const resume=panel.querySelector('[data-resume-route]');
  if(resume)resume.onclick=()=>{
   cat='Toutes';$('binch-route-search').value='';renderRoute();
@@ -188,7 +196,7 @@ function renderResume(p,all,done,stored){
  };
  panel.querySelectorAll('[data-resume-nav]').forEach(button=>button.onclick=()=>{
   document.querySelector('#app nav.nav button[data-page="'+button.dataset.resumeNav+'"]')?.click();
-  const page=$('page-'+button.dataset.resumeNav);const title=page?.querySelector('h2');
+  const page=$('page-'+button.dataset.resumeNav);const title=page?.querySelector('.binch-atlas-plate h1')||page?.querySelector('h2');
   if(title){title.tabIndex=-1;title.focus({preventScroll:true});}
   if(button.dataset.resumeNav==='sync'&&title)title.scrollIntoView({block:'start',behavior:'auto'});
   else window.scrollTo({top:0,behavior:'auto'});
@@ -203,7 +211,7 @@ function renderRoute(){
  const pinned=all.filter(i=>stored[i.id]);
  const cats=['Toutes','Épinglés',...new Set(all.map(i=>i.c))],query=routeSearch($('binch-route-search').value);
  if(!cats.includes(cat))cat='Toutes';
- $('binch-route-filters').innerHTML=cats.map(c=>'<button class="'+(c===cat?'active':'')+'" data-cat="'+esc(c)+'">'+esc(c)+'</button>').join('');
+ $('binch-route-filters').innerHTML=cats.map(c=>'<button class="'+(c===cat?'active':'')+'" data-cat="'+esc(c)+'" aria-pressed="'+(c===cat)+'">'+esc(c)+'</button>').join('');
  $('binch-route-filters').querySelectorAll('button').forEach(b=>b.onclick=()=>{cat=b.dataset.cat;renderRoute()});
  const selected=all.filter(i=>(cat==='Toutes'||(cat==='Épinglés'?!!stored[i.id]:i.c===cat))&&(!query||routeSearch(i.t+' '+i.d+' '+i.c).includes(query)));
  $('binch-route-count').innerHTML='<b>'+pinned.filter(i=>!done[i.id]).length+'</b><span>épinglée(s) à faire</span>';
