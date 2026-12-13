@@ -10,11 +10,14 @@ function fake({seed,failWrites=false,confirm=true}={}){
  const create=()=>({value:'',textContent:'',children:[],dataset:{},listeners:{},href:'',className:'',attrs:{},
   append(...items){this.children.push(...items)},
   replaceChildren(...items){this.children=[...items]},
+  removeChild(item){this.children=this.children.filter(child=>child!==item)},
+  querySelector(selector){return this.children.find(child=>'.'+child.className===selector)},
   addEventListener(key,cb){this.listeners[key]=cb},
   setAttribute(key,value){this.attrs[key]=value},
-  focus(){this.focused=true}});
+  focus(){this.focused=true},classList:{add(){}}});
  for(const id of ['studio-form','studio-title','studio-next','studio-list','studio-count','studio-status'])nodes.set(id,create());
- const document={readyState:'complete',getElementById:id=>nodes.get(id),createElement:create,addEventListener(){}};
+ const find=(node,id)=>node.id===id?node:node.children.map(child=>find(child,id)).find(Boolean);
+ const document={readyState:'complete',getElementById:id=>nodes.get(id)||find(nodes.get('studio-list'),id),createElement:create,addEventListener(){}};
  let writes=0;
  const localStorage={
   getItem:key=>data.get(key)??null,
@@ -27,7 +30,7 @@ function fake({seed,failWrites=false,confirm=true}={}){
 }
 async function setup(opts){
  const env=fake(opts),js=await read('musique-studio.js');
- runInNewContext(js,{document:env.document,localStorage:env.localStorage,window:{addEventListener(){}},confirm:env.confirm,JSON,Math,Date,Set,Object},{timeout:1200});
+ runInNewContext(js,{document:env.document,localStorage:env.localStorage,window:{addEventListener(){}},location:opts?.location,confirm:env.confirm,JSON,Math,Date,Set,Object},{timeout:1200});
  return env;
 }
 const legacy={id:'old-song',mode:'musique',title:'Mix original fictif',date:'2026-11-13',metric:'174 BPM',note:'Revoir le drop',status:'planned'};
@@ -60,7 +63,7 @@ test('V130: créer une piste et prochaine action sans saisir la date ni duplique
 test('V130: terminer un projet confirmé sans toucher aux autres passions',async()=>{
  const env=await setup({seed:JSON.stringify([legacy,workout])});
  const actions=env.list()[0].children.at(-1);
- actions.children[0].listeners.click();
+ actions.children.find(button=>button.attrs['aria-label']==='Terminer le projet '+legacy.title).listeners.click();
  assert.equal(env.rows()[0].status,'done');
  assert.deepEqual(env.rows()[1],workout);
  assert.equal(env.list()[0].textContent,'Aucun projet en cours : une idée suffit pour commencer.');
@@ -69,7 +72,7 @@ test('V130: terminer un projet confirmé sans toucher aux autres passions',async
 test('V130: annulation de confirmation et stockage indisponible ne changent rien',async()=>{
  const seed=JSON.stringify([legacy]);
  const canceled=await setup({seed,confirm:false});
- canceled.list()[0].children.at(-1).children[0].listeners.click();
+ canceled.list()[0].children.at(-1).children.find(button=>button.attrs['aria-label']==='Terminer le projet '+legacy.title).listeners.click();
  assert.equal(canceled.data.get(KEY),seed);
  const full=await setup({seed,failWrites:true});
  full.nodes.get('studio-title').value='Autre projet';
@@ -101,4 +104,45 @@ test('V130: route, thèmes, sauvegarde et cache sur les vraies pages existantes'
  assert.match(backup,/big-cthu-v2-passions-v1/);
  assert.doesNotMatch(js,/fetch\(|XMLHttpRequest|WebSocket|tidel_|Topaze/);
  assert.doesNotMatch(tour,/musique-studio\.js/);
+});
+
+test('Afficher plus préserve le brouillon, puis permet de l’enregistrer',async()=>{
+ const records=Array.from({length:42},(_,i)=>({...legacy,id:'project-'+i,title:'Projet fictif '+i,status:'active'}));
+ const env=await setup({seed:JSON.stringify(records)});
+ const first=env.list()[0];
+ first.children.at(-1).children[1].listeners.click();
+ const form=first.querySelector('.studio-edit');
+ const field=form.children[0].children[0];
+ field.value="Paroles de la piste à synchroniser";
+ env.list().at(-1).listeners.click();
+ assert.equal(env.list()[0],first);
+ assert.equal(first.querySelector('.studio-edit'),form);
+ assert.equal(field.value,"Paroles de la piste à synchroniser");
+ assert.equal(env.list()[20].id,'studio-project-20');
+ assert.equal(env.list()[20].focused,true);
+ assert.equal(env.list().length,41);
+ env.list().at(-1).listeners.click();
+ assert.equal(env.list().length,42);
+ assert.equal(new Set(env.list().map(card=>card.id)).size,42);
+ assert.equal(first.querySelector('.studio-edit'),form);
+ assert.equal(env.writes(),0);
+ form.listeners.submit({preventDefault(){}});
+ assert.equal(env.rows()[0].note,"Paroles de la piste à synchroniser");
+ assert.equal(env.writes(),1);
+});
+
+test('Le raccourci direct reste unique quand son projet rejoint la page suivante',async()=>{
+ const records=Array.from({length:42},(_,i)=>({...legacy,id:'project-'+i,title:'Projet fictif '+i,status:'active'}));
+ const env=await setup({seed:JSON.stringify(records),location:{hash:'#studio=project-25'}});
+ const linked=env.list()[0];
+ assert.equal(linked.id,'studio-project-25');
+ linked.children.at(-1).children[1].listeners.click();
+ const form=linked.querySelector('.studio-edit');
+ form.children[0].children[0].value='Garder ce brouillon';
+ env.list().at(-1).listeners.click();
+ assert.equal(env.list()[0],linked);
+ assert.equal(env.list().filter(card=>card.id===linked.id).length,1);
+ assert.equal(linked.querySelector('.studio-edit'),form);
+ assert.equal(form.children[0].children[0].value,'Garder ce brouillon');
+ assert.equal(env.writes(),0);
 });
