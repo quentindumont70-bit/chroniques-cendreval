@@ -1267,7 +1267,7 @@ function relevant(q,p){const raw=state();return (!q.classe||q.classe===raw.class
 function available(q,p){return p.level>=q.level}
 function urgency(q,p){return p.level<q.level?'future':p.level<q.rec?'early':p.level>q.rec+12?'late':'now'}
 function active(q,p,done){return relevant(q,p)&&available(q,p)&&!done[q.id]}
-function esc(s){return String(s||'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[x]))}
+function esc(s){return String(s||'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]))}
 function badge(q,p){if(p.level<q.level)return 'À venir · niv. '+q.level;if(p.level>q.rec+12)return 'Passée · encore consultable';return p.level>=q.rec?'À faire maintenant':'Accessible · conseillé niv. '+q.rec}
 function item(q,p,done,short){
  const isdone=!!done[q.id],pinId='discovery:'+q.id,pinned=!!window.BinchPinned?.has(pinId);
