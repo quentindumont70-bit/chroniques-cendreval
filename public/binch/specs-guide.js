@@ -49,6 +49,17 @@ function render(){
  $('binch-specs-level').value=String(lvl);
  $('binch-specs-level-mode').textContent=levelLocked?'Niveau manuel':'Niveau du profil (ou 10 si absent)';
  $('binch-specs-selection').textContent=g.cls+' · '+g.name;
+ const plan=$('binch-talent-brief'),planned=g.id==='druid-feral',point=planned?nextPoint(lvl):null;
+ if(plan){
+  plan.hidden=!planned;
+  if(planned){
+   const current=DRUID_ROUTE.find(step=>lvl>=step[0]&&lvl<=step[1]);
+   $('binch-talent-now').textContent=current?current[2]+' · '+rankAt(current,lvl)+'/'+current[3]:'Aucun rang prévu';
+   $('binch-talent-now-level').textContent='Niveau '+lvl;
+   $('binch-talent-next').textContent=point?point.name+' · '+point.rank+'/'+point.max:'Plan terminé';
+   $('binch-talent-next-level').textContent=point?'Niveau '+point.level:'Niveau 60';
+  }
+ }
  $('binch-specs-summary').innerHTML='<h3>'+esc(g.name)+'</h3><p>'+esc(g.description)+'</p><p class="binch-specs-sources">Guides publics Forever, pas des valeurs lues en direct dans WoW. Mise à jour documentaire : novembre 2026. Vérifie le calculateur si un hotfix modifie les talents.</p><div class="binch-specs-links">'+links(g)+'</div>';
  $('binch-specs-cards').innerHTML=guides.filter(x=>(state.filter||'all')==='all'||x.cls===state.filter).map(x=>'<button type="button" class="binch-spec-card'+(x.id===g.id?' active':'')+'" data-spec-id="'+x.id+'" aria-pressed="'+(x.id===g.id)+'"><span>'+esc(x.cls)+'</span><strong>'+esc(x.name)+'</strong><small>'+esc(x.role)+'</small></button>').join('');
  const route=$('binch-specs-route');
@@ -78,7 +89,7 @@ function mount(){
  const main=document.querySelector('#app main'),nav=document.querySelector('#app nav.nav');if(!main||!nav||$('page-specs'))return false;
  const button=document.createElement('button');button.type='button';button.dataset.page='specs';button.textContent='Specs';nav.append(button);
  const page=document.createElement('section');page.id='page-specs';page.className='page';
- page.innerHTML='<section class="panel section" id="binch-specs"><header class="binch-specs-head"><div><span class="eyebrow">GRIMOIRE DES SPÉCIALISATIONS</span><h2>Specs & builds WoW Forever</h2><p>Druide farouche en priorité · guides utiles pour les neuf classes. Un ordre par niveau, une progression et un pense-bête épinglable.</p></div><button type="button" id="binch-specs-pin">Épingler mon build</button></header><div class="binch-specs-toolbar"><label>Classe<select id="binch-specs-class"></select></label><label>Niveau<input type="number" id="binch-specs-level" min="10" max="60" step="1"></label><button type="button" id="binch-specs-auto-level">Suivre le profil</button><span id="binch-specs-level-mode"></span></div><p id="binch-specs-selection" class="binch-specs-selected"></p><div id="binch-specs-cards"></div><section id="binch-specs-summary"></section><section id="binch-specs-route"></section><p id="binch-specs-pin-state" role="status"></p></section>';
+ page.innerHTML='<section class="panel section" id="binch-specs"><header class="binch-specs-head"><div><span class="eyebrow">GRIMOIRE DES SPÉCIALISATIONS</span><h2>Specs & builds WoW Forever</h2><p>Druide farouche en priorité · guides utiles pour les neuf classes. Un ordre par niveau, une progression et un pense-bête épinglable.</p></div><button type="button" id="binch-specs-pin">Épingler mon build</button></header><section id="binch-talent-brief" aria-labelledby="binch-talent-brief-title" hidden><div class="binch-talent-brief-kicker">Druide · Combat farouche</div><h3 id="binch-talent-brief-title">Le prochain point</h3><div class="binch-talent-points"><article><small id="binch-talent-now-level"></small><strong id="binch-talent-now"></strong></article><article><small id="binch-talent-next-level"></small><strong id="binch-talent-next"></strong></article></div><p>Plan de talents du guide. Les points réellement dépensés en jeu ne sont pas lus ici.</p><button id="binch-talent-jump" type="button" class="btn">Voir l’ordre complet →</button></section><div class="binch-specs-toolbar"><label>Classe<select id="binch-specs-class"></select></label><label>Niveau<input type="number" id="binch-specs-level" min="10" max="60" step="1"></label><button type="button" id="binch-specs-auto-level">Suivre le profil</button><span id="binch-specs-level-mode"></span></div><p id="binch-specs-selection" class="binch-specs-selected"></p><div id="binch-specs-cards"></div><section id="binch-specs-summary"></section><section id="binch-specs-route" aria-label="Ordre complet des talents" tabindex="-1"></section><p id="binch-specs-pin-state" role="status"></p></section>';
  main.append(page);
  const pin=document.createElement('aside');pin.id='binch-specs-pinned';pin.hidden=true;pin.setAttribute('aria-label','Build épinglé');pin.innerHTML='<button type="button" id="binch-specs-pin-open">Specs</button><strong id="binch-specs-pin-content"></strong><button type="button" id="binch-specs-pin-close" aria-label="Retirer le build épinglé">×</button>';document.body.append(pin);
  $('binch-specs-class').innerHTML='<option value="all">Toutes les classes</option>'+[...new Set(guides.map(g=>g.cls))].map(x=>'<option value="'+x+'">'+x+'</option>').join('');
@@ -87,11 +98,12 @@ function mount(){
  $('binch-specs-cards').onclick=e=>{const b=e.target.closest('[data-spec-id]');if(!b)return;state.id=b.dataset.specId;persist();render()};
  $('binch-specs-class').onchange=e=>{state.filter=e.target.value;const selected=current();if(state.filter!=='all'&&selected.cls!==state.filter){const first=guides.find(g=>g.cls===state.filter);if(first)state.id=first.id}persist();render()};
  $('binch-specs-level').onchange=e=>{const n=Number(e.target.value);if(!Number.isInteger(n)||n<10||n>60){render();return}state.level=n;levelLocked=true;persist();render()};
+ $('binch-talent-jump').onclick=()=>{const route=$('binch-specs-route');route.focus({preventScroll:true});route.scrollIntoView({block:'start'})};
  $('binch-specs-auto-level').onclick=()=>{delete state.level;levelLocked=false;persist();render()};
  $('binch-specs-pin').onclick=()=>{state.pinned=!state.pinned;persist();render()};
  $('binch-specs-pin-open').onclick=navigate;
  $('binch-specs-pin-close').onclick=()=>{state.pinned=false;persist();render()};
- document.addEventListener('grimoire:sync',render);window.addEventListener('storage',e=>{if(e.key===KEY){state=read();levelLocked=Number.isInteger(state.level);render()}else if(e.key==='grimoire.hub.v3'||e.key==='grimoire.bridge.last')render()});
+ document.addEventListener('grimoire:sync',render);document.addEventListener('binch:profile-updated',render);window.addEventListener('storage',e=>{if(e.key===KEY){state=read();levelLocked=Number.isInteger(state.level);render()}else if(e.key==='grimoire.hub.v3'||e.key==='grimoire.bridge.last')render()});
  render();return true;
 }
 function start(){if(mount())return;const app=document.getElementById('app');if(!app)return;const observer=new MutationObserver(()=>{if(mount())observer.disconnect()});observer.observe(app,{childList:true,subtree:true});setTimeout(()=>observer.disconnect(),15000)}
