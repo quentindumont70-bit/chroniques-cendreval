@@ -2780,7 +2780,26 @@ async function remGuestPreviewOpen(){
   const status=put(pane,"p","");status.setAttribute("role","status");status.className="sub";
   const out=put(pane,"div","");
   const photos=new Map();
-  for(const p of patients){const own=(photosOf(p)||[]).find(u=>typeof u==="string"&&u.startsWith("data:image/"));if(own)photos.set(p.id,own)}
+  const autoPhotos=new Map();let skippedPhotos=0;
+  const asDataUrl=async u=>{
+   if(typeof u!=="string"||!u)return null;
+   if(u.startsWith("data:image/"))return u;
+   if(!/^(https?:|blob:|\/)/.test(u))return null;
+   try{const r=await fetch(u);if(!r.ok)throw 0;const b=await r.blob();if(!/^image\//.test(b.type))throw 0;
+    return await new Promise((ok,ko)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result));fr.onerror=ko;fr.readAsDataURL(b)})}
+   catch(_){
+    try{return await new Promise((ok,ko)=>{const im=new Image();im.crossOrigin="anonymous";im.onload=()=>{try{const c=document.createElement("canvas");c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext("2d").drawImage(im,0,0);ok(c.toDataURL("image/jpeg",.8))}catch(e){ko(e)}};im.onerror=ko;im.src=u})}
+    catch(__){return null}
+   }
+  };
+  status.textContent="Préparation des photos…";
+  for(const p of patients){
+   if(!stillOpen())return;
+   const all=[...(photosOf(p)||[]),...(EXTRA[p.id]||[]).filter(x=>x&&x.ok&&x.c).sort((a,b)=>b.at-a.at).map(x=>x.u)];
+   const own=[];
+   for(const u of [...new Set(all)].slice(0,12)){const d=await asDataUrl(u);if(d)own.push(d);else if(u)skippedPhotos++}
+   if(own.length)autoPhotos.set(p.id,own);
+  }
   let ticket=0;
   const generate=async()=>{
    const mine=++ticket;
@@ -2798,10 +2817,13 @@ async function remGuestPreviewOpen(){
     state.tidel_ordos=JSON.stringify(Array.isArray(ordos)?ordos.filter(o=>o&&ids.has(o.pid)&&!o.done):[]);
     if(record.qui)state.tidel_who=JSON.stringify(String(record.qui).slice(0,40));
     const exp=defaultExpiry(dates[dates.length-1]);
-    const result=await buildPassationLink({days:dates,exp,on,state,photos:Object.fromEntries(photos)},{base:location.href.split("#")[0],shrinkPhoto:shrinkDataUrl});
+    const merged={};
+    for(const [id,list] of autoPhotos)merged[id]=[...list];
+    for(const [id,list] of photos)(merged[id]=merged[id]||[]).push(...list);
+    const result=await buildPassationLink({days:dates,exp,on,state,photos:merged},{base:location.href.split("#")[0],shrinkPhoto:shrinkDataUrl});
     if(!stillOpen()||mine!==ticket)return;
     const until=new Date(exp).toLocaleString("fr-FR",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});
-    status.textContent="✓ Lien prêt · valable jusqu’au "+until+(result.photos?" · "+result.photos+" photo"+(result.photos>1?"s":"")+" d’entrée":"")+". Envoie-le sur WhatsApp.";
+    status.textContent="✓ Lien prêt · valable jusqu’au "+until+(result.photos?" · "+result.photos+" photo"+(result.photos>1?"s":""):" · aucune photo")+(result.dropped?" ("+result.dropped+" retirée"+(result.dropped>1?"s":"")+" : lien trop long)":"")+(skippedPhotos?" · "+skippedPhotos+" non lisible"+(skippedPhotos>1?"s":""):"")+". Envoie-le sur WhatsApp.";
     const box=document.createElement("textarea");box.readOnly=true;box.id="rem-guest-link";box.value=result.link;box.rows=3;box.style.width="100%";box.setAttribute("aria-label","Lien remplaçant");out.append(box);
     const acts=put(out,"div","");acts.className="acts";
     const copy=put(acts,"button","Copier le lien");copy.type="button";copy.className="btn";
@@ -2819,28 +2841,37 @@ async function remGuestPreviewOpen(){
   };
   // Photo d'entrée facultative : le lien se recrée tout seul après chaque ajout ou retrait.
   const group=put(pane,"details","");group.className="blk";
-  put(group,"summary","＋ Photo d’entrée (facultatif)");
+  put(group,"summary","＋ Ajouter des photos : clés, accès… (facultatif)");
   for(const p of patients){
    const row=put(group,"div","");row.style.margin="8px 0";
    const label=put(row,"label",p.n.replace(/<[^>]+>/g,"")+" ");
-   const picker=document.createElement("input");picker.type="file";picker.accept="image/jpeg,image/png,image/webp";
+   const picker=document.createElement("input");picker.type="file";picker.accept="image/jpeg,image/png,image/webp";picker.multiple=true;
    label.append(picker);
    const photoPane=put(row,"div","");
-   let sequence=0;
+   const mine=[];let sequence=0;
+   const redraw=()=>{
+    photoPane.replaceChildren();
+    mine.forEach((photo,index)=>{
+     const cell=put(photoPane,"div","");cell.style.margin="6px 0";
+     const img=document.createElement("img");img.alt="Photo choisie";img.src=photo;img.style.maxWidth="100%";cell.append(img);
+     const remove=put(cell,"button","Retirer cette photo");remove.type="button";
+     remove.addEventListener("click",()=>{++sequence;mine.splice(index,1);if(mine.length)photos.set(p.id,[...mine]);else photos.delete(p.id);redraw();generate()});
+    });
+   };
    picker.addEventListener("change",async()=>{
-    const mine=++sequence,file=picker.files?.[0];
+    const token=++sequence,files=[...(picker.files||[])].slice(0,Math.max(0,12-mine.length));
     picker.value="";
-    if(!file||!stillOpen())return;
-    try{
-     const photo=await remGuestNormalizePhoto(file);
-     if(!stillOpen()||mine!==sequence)return;
-     photos.set(p.id,photo);
-     const img=document.createElement("img");img.alt="Photo d’entrée choisie";img.src=photo;img.style.maxWidth="100%";
-     const remove=put(document.createElement("div"),"button","Retirer cette photo");remove.type="button";
-     remove.addEventListener("click",()=>{++sequence;photos.delete(p.id);photoPane.replaceChildren();generate()});
-     photoPane.replaceChildren(img,remove);
-     generate();
-    }catch(_){if(stillOpen()&&mine===sequence)photoPane.textContent="Photo non ajoutée. Utilise un fichier JPEG, PNG ou WebP de moins de 4 Mo."}
+    if(!files.length||!stillOpen())return;
+    let refused=0;
+    for(const file of files){
+     try{const photo=await remGuestNormalizePhoto(file);if(!stillOpen()||token!==sequence)return;mine.push(photo)}
+     catch(_){refused++}
+    }
+    if(!stillOpen()||token!==sequence)return;
+    if(mine.length)photos.set(p.id,[...mine]);
+    redraw();
+    if(refused)put(photoPane,"p",refused+" photo"+(refused>1?"s":"")+" non ajoutée"+(refused>1?"s":"")+". Utilise des fichiers JPEG, PNG ou WebP de moins de 4 Mo.");
+    generate();
    });
   }
   await generate();
@@ -4269,7 +4300,7 @@ function tourneeGuestStart(g){
 }
 function tourneeGuestApply(){
  const G=window.TOURNEE_GUEST,days=G.days;
- for(const [id,url] of Object.entries(G.photos))PH[id]=[url];
+ for(const [id,url] of Object.entries(G.photos))PH[id]=Array.isArray(url)?url:[url];
  onDate=function(p,s){return !!(G.on[s]&&p&&G.on[s].has(p.id))};
  // Soins du jour : une seule version, sauf cycle qui les fait varier d'un jour à l'autre.
  sx=function(p){const v=p.sj&&p.sj[day];return typeof v==='string'?v:(p.soins||'')};

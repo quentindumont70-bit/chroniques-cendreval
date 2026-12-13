@@ -7,8 +7,8 @@ Statut : prêt à relire, **non déployé** (aucun push sur main).
 
 Remplas → créer le remplacement (dates, prénom) comme avant → **🔗 Générer un lien
 remplaçant** : le lien est prêt tout de suite → **Copier le lien** ou **Partager…**
-(WhatsApp). **Voir comme le remplaçant** ouvre l'aperçu. Facultatif : « ＋ Photo
-d'entrée » par patient, le lien se recrée tout seul. Période de 1 à 14 jours.
+(WhatsApp). **Voir comme le remplaçant** ouvre l'aperçu. Facultatif : « ＋ Ajouter des
+photos » (clés, accès…) : plusieurs photos par patient (12 max), choisies dans la galerie, le lien se recrée tout seul. Période de 1 à 14 jours.
 
 Pas de code ni de compte : le remplaçant ouvre le lien, la tournée s'affiche (choix du
 titulaire, 12 décembre 2026). Qui a le lien voit cette tranche jusqu'à l'expiration :
@@ -24,7 +24,7 @@ La vraie `tournee-complete.html`, en lecture seule (demande du 12 décembre :
   soins du jour, alerte, téléphones et contact, médecin, allergies, antécédents,
   habitudes, traitements, pilulier, laboratoire, hospitalisations, rappels,
   date de naissance, notes de transmission, rendez-vous, ordonnances en cours,
-  pense-bêtes liés à ces patients, photo d'entrée choisie ;
+  pense-bêtes liés à ces patients, photos choisies par le titulaire (plusieurs par patient) ;
 - **jamais** : cotation, ardoise et facturation, journal des modifications de fiche,
   pense-bêtes perso, transmissions générales, autres jours, autres patients ;
 - aucun champ modifiable ni bouton d'édition ; Remplas, Pense-bête, Transmissions,
@@ -82,3 +82,15 @@ départ, mais demande un hébergement de données de santé (HDS) à arbitrer.
   expiration, écran de secours, coffre du titulaire inchangé après l'aperçu).
 - `npm run test:big-cthu` : 35 échecs déjà présents sur la branche de base,
   identiques avant/après ce correctif.
+
+## Photos : plusieurs par patient (13 décembre 2026)
+
+- La page publiée sur GitHub Pages n'a **pas** accès aux photos rangées dans la version Claude
+  (base `base/photos`, absente hors Claude) : les photos du lien sont celles que le titulaire choisit
+  dans « ＋ Ajouter des photos ». Le sélecteur accepte plusieurs fichiers d'un coup.
+- Format du paquet : `photos` = `{id: [jpeg, …]}` (12 par patient). L'ancien format `{id: jpeg}` reste lu.
+- Budget du lien (60 000 caractères) : toutes les photos sont réduites par paliers (560 → 210 px) ;
+  si ça ne tient toujours pas, les dernières photos de chaque patient sont retirées et le message
+  « N retirée(s) : lien trop long » l'indique. Un lien déjà envoyé ne gagne pas de photos : en recréer un.
+- Dans la page ouverte depuis Claude (base de photos disponible), toutes les photos validées du patient
+  sont aussi téléchargées puis embarquées ; non testé sur un vrai téléphone.
