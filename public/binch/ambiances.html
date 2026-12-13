@@ -28,19 +28,43 @@ figcaption{position:absolute;inset:auto 0 0;padding:16px;background:linear-gradi
  .gallery-dialog-actions button{padding-inline:10px}
  #gallery-full-image{width:100%;height:auto;max-height:72vh;max-height:72dvh;min-height:0;aspect-ratio:auto;object-fit:contain;object-position:center;background:#0a1013;border-radius:7px}
  .gallery-dialog-note{margin:6px 0 0;font-size:.81rem;color:#d9d4c6}
+
+  body[data-gallery-land="veille"]{--veil-pigment:#ffdea6;background:#0d1921}
+  body[data-gallery-land="veille"]::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,#0b141dc2,#11212bb0 50%,#0b1521ee),var(--veil-scene) center/cover no-repeat;pointer-events:none}
+  body[data-gallery-land="veille"] main{isolation:isolate}
+  body[data-gallery-land="veille"] .pickers{background:#101820de;border-color:#bc8f5a80}
+  body[data-gallery-land="veille"] figure{box-shadow:0 12px 45px #040b1699;border-color:#c4955e}
+  .jukebox{margin:14px 0 0;padding:13px 15px;border:1px solid #b78a5a71;border-radius:12px;background:#111c21e8}
+  .jukebox summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;color:#ffdfa8;font:700 1rem Georgia,serif}
+  .jukebox summary::before{content:"♫";display:grid;place-items:center;width:25px;height:25px;border:1px solid #c297655e;border-radius:7px;color:#f5ca91}
+  .jukebox summary:focus-visible,.jukebox select:focus-visible{outline:2px solid #ffdc92;outline-offset:3px}
+  .jukebox p{margin:1px 0 10px;color:#dbd5c9;font-size:.81rem}
+  .jukebox label{display:block;color:#ffdfa8;font-size:.82rem;margin-bottom:4px}
+  .jukebox select{min-height:44px;padding:5px 8px;max-width:100%;width:100%;font-size:1rem;color:#f7ecd8;background:#18242a;border:1px solid #83684b;border-radius:8px}
+  .jukebox audio{display:block;width:100%;max-width:100%;margin-top:9px}
 </style>
 </head>
 <body><main>
 <a class="back" href="./">← Retour au carnet</a>
 <p class="eyebrow">LA BINCH / CARNET D’ILLUSTRATIONS</p>
 <h1>Fenêtres d’Azeroth</h1>
-<p class="intro">Huit terres, deux lumières. Regarde les décors sans changer de personnage.</p>
+<p class="intro">Huit terres, des escapades et deux lumières. Explore les décors sans changer de personnage.</p>
 <div class="pickers">
-<div role="group" aria-label="Paysage"><button type="button" data-land="tauren" aria-pressed="true">Taurens</button><button type="button" data-land="elfe" aria-pressed="false">Elfes</button><button type="button" data-land="reprouve" aria-pressed="false">Réprouvés</button><button type="button" data-land="orc" aria-pressed="false">Orcs</button><button type="button" data-land="troll" aria-pressed="false">Trolls</button><button type="button" data-land="humain" aria-pressed="false">Humains</button><button type="button" data-land="nain" aria-pressed="false">Nains</button><button type="button" data-land="gnome" aria-pressed="false">Gnomes</button></div>
+<div role="group" aria-label="Paysage"><button type="button" data-land="tauren" aria-pressed="true">Taurens</button><button type="button" data-land="elfe" aria-pressed="false">Elfes</button><button type="button" data-land="reprouve" aria-pressed="false">Réprouvés</button><button type="button" data-land="orc" aria-pressed="false">Orcs</button><button type="button" data-land="troll" aria-pressed="false">Trolls</button><button type="button" data-land="humain" aria-pressed="false">Humains</button><button type="button" data-land="nain" aria-pressed="false">Nains</button><button type="button" data-land="gnome" aria-pressed="false">Gnomes</button><button type="button" data-land="veille" aria-pressed="false">Veille d’ambre</button></div>
 <div role="group" aria-label="Heure"><button type="button" data-time="jour" aria-pressed="true">☀ Jour</button><button type="button" data-time="nuit" aria-pressed="false">☾ Nuit</button></div>
 </div>
 <figure><img id="scene-image" src="./plaines-tauren-jour.webp" width="1260" height="630" alt=""><figcaption aria-live="polite"><p class="eyebrow" id="scene-time">JOUR</p><h2 id="scene-title">Les hautes plaines</h2><p id="scene-text">Le jour se lève derrière les falaises de Mulgore.</p></figcaption></figure>
 <div class="gallery-controls"><p class="note">Illustrations originales inspirées de WoW. Dans le carnet, les décors suivent la race de ton personnage.</p><button class="gallery-open" id="gallery-open" type="button" aria-haspopup="dialog">Voir le paysage en entier</button></div>
+<details class="jukebox" id="gallery-jukebox">
+  <summary>Mini juke-box</summary>
+  <p>Deux boucles originales 8 bits. À écouter quand tu en as envie.</p>
+  <label for="gallery-track">Morceau</label>
+  <select id="gallery-track">
+    <option value="pont">Le Pont des lanternes</option>
+    <option value="ronde">La Ronde des lucioles</option>
+  </select>
+  <audio id="gallery-audio" controls loop preload="none" aria-label="Lecteur du mini juke-box"></audio>
+</details>
 <dialog id="gallery-dialog" aria-labelledby="gallery-dialog-title">
   <header class="gallery-dialog-head"><h2 id="gallery-dialog-title"></h2><form method="dialog" class="gallery-dialog-actions"><button type="button" id="gallery-flip">Passer à la nuit</button><button type="submit" autofocus>Fermer</button></form></header>
   <img id="gallery-full-image" alt="">
@@ -49,6 +73,7 @@ figcaption{position:absolute;inset:auto 0 0;padding:16px;background:linear-gradi
 </main><script>
 (()=>{
  const worlds={
+  veille:{file:'veille-ambre',ext:'svg',title:'La Veille d’ambre',jour:'Au petit matin, un pont suspendu relie les deux postes au-dessus du lac.',nuit:'Deux sentinelles se répondent par les lanternes. La lune se brise dans l’eau.'},
   tauren:{file:'plaines-tauren',title:'Les hautes plaines',jour:'Le jour se lève derrière les falaises de Mulgore.',nuit:'Les torches réveillent les passerelles au-dessus de la plaine.'},
   elfe:{file:'foret-elfe',title:'La canopée des anciens',jour:'La lumière glisse jusqu’aux bassins sous les arbres-mondes.',nuit:'Les bassins reflètent la lune entre les racines.'},
   orc:{"file":"porte-orque","title":"La porte de Durotar","jour":"La lumière accroche les palissades au pied du canyon.","nuit":"Les braseros rougissent la grande porte d’Orgrimmar."},
@@ -80,7 +105,10 @@ figcaption{position:absolute;inset:auto 0 0;padding:16px;background:linear-gradi
  const image=document.getElementById('scene-image'),title=document.getElementById('scene-title'),label=document.getElementById('scene-time'),caption=document.getElementById('scene-text');
  const update=()=>{
    const scene=worlds[land];
-   const src='./'+scene.file+'-'+time+'.webp';
+   const src='./'+scene.file+'-'+time+'.'+(scene.ext||'webp');
+   document.body.dataset.galleryLand=land;
+   if(land==='veille')document.body.style.setProperty('--veil-scene','url("'+src+'")');
+   else document.body.style.removeProperty('--veil-scene');
    if(image.getAttribute('src')!==src)image.src=src;title.textContent=scene.title;label.textContent=time==='jour'?'JOUR':'NUIT';caption.textContent=scene[time];
    for(const b of document.querySelectorAll('[data-land],[data-time]'))b.setAttribute('aria-pressed',String((b.dataset.land||b.dataset.time)===(b.dataset.land?land:time)));
    if(dialog.open)drawFull();
@@ -100,6 +128,17 @@ figcaption{position:absolute;inset:auto 0 0;padding:16px;background:linear-gradi
  flip.addEventListener('click',()=>{time=time==='jour'?'nuit':'jour';update();rememberView()});
  dialog.addEventListener('close',()=>opener.focus({preventScroll:true}));
  window.addEventListener('popstate',()=>{fromURL();update()});
+ const tracks={pont:'./veille-pont-lanternes.mp3',ronde:'./veille-ronde-lucioles.mp3'};
+ const jukebox=document.getElementById('gallery-jukebox'), track=document.getElementById('gallery-track'), player=document.getElementById('gallery-audio');
+ const chooseTrack=()=>{
+   const next=tracks[track.value];
+   if(!next||player.getAttribute('src')===next)return;
+   player.pause();player.src=next;
+ };
+ jukebox.addEventListener('toggle',()=>{if(jukebox.open)chooseTrack();else player.pause()});
+ track.addEventListener('change',chooseTrack);
+ window.addEventListener('pagehide',()=>player.pause());
+ if(jukebox.open)chooseTrack();
  fromURL();update();
 })();
 </script></body></html>
