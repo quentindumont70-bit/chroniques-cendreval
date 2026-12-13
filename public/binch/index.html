@@ -791,6 +791,8 @@ body:has(#binch-adventure-home[data-exp-race="Gnome"][data-exp-mode="nuit"]){--b
 #app .binch-cover-action-copy strong{overflow-wrap:anywhere}
 #app #page-hub #binch-adventure-home .binch-cover-crest:empty{display:none}
 #app #page-hub #binch-adventure-home .binch-cover-crest{grid-column:1/-1}
+#app #page-hub #binch-adventure-home .binch-craft-bead{display:inline-flex;align-items:center;gap:5px}
+#app #page-hub #binch-adventure-home .binch-craft-bead svg{width:15px;height:15px;flex:none}
 @media(min-width:751px){
  #app #page-hub #binch-adventure-home .binch-cover-horizon .binch-exp-horizon{grid-template-columns:30px minmax(0,1fr) max-content}
 }
@@ -2203,14 +2205,55 @@ body:has(#binch-intendant-panel:not([hidden]),#binch-faith-dialogue:not([hidden]
    portrait?.nextElementSibling?.classList.add('binch-profile-copy');
    // The textual identity is already announced next to this decorative seal.
    portrait?.setAttribute('aria-hidden','true');
-   const engrave=(id, selected, path)=>{
+   const raceEngravings={
+     "Tauren":"M10 15C6 15 3 12 3 7c2 4 5 5 10 5m9 3c4 0 7-3 7-8-2 4-5 5-10 5M10 15l2 9 4 4 4-4 2-9-6-4-6 4Zm3 3h1m4 0h1m-4 5h2M16 4v4",
+     "Elfe":"M21 5a11 11 0 1 0 6 16A11 11 0 0 1 21 5ZM8 24l16-15M14 25l5 2m4-11 5-1M25 5v4m-2-2h4",
+     "MortVivant":"M9 22v-4a9 9 0 1 1 14 0v4h-3v5h-8v-5Zm2-7 3 1-3 2Zm10 0-3 1 3 2Zm-5 4-1 2h2m-3 3v3m4-3v3M5 10l2 1m20-1-2 1",
+     "Orc":"M9 26 6 19l2-8 8-4 8 4 2 8-3 7-7 3Zm1-12 4 3m8-3-4 3M11 24l-2-6 5 4m7 2 2-6-5 4M14 8l2-4 2 4",
+     "Troll":"M8 16 6 11l5 2 5-4 5 4 5-2-2 5-2 9-6 4-6-4Zm3 3 3 1m7-1-3 1M9 25 4 23l1-5m18 7 5-2-1-5M13 8l3-5 3 5m-4 14h2",
+     "Humain":"M5 11h22v12l-11 5-11-5Zm3 0V6l4 4 4-6 4 6 4-4v5m-8 3v9m-4-5h8",
+     "Nain":"M6 22h20v5H6Zm8 0v-5H9l-6-7h25l-5 7h-5v5M11 7l2-3m5 3 2-3m4 3 3-2",
+     "Gnome":"M12 5h8l1 4 4 2 4-1 2 5-3 3-1 4 2 3-4 4-4-2-4 1-2 3-5-2v-4l-3-3-4-1v-5l4-2 2-4-1-4Zm9 11a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z"
+   };
+   const classEngravings={
+     "Guerrier":"M7 25 24 8l2-4-5 2L5 22m0-7 11 11m-7-5-5 7m11-15-6-6-4-2 2 5 5 5m7 5 7 7m-2-11-8 8",
+     "Paladin":"M5 7h22v10c0 6-7 10-11 12C12 27 5 23 5 17ZM16 10v13m-5-9h10",
+     "Chasseur":"M6 6c15 1 22 9 20 20L6 6Zm4 18L25 9m-7 1 8-2-2 8M9 18l1 6 6 1",
+     "Voleur":"M5 26l4-5m-1-5 8 8m-3-4 12-10 2-6-6 2-10 12m6-4 5-5M4 10l3-3m-4 8 4-1",
+     "Prêtre":"M11 27h10m-5 0V14m-7-4a7 7 0 1 1 14 0 7 7 0 0 1-14 0Zm7-4v8m-4-4h8M5 7l-2-2m24 2 2-2",
+     "Chaman":"M5 18h6l5 4 5-4h6M10 25h12m-6-3v6M12 15l5-12-1 8h6l-7 10 1-6Z",
+     "Mage":"M5 27 23 9m-4-4 4 1 3-3 1 4 3 2-4 2-1 4-2-4-4-1Zm-5 2v5m-2-3h4m10 11v5m-2-3h4",
+     "Démoniste":"M11 28c-6-3-8-10-5-15l4 4c0-6 4-9 5-14 5 3 8 8 7 13l4-4c3 7 1 13-5 16Zm3-1c-3-3-2-6 1-9 4 2 6 5 3 9",
+     "Druide":"M6 26c2-7 8-13 18-18M10 22C6 13 14 8 26 6c-2 12-6 20-16 16Zm7-5v-5m0 5h6"
+   };
+   const craftEngravings={
+     "Minage":"M5 28 23 10m-9-5c7-2 13 2 15 8l-6-3-4 3-1-5Z",
+     "Ingénierie":"M13 4h6l1 4 4 2 3-1 3 5-3 3v3l2 3-4 4-4-2-2 2-1 3h-5l-1-4-4-1-3 1-3-5 3-3v-4l-2-3 4-4 3 2 3-2Zm7 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z",
+     "Herboristerie":"M16 28V12m0 9C10 22 5 18 5 12c6 0 9 3 11 9Zm0-4c6 0 10-5 10-11-6 1-10 5-10 11Z",
+     "Alchimie":"M12 4h8m-6 0v10L7 25c-1 2 1 3 3 3h12c2 0 4-1 3-3l-7-11V4m-7 15h10m-5 5h.2",
+     "Dépeçage":"M6 25l6-8 13-12c3 1 3 5 1 7L14 23l-5 5Zm5-7 4 4",
+     "Travail du cuir":"M7 5l6 3h6l6-3-2 7 4 5-4 5 2 5-9-3-9 3 2-5-4-5 4-5Zm7 8v7m4-7v7",
+     "Forge":"M5 21h22v5H5Zm8 0v-5H8L3 10h26l-6 6h-4v5m-6 8h6",
+     "Enchantement":"M5 27 21 11m1-7 1 4 4 1-4 1-1 4-1-4-4-1 4-1Zm5 12v6m-3-3h6M8 7v6m-3-3h6",
+     "Couture":"M5 27 24 7c3-3 6 0 3 3L7 28Zm18-17 2-2M5 15c4-5 14 11 20 11 4 0 4-5 2-6"
+   };
+   const etching=path=>'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="'+path+'"/></svg>';
+   const engrave=(id, selected, palette, fallback)=>{
      const glyph=portrait?.querySelector('#'+id);
-     if(!glyph||!selected||glyph.querySelector('svg'))return;
-     glyph.innerHTML='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
+     if(!glyph)return;
+     const key=Object.hasOwn(palette,selected)?selected:'';
+     if(key===glyph.dataset.engraving&&glyph.querySelector('svg'))return;
+     if(!key){
+       if(glyph.querySelector('svg'))glyph.textContent=fallback;
+       delete glyph.dataset.engraving;
+       return;
+     }
+     glyph.innerHTML=etching(palette[key]);
+     glyph.dataset.engraving=key;
    };
    const updateSeal=(p)=>{
-     engrave('binch-race-glyph',p.race==='Tauren','M10 15C6 15 3 12 3 7c2 4 5 5 10 5m9 3c4 0 7-3 7-8-2 4-5 5-10 5M10 15l2 9 4 4 4-4 2-9-6-4-6 4Zm3 3h1m4 0h1m-4 5h2M16 4v4');
-     engrave('binch-class-glyph',p.classe==='Druide','M6 26c2-7 8-13 18-18M10 22C6 13 14 8 26 6c-2 12-6 20-16 16Zm7-5v-5m0 5h6');
+     engrave('binch-race-glyph',p.race,raceEngravings,'◆');
+     engrave('binch-class-glyph',p.classe,classEngravings,'✦');
    };
    const nav=document.createElement('nav');
    nav.className='binch-exp-quick';
@@ -2282,7 +2325,8 @@ body:has(#binch-intendant-panel:not([hidden]),#binch-faith-dialogue:not([hidden]
      home.style.setProperty('--exp-job2',work[1]?craft[work[1]][1]:'#806747');
      gear.replaceChildren();
      for(const job of work){
-       const bead=document.createElement('span');bead.textContent=craft[job][0]+' '+job;
+       const bead=document.createElement('span');bead.className='binch-craft-bead';
+       bead.innerHTML=etching(craftEngravings[job]);bead.append(document.createTextNode(job));
        bead.style.setProperty('--exp-craft-color',craft[job][1]);
        gear.append(bead);
      }
