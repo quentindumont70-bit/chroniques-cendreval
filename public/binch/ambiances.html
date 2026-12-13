@@ -17,6 +17,17 @@ figure{margin:0;position:relative;overflow:hidden;border:1px solid #ad8b59;borde
 figcaption{position:absolute;inset:auto 0 0;padding:16px;background:linear-gradient(180deg,transparent,#08100ff0 45%);pointer-events:none}h2{font-size:clamp(1.45rem,6vw,2.4rem)}#scene-text{margin:5px 0 0;color:#f2e7d0;font-size:.91rem}
 .note{margin:12px 0 0;color:#cfcabc;font-size:.84rem}
 @media(max-width:500px){.pickers{grid-template-columns:1fr}.pickers div[aria-label="Paysage"]{grid-template-columns:repeat(3,minmax(0,1fr))}.pickers div+div{width:min(230px,100%)}img{aspect-ratio:1.14;min-height:280px}h1{font-size:2rem}}
+ .gallery-controls{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:10px 0 0}
+ .gallery-controls .note{margin:0;flex:1 1 240px}
+ .gallery-open{padding:7px 12px;border-color:#bc9a6a;background:#283831}
+ dialog{width:min(96vw,1280px);max-width:calc(100% - 12px);max-height:calc(100% - 16px);padding:10px;border:1px solid #ad8b59;border-radius:13px;background:#111b20;color:#fff4de;box-shadow:0 12px 64px #000b}
+ dialog::backdrop{background:#050a0de8}
+ .gallery-dialog-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+ .gallery-dialog-head h2{flex:1 1 140px;margin:0;font-size:clamp(1rem,3vw,1.65rem)}
+ .gallery-dialog-actions{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+ .gallery-dialog-actions button{padding-inline:10px}
+ #gallery-full-image{width:100%;height:auto;max-height:72vh;max-height:72dvh;min-height:0;aspect-ratio:auto;object-fit:contain;object-position:center;background:#0a1013;border-radius:7px}
+ .gallery-dialog-note{margin:6px 0 0;font-size:.81rem;color:#d9d4c6}
 </style>
 </head>
 <body><main>
@@ -29,7 +40,12 @@ figcaption{position:absolute;inset:auto 0 0;padding:16px;background:linear-gradi
 <div role="group" aria-label="Heure"><button type="button" data-time="jour" aria-pressed="true">☀ Jour</button><button type="button" data-time="nuit" aria-pressed="false">☾ Nuit</button></div>
 </div>
 <figure><img id="scene-image" src="./plaines-tauren-jour.webp" width="1260" height="630" alt=""><figcaption aria-live="polite"><p class="eyebrow" id="scene-time">JOUR</p><h2 id="scene-title">Les hautes plaines</h2><p id="scene-text">Le jour se lève derrière les falaises de Mulgore.</p></figcaption></figure>
-<p class="note">Illustrations originales inspirées de WoW. Dans le carnet, les décors suivent la race de ton personnage.</p>
+<div class="gallery-controls"><p class="note">Illustrations originales inspirées de WoW. Dans le carnet, les décors suivent la race de ton personnage.</p><button class="gallery-open" id="gallery-open" type="button" aria-haspopup="dialog">Voir le paysage en entier</button></div>
+<dialog id="gallery-dialog" aria-labelledby="gallery-dialog-title">
+  <header class="gallery-dialog-head"><h2 id="gallery-dialog-title"></h2><form method="dialog" class="gallery-dialog-actions"><button type="button" id="gallery-flip">Passer à la nuit</button><button type="submit" autofocus>Fermer</button></form></header>
+  <img id="gallery-full-image" alt="">
+  <p class="gallery-dialog-note" id="gallery-dialog-note"></p>
+</dialog>
 </main><script>
 (()=>{
  const worlds={
@@ -43,11 +59,31 @@ figcaption{position:absolute;inset:auto 0 0;padding:16px;background:linear-gradi
   reprouve:{file:'ruines-reprouve',title:'Les ruines de Tirisfal',jour:'La brume monte vers les flèches de l’ancienne abbaye.',nuit:'Les lanternes vertes éclairent le chemin vers l’abbaye.'}
  };
  let land='tauren',time='jour';
+ const dialog=document.getElementById('gallery-dialog'),opener=document.getElementById('gallery-open'),
+  full=document.getElementById('gallery-full-image'),fullTitle=document.getElementById('gallery-dialog-title'),
+  fullNote=document.getElementById('gallery-dialog-note'),flip=document.getElementById('gallery-flip');
+ const fromURL=()=>{
+   const p=new URL(location.href).searchParams;
+   land=Object.hasOwn(worlds,p.get('paysage'))?p.get('paysage'):'tauren';
+   time=p.get('lumiere')==='nuit'?'nuit':'jour';
+ };
+ const rememberView=()=>{
+   const u=new URL(location.href);u.searchParams.set('paysage',land);u.searchParams.set('lumiere',time);
+   try{history.replaceState(null,'',u)}catch{}
+ };
+ const drawFull=()=>{
+   const scene=worlds[land];
+   full.src=image.src;fullTitle.textContent=scene.title;fullNote.textContent=scene[time];
+   const wording=time==='jour'?'Passer à la nuit':'Passer au jour';
+   flip.textContent=wording;
+ };
  const image=document.getElementById('scene-image'),title=document.getElementById('scene-title'),label=document.getElementById('scene-time'),caption=document.getElementById('scene-text');
  const update=()=>{
    const scene=worlds[land];
-   image.src='./'+scene.file+'-'+time+'.webp';title.textContent=scene.title;label.textContent=time==='jour'?'JOUR':'NUIT';caption.textContent=scene[time];
+   const src='./'+scene.file+'-'+time+'.webp';
+   if(image.getAttribute('src')!==src)image.src=src;title.textContent=scene.title;label.textContent=time==='jour'?'JOUR':'NUIT';caption.textContent=scene[time];
    for(const b of document.querySelectorAll('[data-land],[data-time]'))b.setAttribute('aria-pressed',String((b.dataset.land||b.dataset.time)===(b.dataset.land?land:time)));
+   if(dialog.open)drawFull();
  };
  document.querySelector('.pickers').addEventListener('click',e=>{
    const b=e.target.closest('button');
@@ -55,7 +91,15 @@ figcaption{position:absolute;inset:auto 0 0;padding:16px;background:linear-gradi
    if(b.dataset.land&&Object.hasOwn(worlds,b.dataset.land))land=b.dataset.land;
    else if(['jour','nuit'].includes(b.dataset.time))time=b.dataset.time;
    else return;
-   update();
+   update();rememberView();
  });
+ opener.addEventListener('click',()=>{
+   if(typeof dialog.showModal!=='function'){location.assign(image.src);return}
+   drawFull();dialog.showModal();
+ });
+ flip.addEventListener('click',()=>{time=time==='jour'?'nuit':'jour';update();rememberView()});
+ dialog.addEventListener('close',()=>opener.focus({preventScroll:true}));
+ window.addEventListener('popstate',()=>{fromURL();update()});
+ fromURL();update();
 })();
 </script></body></html>
