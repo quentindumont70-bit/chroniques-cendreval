@@ -784,6 +784,7 @@ body:has(#binch-adventure-home[data-exp-race="Gnome"][data-exp-mode="nuit"]){--b
 }
 #app #page-hub #binch-adventure-home .binch-exp-quick-actions a{background:linear-gradient(145deg,#ffe6af,#d9a660);border-color:#ffe8b6}
 #app #page-hub #binch-adventure-home .binch-exp-quick-actions button{background:linear-gradient(140deg,#203a37,#111e24);border-color:#9cbeae}
+#app #page-hub #binch-adventure-home .binch-exp-quick-actions > [hidden]{display:none}
 #app .binch-cover-icon{width:24px;height:24px;flex-shrink:0}
 #app .binch-cover-action-copy{display:grid;min-width:0;gap:3px}
 #app .binch-cover-action-copy small{color:inherit;font-weight:600;font-size:.68rem}
@@ -2339,8 +2340,9 @@ body:has(#binch-intendant-panel:not([hidden]),#binch-faith-dialogue:not([hidden]
      if(hub.firstElementChild!==home) hub.prepend(home);
      if(home.firstElementChild!==hero) home.prepend(hero);
      if(hero.nextElementSibling!==quick) hero.after(quick);
-     if(pin&&quick.nextElementSibling!==pin) quick.after(pin);
-     const last=pin||quick;
+     if(quick.nextElementSibling!==viewBar) quick.after(viewBar);
+     if(pin&&viewBar.nextElementSibling!==pin) viewBar.after(pin);
+     const last=pin||viewBar;
      if(last.nextElementSibling!==nav) last.after(nav);
      if(pin&&anchor){
        requestAnimationFrame(()=>pin.scrollIntoView({block:'start'}));
