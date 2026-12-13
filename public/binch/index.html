@@ -571,6 +571,28 @@ body:has(#binch-adventure-home[data-exp-race="Gnome"][data-exp-mode="nuit"]){--b
 }
 @media(forced-colors:active){#binch-cinema .binch-cinema-buttons button[aria-pressed="true"]{border:2px solid Highlight}}
 </style>
+<style id="binch-reliure">
+#app .binch-folio-rail{
+ display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;
+ padding:4px;margin:0 0 12px;border:1px solid #dcb98755;border-radius:8px;
+ background:linear-gradient(180deg,#141c22ef,#0c131bd9);
+}
+#app .binch-folio-rail a{
+ position:relative;display:grid;min-width:0;min-height:54px;align-content:center;justify-items:center;
+ gap:3px;padding:4px 1px;border:1px solid transparent;border-radius:5px;text-align:center;
+ text-decoration:none;color:#f2dfbd;font:700 clamp(.62rem,2.7vw,.76rem)/1.2 system-ui,sans-serif;
+}
+#app .binch-folio-rail a::after{content:"";position:absolute;inset:auto 16% 2px;height:1px;background:var(--atlas-light);opacity:.28;pointer-events:none}
+#app .binch-folio-rail a .binch-atlas-stamp{display:block;width:21px;height:21px;color:var(--atlas-light)}
+#app .binch-folio-rail a[aria-current="page"]{
+ border-color:var(--atlas-light);
+ background:linear-gradient(155deg,var(--atlas-wash),var(--atlas-base));color:#fff4d8;
+}
+#app .binch-folio-rail a[aria-current="page"]::after{opacity:.9}
+#app .binch-folio-rail a:focus-visible{outline:2px solid #fff4bc;outline-offset:1px;z-index:1}
+@media (hover:hover){#app .binch-folio-rail a:not([aria-current]):hover{background:var(--atlas-base);border-color:#e5c28c80}}
+@media(forced-colors:active){#app .binch-folio-rail a[aria-current="page"]{border:2px solid Highlight}}
+</style>
 <style id="binch-atelier-finitions">
 /* Quelques pièces de métal gravé, sans couvrir le paysage du carnet. */
 #app .app-head .profile-switch{
@@ -2294,14 +2316,30 @@ body:has(#binch-intendant-panel:not([hidden]),#binch-faith-dialogue:not([hidden]
    const stamp=path=>'<svg class="binch-atlas-stamp" viewBox="0 0 48 48" fill="none" stroke="currentColor" aria-hidden="true" focusable="false"><path d="M24 2 44 14v20L24 46 4 34V14Z" fill="currentColor" fill-opacity=".08" stroke-opacity=".5"/><path d="M24 5 41 15v18L24 43 7 33V15Z" stroke-width=".6" stroke-dasharray="1 2"/><path d="'+path+'" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>';
    nav.innerHTML='<header><span>CARNET D’AZEROTH · CINQ FOLIOS</span><h2>L’atlas du voyageur</h2></header><div class="binch-exp-grid">'+
      [...chapters,syncChapter].map(([id,n,title,desc,,path])=>'<button type="button" data-exp-page="'+id+'" data-atlas-chapter="'+id+'"><span class="binch-atlas-serial" aria-hidden="true">FOLIO '+n+'</span>'+stamp(path)+'<strong>'+title+'</strong><small>'+desc+'</small></button>').join('')+'</div>';
+   const folios=[...chapters,syncChapter];
+   const folioLabels={progression:'Route',specs:'Talents',discoveries:'Sacs',metiers:'Métiers',sync:'Grimoire'};
    const installPlates=()=>{
-     for(const [id,n,title,,headline,path] of [...chapters,syncChapter]){
+     for(const [id,n,title,,headline,path] of folios){
        const page=document.getElementById('page-'+id);
        if(!page||page.querySelector(':scope > .binch-atlas-plate'))continue;
        const plate=document.createElement('header');plate.className='binch-atlas-plate';plate.dataset.atlasChapter=id;
        plate.innerHTML=stamp(path)+'<div><small>Folio '+n+' · '+title+'</small><h1 tabindex="-1">'+headline+'</h1></div><button type="button">← Carnet</button>';
        plate.querySelector('button').addEventListener('click',()=>app.querySelector('nav.nav button[data-page="hub"]')?.click());
-       page.prepend(plate);
+       const rail=document.createElement('div');rail.className='binch-folio-rail';
+       rail.setAttribute('role','navigation');rail.setAttribute('aria-label','Feuilleter le carnet');
+       rail.innerHTML=folios.map(([target,no,name,,,engraving])=>'<a href="#page-'+target+'" data-folio-target="'+target+'" data-atlas-chapter="'+target+'" aria-label="Folio '+no+' : '+name+'"'+(target===id?' aria-current="page"':'')+'>'+stamp(engraving)+'<span>'+folioLabels[target]+'</span></a>').join('');
+       rail.addEventListener('click',e=>{
+         const link=e.target.closest('a[data-folio-target]');
+         if(!link||e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+         const target=link.dataset.folioTarget;
+         const button=app.querySelector('nav.nav button[data-page="'+target+'"]');
+         if(!button)return;
+         e.preventDefault();
+         if(target===id)return;
+         button.click();
+         requestAnimationFrame(()=>document.querySelector('#page-'+target+'.active > .binch-atlas-plate h1')?.focus({preventScroll:true}));
+       });
+       page.prepend(plate,rail);
      }
    };
    installPlates();
