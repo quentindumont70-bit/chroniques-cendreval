@@ -540,6 +540,37 @@ body:has(#binch-adventure-home[data-exp-race="Gnome"][data-exp-mode="nuit"]){--b
  .binch-exp-horizon button,.binch-cinema-close{background:#151525;border-color:#e1c89d}
 }
 </style>
+<style id="binch-cinema-fenetre">
+/* Une estampe complète ou un horizon qui occupe tout l’écran. */
+#binch-cinema{--cinema-metal:#e6c78e}
+#binch-cinema .binch-cinema-frame::before{inset:0;filter:none;background:radial-gradient(ellipse at 50% 45%,#202e34,#090d15 75%)}
+#binch-cinema .binch-cinema-frame::after{display:none}
+#binch-cinema .binch-cinema-controls,#binch-cinema .binch-cinema-info{z-index:2;min-width:0}
+#binch-cinema .binch-cinema-controls{grid-row:1;background:linear-gradient(#080e17f5,#080e17bf,transparent);align-items:flex-start}
+#binch-cinema .binch-cinema-info{grid-row:3;flex-wrap:wrap;background:linear-gradient(transparent,#080e17e8 27%,#080e17);gap:7px 14px}
+#binch-cinema .binch-cinema-view{position:relative;margin:0 clamp(10px,4vw,48px);background-color:#0a1018}
+#binch-cinema .binch-cinema-view::after{content:"";position:absolute;inset:5px;border:1px solid #e6c78e60;pointer-events:none}
+#binch-cinema[data-framing="immersion"] .binch-cinema-view{position:absolute;inset:0;margin:0;border:0;background-size:cover;background-position:var(--binch-view-x,center) center}
+#binch-cinema[data-framing="immersion"] .binch-cinema-view::after{display:none}
+#binch-cinema .binch-cinema-buttons{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+#binch-cinema .binch-cinema-buttons button{
+ min-height:44px;padding:5px 10px;border:1px solid #d5b68090;border-radius:7px;
+ background:#101a25;color:#ffefcf;font:700 .75rem/1.2 system-ui,sans-serif;
+}
+#binch-cinema .binch-cinema-buttons button[aria-pressed="true"]{background:#e8c78c;color:#172024;border-color:#fff0c8}
+#binch-cinema .binch-cinema-buttons button:focus-visible{outline:2px solid #fff4b8;outline-offset:2px}
+#binch-cinema .binch-cinema-info small{color:#ebd9b7;font:600 .73rem/1.3 system-ui,sans-serif}
+#binch-cinema-title{overflow-wrap:anywhere}
+@media(max-width:500px){
+ #binch-cinema .binch-cinema-info{display:grid;grid-template-columns:1fr;gap:7px;padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}
+}
+@media(max-height:450px){
+ #binch-cinema .binch-cinema-controls{padding-top:max(4px,env(safe-area-inset-top));padding-bottom:3px}
+ #binch-cinema .binch-cinema-info{padding-block:3px max(5px,env(safe-area-inset-bottom))}
+ #binch-cinema .binch-cinema-info small{display:none}
+}
+@media(forced-colors:active){#binch-cinema .binch-cinema-buttons button[aria-pressed="true"]{border:2px solid Highlight}}
+</style>
 <style id="binch-atelier-finitions">
 /* Quelques pièces de métal gravé, sans couvrir le paysage du carnet. */
 #app .app-head .profile-switch{
@@ -2309,8 +2340,21 @@ body:has(#binch-intendant-panel:not([hidden]),#binch-faith-dialogue:not([hidden]
    const key='binch.exp.time.v1';
    let mode='';try{mode=localStorage.getItem(key)||''}catch{}
    if(!['jour','nuit'].includes(mode))mode=matchMedia('(prefers-color-scheme: dark)').matches?'nuit':'jour';
-   const setMode=()=>{home.dataset.expMode=mode;for(const b of modes.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.expMode===mode));paintHorizon();};
-   modes.addEventListener('click',e=>{const b=e.target.closest('button[data-exp-mode]');if(!b)return;mode=b.dataset.expMode;try{localStorage.setItem(key,mode)}catch{}setMode();});
+   const setMode=()=>{
+     home.dataset.expMode=mode;
+     for(const panel of [modes,cinema]) for(const b of panel.querySelectorAll('button[data-exp-mode]')){
+       b.setAttribute('aria-pressed',String(b.dataset.expMode===mode));
+     }
+     paintHorizon();
+   };
+   const chooseMode=e=>{
+     const b=e.target.closest('button[data-exp-mode]');
+     if(!b||!['jour','nuit'].includes(b.dataset.expMode))return;
+     mode=b.dataset.expMode;
+     try{localStorage.setItem(key,mode)}catch{}
+     setMode();
+   };
+   modes.addEventListener('click',chooseMode);
    let previous='';
    const applyIdentity=()=>{
      let p={};try{p=JSON.parse(localStorage.getItem('grimoire.hub.v3'))||{}}catch{}
@@ -2348,7 +2392,21 @@ body:has(#binch-intendant-panel:not([hidden]),#binch-faith-dialogue:not([hidden]
      '<span class="binch-cinema-label" data-horizon-phase></span><h2 id="binch-cinema-title" data-horizon-title></h2></div>'+
      '<form method="dialog"><button class="binch-cinema-close" autofocus>Fermer</button></form></header>'+
      '<div class="binch-cinema-view" aria-hidden="true"></div>'+
-     '<footer class="binch-cinema-info"><p>Les horizons d’Azeroth · La Binch</p></footer></div>';
+     '<footer class="binch-cinema-info">'+
+       '<div class="binch-cinema-buttons" role="group" aria-label="Cadrage du paysage"><button type="button" data-framing="entier" aria-pressed="true">Vue entière</button><button type="button" data-framing="immersion" aria-pressed="false">Immersion</button></div>'+
+       '<div class="binch-cinema-buttons" role="group" aria-label="Lumière du paysage"><button type="button" data-exp-mode="jour" aria-pressed="false">☀ Jour</button><button type="button" data-exp-mode="nuit" aria-pressed="false">☾ Nuit</button></div>'+
+       '<small data-cinema-caption>L’illustration d’origine, sans recadrage.</small></footer></div>';
+   const setFraming=value=>{
+     cinema.dataset.framing=value;
+     for(const b of cinema.querySelectorAll('button[data-framing]'))b.setAttribute('aria-pressed',String(b.dataset.framing===value));
+     cinema.querySelector('[data-cinema-caption]').textContent=value==='immersion'?'Le paysage remplit l’écran, avec recadrage.':'L’illustration d’origine, sans recadrage.';
+   };
+   cinema.addEventListener('click',e=>{
+     const b=e.target.closest('button[data-framing]');
+     if(b)setFraming(b.dataset.framing);
+     else chooseMode(e);
+   });
+   setFraming('entier');
    const openHorizon=horizon.querySelector('button');
    openHorizon.hidden=typeof cinema.showModal!=='function';
    function paintHorizon(){
