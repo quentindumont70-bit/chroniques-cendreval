@@ -53,9 +53,9 @@ function linkedProjectId(){
  if(!hash.startsWith('#studio='))return '';
  try{return decodeURIComponent(hash.slice(8))}catch{return ''}
 }
-function render(jumpToLink=true){
+function render(jumpToLink=true,alreadyVisible=null){
  const host=$('studio-list');if(!host)return;
- host.replaceChildren();
+ if(!alreadyVisible)host.replaceChildren();
  const projects=rows.filter(x=>x.mode==='musique'&&x.status!=='done')
   .sort((a,b)=>(a.status==='active'?0:1)-(b.status==='active'?0:1)||b.date.localeCompare(a.date));
  const words=searchText($('studio-search')?.value).trim().split(/\s+/).filter(Boolean);
@@ -69,6 +69,7 @@ function render(jumpToLink=true){
  const visible=current.slice(0,pageSize),linked=current.find(x=>x.id===linkedId);
  if(linked&&!visible.includes(linked))visible.unshift(linked);
  for(const item of visible){
+  if(alreadyVisible?.has(item.id))continue;
   const card=element('article','project'),name=element('strong','',item.title),date=element('small','',item.date+' · '+(item.status==='active'?'En cours':'À démarrer'));
   card.id='studio-'+item.id;card.tabIndex=-1;
   card.append(name,date);
@@ -133,7 +134,9 @@ function render(jumpToLink=true){
   next.addEventListener('click',()=>{
    const firstNew=current.slice(pageSize,pageSize+PAGE).find(x=>!visible.includes(x));
    pageSize+=PAGE;
-   render(false);
+   // Keep the existing cards and any draft fields they contain.
+   host.removeChild(next);
+   render(false,new Set(visible.map(item=>item.id)));
    if(firstNew)$('studio-'+firstNew.id)?.focus();
   });
   host.append(next);
