@@ -1,5 +1,5 @@
 import {AtlasPanel} from './ExplorationPanels';
-import {findPlace} from './navigation';
+import {chapterGuide,findPlace} from './navigation';
 import {CampaignPanel,DisciplinePanel,type CampaignPanelId} from './CampaignPanels';
 import {WEAPONS} from './arsenal';
 import React,{useEffect,useRef,useState} from 'react';
@@ -20,6 +20,7 @@ export default function ExpeditionPage(){
  },[]);
  useEffect(()=>{const onKey=(e:KeyboardEvent)=>{if(e.code==='Escape'&&panel&&game.current&&game.current.p.hp>0){game.current.dialogue=null;setPanel(null);game.current.resume()}};window.addEventListener('keydown',onKey);return()=>window.removeEventListener('keydown',onKey)},[panel]);
  const p=snap?.p,g=game.current;
+ const guide=p?chapterGuide(p):null;
  const begin=(resume:boolean)=>{if(!g)return;if(!resume&&hasSave&&!confirmNew){setConfirmNew(true);return}setStarted(true);setPanel(null);setConfirmNew(false);if(resume){if(g.p.hp<=0)g.respawn();else g.resume()}else g.newGame(classChoice);setHasSave(true)};
  const open=(v:Panel)=>{if(g)g.dialogue=null;g?.pause();setPanel(v)};
  const resume=()=>{if(g)g.dialogue=null;setPanel(null);g?.resume()};
@@ -36,7 +37,7 @@ export default function ExpeditionPage(){
    <div className="title-footer"><a href="?classic=1">Version classique & sauvegarde précédente ↗</a><span>EXPLORATION · COMBAT · SECRETS</span></div>
   </div>}
   {started&&snap&&p&&<>
-   <header className="expedition-top"><div><span className="eyebrow">{p.zone==='valley'?'VALBRUME & SES CONFINS':p.zone==='cistern'?'LA CITERNE DES PASSEURS':'LE DONJON DU SERMENT'}</span><p>{snap.objective}</p></div><button onClick={()=>open('pause')} aria-label="Ouvrir le menu">☰ <span>Menu</span></button></header>
+   <header className="expedition-top"><div><span className="eyebrow">{p.zone==='valley'?'VALBRUME & SES CONFINS':p.zone==='cistern'?'LA CITERNE DES PASSEURS':'LE DONJON DU SERMENT'}</span><p>{snap.objective}</p>{guide&&!panel&&p.hp>0&&<button className="chapter-guide" onClick={()=>{g?.trackPlace(guide.id);open('atlas')}}><span aria-hidden="true">⌖</span> {guide.label}</button>}</div><button onClick={()=>open('pause')} aria-label="Ouvrir le menu">☰ <span>Menu</span></button></header>
    <div className="expedition-compass">{['N','NE','E','SE','S','SO','O','NO'][Math.round((((-p.yaw*180/Math.PI)%360+360)%360)/45)%8]} <span>◆</span> {p.zone==='valley'?'Vallée des Veilleurs':p.zone==='cistern'?'Citerne des passeurs':'Crypte du gardien'}</div>
    <div className={'crosshair '+(snap.locked?'locked ':'')+(snap.feedback>0?snap.feedbackKind:'')}>{snap.locked?'◇':'·'}</div>
    {snap.target&&<div className={'enemy-health '+(snap.target.wind?'warning':'')}><span>{snap.target.name}</span><div><i style={{width:`${Math.max(0,snap.target.hp/snap.target.max)*100}%`}}/></div><div className="posture-bar"><i style={{width:`${Math.min(100,snap.target.poise/(snap.target.max>=400?120:60)*100)}%`}}/></div><small>{snap.target.wind?(snap.target.move||'Attaque imminente · parez ou esquivez'):' '}</small></div>}
