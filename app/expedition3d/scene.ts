@@ -1,3 +1,4 @@
+import {PERFECT_GUARD_WINDOW} from './opening-combat.ts';
 import {batchScenery} from './batching.ts';
 import {terrainColor,landscape} from './landscape.ts';
 import {actorDetail,worldDetails} from './art.ts';
@@ -44,7 +45,7 @@ export function actor(kind:EnemyKind){
  return {root,arms,legs,head,weapon,second,kind} satisfies Actor;
 }
 export function pose(a:Actor,time:number,moving:boolean,windup:number,attack:number,phase:number){
- const cue=a.root.userData.attackCue as T.Mesh|undefined;if(cue){cue.visible=windup>0;cue.scale.setScalar(.7+Math.min(1,windup)*.4);(cue.material as T.MeshBasicMaterial).color.set(phase===2?'#8ae7f3':windup<.24?'#fff5c3':'#e9a96c')}
+ const cue=a.root.userData.attackCue as T.Mesh|undefined;if(cue){cue.visible=windup>0;cue.scale.setScalar(.7+Math.min(1,windup)*.4);(cue.material as T.MeshBasicMaterial).color.set(phase===2?'#8ae7f3':windup<PERFECT_GUARD_WINDOW?'#fff5c3':'#e9a96c')}
  const stride=a.kind==='hound'?11:a.kind==='boss'?5:7;a.legs.forEach((l,i)=>l.rotation.x=moving?Math.sin(time*stride+(a.kind==='hound'?(i===0||i===3?0:Math.PI):i*Math.PI))*(a.kind==='boss'?.32:.5):Math.sin(time*1.5)*.015);
  a.arms.forEach((l,i)=>{l.rotation.x=windup>0?-1.9:attack>0?.9:Math.sin(time*5+i*Math.PI)*(moving?.2:.025);l.rotation.z=windup>0?(i?-.25:.25):0});
  if(a.kind==='archer'&&windup>0){a.arms[0].rotation.set(-1.4,0,.5);a.arms[1].rotation.set(-1.2,-.6,-.3)}if(a.kind==='boss'&&phase===2){a.arms[0].rotation.x*=.65;a.arms[0].rotation.z+=attack>0?.6:0}if(a.kind==='hound')a.head.rotation.x=windup>0?-.25:attack>0?.3:0;

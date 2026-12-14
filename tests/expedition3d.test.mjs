@@ -35,3 +35,39 @@ test('pause freezes combat, mana, statuses and world position at frame boundary'
 test('world scene contains finite geometry and both zones release their root',()=>{for(const zone of ['valley','crypt']){const scene=new THREE.Scene(),w=buildWorld(scene,zone);let meshes=0;w.root.traverse(o=>{if(o instanceof THREE.Mesh){meshes++;const a=o.geometry.getAttribute('position');for(let i=0;i<a.count;i++){assert(Number.isFinite(a.getX(i)));assert(Number.isFinite(a.getY(i)));assert(Number.isFinite(a.getZ(i)));}}});assert(meshes>50);assert.equal(w.markers.size,places[zone].length);disposeWorld(w.root);assert.equal(scene.children.length,0)}});
 
 test('lifting the seal opens the west shortcut as well as the boss gate',()=>{const p={x:-14,y:0,z:-22};assert(!walk('crypt',p,{x:0,z:-22},false));assert(walk('crypt',p,{x:0,z:-22},true))});
+
+test('the first hound has a readable windup, then a short perfect-parry cue',()=>{
+ const g=simulation();Object.assign(g.p,{x:4,z:-9.45,y:ground('valley',4,-9.45)});
+ const e=enemy(g,'hound','v1',4,-11);e.y=ground('valley',4,-11);
+ g.advance(1/60);
+ assert(e.wind>=.88);assert.equal(g.firstCombatCue(),'windup');
+ let step=0;
+ while(g.firstCombatCue()!=='parry'&&step++<70)g.advance(1/60);
+ assert.equal(g.firstCombatCue(),'parry');
+ g.startGuard();
+ for(let i=0;i<16;i++)g.advance(1/60);
+ assert.equal(g.p.hp,100);
+ assert.equal(g.p.perfectDefenses,1);
+ assert(e.stun>0);assert(g.riposte>0);assert.equal(g.firstCombatCue(),null);
+ g.stopGuard();
+ const hp=e.hp;g.attack();assert(hp-e.hp>=35);
+});
+test('the warning does not show outside the hound’s reach, behind the player or while paused',()=>{
+ const g=simulation();Object.assign(g.p,{x:4,z:-9.5,y:ground('valley',4,-9.5)});
+ const e=enemy(g,'hound','v1',4,-11);e.y=ground('valley',4,-11);e.wind=.1;
+ assert.equal(g.firstCombatCue(),'parry');
+ g.p.yaw=Math.PI;assert.equal(g.firstCombatCue(),null);
+ g.p.yaw=0;g.p.z=-6;assert.equal(g.firstCombatCue(),null);
+ g.p.z=-9.5;g.paused=true;assert.equal(g.firstCombatCue(),null);
+});
+test('first hound offers the Croc once and the equipped relic boosts only the next strike',()=>{
+ const g=simulation(),e=enemy(g,'hound','v1');e.hp=0;g.kill(e);
+ assert.equal(g.notice,'Butin rare · Croc de la meute');
+ assert.equal(g.p.relic,'pilgrim');assert.equal(g.p.relics.filter(id=>id==='fang').length,1);
+ g.kill(e);assert.equal(g.p.foesDefeated,1);
+ g.equipRelic('fang');assert.equal(decode(JSON.stringify(g.p)).relic,'fang');
+ const target=enemy(g,'sentinel','v2'),delivered=[];
+ g.hit=(_enemy,base)=>delivered.push(base);
+ g.dodge();g.dodgeTime=0;g.attack();g.attackCd=0;g.attack();
+ assert.equal(target.hp,target.max);assert.deepEqual(delivered,[26.4,22]);
+});
