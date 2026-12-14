@@ -496,7 +496,13 @@ body:has(#app:not(.hidden) #binch-adventure-home){isolation:isolate}
 
 /* Dedicated scenes for three frequently used pages. */
 body:has(#app:not(.hidden) #page-specs.active){--binch-wall:url("./fenetre-talents.webp");--binch-view-x:68%;--binch-view-y:48%}
-body:has(#app:not(.hidden) #page-equipment.active){--binch-wall:url("./fenetre-equipement.webp");--binch-view-x:72%;--binch-view-y:52%}
+body:has(#app:not(.hidden) #page-equipment.active){--binch-wall:url("./intendance-cuivre-jour.webp");--binch-view-x:65%;--binch-view-y:41%}
+body:has(#app:not(.hidden) #page-equipment.active):has(#binch-adventure-home[data-exp-mode="nuit"]){--binch-wall:url("./intendance-cuivre-nuit.webp")}
+#app:has(#binch-adventure-home) #page-equipment.active > .binch-equipment{border-color:#b8865ca8}
+@media(max-width:750px){
+ body:has(#app:not(.hidden) #page-equipment.active){--binch-view-y:48%}
+ #app:has(#binch-adventure-home):has(#page-equipment.active) > main::before{height:clamp(72px,12vh,104px)}
+}
 body:has(#app:not(.hidden) #page-sync.active){--binch-wall:url("./relais-constellations-jour.webp");--binch-view-x:68%;--binch-view-y:45%}
 body:has(#app:not(.hidden) #page-sync.active):has(#binch-adventure-home[data-exp-mode="nuit"]){--binch-wall:url("./relais-constellations-nuit.webp")}
 body:has(#binch-adventure-home[data-exp-race="Orc"][data-exp-mode="jour"]){--binch-race-wall:url("./porte-orque-jour.webp")}
