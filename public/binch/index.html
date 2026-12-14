@@ -500,7 +500,11 @@ body:has(#app:not(.hidden) #binch-adventure-home){isolation:isolate}
 }
 
 /* Dedicated scenes for three frequently used pages. */
-body:has(#app:not(.hidden) #page-specs.active){--binch-wall:url("./fenetre-talents.webp");--binch-view-x:68%;--binch-view-y:48%}
+body:has(#app:not(.hidden) #page-specs.active){--binch-wall:url("./sanctuaire-racines-jour.webp");--binch-view-x:51%;--binch-view-y:37%}
+body:has(#app:not(.hidden) #page-specs.active):has(#binch-adventure-home[data-exp-mode="nuit"]){--binch-wall:url("./sanctuaire-racines-nuit.webp")}
+@media(max-width:750px){
+ body:has(#app:not(.hidden) #page-specs.active){--binch-view-y:44%}
+}
 body:has(#app:not(.hidden) #page-equipment.active){--binch-wall:url("./intendance-cuivre-jour.webp");--binch-view-x:65%;--binch-view-y:41%}
 body:has(#app:not(.hidden) #page-equipment.active):has(#binch-adventure-home[data-exp-mode="nuit"]){--binch-wall:url("./intendance-cuivre-nuit.webp")}
 #app:has(#binch-adventure-home) #page-equipment.active > .binch-equipment{border-color:#b8865ca8}
@@ -822,7 +826,8 @@ body:has(#binch-adventure-home[data-exp-race="Gnome"][data-exp-mode="nuit"]){--b
 /* The miniature previews use the very same landscapes as the corresponding folios. */
 #app [data-atlas-chapter="progression"]{--atlas-scene:url("./chaussee-vents-jour.webp");--atlas-x:65%;--atlas-y:30%;--atlas-cut:18px 5px 14px 5px}
 #app:has(#binch-adventure-home[data-exp-mode="nuit"]) [data-atlas-chapter="progression"]{--atlas-scene:url("./chaussee-vents-nuit.webp")}
-#app [data-atlas-chapter="specs"]{--atlas-scene:url("./fenetre-talents.webp");--atlas-x:66%;--atlas-y:49%;--atlas-cut:22px 22px 6px 6px}
+#app [data-atlas-chapter="specs"]{--atlas-scene:url("./sanctuaire-racines-jour.webp");--atlas-x:54%;--atlas-y:31%;--atlas-cut:22px 22px 6px 6px}
+#app:has(#binch-adventure-home[data-exp-mode="nuit"]) [data-atlas-chapter="specs"]{--atlas-scene:url("./sanctuaire-racines-nuit.webp")}
 #app [data-atlas-chapter="discoveries"]{--atlas-scene:url("./foret-elfe-jour.webp");--atlas-x:67%;--atlas-y:52%;--atlas-cut:6px 18px 6px 18px}
 #app #binch-adventure-home[data-exp-mode="nuit"] [data-atlas-chapter="discoveries"]{--atlas-scene:url("./foret-elfe-nuit.webp")}
 #app [data-atlas-chapter="metiers"]{--atlas-scene:url("./fenetre-atelier.webp");--atlas-x:65%;--atlas-y:54%;--atlas-cut:5px 5px 15px 15px}
