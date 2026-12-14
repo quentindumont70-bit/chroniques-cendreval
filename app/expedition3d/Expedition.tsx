@@ -1,8 +1,8 @@
 import {AtlasPanel} from './ExplorationPanels';
-import {findPlace} from './navigation';
+import {chapterGuide,findPlace} from './navigation';
 import {CampaignPanel,DisciplinePanel,type CampaignPanelId} from './CampaignPanels';
 import {WEAPONS} from './arsenal';
-import React,{useEffect,useRef,useState} from 'react';
+import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {Expedition,loadProgress,type Snapshot} from './game';
 import {CLASSES,skillCooldown,type ClassId} from '../rpg';
 import {RECIPES,canBrew,type Preparation} from '../alchemy';
@@ -20,6 +20,25 @@ export default function ExpeditionPage(){
  },[]);
  useEffect(()=>{const onKey=(e:KeyboardEvent)=>{if(e.code==='Escape'&&panel&&game.current&&game.current.p.hp>0){game.current.dialogue=null;setPanel(null);game.current.resume()}};window.addEventListener('keydown',onKey);return()=>window.removeEventListener('keydown',onKey)},[panel]);
  const p=snap?.p,g=game.current;
+ const guide=p?chapterGuide(p):null;
+ const openChapterAtlas=useCallback(()=>{
+  const gameNow=game.current;
+  if(!gameNow||gameNow.paused||gameNow.p.hp<=0)return;
+  const step=chapterGuide(gameNow.p);
+  if(!step)return;
+  gameNow.trackPlace(step.id);
+  gameNow.dialogue=null;
+  gameNow.pause();
+  setPanel('atlas');
+ },[]);
+ useEffect(()=>{
+  if(!started||panel)return;
+  const onAtlasKey=(event:KeyboardEvent)=>{
+   if(event.code==='KeyM'&&!event.repeat){event.preventDefault();openChapterAtlas()}
+  };
+  window.addEventListener('keydown',onAtlasKey);
+  return()=>window.removeEventListener('keydown',onAtlasKey);
+ },[started,panel,openChapterAtlas]);
  const begin=(resume:boolean)=>{if(!g)return;if(!resume&&hasSave&&!confirmNew){setConfirmNew(true);return}setStarted(true);setPanel(null);setConfirmNew(false);if(resume){if(g.p.hp<=0)g.respawn();else g.resume()}else g.newGame(classChoice);setHasSave(true)};
  const open=(v:Panel)=>{if(g)g.dialogue=null;g?.pause();setPanel(v)};
  const resume=()=>{if(g)g.dialogue=null;setPanel(null);g?.resume()};
@@ -36,7 +55,7 @@ export default function ExpeditionPage(){
    <div className="title-footer"><a href="?classic=1">Version classique & sauvegarde précédente ↗</a><span>EXPLORATION · COMBAT · SECRETS</span></div>
   </div>}
   {started&&snap&&p&&<>
-   <header className="expedition-top"><div><span className="eyebrow">{p.zone==='valley'?'VALBRUME & SES CONFINS':p.zone==='cistern'?'LA CITERNE DES PASSEURS':'LE DONJON DU SERMENT'}</span><p>{snap.objective}</p></div><button onClick={()=>open('pause')} aria-label="Ouvrir le menu">☰ <span>Menu</span></button></header>
+   <header className="expedition-top"><div><span className="eyebrow">{p.zone==='valley'?'VALBRUME & SES CONFINS':p.zone==='cistern'?'LA CITERNE DES PASSEURS':'LE DONJON DU SERMENT'}</span><p>{snap.objective}</p>{guide&&!panel&&p.hp>0&&<button className="chapter-guide" onClick={openChapterAtlas} aria-keyshortcuts="M"><span aria-hidden="true">⌖</span> {guide.label} <kbd aria-hidden="true">M</kbd></button>}</div><button onClick={()=>open('pause')} aria-label="Ouvrir le menu">☰ <span>Menu</span></button></header>
    <div className="expedition-compass">{['N','NE','E','SE','S','SO','O','NO'][Math.round((((-p.yaw*180/Math.PI)%360+360)%360)/45)%8]} <span>◆</span> {p.zone==='valley'?'Vallée des Veilleurs':p.zone==='cistern'?'Citerne des passeurs':'Crypte du gardien'}</div>
    <div className={'crosshair '+(snap.locked?'locked ':'')+(snap.feedback>0?snap.feedbackKind:'')}>{snap.locked?'◇':'·'}</div>
    {snap.target&&<div className={'enemy-health '+(snap.target.wind?'warning':'')}><span>{snap.target.name}</span><div><i style={{width:`${Math.max(0,snap.target.hp/snap.target.max)*100}%`}}/></div><div className="posture-bar"><i style={{width:`${Math.min(100,snap.target.poise/(snap.target.max>=400?120:60)*100)}%`}}/></div><small>{snap.target.wind?(snap.target.move||'Attaque imminente · parez ou esquivez'):' '}</small></div>}
@@ -66,7 +85,7 @@ export default function ExpeditionPage(){
     {panel==='bag'&&<><div className="bag-summary"><b>{p.gold} or</b><span>{p.potions} potions de soin</span><span>Niveau {p.level} · {p.xp}/{p.level*35} XP</span></div><h3>Équipement</h3><div className="gear-list">{GEAR.filter(v=>p.gear.includes(v.id)).map(v=><article key={v.id}><div><b>{v.name}</b><p>+{v.power} puissance · +{v.armor} armure</p></div><button disabled={p.equipped===v.id} onClick={()=>g?.equip(v.id)}>{p.equipped===v.id?'Équipé':'Équiper'}</button></article>)}</div><h3>Dernières trouvailles</h3>{p.lootLog.length?<ul className="loot-history">{p.lootLog.map((line,i)=><li key={i}>{line}</li>)}</ul>:<p>Vos récompenses apparaîtront ici.</p>}<h3>Alchimie</h3><p>Achillées : {p.herb} · Morilles : {p.mushroom} · Résines : {p.resin}</p><div className="recipe-list">{RECIPES.map(r=><article key={r.id}><div><b>{r.icon} {r.name} ×{p[r.id]}</b><p>{r.description}</p><small>{r.cost.herb?'1 achillée ':''}{r.cost.mushroom?'1 morille ':''}{r.cost.resin?'1 résine':''}</small></div><div><button disabled={!canBrew(p,r.id)} onClick={()=>g?.craft(r.id)}>Préparer</button><button disabled={p.prepared===r.id} onClick={()=>{if(g){g.p.prepared=r.id;g.save();g.emit()}}}>{p.prepared===r.id?'Sélectionné':'Sélectionner'}</button></div></article>)}</div></>}
     {panel==='talents'&&<><DisciplinePanel p={p} g={g}/><h3>Talents communs</h3><p>{p.talent} point{p.talent!==1?'s':''} disponible{p.talent!==1?'s':''}. Un point par niveau ; les rangs demandent les niveaux 2, 3 et 4.</p><div className="talent-list">{TALENT_BRANCHES.map(b=><article key={b.key}><h3>{b.icon} {b.name}</h3>{b.steps.map((s,i)=><p key={s} className={(p[b.key]||0)>i?'learned':''}>{(p[b.key]||0)>i?'◆':'◇'} {s}</p>)}<button disabled={!canLearnTalent(p,b.key,p.talent,p.level)} onClick={()=>g?.learn(b.key)}>Apprendre · {(p[b.key]||0)}/3</button></article>)}</div></>}
     {panel==='contracts'&&<div className="contract-list">{CONTRACTS.filter(c=>c.id!==4).map(c=><article key={c.id}><span className="eyebrow">{c.issuer}</span><h3>{c.title}</h3><p>{c.text}</p>{c.objectives.map(o=><div key={o.key} className="contract-progress"><span>{o.label}</span><b>{Math.min(o.target,contractProgress(p,o.key))}/{o.target}</b></div>)}<p>{c.gold} or · {c.ashes} XP · {c.potions} potion(s)</p><button disabled={!!(p.contractClaimed&(1<<c.id))||!!(p.contractAccepted&(1<<c.id))&&!contractReady(p,c.id)} onClick={()=>g?.contract(c.id,!!(p.contractAccepted&(1<<c.id)))}>{p.contractClaimed&(1<<c.id)?'Récompense reçue':p.contractAccepted&(1<<c.id)?contractReady(p,c.id)?'Recevoir la récompense':'En cours':'Accepter le contrat'}</button></article>)}</div>}
-    {panel==='help'&&<><h3>Clavier & souris</h3><p>ZQSD / WASD : marcher · souris : viser · clic gauche : attaquer (maintenir puis relâcher pour charger) · clic droit : parer · Espace : sauter / souffle aérien acquis · Maj : esquiver · F : verrouiller · E : interagir · 1 / 2 / 3 : compétences · H : soin · X : préparation · Échap / Tab : pause.</p><h3>Deux pouces</h3><p>Gauche : déplacer, tap bref pour sauter. Droite : déplacer la vue, tap bref pour attaquer, maintien immobile pour parer. Glissement rapide vers le bas : esquiver ; vers le haut : compétence 1 ; vers la gauche : compétence 2 ; vers la droite : compétence 3. Le bouton de charge permet de maintenir puis relâcher une attaque puissante. Après avoir obtenu le souffle, un nouveau tap du pouce gauche en l’air déclenche l’impulsion. Les icônes permettent aussi d’utiliser les compétences et de verrouiller une cible.</p><h3>Le gardien</h3><p>Sa frappe au sol se saute ; son balayage peut être paré ou évité. En phase de foudre, quittez les cercles bleus avant leur explosion. Les lames annoncent une attaque frontale : contournez-le pendant la préparation.</p><h3>Lire le combat</h3><p>Un ennemi lève son arme avant de frapper. Parez dans les premières 0,24 seconde de votre garde pour l’interrompre. Les compétences offensives appliquent la marque de votre classe ; une attaque normale la consomme. Les projectiles rencontrent les murs et le terrain.</p><h3>Retrouver son chemin</h3><p>Le donjon est au nord. Son sceau est sur la galerie est : empruntez sa rampe depuis le vestibule. Après le gardien, prenez son cœur puis revenez auprès d’Elenn au village.</p></>}
+    {panel==='help'&&<><h3>Clavier & souris</h3><p>ZQSD / WASD : marcher · souris : viser · clic gauche : attaquer (maintenir puis relâcher pour charger) · clic droit : parer · Espace : sauter / souffle aérien acquis · Maj : esquiver · F : verrouiller · E : interagir · 1 / 2 / 3 : compétences · H : soin · X : préparation · M : tracer la route du chapitre · Échap / Tab : pause.</p><h3>Deux pouces</h3><p>Gauche : déplacer, tap bref pour sauter. Droite : déplacer la vue, tap bref pour attaquer, maintien immobile pour parer. Glissement rapide vers le bas : esquiver ; vers le haut : compétence 1 ; vers la gauche : compétence 2 ; vers la droite : compétence 3. Le bouton de charge permet de maintenir puis relâcher une attaque puissante. Après avoir obtenu le souffle, un nouveau tap du pouce gauche en l’air déclenche l’impulsion. Les icônes permettent aussi d’utiliser les compétences et de verrouiller une cible.</p><h3>Le gardien</h3><p>Sa frappe au sol se saute ; son balayage peut être paré ou évité. En phase de foudre, quittez les cercles bleus avant leur explosion. Les lames annoncent une attaque frontale : contournez-le pendant la préparation.</p><h3>Lire le combat</h3><p>Un ennemi lève son arme avant de frapper. Parez dans les premières 0,24 seconde de votre garde pour l’interrompre. Les compétences offensives appliquent la marque de votre classe ; une attaque normale la consomme. Les projectiles rencontrent les murs et le terrain.</p><h3>Retrouver son chemin</h3><p>Le donjon est au nord. Son sceau est sur la galerie est : empruntez sa rampe depuis le vestibule. Après le gardien, prenez son cœur puis revenez auprès d’Elenn au village.</p></>}
    </div>}
   </section></div>}
  </main>
