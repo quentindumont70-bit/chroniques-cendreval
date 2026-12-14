@@ -497,7 +497,8 @@ body:has(#app:not(.hidden) #binch-adventure-home){isolation:isolate}
 /* Dedicated scenes for three frequently used pages. */
 body:has(#app:not(.hidden) #page-specs.active){--binch-wall:url("./fenetre-talents.webp");--binch-view-x:68%;--binch-view-y:48%}
 body:has(#app:not(.hidden) #page-equipment.active){--binch-wall:url("./fenetre-equipement.webp");--binch-view-x:72%;--binch-view-y:52%}
-body:has(#app:not(.hidden) #page-sync.active){--binch-wall:url("./fenetre-relais.webp");--binch-view-x:69%;--binch-view-y:50%}
+body:has(#app:not(.hidden) #page-sync.active){--binch-wall:url("./relais-constellations-jour.webp");--binch-view-x:68%;--binch-view-y:45%}
+body:has(#app:not(.hidden) #page-sync.active):has(#binch-adventure-home[data-exp-mode="nuit"]){--binch-wall:url("./relais-constellations-nuit.webp")}
 body:has(#binch-adventure-home[data-exp-race="Orc"][data-exp-mode="jour"]){--binch-race-wall:url("./porte-orque-jour.webp")}
 body:has(#binch-adventure-home[data-exp-race="Orc"][data-exp-mode="nuit"]){--binch-race-wall:url("./porte-orque-nuit.webp")}
 body:has(#binch-adventure-home[data-exp-race="Troll"][data-exp-mode="jour"]){--binch-race-wall:url("./iles-troll-jour.webp")}
@@ -813,7 +814,8 @@ body:has(#binch-adventure-home[data-exp-race="Gnome"][data-exp-mode="nuit"]){--b
 #app [data-atlas-chapter="discoveries"]{--atlas-scene:url("./foret-elfe-jour.webp");--atlas-x:67%;--atlas-y:52%;--atlas-cut:6px 18px 6px 18px}
 #app #binch-adventure-home[data-exp-mode="nuit"] [data-atlas-chapter="discoveries"]{--atlas-scene:url("./foret-elfe-nuit.webp")}
 #app [data-atlas-chapter="metiers"]{--atlas-scene:url("./fenetre-atelier.webp");--atlas-x:65%;--atlas-y:54%;--atlas-cut:5px 5px 15px 15px}
-#app [data-atlas-chapter="sync"]{--atlas-scene:url("./fenetre-relais.webp");--atlas-x:69%;--atlas-y:49%;--atlas-cut:7px 22px 7px 22px}
+#app [data-atlas-chapter="sync"]{--atlas-scene:url("./relais-constellations-jour.webp");--atlas-x:68%;--atlas-y:45%;--atlas-cut:7px 22px 7px 22px}
+#app:has(#binch-adventure-home[data-exp-mode="nuit"]) [data-atlas-chapter="sync"]{--atlas-scene:url("./relais-constellations-nuit.webp")}
 #app #page-hub #binch-adventure-home .binch-exp-quick header{position:relative;padding:7px 32px 13px 10px;margin-bottom:12px;border-bottom:1px solid #d6ad656b}
 #app #page-hub #binch-adventure-home .binch-exp-quick header::after{content:"";position:absolute;right:9px;bottom:-4px;width:7px;height:7px;background:#d6ad65;transform:rotate(45deg);box-shadow:0 0 12px #e4ba70a6;pointer-events:none}
 #app #page-hub #binch-adventure-home .binch-exp-grid button[data-atlas-chapter]{
