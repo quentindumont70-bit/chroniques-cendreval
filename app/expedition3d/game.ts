@@ -1,3 +1,4 @@
+import {FANG_NOTICE,OPENING_HOUND,OPENING_WINDUP,PERFECT_GUARD_WINDOW,openingCue,type OpeningCue} from './opening-combat.ts';
 import {ExpeditionAudio,DEFAULT_AUDIO,AUDIO_KEY,decodeAudio,moodFor,type AudioSettings,type SoundEvent} from './audio.ts';
 import {combatMessage,advanceMessages,type CombatEntry} from './combat-feed.ts';
 import {TRIALS,startTrial,trialSpawns,advanceTrial,trialForEnemy,type TrialId} from './encounters.ts';
@@ -21,7 +22,7 @@ import {buildWorld,actor,pose,makeWeapon,material,disposeWorld,disposeMaterials,
 import {ground,floorAt,ceilingAt,moveBody,sight,canStand,places,spawns,clamp,type Zone,type Place,type EnemyKind} from './world.ts';
 import {fresh,decode,SAVE_KEY,GEAR,gainXp,objective,rewardBoss,finish,type Progress} from './progress.ts';
 export type Enemy={id:string;kind:EnemyKind;x:number;y:number;z:number;hp:number;max:number;wind:number;recover:number;flash:number;phase:number;model:Actor;affliction?:Affliction;expose:number;home:{x:number;z:number};poise?:number;stun?:number;alert?:number;move?:BossMove;sequence?:number;attackYaw?:number};
-export type Snapshot={p:Progress;objective:string;hint:string;notice:string;target:{name:string;hp:number;max:number;wind:boolean;poise:number;move:string}|null;cooldowns:number[];fps:number;calls:number;paused:boolean;guard:boolean;locked:boolean;sound:boolean;quality:string;saveError:string;charge:number;dialogue:NpcId|null;riposte:boolean;preferences:Preferences;frameMs:number;feedback:number;feedbackKind:string;route:RoutePoint[];navigationHint:string;audioSettings:AudioSettings;audioError:string;combatFeed:CombatEntry[]};
+export type Snapshot={openingCue:OpeningCue;p:Progress;objective:string;hint:string;notice:string;target:{name:string;hp:number;max:number;wind:boolean;poise:number;move:string}|null;cooldowns:number[];fps:number;calls:number;paused:boolean;guard:boolean;locked:boolean;sound:boolean;quality:string;saveError:string;charge:number;dialogue:NpcId|null;riposte:boolean;preferences:Preferences;frameMs:number;feedback:number;feedbackKind:string;route:RoutePoint[];navigationHint:string;audioSettings:AudioSettings;audioError:string;combatFeed:CombatEntry[]};
 type Bolt={mesh:T.Mesh;vx:number;vz:number;vy:number;life:number;damage:number;hostile:boolean;magic:boolean;mark:boolean;poise:number;charged:boolean};
 type Hazard={x:number;z:number;y:number;delay:number;radius:number;mesh:T.Mesh};
 type Fx={mesh:T.Mesh;life:number;max:number;vy:number};
@@ -29,6 +30,7 @@ const NAMES:Record<EnemyKind,string>={sentinel:'Veilleur déchu',archer:'Arbalé
 export class Expedition{
  renderer:T.WebGLRenderer;scene=new T.Scene();camera=new T.PerspectiveCamera(72,1,.06,180);world!:WorldView;weapon:T.Group;enemies:Enemy[]=[];bolts:Bolt[]=[];fx:Fx[]=[];hazards:Hazard[]=[];feedback=0;feedbackKind='hit';swingDuration=.46;
  mixer:ExpeditionAudio|null=null;audioSettings:AudioSettings={...DEFAULT_AUDIO};audioError='';combatFeed:CombatEntry[]=[];combatSerial=0;stepDistance=0;
+ lastOpeningCue:OpeningCue=null;
  navigationRoute:RoutePoint[]=[];navigationHint='';explorationTimer=0;
  preferences:Preferences={...DEFAULT_PREFERENCES};slowFrames=0;frameMs=16.7;
  dialogue:NpcId|null=null;charging=false;charge=0;riposte=0;airUsed=false;airBurst=0;dodgeBonus=0;
@@ -67,7 +69,7 @@ export class Expedition{
    if(this.paused||!isGameSurface(e.target))return;e.preventDefault();try{this.canvas.setPointerCapture(e.pointerId)}catch{}
    if(e.pointerType==='mouse'){
     if(e.button>=3){e.preventDefault();return}if(document.pointerLockElement!==this.canvas&&!this.mouseFallback){this.capture();return}
-    if(e.button===0)this.startCharge();if(e.button===2){this.guarding=true;this.guardTime=0}if(e.button===1)this.toggleLock();return;
+    if(e.button===0)this.startCharge();if(e.button===2)this.startGuard();if(e.button===1)this.toggleLock();return;
    }
    const rect=this.canvas.getBoundingClientRect(),side=touchSide(e.clientX,rect.left,rect.width);
    if([...this.touches.values()].some(t=>t.side===side))return;
@@ -127,6 +129,8 @@ export class Expedition{
  toggleLock(){if(this.locked){this.locked=null;return}const e=this.target(18,.35);if(e)this.locked=e.id;else this.say('Aucune cible visible à verrouiller.')}
  jump(){if(this.paused)return;if(this.p.y<=floorAt(this.p.zone,this.p.x,this.p.z,this.p.y)+.08){this.vy=6;this.airUsed=false;this.tone(180,.1)}else if(this.p.flight&&!this.airUsed){this.airUsed=true;if(this.p.relic==='tide')this.p.stamina=Math.min(100,this.p.stamina+15);this.vy=7.6;this.airBurst=.45;this.spark(this.p.x,this.p.y+.1,this.p.z,'#99e6e1',12);this.say('Souffle des passeurs');this.tone(520,.25)}}
  dodge(){const cost=(this.p.discipline==='strider'&&this.p.disciplineRank>=1?18:24)-(this.p.mastery==='feather'?8:0);if(this.paused||this.p.stamina<cost||this.dodgeTime>0)return;this.p.stamina-=cost;this.dodgeTime=.28;this.dodgeBurst=.22;this.dodgeBonus=this.p.discipline==='strider'&&this.p.disciplineRank>=3||this.p.relic==='fang'?3:0;this.tone(100,.1)}
+ startGuard(){if(this.paused||this.guarding)return;this.guarding=true;this.guardTime=0;this.charging=false;this.charge=0}
+ stopGuard(){this.guarding=false}
  startCharge(){if(this.paused||this.attackCd>0)return;this.charging=true;this.charge=0}
  releaseCharge(){if(!this.charging)return;const charge=this.charge;this.charging=false;this.charge=0;this.attack(charge)}
  attack(charge=0){
@@ -168,7 +172,7 @@ export class Expedition{
   this.spark(e.x,e.y+1,e.z,damage.critical?'#ffeec0':magic?'#9ae4ec':'#ffba77',7);this.combat(`${damage.critical?'Critique · ':''}${damage.amount} dégâts${consumed.label?' · '+consumed.label:''}`,damage.critical?'critical':'hit');this.sfx(damage.critical?'critical':'hit');
   if(e.hp<=0)this.kill(e);
  }
- kill(e:Enemy){if(this.p.dead.includes(e.id))return;this.p.dead.push(e.id);this.p.foesDefeated++;if(this.p.mastery==='harvest'){this.p.stamina=Math.min(100,this.p.stamina+20);this.p.hp=Math.min(100,this.p.hp+5)}if(this.p.discipline==='butcher'&&this.p.disciplineRank>=2)this.p.hp=Math.min(100,this.p.hp+10);if(this.p.discipline==='soul'&&this.p.disciplineRank>=3)this.p.mana=Math.min(100,this.p.mana+15);gainXp(this.p,enemyLoot(this.p,e.id,e.kind));this.p.mana=Math.min(100,this.p.mana+8);this.p.potions=Math.min(9,this.p.potions+(this.p.foesDefeated%3===0?1:0));this.locked=null;
+ kill(e:Enemy){if(this.p.dead.includes(e.id))return;this.p.dead.push(e.id);this.p.foesDefeated++;if(this.p.mastery==='harvest'){this.p.stamina=Math.min(100,this.p.stamina+20);this.p.hp=Math.min(100,this.p.hp+5)}if(this.p.discipline==='butcher'&&this.p.disciplineRank>=2)this.p.hp=Math.min(100,this.p.hp+10);if(this.p.discipline==='soul'&&this.p.disciplineRank>=3)this.p.mana=Math.min(100,this.p.mana+15);const hadFang=this.p.relics.includes('fang');gainXp(this.p,enemyLoot(this.p,e.id,e.kind));if(!hadFang&&this.p.relics.includes('fang')){this.say(FANG_NOTICE);this.noticeTime=12}this.p.mana=Math.min(100,this.p.mana+8);this.p.potions=Math.min(9,this.p.potions+(this.p.foesDefeated%3===0?1:0));this.locked=null;
   const trial=trialForEnemy(e.id);if(trial&&advanceTrial(this.p,trial)){if(this.p.trials[trial]===3){this.say('Épreuve accomplie · +1 talent, or et minerais');this.updateMarkers()}else{this.spawnTrialWave(trial);this.say('Seconde vague · '+TRIALS[trial].name)}}
   const drop=e.id==='v2'?'spear':e.id==='v3'?'bow':e.id==='c2'?'catalyst':null;if(drop&&!this.p.weapons.includes(drop)){this.p.weapons.push(drop);this.say('Arme trouvée : '+WEAPONS[drop].name)}
   if(this.p.foesDefeated===2&&!this.p.gear.includes('watch')){this.p.gear.push('watch');this.say('Butin : Lame du veilleur · équipez-la dans le sac.')}
@@ -185,7 +189,7 @@ export class Expedition{
  hurt(amount:number,source:Enemy|null,magic=false,origin?:{x:number;z:number}){
   if(this.p.hp<=0)return;if(this.dodgeTime>0){this.p.perfectDefenses++;this.combat('Esquive parfaite','parry');return}
   let d=amount;const from=origin||source;const front=from?this.forward().x*(from.x-this.p.x)+this.forward().z*(from.z-this.p.z)>0:true;
-  const guardCost=this.p.mastery==='bulwark'?6:12;if(this.guarding&&front&&this.p.stamina>=guardCost){this.p.stamina-=guardCost;if(this.guardTime<.24){this.p.perfectDefenses++;this.p.mana=Math.min(100,this.p.mana+10);this.riposte=2.5;if(this.p.relic==='bell')this.p.stamina=Math.min(100,this.p.stamina+25);let heal=this.p.affix==='ward'?6:0;if(this.p.discipline==='bastion'&&this.p.disciplineRank>=3)heal+=12;if(this.p.discipline==='hymn'&&this.p.disciplineRank>=2)heal+=10;this.p.hp=Math.min(100,this.p.hp+heal);if(source){source.recover=1.6;source.stun=1.6;source.wind=0}this.feedback=.35;this.feedbackKind='parry';this.combat('Parade parfaite · +10 mana','parry');this.sfx('parry');return}d*=this.p.discipline==='bastion'&&this.p.disciplineRank>=2?.15:.3;this.combat('Coup bloqué','block');this.sfx('block')}
+  const guardCost=this.p.mastery==='bulwark'?6:12;if(this.guarding&&front&&this.p.stamina>=guardCost){this.p.stamina-=guardCost;if(this.guardTime<PERFECT_GUARD_WINDOW){this.p.perfectDefenses++;this.p.mana=Math.min(100,this.p.mana+10);this.riposte=2.5;if(this.p.relic==='bell')this.p.stamina=Math.min(100,this.p.stamina+25);let heal=this.p.affix==='ward'?6:0;if(this.p.discipline==='bastion'&&this.p.disciplineRank>=3)heal+=12;if(this.p.discipline==='hymn'&&this.p.disciplineRank>=2)heal+=10;this.p.hp=Math.min(100,this.p.hp+heal);if(source){source.recover=1.6;source.stun=1.6;source.wind=0}this.feedback=.35;this.feedbackKind='parry';this.combat('Parade parfaite · ripostez !','parry');if(source?.id===OPENING_HOUND)this.spark(source.x,source.y+.85,source.z,'#ffe7a0',10);this.sfx('parry');return}d*=this.p.discipline==='bastion'&&this.p.disciplineRank>=2?.15:.3;this.combat('Coup bloqué','block');this.sfx('block')}
   d=Math.max(1,Math.round(d*100/(100+(magic?this.stats().magicResist:this.stats().armor)))-(this.p.wardTime>0?3:0));this.feedback=.35;this.feedbackKind='hurt';this.p.hp=Math.max(0,this.p.hp-d);if(this.p.discipline==='bloodguard'&&this.p.disciplineRank>=2)this.p.mana=Math.min(100,this.p.mana+8);this.charging=false;this.charge=0;this.combat('−'+d+' vie','hurt');this.sfx('hurt');if(this.p.hp===0){this.say('Le serment attend votre retour.');this.pause()}
  }
  heal(){if(this.paused||this.p.potions<1||this.p.hp>=100)return;this.p.potions--;this.p.hp=Math.min(100,this.p.hp+45);this.combat('Potion · +45 vie','skill');this.sfx('heal');this.save()}
@@ -271,7 +275,7 @@ export class Expedition{
     if(e.kind==='archer'&&dist<5&&dist>.1){moveBody(p.zone,e,-dx/dist*dt*2,-dz/dist*dt*2,p.gate);e.y=floorAt(p.zone,e.x,e.z,e.y);moving=true}
     if(dist>range){let velocity=e.kind==='hound'?3.5:e.kind==='boss'?e.phase===2?2.6:1.6:1.8;if(e.affliction?.kind==='bow'&&e.affliction.remaining>0)velocity*=.75;
      const flank=e.kind==='hound'?Math.sin(this.elapsed+e.home.x)*.65:0;moveBody(p.zone,e,(dx/dist-dz/dist*flank)*velocity*dt,(dz/dist+dx/dist*flank)*velocity*dt,p.gate);e.y=floorAt(p.zone,e.x,e.z,e.y);moving=true;
-    }else if(e.recover===0&&sees){if(e.kind==='boss'){e.move=nextBossMove(e.phase,e.sequence||0);e.sequence=(e.sequence||0)+1;e.attackYaw=Math.atan2(-dx,-dz);e.wind=BOSS_MOVES[e.move].wind;this.tone(e.move==='storm'?440:140,.25)}else e.wind=e.kind==='hound'?.5:1;}
+    }else if(e.recover===0&&sees){if(e.kind==='boss'){e.move=nextBossMove(e.phase,e.sequence||0);e.sequence=(e.sequence||0)+1;e.attackYaw=Math.atan2(-dx,-dz);e.wind=BOSS_MOVES[e.move].wind;this.tone(e.move==='storm'?440:140,.25)}else {e.wind=e.kind==='hound'?(e.id===OPENING_HOUND?OPENING_WINDUP:.5):1;if(e.id===OPENING_HOUND)this.tone(185,.22,.07);}}
    }
    e.model.root.position.set(e.x,e.y,e.z);e.model.root.rotation.y=e.kind==='boss'&&e.wind>0?(e.attackYaw||0):Math.atan2(-dx,-dz);pose(e.model,this.elapsed,moving,e.wind,e.flash,e.phase);
   }
@@ -305,9 +309,16 @@ export class Expedition{
   for(const t of places[p.zone]){const m=this.world.markers.get(t.id);if(m?.userData.npc){const spot=npcPosition(t.id,t.x,t.z,this.elapsed,p),near=Math.hypot(m.position.x-p.x,m.position.z-p.z)<3;pose(m.userData.npc,this.elapsed*.5,!near&&spot.moving,0,0,1);if(near)m.rotation.y=Math.atan2(m.position.x-p.x,m.position.z-p.z);else{m.position.set(spot.x,ground(p.zone,spot.x,spot.z),spot.z);m.rotation.y=Math.sin(this.elapsed*.16)*.4}}}
   for(let i=0;i<this.world.birds.length;i++){const b=this.world.birds[i],t=this.elapsed*.12+i*1.3;b.position.set(Math.cos(t)*18,12+i*.4,Math.sin(t)*12-13);b.rotation.y=-t;b.rotation.z=Math.sin(this.elapsed*2+i)*.1}
   this.renderer.render(this.scene,this.camera);this.frames++;this.frameTime+=realDt;if(this.frameTime>1){this.fps=Math.round(this.frames/this.frameTime);this.frameMs=Math.round(this.frameTime/this.frames*10000)/10;this.slowFrames=!this.paused&&this.fps<42?this.slowFrames+1:0;if(this.preferences.autoQuality&&this.slowFrames>=4&&this.quality!=='Fluide'){this.setQuality(this.quality==='Détaillé'?'Équilibré':'Fluide',true);this.slowFrames=0;this.say('Qualité ajustée pour préserver la fluidité.')}this.frames=0;this.frameTime=0}
-  this.uiTime+=dt;if(this.uiTime>.12){this.emit();this.uiTime=0}
+  const cue=this.firstCombatCue();this.uiTime+=dt;if(this.uiTime>.12||cue!==this.lastOpeningCue){this.lastOpeningCue=cue;this.emit();this.uiTime=0}
  };
- emit(){const e=this.enemies.find(e=>e.id===this.locked&&e.hp>0)||this.target(16,.85);this.onSnapshot({p:{...this.p},objective:objective(this.p),hint:this.hint,notice:this.noticeTime>0?this.notice:'',target:e?{name:e.kind==='boss'&&e.phase===2?'Le gardien · Thunderfury':NAMES[e.kind],hp:e.hp,max:e.max,wind:e.wind>0,poise:e.poise||0,move:e.kind==='boss'&&e.move?BOSS_MOVES[e.move].name:''}:null,cooldowns:[...this.cooldowns],fps:this.fps,calls:this.renderer.info.render.calls,paused:this.paused,guard:this.guarding,locked:!!this.locked,sound:this.sound,quality:this.quality,saveError:this.saveError,charge:this.charge||0,dialogue:this.dialogue,riposte:(this.riposte||0)>0,preferences:{...this.preferences},frameMs:this.frameMs,feedback:this.feedback,feedbackKind:this.feedbackKind,route:[...(this.navigationRoute||[])],navigationHint:this.navigationHint||'',audioSettings:{...this.audioSettings},audioError:this.audioError||'',combatFeed:[...(this.combatFeed||[])]})}
+ firstCombatCue():OpeningCue{
+  if(this.paused||this.p.zone!=='valley'||this.p.dead.includes(OPENING_HOUND))return null;
+  const e=this.enemies.find(enemy=>enemy.id===OPENING_HOUND&&enemy.hp>0);
+  if(!e||e.wind<=0||Math.hypot(e.x-this.p.x,e.z-this.p.z)>=2.25||Math.abs(e.y-this.p.y)>=4||!this.visible(e))return null;
+  const dir=this.forward();
+  return dir.x*(e.x-this.p.x)+dir.z*(e.z-this.p.z)>0?openingCue(e.wind):null;
+ }
+ emit(){const e=this.enemies.find(e=>e.id===this.locked&&e.hp>0)||this.target(16,.85);this.onSnapshot({openingCue:this.firstCombatCue(),p:{...this.p},objective:objective(this.p),hint:this.hint,notice:this.noticeTime>0?this.notice:'',target:e?{name:e.kind==='boss'&&e.phase===2?'Le gardien · Thunderfury':NAMES[e.kind],hp:e.hp,max:e.max,wind:e.wind>0,poise:e.poise||0,move:e.kind==='boss'&&e.move?BOSS_MOVES[e.move].name:''}:null,cooldowns:[...this.cooldowns],fps:this.fps,calls:this.renderer.info.render.calls,paused:this.paused,guard:this.guarding,locked:!!this.locked,sound:this.sound,quality:this.quality,saveError:this.saveError,charge:this.charge||0,dialogue:this.dialogue,riposte:(this.riposte||0)>0,preferences:{...this.preferences},frameMs:this.frameMs,feedback:this.feedback,feedbackKind:this.feedbackKind,route:[...(this.navigationRoute||[])],navigationHint:this.navigationHint||'',audioSettings:{...this.audioSettings},audioError:this.audioError||'',combatFeed:[...(this.combatFeed||[])]})}
  dispose(){this.save();this.disposed=true;cancelAnimationFrame(this.raf);this.cleanups.forEach(f=>f());this.clearTransient();disposeWorld(this.world.root);this.enemies.forEach(e=>disposeWorld(e.model.root));disposeWorld(this.weapon);disposeMaterials();this.renderer.dispose();this.mixer?.dispose();if(document.pointerLockElement===this.canvas)document.exitPointerLock()}
 }
 export function loadProgress(){for(const key of [SAVE_KEY,SAVE_KEY+'-backup'])try{const raw=localStorage.getItem(key);if(raw)return decode(raw)}catch{}return fresh()}
