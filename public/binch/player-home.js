@@ -33,20 +33,20 @@ function enhanceProfile(){
  const last=read('grimoire.bridge.last',{});
  const p=profile();wrap.open=!(last.name&&String(last.name).toLowerCase()===p.name.toLowerCase());
 }
-function showGuard(p,all,done,activePins){
+function showGuard(p,all,done,activePins,resumeId){
  const target=$('binch-priority-guard');if(!target)return;
  const selected=all.filter(i=>activePins[i.id]&&!done[i.id]).slice(0,7);
- const alertable=all.filter(i=>!done[i.id]&&i.n<=p.level+8&&['Quête de classe','Secret','Recette','Métier','Donjon'].includes(i.c));
- const suggest=alertable.filter(i=>!activePins[i.id]).slice(0,3);
- target.innerHTML='<header><div><span class="binch-kicker">VEILLE DE FAITH · OBJECTIFS ESSENTIELS</span><h2>Ne laisse rien derrière toi</h2><p>Un clic sur ☆, dans ta timeline ou dans les listes de recettes et de découvertes, épingle une étape ici.</p></div><span class="binch-guard-counter">'+selected.length+' épinglé(s)</span></header>'+
- '<div class="binch-guard-list">'+(selected.length?selected.map(i=>{
-   const guide=questLink(i.id),label='<small>'+esc(i.c)+' · niveau '+i.n+'</small><strong>'+esc(i.t)+'</strong>';
-   return guide?'<a href="'+esc(guide)+'">'+label+'<span>Ouvrir le guide ↗</span></a>':'<button type="button" data-guard-go="'+esc(i.id)+'">'+label+'<span>Retrouver dans la timeline ↗</span></button>';
-  }).join(''):'<div class="binch-guard-empty">Aucun objectif épinglé. Choisis les priorités de ton aventure, sans obligation de tout faire.</div>')+'</div>'+
- (suggest.length?'<footer><span>À surveiller :</span>'+suggest.map(i=>'<button type="button" data-guard-pin="'+esc(i.id)+'">+ '+esc(i.t)+'</button>').join('')+'</footer>':'');
- target.querySelectorAll('[data-guard-go]').forEach(b=>b.onclick=()=>{cat='Épinglés';renderRoute();const el=[...document.querySelectorAll('#binch-route-list [data-route-pin]')].find(x=>x.dataset.routePin===b.dataset.guardGo)?.closest('.binch-route-step');el?.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
- target.querySelectorAll('[data-guard-pin]').forEach(b=>b.onclick=()=>{const i=all.find(i=>i.id===b.dataset.guardPin);if(i)pinItem(i,p)});
+ const shown=selected.filter(i=>i.id!==resumeId);
+ target.hidden=!shown.length;
+ target.innerHTML=shown.length?'<header><h2>Mes épingles</h2></header><div class="binch-guard-list">'+shown.map(i=>{
+   const guide=questLink(i.id),label='<small>'+esc(i.c)+' · niveau '+i.n+'</small><strong>'+esc(i.t)+'</strong><span>Voir l’objectif ↗</span>';
+   return guide?'<a href="'+esc(guide)+'">'+label+'</a>':'<button type="button" data-guard-go="'+esc(i.id)+'">'+label+'</button>';
+ }).join('')+'</div>':'';
+ target.querySelectorAll('[data-guard-go]').forEach(b=>b.onclick=()=>{
+  const item=shown.find(i=>i.id===b.dataset.guardGo);if(item)openRouteDetail(item,p);
+ });
 }
+
 function syncExternalButtons(){
  const present=pins();
  document.querySelectorAll('[data-route-pin-external]').forEach(b=>{
@@ -111,11 +111,20 @@ function routeGuide(item,p){
  '<li><b>Termine la chaîne :</b> suis la bénédiction, repasse voir Dendrite puis retourne chez Turak. Vérifie que la forme est apprise avant de cocher le jalon.</li></ol>'+
  '<a href="https://azeroth.wiki/forever/attunements/cat-form" target="_blank" rel="noopener noreferrer">Fiches de quêtes WoW Forever ↗</a>';
 }
-function questLink(id){return window.BinchDiscoveries?.guideHref(id==='sleep'?'bag-quest':id)||''}
+function questLink(id){return window.BinchDiscoveries?.guideHref(id==='sleep'?'bag-quest':id)||({'j-Travail du cuir':'#tdc','j-Dépeçage':'#binch-skinning','z-thousand-needles':'#page-mille-pointes'})[id]||''}
+function openRouteDetail(item,p){
+ cat='Toutes';$('binch-route-search').value='';renderRoute();
+ const row=[...$('binch-route-list').querySelectorAll('[data-done]')].find(b=>b.dataset.done===item.id)?.closest('article');
+ const guide=row?.querySelector('[data-route-guide]');
+ if(guide){guide.open=true;window.BinchObjectiveDetails.focus(guide.querySelector('summary'));return}
+ const open=row?.querySelector('[data-route-open]');
+ if(open){open.click();return}
+ window.BinchObjectiveDetails.show({title:item.t,category:item.c,level:item.n,description:item.d,source:item.source},row?()=>window.BinchObjectiveDetails.focus(row):null);
+}
 function routeActions(i,p,checked,guideOpen){
  const guide=routeGuide(i,p);
  const quest=questLink(i.id);
- const nav=quest?'<a class="binch-route-action" href="'+esc(quest)+'">Ouvrir le guide ↗</a>':i.c==='Zone'||i.c==='Donjon'?'<button type="button" class="binch-route-action" data-route-open="'+esc(i.id)+'">'+(i.c==='Zone'?'Carte ↗':'Préparer ↗')+'</button>':'';
+ const nav=quest?'<a class="binch-route-action" href="'+esc(quest)+'">Ouvrir le guide ↗</a>':i.c==='Zone'||i.c==='Donjon'?'<button type="button" class="binch-route-action" data-route-open="'+esc(i.id)+'">'+(i.c==='Zone'?'Carte ↗':'Préparer ↗')+'</button>':!guide?'<button type="button" class="binch-route-action" data-route-detail="'+esc(i.id)+'">Voir la fiche ↗</button>':'';
  return '<div class="binch-route-actions">'+nav+'<button type="button" class="binch-route-action" data-done="'+esc(i.id)+'" aria-label="Terminé : '+esc(i.t)+'" aria-pressed="'+checked+'">'+(checked?'↶ Remettre à faire':'✓ Marquer terminé')+'</button></div>'+
  (guide?'<details class="binch-route-guide" data-route-guide="'+esc(i.id)+'"'+(guideOpen?' open':'')+'><summary>Voir le guide</summary>'+guide+'</details>':'');
 }
@@ -146,7 +155,7 @@ function renderResume(p,all,done,stored){
  const objective=available.find(i=>stored[i.id])||
    available.filter(i=>i.c==='Quête de classe').sort((a,b)=>b.n-a.n)[0]||
    available.find(i=>i.s==='now');
- const hasGuide=objective&&!!routeGuide(objective,p),quest=objective&&questLink(objective.id);
+ const quest=objective&&questLink(objective.id);
  const content=objective?'<p class="binch-resume-kind">'+(stored[objective.id]?'Objectif épinglé':'Étape conseillée')+' · '+esc(objective.c)+'</p><h2>'+esc(objective.t)+'</h2>':
    '<p class="binch-resume-kind">Ton carnet</p><h2>Choisir une étape</h2>';
  const source=resumeCaptureHint(p);
@@ -158,7 +167,7 @@ function renderResume(p,all,done,stored){
  const feedback=completion?'<p class="binch-resume-kind" role="status">'+esc(completion.title)+' : terminée.</p>':'';
  const completeButton=canComplete?'<button type="button" data-resume-done>Déjà faite</button>':'';
  const undoButton=completion?'<button type="button" data-resume-undo>Annuler</button>':'';
- const html=content+sourceHint+feedback+'<div class="binch-resume-actions">'+(quest?'<a class="binch-resume-primary" href="'+esc(quest)+'">Ouvrir le guide</a>':'<button type="button" class="binch-resume-primary" data-resume-route>'+ (hasGuide?'Ouvrir le guide':objective?'Reprendre':'Voir les étapes') +'</button>')+
+ const html=content+sourceHint+feedback+'<div class="binch-resume-actions">'+(quest?'<a class="binch-resume-primary" href="'+esc(quest)+'">Ouvrir le guide</a>':'<button type="button" class="binch-resume-primary" data-resume-route>'+ (objective?'Voir l’objectif':'Voir les étapes') +'</button>')+
    '<button type="button" data-resume-nav="discoveries">Quêtes</button><button type="button" data-resume-nav="specs">Talents</button><button type="button" data-resume-nav="progression">Atlas</button>'+pinnedButton+importButton+completeButton+undoButton+'</div>';
  if(panel.innerHTML!==html)panel.innerHTML=html;
  const mark=panel.querySelector('[data-resume-done]');
@@ -183,17 +192,7 @@ function renderResume(p,all,done,stored){
   filter?.scrollIntoView({block:'center',behavior:'auto'});
  };
  const resume=panel.querySelector('[data-resume-route]');
- if(resume)resume.onclick=()=>{
-  cat='Toutes';$('binch-route-search').value='';renderRoute();
-  const list=$('binch-route-list');
-  const row=objective&&[...list.querySelectorAll('[data-done]')].find(b=>b.dataset.done===objective.id)?.closest('article');
-  const guide=hasGuide&&row?.querySelector('[data-route-guide]');
-  const target=guide?.querySelector('summary')||row||$('binch-route-search');
-  if(guide)guide.open=true;
-  if(row&&target===row)row.tabIndex=-1;
-  target?.focus({preventScroll:true});
-  target?.scrollIntoView({block:'center',behavior:'auto'});
- };
+ if(resume)resume.onclick=()=>objective?openRouteDetail(objective,p):window.BinchObjectiveDetails.focus($('binch-route-search'));
  panel.querySelectorAll('[data-resume-nav]').forEach(button=>button.onclick=()=>{
   document.querySelector('#app nav.nav button[data-page="'+button.dataset.resumeNav+'"]')?.click();
   const page=$('page-'+button.dataset.resumeNav);const title=page?.querySelector('.binch-atlas-plate h1')||page?.querySelector('h2');
@@ -201,11 +200,13 @@ function renderResume(p,all,done,stored){
   if(button.dataset.resumeNav==='sync'&&title)title.scrollIntoView({block:'start',behavior:'auto'});
   else window.scrollTo({top:0,behavior:'auto'});
  });
+ return objective?.id;
 }
 function renderRoute(){
  const p=profile(),natural=route(p),stored=pins(p),done=read(DONE+key(p));
  // The Cabestan card is the source of truth, including after reload or manual undo.
  const bag=natural.find(q=>q.id==='discovery:bag-ratchet');if(bag)done[bag.id]=bag.done;
+ const sleep=window.BinchDiscoveries?.guideReminder?.('bag-quest');if(sleep?.done)done.sleep=true;
  const all=natural.concat(Object.values(stored).filter(i=>i&&!natural.some(n=>n.id===i.id)))
    .sort((a,b)=>Number(a.n)-Number(b.n)||String(a.t).localeCompare(String(b.t),'fr'));
  const pinned=all.filter(i=>stored[i.id]);
@@ -243,8 +244,9 @@ function renderRoute(){
    section?.scrollIntoView({behavior:'smooth',block:'start'});
   }
  });
+ list.querySelectorAll('[data-route-detail]').forEach(b=>b.onclick=()=>{const item=all.find(i=>i.id===b.dataset.routeDetail);if(item)openRouteDetail(item,p)});
  list.querySelectorAll('[data-route-pin]').forEach(b=>b.onclick=()=>{const i=all.find(i=>i.id===b.dataset.routePin);if(i)pinItem(i,p)});
- renderResume(p,all,done,stored);showGuard(p,all,done,stored);syncExternalButtons();
+ const resumeId=renderResume(p,all,done,stored);showGuard(p,all,done,stored,resumeId);syncExternalButtons();
 }
 function render(){mount();if(!$('binch-adventure-home'))return;const p=profile(),imported=read('grimoire.bridge.last'),matches=String(imported.name||'').trim().toLocaleLowerCase('fr')===String(p.name).trim().toLocaleLowerCase('fr'),last=matches?imported:{},capture=matches?window.BinchCapture?.state(last):null;$('binch-home-name').textContent=p.name;$('binch-home-level').textContent=p.level;$('binch-home-zone').textContent=p.zone;$('binch-home-meta').textContent=[p.race,p.classe,p.data?.role].filter(Boolean).join(' · ');$('binch-race-glyph').textContent=glyph[p.race]||'◆';$('binch-class-glyph').textContent=glyph[p.classe]||'✦';const badge=$('binch-fresh');const marker=document.createElement('span');marker.textContent='● '+(capture?window.BinchCapture.label(capture):matches?'Capture non datée':'Profil manuel');marker.classList.toggle('fresh',capture?.kind==='recent');badge.replaceChildren(marker);$('binch-home-xp').innerHTML=xp(last);updateLevelRing(last,p);renderRoute()}
 const start=()=>setTimeout(render,0);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();document.addEventListener('grimoire:sync',render);

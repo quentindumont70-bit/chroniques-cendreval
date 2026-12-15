@@ -37,25 +37,35 @@ function go(page){
  const tab=document.querySelector('#app nav.nav [data-page="'+page+'"]');if(tab)tab.click();
  else if(page==='metiers')document.querySelector('#app nav.nav [data-page="crafting"]')?.click();
 }
+function openDetail(item){
+ const custom=item.id.startsWith('objective:')?item.id.slice(10):'';
+ const guild=item.id.startsWith('guild:')?item.id.slice(6):'';
+ const exact=(attr,id)=>Array.from(document.querySelectorAll('['+attr+']')).find(x=>x.getAttribute(attr)===id)?.closest('article');
+ if(custom){const row=exact('data-objective-done',custom);if(row&&window.BinchObjectiveDetails.focus(row))return}
+ if(guild){go('gm');const row=exact('data-delegation-status',guild);if(row&&window.BinchObjectiveDetails.focus(row))return}
+ window.BinchObjectiveDetails.show(item,()=>go(item.page));
+}
 function render(){
  const root=$('binch-ultimate-briefing');if(!root)return;
  lastPlan=plan();if(!lastPlan){root.textContent='Le moteur de planification est indisponible. Les autres modules restent accessibles.';return}
  const {profile,actions,next,sync}=lastPlan;
  $('binch-ultimate-level').textContent='Niveau '+profile.level+(sync.zone?' · '+sync.zone:'')+(sync.match?' · '+(sync.capture?window.BinchCapture.label(sync.capture):'Capture non datée'):' · niveau du profil manuel');
  const control=$('binch-ultimate-mode');control.value=mode;
- $('binch-ultimate-next').innerHTML=next?'<span class="binch-ultimate-category">'+esc(next.category)+'</span><h3>'+esc(next.title)+'</h3><p>'+esc(next.description)+'</p><small>Source : '+esc(next.origin||'profil local')+' · '+(next.verified?'référence ou action documentée':'vérification recommandée')+'</small>':'<p>Aucun objectif disponible. Consulter ton carnet de route.</p>';
- const guideHref=(id)=>window.BinchDiscoveries?.guideHref(id)||'';
+ $('binch-ultimate-next').innerHTML=next?'<span class="binch-ultimate-category">'+esc(next.category)+'</span><h3>'+esc(next.title)+'</h3><p>'+esc(next.description)+'</p><small>Source : '+esc(next.origin||'profil local')+' · '+(next.verified?'référence ou action documentée':'vérification recommandée')+'</small>':'<p>Aucun objectif proposé.</p>';
+ const guideHref=(id)=>window.BinchDiscoveries?.guideHref(id)||(id==='action:leather'?'#tdc':'');
  const nextLink=$('binch-ultimate-next-guide'),nextHref=guideHref(next?.id);
  nextLink.hidden=!nextHref;
  if(nextHref)nextLink.href=nextHref;else nextLink.removeAttribute('href');
  $('binch-ultimate-next-button').hidden=!!nextHref;
  $('binch-ultimate-next-button').disabled=!next;
- $('binch-ultimate-actions').innerHTML=actions.slice(0,6).map((x,i)=>'<article class="binch-ultimate-task"><span class="binch-ultimate-order">'+(i+1)+'</span><div><strong>'+esc(x.title)+'</strong><small>'+esc(x.category)+' · '+(x.when==='soon'?'Accessible dès le niveau '+x.level:'Accessible selon le profil')+' · '+esc(x.origin)+'</small></div>'+(guideHref(x.id)?'<a href="'+esc(guideHref(x.id))+'" aria-label="Ouvrir le guide : '+esc(x.title)+'">Guide ↗</a>':'<button type="button" data-ultimate-open="'+esc(x.page)+'" data-ultimate-id="'+esc(x.id)+'" aria-label="Ouvrir '+esc(x.title)+'">Voir</button>')+'<button type="button" data-ultimate-dismiss="'+esc(x.id)+'" aria-label="Masquer cette suggestion">×</button></article>').join('');
+ $('binch-ultimate-next-dismiss').hidden=!next;
+ $('binch-ultimate-actions').innerHTML=actions.filter(x=>x.id!==next?.id).slice(0,5).map((x,i)=>'<article class="binch-ultimate-task"><span class="binch-ultimate-order">'+(i+1)+'</span><div><strong>'+esc(x.title)+'</strong><small>'+esc(x.category)+' · '+(x.when==='soon'?'Accessible dès le niveau '+x.level:'Accessible selon le profil')+' · '+esc(x.origin)+'</small></div>'+(guideHref(x.id)?'<a href="'+esc(guideHref(x.id))+'" aria-label="Ouvrir le guide : '+esc(x.title)+'">Guide ↗</a>':'<button type="button" data-ultimate-open="'+esc(x.page)+'" data-ultimate-id="'+esc(x.id)+'" aria-label="Ouvrir '+esc(x.title)+'">Voir</button>')+'<button type="button" data-ultimate-dismiss="'+esc(x.id)+'" aria-label="Masquer cette suggestion">×</button></article>').join('');
  window.BinchUltimate={getPlan:()=>lastPlan?{profile:{...lastPlan.profile},actions:lastPlan.actions.map(x=>({...x})),next:lastPlan.next?{...lastPlan.next}:null}:null,open:go,refresh:render};
  document.dispatchEvent(new Event('binch:ultimate-updated'));
  $('binch-ultimate-status').textContent=(sync.match&&sync.capture?.kind!=='recent'?'Les quêtes et la zone peuvent avoir changé. Pour actualiser : fais /reload dans WoW puis réimporte le fichier. ':'')+'Conseils calculés localement à partir du profil, du carnet des découvertes et de l’import lorsqu’il correspond au personnage. Aucune action effectuée dans WoW.';
  document.dispatchEvent(new CustomEvent('binch:journey-updated',{detail:{next:next?{id:next.id,title:next.title,page:next.page}:null,level:profile.level,imported:profile.imported}}));
 }
+function hideSuggestion(id){dismissed=[...new Set([...dismissed,id])].slice(-MAX);save();render()}
 function exportPlan(){
  if(!lastPlan)return;
  const json=JSON.stringify({format:'binch-ultimate-briefing-v1',generatedAt:new Date().toISOString(),profile:lastPlan.profile,actions:lastPlan.actions,notice:lastPlan.notice},null,2);
@@ -64,15 +74,18 @@ function exportPlan(){
 function mount(){
  const home=$('page-hub');if(!home||$('binch-ultimate-briefing'))return false;
  const section=document.createElement('section');section.id='binch-ultimate-briefing';section.className='binch-ultimate-briefing panel section';
- section.innerHTML='<header class="binch-ultimate-head"><div><span class="eyebrow">LA BINCH ULTIMATE · STRATÉGIE PERSONNELLE</span><h2>Ton prochain meilleur mouvement</h2><p id="binch-ultimate-level">Données du personnage</p></div><label>Mode d’aventure<select id="binch-ultimate-mode">'+MODES.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join('')+'</select></label></header><div class="binch-ultimate-recommendation"><div id="binch-ultimate-next"></div><a id="binch-ultimate-next-guide" hidden>Ouvrir le guide ↗</a><button id="binch-ultimate-next-button" type="button">Ouvrir cet objectif</button></div><div class="binch-ultimate-top"><h3>Mon ordre de mission</h3><button id="binch-ultimate-export" type="button">Exporter mon plan</button></div><div id="binch-ultimate-actions" class="binch-ultimate-actions"></div><p id="binch-ultimate-status" role="status"></p>';
+ section.innerHTML='<header class="binch-ultimate-head"><div><span class="eyebrow">LA BINCH ULTIMATE · STRATÉGIE PERSONNELLE</span><h2>Ton prochain meilleur mouvement</h2><p id="binch-ultimate-level">Données du personnage</p></div><label>Mode d’aventure<select id="binch-ultimate-mode">'+MODES.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join('')+'</select></label></header><div class="binch-ultimate-recommendation"><div id="binch-ultimate-next"></div><a id="binch-ultimate-next-guide" hidden>Ouvrir le guide ↗</a><button id="binch-ultimate-next-button" type="button">Ouvrir cet objectif</button><button id="binch-ultimate-next-dismiss" type="button">Masquer cette suggestion</button></div><div class="binch-ultimate-top"><h3>Mon ordre de mission</h3><button id="binch-ultimate-export" type="button">Exporter mon plan</button></div><div id="binch-ultimate-actions" class="binch-ultimate-actions"></div><p id="binch-ultimate-status" role="status"></p>';
+ const fold=document.createElement('details');fold.id='binch-ultimate-fold';fold.className='panel section';
+ const summary=document.createElement('summary');summary.textContent='Plan détaillé et modes de jeu';fold.append(summary,section);
  const after=$('binch-remember-bag')||$('binch-front');
- if(after)after.after(section);else home.prepend(section);
+ if(after?.parentElement===home)after.after(fold);else home.append(fold);
  $('binch-ultimate-mode').onchange=e=>{mode=e.target.value;dismissed=[];save();render()};
- $('binch-ultimate-next-button').onclick=()=>{if(lastPlan?.next)go(lastPlan.next.page)};
+ $('binch-ultimate-next-button').onclick=()=>{if(lastPlan?.next)openDetail(lastPlan.next)};
+ $('binch-ultimate-next-dismiss').onclick=()=>{if(lastPlan?.next)hideSuggestion(lastPlan.next.id)};
  $('binch-ultimate-export').onclick=exportPlan;
  $('binch-ultimate-actions').onclick=e=>{
-  const open=e.target.closest('[data-ultimate-open]');if(open){go(open.dataset.ultimateOpen);return}
-  const dismiss=e.target.closest('[data-ultimate-dismiss]');if(dismiss){dismissed=[...new Set([...dismissed,dismiss.dataset.ultimateDismiss])].slice(-MAX);save();render()}
+  const open=e.target.closest('[data-ultimate-open]');if(open){const item=lastPlan?.actions.find(x=>x.id===open.dataset.ultimateId);if(item)openDetail(item);return}
+  const dismiss=e.target.closest('[data-ultimate-dismiss]');if(dismiss)hideSuggestion(dismiss.dataset.ultimateDismiss)
  };
  for(const event of ['grimoire:sync','binch:route-complete','binch:external-complete','binch:objectives-change'])document.addEventListener(event,render);
  window.addEventListener('storage',e=>{if(!e.key||e.key.includes('grimoire')||e.key.includes('binch.custom')||e.key.startsWith('binch.ultimate.')){if(e.key?.startsWith('binch.ultimate.'))currentId='';render()}});

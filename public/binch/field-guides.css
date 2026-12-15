@@ -1,0 +1,25 @@
+/* Guides de terrain et fiches d’objectif. */
+.binch-job-tabs,.binch-tdc-links,.binch-tdc-jump,.binch-detail-links{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:.65rem 0}
+.binch-job-tabs a[aria-current=location]{border-color:#e4b772;color:#fff4d8;background:#3a3125}
+.binch-job-tabs a,.binch-tdc-links a,.binch-tdc-jump a,.binch-detail-links a,.binch-alert-link{min-height:44px}
+.binch-tdc-links a,.binch-tdc-jump a,.binch-detail-links a{display:inline-flex;align-items:center;padding:4px 9px;border:1px solid #8e7754;border-radius:7px;color:#ffe1a4}
+#binch-leather-guide{margin:12px 0;overflow-wrap:anywhere}
+#binch-leather-guide header{padding:10px 0}
+#binch-leather-guide h3{margin:.35em 0}
+.binch-tdc-patterns,.binch-tdc-links{list-style:none;padding-inline-start:0}
+.binch-tdc-patterns,.binch-tdc-index{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}
+#binch-leather-guide details{padding:0 12px 5px;border:1px solid #8e7754;border-radius:9px;background:#141d19}
+#binch-leather-guide summary{padding:8px 0;min-height:44px;cursor:pointer;color:#ffe1a4}
+#binch-leather-guide summary small{display:block;color:#e3ddcc}
+#binch-leather-guide small,#binch-leather-guide p{line-height:1.55}
+#tdc-materiaux{margin-top:22px}
+#binch-objective-detail{width:min(90vw,540px);max-width:90vw;max-height:85dvh;overflow:auto;box-sizing:border-box;padding:16px;border:1px solid #b19260;border-radius:12px;background:#18231e;color:#fff1d2}
+#binch-objective-detail::backdrop{background:#000b}
+#binch-objective-detail form{display:flex;justify-content:flex-end}
+#binch-objective-detail h2{color:#ffe1a4}#binch-detail-meta{color:#e0cba6}
+#binch-ultimate-fold>summary{cursor:pointer;min-height:44px;padding:10px}
+#binch-quest-turn-ins a{display:inline-flex;color:#ffe2ae;min-height:44px;align-items:center}
+.binch-alert-link{display:inline-flex;align-items:center;color:#ffe1a4;text-align:left;background:none;border:0;text-decoration:underline;text-underline-offset:.2em;cursor:pointer;padding:0}
+@media(max-width:680px){.binch-tdc-patterns,.binch-tdc-index{grid-template-columns:minmax(0,1fr)}}
+
+#app #binch-priority-guard[hidden],#app [data-tdc-panel][hidden]{display:none!important}

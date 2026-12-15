@@ -33,7 +33,10 @@ function render(){
  const ul=document.createElement('ul');
  for(const entry of info.entries){
   const li=document.createElement('li');
-  li.textContent=entry.title;ul.append(li);
+  const a=document.createElement('a');a.textContent=entry.title;
+  a.href=entry.id===97253?'#sac-tarides':'https://www.wowhead.com/forever/fr/quest='+entry.id;
+  if(entry.id!==97253){a.target='_blank';a.rel='noopener noreferrer'}
+  li.append(a);ul.append(li);
  }
  panel.replaceChildren(summary,stamp,ul);
  if(info.total>LIMIT){
