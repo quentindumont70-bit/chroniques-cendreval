@@ -1,6 +1,8 @@
 import {batchScenery} from './batching.ts';
 import {terrainColor,landscape} from './landscape.ts';
 import {actorDetail,worldDetails} from './art.ts';
+import {buildVestibule} from './vestibule.ts';
+import {applyLook} from './look.ts';
 import * as T from 'three';
 import {ground,places,solids,BRIDGE,type Zone,type EnemyKind} from './world.ts';
 const materials=new Map<string,T.MeshStandardMaterial>();
@@ -103,6 +105,7 @@ export function buildWorld(scene:T.Scene,zone:Zone){
   box(root,0,9,-20,40,.5,58,'#2b323c');
   for(let i=0;i<9;i++){box(root,-14,.35,-12-i*1.8,3,.7,1.1,'#656b70')}
   const ring=mesh(new T.TorusGeometry(5,.1,6,40),'#be9562',root,0,.04,-40);ring.rotation.x=Math.PI/2;
+  buildVestibule(root);
  }
  for(const p of places[zone]){
   const group=new T.Group();group.position.set(p.x,p.y??ground(zone,p.x,p.z),p.z);root.add(group);markers.set(p.id,group);
@@ -126,7 +129,8 @@ export function buildWorld(scene:T.Scene,zone:Zone){
   }else{box(group,0,.3,0,.9,.6,.6,'#6d5140');box(group,0,.63,0,1,.12,.7,'#c6a46b');orb(group,0,.85,0,.06,'#ffdc7f',true)}
  }
  const village=worldDetails(root,zone);landscape(root,zone);
- batchScenery(root,[...markers.values(),...birds,...gates,village,...['forge-fire','village-ward','project-garden','project-lanterns','project-memorial'].map(n=>root.getObjectByName(n)).filter((v):v is T.Object3D=>!!v)],new Set(materials.values()));
+ applyLook(scene,root,zone);
+ batchScenery(root,[...markers.values(),...birds,...gates,village,...['forge-fire','village-ward','project-garden','project-lanterns','project-memorial','vestibule-glow'].map(n=>root.getObjectByName(n)).filter((v):v is T.Object3D=>!!v)],new Set(materials.values()));
  return {root,gates,markers,water,birds,village} satisfies WorldView;
 }
 export function disposeWorld(root:T.Object3D){const shared=new Set(materials.values());root.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])if(!shared.has(m))m.dispose();if(o instanceof T.InstancedMesh)o.dispose()}if(o instanceof T.DirectionalLight||o instanceof T.PointLight||o instanceof T.SpotLight)o.shadow.dispose()});root.removeFromParent()}
