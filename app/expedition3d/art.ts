@@ -39,7 +39,7 @@ export function worldDetails(root:T.Group,zone:Zone){
   for(let i=0;i<24;i++){const x=7+(i%6)*.28,z=23+Math.floor(i/6)*.28;part(village,new T.ConeGeometry(.11,.35,5),'#bc9d6a',x,ground(zone,x,z)+.2,z)}
  }else{
   for(const z of zone==='crypt'?[-4,-17,-34,-44]:[-5,-27,-37]){
-   const span=zone==='crypt'?7:17;for(const side of [-1,1]){const rib=part(root,new T.TorusGeometry(span,.16,5,20,Math.PI/2),'#899292',side*span,5,z);rib.rotation.z=side<0?0:Math.PI/2}
+   const span=zone==='crypt'?7:17;if(!(zone==='crypt'&&z===-4))for(const side of [-1,1]){const rib=part(root,new T.TorusGeometry(span,.16,5,20,Math.PI/2),'#899292',side*span,5,z);rib.rotation.z=side<0?0:Math.PI/2}
    for(const x of zone==='crypt'?[-18,18]:[-20,20]){arch(root,x,3,z,.9,'#8d9591');const tomb=cub(root,x,.6,z,1.5,1.2,2.8,'#65746d');tomb.rotation.y=Math.PI/2;}
   }
   if(zone==='cistern'){

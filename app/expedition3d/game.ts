@@ -7,6 +7,10 @@ import {masteryStats,learnMastery} from './mastery.ts';
 import {BOSS_MOVES,nextBossMove,bossMoveHits,weaponPose,type BossMove} from './combat.ts';
 import {enemyLoot,relicStats,RELICS,salvage,type RelicId} from './relics.ts';
 import {discoverChapter,ringBell,memoryReward} from './chapter.ts';
+import {grainRatio,grainEnabled} from './look.ts';
+import {PixelPost} from './post.ts';
+import {HitSparks} from './vfx.ts';
+import {ImpactFeel} from './impact.ts';
 import {touchSide,isGameSurface,cancelContact,decodePreferences,DEFAULT_PREFERENCES,SETTINGS_KEY,pixelRatio,type Preferences} from './controls.ts';
 import {WEAPONS,ARMORS,attackProfile,buildStats,forge,train,respecialize,type WeaponId,type ArmorId} from './arsenal.ts';
 import {choose,type NpcId} from './story.ts';
@@ -37,10 +41,12 @@ export class Expedition{
  elapsed=0;last=0;uiTime=0;saveTime=0;raf=0;disposed=false;frames=0;frameTime=0;scale=1;look={x:0,y:0};stick={x:0,y:0};touches=new Map<number,{side:'move'|'look';x:number;y:number;lastX:number;lastY:number;time:number;travel:number}>();
  cleanups:(()=>void)[]=[];onSnapshot:(s:Snapshot)=>void;onPause:()=>void;
  canvas:HTMLCanvasElement;
+ post:PixelPost;
+ sparks:HitSparks;feel:ImpactFeel;
  constructor(canvas:HTMLCanvasElement,p:Progress,onSnapshot:(s:Snapshot)=>void,onPause:()=>void){
   this.canvas=canvas;try{this.audioSettings=decodeAudio(localStorage.getItem(AUDIO_KEY))}catch{}this.sound=this.audioSettings.enabled;try{this.preferences=decodePreferences(localStorage.getItem(SETTINGS_KEY))}catch{}this.quality=this.preferences.quality;this.scale=this.quality==='Fluide'?.7:this.quality==='Détaillé'?1.25:1;this.p=p;this.onSnapshot=onSnapshot;this.onPause=onPause;
-  this.renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.1;this.renderer.shadowMap.enabled=this.quality!=='Fluide';this.renderer.shadowMap.type=T.PCFSoftShadowMap;
-  this.camera.rotation.order='YXZ';this.scene.add(this.camera);this.weapon=makeWeapon(WEAPONS[p.weapon].model);hands(this.weapon,ARMORS[p.armor].color);this.camera.add(this.weapon);this.weapon.position.set(.38,-.45,-.65);this.weapon.scale.setScalar(.55);
+  this.renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.1;this.renderer.shadowMap.enabled=this.quality!=='Fluide';this.renderer.shadowMap.type=T.PCFSoftShadowMap;this.post=new PixelPost(this.renderer);this.sparks=new HitSparks(this.scene);
+  this.camera.rotation.order='YXZ';this.scene.add(this.camera);this.weapon=makeWeapon(WEAPONS[p.weapon].model);hands(this.weapon,ARMORS[p.armor].color);this.camera.add(this.weapon);this.weapon.position.set(.38,-.45,-.65);this.weapon.scale.setScalar(.55);this.feel=new ImpactFeel(this.camera);this.feel.fit(this.weapon,WEAPONS[p.weapon].model);
   this.loadZone(p.zone,false);this.resize();this.bind();this.frame(0);
  }
  listen(target:EventTarget,name:string,fn:EventListener,options?:AddEventListenerOptions){target.addEventListener(name,fn,options);this.cleanups.push(()=>target.removeEventListener(name,fn,options))}
@@ -93,7 +99,7 @@ export class Expedition{
   this.listen(window,'mouseup',((e:MouseEvent)=>{if(e.button===0)this.releaseCharge();if(e.button===2)this.guarding=false}) as EventListener);
  }
  turn(dx:number,dy:number){const prefs=this.preferences||DEFAULT_PREFERENCES;if(!this.locked)this.p.yaw-=dx*.0025*prefs.sensitivity;this.pitch=clamp(this.pitch-dy*.0025*prefs.sensitivity*(prefs.invertY?-1:1),-1.25,1.25)}
- resize(){const w=this.canvas.clientWidth||innerWidth,h=this.canvas.clientHeight||innerHeight;this.renderer.setPixelRatio(pixelRatio(w,h,devicePixelRatio,this.scale));this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix()}
+ resize(){const w=this.canvas.clientWidth||innerWidth,h=this.canvas.clientHeight||innerHeight;this.renderer.setPixelRatio(grainRatio(w,h,devicePixelRatio,this.scale,this.quality));this.canvas.style.imageRendering=grainEnabled(this.quality)?'pixelated':'';this.renderer.setSize(w,h,false);this.post?.resize();this.camera.aspect=w/h;this.camera.updateProjectionMatrix()}
  capture(){if(!matchMedia('(pointer:fine)').matches)return;if(!this.canvas.requestPointerLock){this.mouseFallback=true;return}try{const request=this.canvas.requestPointerLock();request?.catch(()=>{this.mouseFallback=true;this.say('Capture indisponible : maintenez le clic gauche pour orienter la vue.')})}catch{this.mouseFallback=true}}
  resume(){if(this.p.hp<=0)return;this.touches.clear();this.stick={x:0,y:0};this.keys.clear();this.guarding=false;this.charging=false;this.paused=false;this.last=performance.now();this.capture();this.startAudio();this.emit()}
  pause(){if(this.disposed)return;this.paused=true;this.keys.clear();this.touches.clear();this.stick={x:0,y:0};this.guarding=false;this.charging=false;this.charge=0;this.save();if(document.pointerLockElement===this.canvas)document.exitPointerLock();this.mixer?.pause();this.emit();this.onPause()}
@@ -101,7 +107,7 @@ export class Expedition{
  say(s:string){this.notice=s;this.noticeTime=5}
  combat(text:string,kind:CombatEntry['kind']){this.combatFeed=combatMessage(this.combatFeed||[],text,kind,this.combatSerial=(this.combatSerial||0)+1)}
  sfx(event:SoundEvent){this.mixer?.effect(event)}
- newGame(id:ClassId){this.dialogue=null;this.charging=false;this.charge=0;this.riposte=0;this.p=fresh(id);this.camera.remove(this.weapon);disposeWorld(this.weapon);this.weapon=makeWeapon(WEAPONS[this.p.weapon].model);hands(this.weapon,ARMORS[this.p.armor].color);this.camera.add(this.weapon);this.weapon.scale.setScalar(.55);this.cooldowns=[0,0,0];this.loadZone('valley',false);this.save();this.resume()}
+ newGame(id:ClassId){this.dialogue=null;this.charging=false;this.charge=0;this.riposte=0;this.p=fresh(id);this.camera.remove(this.weapon);disposeWorld(this.weapon);this.weapon=makeWeapon(WEAPONS[this.p.weapon].model);hands(this.weapon,ARMORS[this.p.armor].color);this.camera.add(this.weapon);this.feel?.fit(this.weapon,WEAPONS[this.p.weapon].model);this.weapon.scale.setScalar(.55);this.cooldowns=[0,0,0];this.loadZone('valley',false);this.save();this.resume()}
  loadZone(zone:Zone,arrival=true,spawn?:{x:number;z:number;yaw?:number}){
   this.clearTransient();if(this.world)disposeWorld(this.world.root);this.enemies.forEach(e=>disposeWorld(e.model.root));this.enemies=[];this.p.zone=zone;this.world=buildWorld(this.scene,zone);
   if(arrival){this.p.x=0;this.p.z=zone==='crypt'?3:zone==='cistern'?7:-44;this.p.y=ground(zone,this.p.x,this.p.z);this.p.yaw=zone==='crypt'?0:Math.PI}
@@ -165,7 +171,7 @@ export class Expedition{
   if(consumed.label&&this.p.discipline==='pyre'&&this.p.disciplineRank>=3)for(const other of this.enemies)if(other!==e&&other.hp>0&&Math.hypot(other.x-e.x,other.z-e.z)<3&&this.visible(other)){other.hp-=12;this.spark(other.x,other.y+1,other.z,'#f6ad6b',4);if(other.hp<=0)this.kill(other)}
   e.poise=(e.poise||0)+poise+(mark&&this.p.discipline==='discord'&&this.p.disciplineRank>=2?25:0);if(e.poise>=(e.kind==='boss'?120:60)){e.poise=0;e.stun=e.kind==='boss'?.9:1.8;e.wind=0;e.recover=e.stun;this.riposte=2;if(this.p.discipline==='discord'&&this.p.disciplineRank>=3)this.p.mana=Math.min(100,this.p.mana+15);this.combat('Posture brisée · riposte !','parry')}
   if(mark){e.affliction=applyAffliction(this.p.classId);e.expose=5;if(['pyre','doom'].includes(this.p.discipline)&&this.p.disciplineRank>=2)e.affliction.remaining+=2;if(this.p.classId==='cantor'){e.wind=0;e.recover=1}}
-  this.spark(e.x,e.y+1,e.z,damage.critical?'#ffeec0':magic?'#9ae4ec':'#ffba77',7);this.combat(`${damage.critical?'Critique · ':''}${damage.amount} dégâts${consumed.label?' · '+consumed.label:''}`,damage.critical?'critical':'hit');this.sfx(damage.critical?'critical':'hit');
+  this.spark(e.x,e.y+1,e.z,damage.critical?'#ffeec0':magic?'#9ae4ec':'#ffba77',7);this.sparks?.burst(e.x,e.y+1.1,e.z,damage.critical?'crit':magic?'magic':'hit');this.feel?.hit(damage.critical?'crit':WEAPONS[this.p.weapon].model==='hammer'?'heavy':'hit');this.combat(`${damage.critical?'Critique · ':''}${damage.amount} dégâts${consumed.label?' · '+consumed.label:''}`,damage.critical?'critical':'hit');this.sfx(damage.critical?'critical':'hit');
   if(e.hp<=0)this.kill(e);
  }
  kill(e:Enemy){if(this.p.dead.includes(e.id))return;this.p.dead.push(e.id);this.p.foesDefeated++;if(this.p.mastery==='harvest'){this.p.stamina=Math.min(100,this.p.stamina+20);this.p.hp=Math.min(100,this.p.hp+5)}if(this.p.discipline==='butcher'&&this.p.disciplineRank>=2)this.p.hp=Math.min(100,this.p.hp+10);if(this.p.discipline==='soul'&&this.p.disciplineRank>=3)this.p.mana=Math.min(100,this.p.mana+15);gainXp(this.p,enemyLoot(this.p,e.id,e.kind));this.p.mana=Math.min(100,this.p.mana+8);this.p.potions=Math.min(9,this.p.potions+(this.p.foesDefeated%3===0?1:0));this.locked=null;
@@ -190,7 +196,7 @@ export class Expedition{
  }
  heal(){if(this.paused||this.p.potions<1||this.p.hp>=100)return;this.p.potions--;this.p.hp=Math.min(100,this.p.hp+45);this.combat('Potion · +45 vie','skill');this.sfx('heal');this.save()}
  prepare(){if(this.paused)return;const next=usePreparation(this.p);if(next!==this.p){this.p=next;this.say('Préparation utilisée');this.save()}}
- refreshWeapon(){if(!this.camera)return;disposeWorld(this.weapon);this.weapon=makeWeapon(WEAPONS[this.p.weapon].model);hands(this.weapon,ARMORS[this.p.armor].color);this.camera.add(this.weapon);this.weapon.scale.setScalar(.55)}
+ refreshWeapon(){if(!this.camera)return;disposeWorld(this.weapon);this.weapon=makeWeapon(WEAPONS[this.p.weapon].model);hands(this.weapon,ARMORS[this.p.armor].color);this.camera.add(this.weapon);this.feel?.fit(this.weapon,WEAPONS[this.p.weapon].model);this.weapon.scale.setScalar(.55)}
  spawnTrialWave(id:TrialId){for(const spawn of trialSpawns(this.p,id)){if(this.enemies.some(e=>e.id===spawn.id&&e.hp>0))continue;const model=actor(spawn.kind),y=ground(this.p.zone,spawn.x,spawn.z),max=spawn.kind==='sentinel'?120:spawn.kind==='archer'?80:65;model.root.position.set(spawn.x,y,spawn.z);this.scene.add(model.root);this.enemies.push({...spawn,y,hp:max,max,wind:0,recover:1.5,flash:0,phase:1,model,expose:0,poise:0,stun:0,alert:6,home:{x:spawn.x,z:spawn.z}})}}
  buildVillage(id:ProjectId){if(buildProject(this.p,id)){this.updateMarkers();this.say(PROJECTS[id].name+' achevé.');this.save();this.emit()}}
  hearRumor(id:string){const r=hearRumor(this.p,id);if(r){this.say(r.text);this.save();this.emit()}}
@@ -299,15 +305,15 @@ export class Expedition{
  advance(dt:number){if(this.paused)return;let remaining=Math.min(.05,Math.max(0,dt));while(remaining>0){const step=Math.min(1/60,remaining);this.tick(step);remaining-=step;if(this.paused)break}}
  frame=(now:number)=>{
   if(this.disposed)return;this.raf=requestAnimationFrame(this.frame);const realDt=Math.max(0,(now-this.last)/1000),dt=Math.min(.05,realDt);this.last=now;
-  this.advance(dt);
-  const p=this.p;this.camera.position.set(p.x,p.y+1.62+(!this.paused&&this.preferences.motion?Math.sin(this.elapsed*8)*Math.hypot(this.stick.x,this.stick.y)*.025:0),p.z);this.camera.rotation.set(this.pitch,p.yaw,0,'YXZ');
-  const wp=weaponPose(p.weapon,this.swing,this.swingDuration||WEAPONS[p.weapon].recovery,this.charge||0,this.guarding,this.preferences.motion);this.weapon.position.set(wp.x,wp.y,wp.z);this.weapon.rotation.set(wp.rx,wp.ry,wp.rz);
+  this.advance(this.feel?this.feel.step(dt):dt);
+  const p=this.p;this.camera.position.set(p.x,p.y+1.62+(!this.paused&&this.preferences.motion?Math.sin(this.elapsed*8)*Math.hypot(this.stick.x,this.stick.y)*.025:0),p.z);this.camera.rotation.set(this.pitch,p.yaw,0,'YXZ');this.feel?.apply(this.camera,dt,!!this.preferences.motion);
+  const wp=weaponPose(p.weapon,this.swing,this.swingDuration||WEAPONS[p.weapon].recovery,this.charge||0,this.guarding,this.preferences.motion);this.weapon.position.set(wp.x,wp.y,wp.z);this.weapon.rotation.set(wp.rx,wp.ry,wp.rz);this.feel?.track(this.weapon,this.swing>0&&!this.charging&&1-this.swing/(this.swingDuration||WEAPONS[p.weapon].recovery)<.5,dt);
   for(const t of places[p.zone]){const m=this.world.markers.get(t.id);if(m?.userData.npc){const spot=npcPosition(t.id,t.x,t.z,this.elapsed,p),near=Math.hypot(m.position.x-p.x,m.position.z-p.z)<3;pose(m.userData.npc,this.elapsed*.5,!near&&spot.moving,0,0,1);if(near)m.rotation.y=Math.atan2(m.position.x-p.x,m.position.z-p.z);else{m.position.set(spot.x,ground(p.zone,spot.x,spot.z),spot.z);m.rotation.y=Math.sin(this.elapsed*.16)*.4}}}
   for(let i=0;i<this.world.birds.length;i++){const b=this.world.birds[i],t=this.elapsed*.12+i*1.3;b.position.set(Math.cos(t)*18,12+i*.4,Math.sin(t)*12-13);b.rotation.y=-t;b.rotation.z=Math.sin(this.elapsed*2+i)*.1}
-  this.renderer.render(this.scene,this.camera);this.frames++;this.frameTime+=realDt;if(this.frameTime>1){this.fps=Math.round(this.frames/this.frameTime);this.frameMs=Math.round(this.frameTime/this.frames*10000)/10;this.slowFrames=!this.paused&&this.fps<42?this.slowFrames+1:0;if(this.preferences.autoQuality&&this.slowFrames>=4&&this.quality!=='Fluide'){this.setQuality(this.quality==='Détaillé'?'Équilibré':'Fluide',true);this.slowFrames=0;this.say('Qualité ajustée pour préserver la fluidité.')}this.frames=0;this.frameTime=0}
+  this.post.render(this.scene,this.camera,this.p.zone,this.quality);this.frames++;this.frameTime+=realDt;if(this.frameTime>1){this.fps=Math.round(this.frames/this.frameTime);this.frameMs=Math.round(this.frameTime/this.frames*10000)/10;this.slowFrames=!this.paused&&this.fps<42?this.slowFrames+1:0;if(this.preferences.autoQuality&&this.slowFrames>=4&&this.quality!=='Fluide'){this.setQuality(this.quality==='Détaillé'?'Équilibré':'Fluide',true);this.slowFrames=0;this.say('Qualité ajustée pour préserver la fluidité.')}this.frames=0;this.frameTime=0}
   this.uiTime+=dt;if(this.uiTime>.12){this.emit();this.uiTime=0}
  };
  emit(){const e=this.enemies.find(e=>e.id===this.locked&&e.hp>0)||this.target(16,.85);this.onSnapshot({p:{...this.p},objective:objective(this.p),hint:this.hint,notice:this.noticeTime>0?this.notice:'',target:e?{name:e.kind==='boss'&&e.phase===2?'Le gardien · Thunderfury':NAMES[e.kind],hp:e.hp,max:e.max,wind:e.wind>0,poise:e.poise||0,move:e.kind==='boss'&&e.move?BOSS_MOVES[e.move].name:''}:null,cooldowns:[...this.cooldowns],fps:this.fps,calls:this.renderer.info.render.calls,paused:this.paused,guard:this.guarding,locked:!!this.locked,sound:this.sound,quality:this.quality,saveError:this.saveError,charge:this.charge||0,dialogue:this.dialogue,riposte:(this.riposte||0)>0,preferences:{...this.preferences},frameMs:this.frameMs,feedback:this.feedback,feedbackKind:this.feedbackKind,route:[...(this.navigationRoute||[])],navigationHint:this.navigationHint||'',audioSettings:{...this.audioSettings},audioError:this.audioError||'',combatFeed:[...(this.combatFeed||[])]})}
- dispose(){this.save();this.disposed=true;cancelAnimationFrame(this.raf);this.cleanups.forEach(f=>f());this.clearTransient();disposeWorld(this.world.root);this.enemies.forEach(e=>disposeWorld(e.model.root));disposeWorld(this.weapon);disposeMaterials();this.renderer.dispose();this.mixer?.dispose();if(document.pointerLockElement===this.canvas)document.exitPointerLock()}
+ dispose(){this.save();this.disposed=true;cancelAnimationFrame(this.raf);this.cleanups.forEach(f=>f());this.clearTransient();disposeWorld(this.world.root);this.enemies.forEach(e=>disposeWorld(e.model.root));disposeWorld(this.weapon);disposeMaterials();this.post.dispose();this.sparks?.dispose();this.feel?.dispose();this.renderer.dispose();this.mixer?.dispose();if(document.pointerLockElement===this.canvas)document.exitPointerLock()}
 }
 export function loadProgress(){for(const key of [SAVE_KEY,SAVE_KEY+'-backup'])try{const raw=localStorage.getItem(key);if(raw)return decode(raw)}catch{}return fresh()}
