@@ -1008,6 +1008,23 @@ body:has(#binch-adventure-home[data-exp-race="Gnome"][data-exp-mode="nuit"]){--b
 #app #binch-talent-jump{min-height:44px;margin:6px 0 0;background:#323d29;color:#fff1ca;border-color:#ad9862}
 #app #binch-spec-tree-visual{scroll-margin-block-start:12px}
 #app :is(#binch-talent-jump,#binch-spec-tree-visual):focus-visible{outline:2px solid #ffdc92;outline-offset:3px}
+
+body:has(#app:not(.hidden) #page-mille-pointes.active){--binch-wall:url("./mille-pointes-canyon.webp");--binch-view-x:62%;--binch-view-y:36%}
+#page-mille-pointes .binch-mille-scene{min-height:clamp(195px,31vw,325px);display:flex;flex-direction:column;justify-content:end;align-items:flex-start;padding:clamp(14px,4vw,36px);border-bottom:1px solid #d5ab7296;background:linear-gradient(180deg,transparent 11%,#1414145e 47%,#141311e8);color:#fff3df;box-sizing:border-box}
+#page-mille-pointes .binch-mille-scene h2{margin:.16em 0;color:#fff4db;font-size:clamp(2rem,7vw,4.2rem);line-height:1;text-shadow:0 2px 9px #000}
+#page-mille-pointes .binch-mille-scene p{max-width:48ch;margin:.4em 0 .8em;color:#ffefcf;text-shadow:0 2px 6px #000}
+#page-mille-pointes .binch-mille-badges,#page-mille-pointes .binch-mille-links{display:flex;flex-wrap:wrap;gap:7px}
+#page-mille-pointes .binch-mille-badges span{background:#191511ec;border:1px solid #bd935c;color:#ffe4b4;border-radius:999px;padding:4px 9px;font-size:.82rem}
+#page-mille-pointes .binch-mille-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:12px;margin:12px 0 0}
+#page-mille-pointes .binch-mille-grid .panel{min-width:0;margin:0;background:#201b17f2;border:1px solid #987442;color:#f8e9d4}
+#page-mille-pointes .binch-mille-grid h3{margin:0 0 10px;color:#ffe2ae}
+#page-mille-pointes .binch-mille-route ol{padding-inline-start:1.55em;margin:0;display:grid;gap:10px}
+#page-mille-pointes .binch-mille-route li::marker{font-weight:800;color:#ffd47d}
+#page-mille-pointes .binch-mille-map figure{margin:0 0 10px}
+#page-mille-pointes .binch-mille-map img{display:block;width:100%;height:auto;border-radius:9px;border:1px solid #9a7d56}
+#page-mille-pointes .binch-mille-map figcaption{color:#eadac2;margin-top:8px;font-size:.84rem}
+#page-mille-pointes .binch-mille-links a{display:inline-flex;align-items:center;min-height:44px;color:#ffe1a4}
+@media(max-width:680px){#page-mille-pointes .binch-mille-grid{grid-template-columns:minmax(0,1fr)}}
 </style><link rel="stylesheet" href="./nav-scroll.css?v=024">
 <style id="binch-quest-guide-style">
 #binch-quest-guide[hidden],#binch-ultimate-next-guide[hidden]{display:none!important}
@@ -1075,21 +1092,30 @@ body:has(#binch-adventure-home[data-exp-race="Gnome"][data-exp-mode="nuit"]){--b
 </ol></details></aside><div class="panel hero"><div class="hero-copy"><div class="eyebrow" id="hero-kicker"></div><h1 id="hero-title"></h1><p id="hero-desc"></p><div class="chips" id="profile-chips"></div></div><div id="hero-sigil" class="hero-sigil">◆</div></div><div id="hub-cards" class="grid" style="margin-top:14px"></div><section class="panel section"><div class="eyebrow">Profil</div><h2>Ton identité de jeu</h2><div class="fields"><label class="field">Personnage<input id="pseudo" placeholder="Nom du personnage"></label><label class="field">Niveau<input id="level" type="number" min="1" max="60" value="1"></label><label class="field">Rôle<select id="role"><option>Tank</option><option>Soigneur</option><option>DPS mêlée</option><option>DPS distance</option></select></label><label class="field">Objectif<select id="objective"><option>Monter de niveau</option><option>Préparer un donjon</option><option>Améliorer mes métiers</option><option>Préparer un raid</option></select></label></div><p><button id="rebuild" class="reset">Refaire mes choix initiaux</button></p></section></section>
 <section id="page-progression" class="page"><section class="panel section"><div class="eyebrow">Feuille de route interactive</div><h2>Carte d’expédition</h2><p class="muted">Sélectionne une étape pour lire son objectif. Ta position actuelle brille aux couleurs de ta classe.</p><div class="binch-atlas-stage"><label for="binch-atlas-stage-select">Feuille de route</label><select id="binch-atlas-stage-select" aria-describedby="binch-atlas-stage-current"></select><small id="binch-atlas-stage-current"></small></div><div id="map" class="map"><div id="map-lines"></div><div id="map-nodes"></div><article class="map-card"><div class="eyebrow" id="map-range"></div><h3 id="map-title"></h3><p id="map-detail"></p></article></div></section><section class="panel section"><h2>Préparation express</h2><div id="tasks"></div></section></section>
 <section id="page-mille-pointes" class="page" aria-labelledby="binch-mille-title">
-<section class="panel section">
-<div class="eyebrow">Carnet de route · Kalimdor · Horde · 25–30</div>
+<header class="binch-mille-scene">
+<div class="eyebrow">Carnet de route · Kalimdor</div>
 <h2 id="binch-mille-title">Mille pointes</h2>
 <p>Rends ta quête à Librevent, puis groupe tes objectifs avant de redescendre dans le canyon.</p>
+<div class="binch-mille-badges"><span>Horde · niv. 25–30</span><span>Librevent · 45,0 / 49,1</span></div>
+</header>
+<div class="binch-mille-grid">
+<section class="panel section binch-mille-route" aria-label="Itinéraire">
+<h3>La boucle de Librevent</h3>
 <ol>
 <li><strong>Librevent · 45,0 / 49,1.</strong> Rends <em>Un message pour le poste de Librevent</em> si elle est dans ton journal. Prends le point de vol et récupère <em>Pacifier les centaures</em> et <em>L’œuf étrange</em> si elles sont disponibles.</li>
 <li><strong>Boucle courte · ouest et nord-ouest.</strong> Depuis Librevent, descends au fond du canyon. Fais les objectifs proches indiqués dans ton journal. Si tu veux du cuir, passe par les <strong>Traqueurs des combes · 42,0 / 44,2</strong> (niveau 25–26, Dépeçage 125 minimum pour commencer). Prends les bêtes une par une ; si une quête te met face à plusieurs élites, garde-la pour un groupe.</li>
 <li><strong>Retour à Librevent.</strong> Rends tes quêtes en une fois. Vers le niveau 30, tu peux poursuivre vers les <strong>Salines</strong> à l’est ; inutile de traverser toute la zone dès maintenant.</li>
 </ol>
-<figure style="margin:12px 0;max-width:640px">
-<a href="https://azeroth.wiki/fr/forever/carte/mille-pointes/traqueur-des-combes"><img src="./skinning-traqueurs-combes.webp" width="991" height="807" loading="lazy" decoding="async" style="display:block;width:100%;height:auto;border-radius:12px" alt="Carte des Mille pointes : Traqueurs des combes au nord-ouest de Librevent, 42,0 / 44,2."></a>
+</section>
+<section class="panel section binch-mille-map" aria-label="Carte et dépeçage">
+<h3>Traqueurs des combes</h3>
+<figure>
+<a href="https://azeroth.wiki/fr/forever/carte/mille-pointes/traqueur-des-combes"><img src="./skinning-traqueurs-combes.webp" width="991" height="807" loading="lazy" decoding="async" alt="Carte des Mille pointes : Traqueurs des combes au nord-ouest de Librevent, 42,0 / 44,2."></a>
 <figcaption class="muted">Détour dépeçage · Traqueurs des combes. La carte ne donne pas les prix de ton hôtel des ventes.</figcaption>
 </figure>
-<p><a href="https://azeroth.wiki/fr/forever/carte/mille-pointes">Carte complète</a> · <a href="https://azeroth.wiki/fr/forever/quetes/zone/mille-pointes">Quêtes de la zone</a></p>
+<div class="binch-mille-links"><a href="https://azeroth.wiki/fr/forever/carte/mille-pointes">Carte complète</a><a href="https://azeroth.wiki/fr/forever/quetes/zone/mille-pointes">Quêtes de la zone</a></div>
 </section>
+</div>
 </section>
 <section id="page-metiers" class="page"><section class="panel section"><div class="eyebrow">Atelier</div><h2 id="jobs-title"></h2><div id="jobs-content" class="grid"></div>
 <details id="binch-skinning"><summary>Dépeçage · Traqueurs des combes</summary>
