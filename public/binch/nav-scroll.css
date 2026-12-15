@@ -1,23 +1,24 @@
-/* La Binch: navigation sans rail horizontal. */
-#app nav.nav[data-binch-layout="menu"]{
- display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-template-rows:none!important;
- grid-auto-flow:row!important;align-items:stretch!important;gap:6px!important;
- max-height:none!important;overflow:visible!important;cursor:auto!important;
- background:linear-gradient(120deg,#17242bf2,#1b2826f2)!important;border:1px solid #6c7674!important;
- border-radius:12px!important;padding:8px!important;margin:8px 0 12px;box-shadow:0 8px 25px #0008;
+/* La Binch: les onglets se rangent sur plusieurs lignes, sans défilement horizontal. */
+#app nav.nav.binch-nav-grid{
+ display:grid!important;
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,108px),1fr))!important;
+ grid-template-rows:none!important;grid-auto-flow:row!important;
+ align-items:stretch!important;gap:6px!important;
+ max-height:none!important;overflow:visible!important;
+ cursor:auto!important;scrollbar-width:none!important;
+ background:linear-gradient(120deg,#17242bf2,#1b2826f2)!important;
+ border:1px solid #6c7674!important;border-radius:12px!important;
+ padding:8px!important;margin:8px 0 12px;box-shadow:0 8px 25px #0008;
 }
-@media(max-width:750px){#app.binch-exp-menu-collapsed:has(#binch-adventure-home) > nav.nav[data-binch-layout="menu"]{display:none!important}}
-#app nav.nav[data-binch-layout="menu"]>button{
+#app nav.nav.binch-nav-grid>button[data-page]{
  min-width:0!important;width:100%!important;min-height:44px!important;height:auto!important;grid-column:auto!important;
  white-space:normal!important;overflow-wrap:anywhere;line-height:1.2;padding:7px 5px!important;
 }
-#app nav.nav[data-binch-layout="menu"]:not([data-binch-open="true"])>button[data-binch-extra]{display:none!important}
-#app nav.nav[data-binch-layout="menu"]>button[data-page="hub"]{order:-4}
-#app nav.nav[data-binch-layout="menu"]>button[data-page="progression"]{order:-3}
-#app nav.nav[data-binch-layout="menu"]>button[data-page="metiers"]{order:-2}
-#app nav.nav[data-binch-layout="menu"]>#binch-nav-more{order:-1}
-#app nav.nav[data-binch-layout="menu"]>button:focus-visible{outline:3px solid #f8d69b!important;outline-offset:1px}
-#app nav.nav[data-binch-layout="menu"]>#binch-nav-more[data-active-extra]{border-color:#f8d69b;color:#f8d69b}
+#app nav.nav.binch-nav-grid>button[data-page]:focus-visible{outline:3px solid #f8d69b!important;outline-offset:1px}
+@media(max-width:750px){
+ #app nav.nav.binch-nav-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ #app.binch-exp-menu-collapsed:has(#binch-adventure-home) > nav.nav.binch-nav-grid{display:none!important}
+}
 #binch-skinning{margin-top:16px}
 #binch-skinning summary{cursor:pointer;min-height:44px;padding:8px 0;color:#ffdfa4;font-weight:750}
 #binch-skinning img{display:block;width:100%;max-width:980px;height:auto;margin:12px 0;border:1px solid #78654a;border-radius:10px}
