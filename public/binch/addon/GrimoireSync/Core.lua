@@ -1,4 +1,4 @@
--- GrimoireSync 0.8.1 : progression, inventaire, quetes et metiers en lecture seule.
+-- GrimoireSync 0.9.1 : progression, inventaire, quetes et metiers en lecture seule.
 local addon, scan = CreateFrame("Frame"), CreateFrame("Frame")
 local pendingInventory = false
 local trackedQuestIDs={79976} -- fallback si l'API de liste complete n'est pas disponible
@@ -43,8 +43,17 @@ local function captureEquipment()
     local link=safe(GetInventoryItemLink,"player",slot)
     local itemID=link and tonumber(link:match("item:(%d+)"))
     if itemID then
-      local name,_,quality=safe(GetItemInfo,itemID)
-      table.insert(GrimoireSyncDB.equipment,{id=itemID,slot=slot,quality=quality or 0,name=name or ("Objet "..itemID)})
+      local itemAPI=C_Item or {}
+      local name,_,quality=safe(itemAPI.GetItemInfo or GetItemInfo,link)
+      local stats=safe(itemAPI.GetItemStats,link) or safe(GetItemStats,link)
+      local record={id=itemID,slot=slot,quality=quality or 0,name=name or link:match("%[([^%]]+)%]") or ("Objet "..itemID),link=link}
+      if type(stats)=="table" then
+        record.stats={}
+        for stat,value in pairs(stats) do
+          if type(stat)=="string" and type(value)=="number" then record.stats[stat]=value end
+        end
+      end
+      table.insert(GrimoireSyncDB.equipment,record)
     end
   end
 end
@@ -133,6 +142,84 @@ local function captureProfessions()
   if next(result) then GrimoireSyncDB.professions=result
   else GrimoireSyncDB.professions=previous end
 end
+-- Les recettes restent locales et isolées par personnage. Le payload GF6
+-- ne change pas : les imports La Binch et les vieux exports restent lisibles.
+local recipeProfessions={
+  ["Travail du cuir"]="leatherworking", Leatherworking="leatherworking",
+  Cuisine="cooking", Cooking="cooking",
+}
+local recipeWindowOpen, pendingRecipes=false,false
+local function captureRecipes()
+  if not recipeWindowOpen or not GrimoireSyncDB or not GrimoireSyncDB.lastCharacter then return false end
+  local api=C_TradeSkillUI or {}
+  if safe(api.IsTradeSkillLinked) or safe(api.IsTradeSkillGuild) or safe(IsTradeSkillLinked) then return false end
+  local name,rank,maximum=safe(GetTradeSkillLine)
+  local info=safe(api.GetChildProfessionInfo) or safe(api.GetBaseProfessionInfo)
+  local profession=recipeProfessions[name]
+  if type(info)=="table" and recipeProfessions[info.professionName] then
+    name=info.professionName
+    profession=recipeProfessions[name]
+    rank,maximum=info.skillLevel or rank,info.maxSkillLevel or maximum
+  end
+  if not profession then return false end
+  local rows={}
+  local seen={}
+  local ids=safe(api.GetAllRecipeIDs)
+  local complete=type(ids)=="table" and #ids>0
+  local function add(row)
+    if type(row.name)~="string" or row.name=="" then return end
+    local key=tostring(row.recipeID or row.name)
+    if seen[key] then return end
+    seen[key]=true
+    rows[#rows+1]=row
+  end
+  if complete then
+    for _,id in ipairs(ids) do
+      local recipe=safe(api.GetRecipeInfo,id)
+      if type(recipe)~="table" or recipe.learned==nil then
+        complete=false
+      elseif recipe.learned==true then
+        local output=safe(api.GetRecipeItemLink,id)
+        add({name=recipe.name,recipeID=id,itemID=output and tonumber(output:match("item:(%d+)"))})
+      end
+    end
+  end
+  if #rows==0 then
+    complete=false
+    local count=safe(GetNumTradeSkills) or 0
+    for index=1,count do
+      local label,difficulty=safe(GetTradeSkillInfo,index)
+      if label and difficulty~="header" and difficulty~="subheader" and difficulty~="unavailable" then
+        local output=safe(GetTradeSkillItemLink,index)
+        local recipe=safe(GetTradeSkillRecipeLink,index)
+        local materials={}
+        for reagent=1,(safe(GetTradeSkillNumReagents,index) or 0) do
+          local mat,_,required=safe(GetTradeSkillReagentInfo,index,reagent)
+          local link=safe(GetTradeSkillReagentItemLink,index,reagent)
+          if mat and tonumber(required) then
+            materials[#materials+1]={name=mat,count=tonumber(required),itemID=link and tonumber(link:match("item:(%d+)"))}
+          end
+        end
+        add({name=label,difficulty=difficulty,itemID=output and tonumber(output:match("item:(%d+)")),recipeID=recipe and tonumber(recipe:match("enchant:(%d+)") or recipe:match("spell:(%d+)")),materials=materials})
+      end
+    end
+  end
+  if #rows==0 then return false end
+  table.sort(rows,function(a,b)return a.name<b.name end)
+  local character=GrimoireSyncDB.characters[GrimoireSyncDB.lastCharacter]
+  if not character then return false end
+  character.recipeBooks=character.recipeBooks or {}
+  character.recipeBooks[profession]={name=name,rank=tonumber(rank),maximum=tonumber(maximum),capturedAt=now(),coverage=complete and "known" or "visible",recipes=rows}
+  return true
+end
+local function queueRecipes()
+  if pendingRecipes then return end
+  if C_Timer and C_Timer.After then
+    pendingRecipes=true
+    C_Timer.After(0.35,function() pendingRecipes=false;captureRecipes() end)
+  else captureRecipes() end
+end
+
 local function rebuildPayload()
   local c=GrimoireSyncDB.characters and GrimoireSyncDB.characters[GrimoireSyncDB.lastCharacter or ""] or {}
   local character=table.concat({enc(c.name),enc(c.realm),tonumber(c.level) or 0,enc(c.classToken),enc(c.raceToken),enc(c.faction),enc(c.zone),tonumber(c.gold) or 0,tonumber(c.timestamp) or 0,tonumber(c.xp) or 0,tonumber(c.xpMax) or 0,tonumber(c.restedXP) or 0},",")
@@ -169,7 +256,9 @@ local function capture()
   local zone=safe(GetRealZoneText) or safe(GetZoneText) or "Unknown"
   local build,buildNumber,_,interfaceVersion=safe(GetBuildInfo); local key=tostring(name or "Unknown").."-"..tostring(realm)
   GrimoireSyncDB.schema=6; GrimoireSyncDB.lastCharacter=key; GrimoireSyncDB.characters=GrimoireSyncDB.characters or {}
+  local previous=GrimoireSyncDB.characters[key]
   GrimoireSyncDB.characters[key]={name=name or "Unknown",realm=realm,level=safe(UnitLevel,"player") or 0,class=class or "Unknown",classToken=classToken or "UNKNOWN",race=race or "Unknown",raceToken=raceToken or "UNKNOWN",faction=safe(UnitFactionGroup,"player") or "Unknown",zone=zone,gold=safe(GetMoney) or 0,xp=safe(UnitXP,"player") or 0,xpMax=safe(UnitXPMax,"player") or 0,restedXP=safe(GetXPExhaustion) or 0,client=build or "Unknown",build=buildNumber or "",interface=tonumber(interfaceVersion) or 0,timestamp=now()}
+  GrimoireSyncDB.characters[key].recipeBooks=previous and previous.recipeBooks
   captureInventory(); captureEquipment(); captureProfessions(); captureQuestFlags(); captureQuestLog(); rebuildPayload()
 end
 -- Capture XP legere : ne rescane pas les sacs et quetes a chaque gain d'XP.
@@ -233,13 +322,27 @@ local function startAuctionScan()
   else print("|cffff7777GrimoireSync|r : API de scan inconnue. Utilise /grimoire debug.") end
 end
 
-for _,event in ipairs({"PLAYER_LOGIN","PLAYER_LEVEL_UP","PLAYER_XP_UPDATE","UPDATE_EXHAUSTION","ZONE_CHANGED_NEW_AREA","PLAYER_MONEY","BAG_UPDATE_DELAYED","PLAYER_LOGOUT","QUEST_TURNED_IN","QUEST_LOG_UPDATE","SKILL_LINES_CHANGED"}) do
+for _,event in ipairs({"PLAYER_LOGIN","PLAYER_LEVEL_UP","PLAYER_XP_UPDATE","UPDATE_EXHAUSTION","ZONE_CHANGED_NEW_AREA","PLAYER_MONEY","BAG_UPDATE_DELAYED","PLAYER_LOGOUT","QUEST_TURNED_IN","QUEST_LOG_UPDATE","SKILL_LINES_CHANGED","PLAYER_EQUIPMENT_CHANGED","GET_ITEM_INFO_RECEIVED","TRADE_SKILL_SHOW","TRADE_SKILL_UPDATE","TRADE_SKILL_LIST_UPDATE","TRADE_SKILL_DATA_SOURCE_CHANGED","TRADE_SKILL_CLOSE"}) do
   -- Custom clients may omit individual events: skip them rather than abort loading.
   pcall(addon.RegisterEvent,addon,event)
 end
 addon:SetScript("OnEvent",function(_,event,unit)
   if event=="PLAYER_XP_UPDATE" or event=="UPDATE_EXHAUSTION" then
     captureXP()
+  elseif event=="TRADE_SKILL_SHOW" then
+    recipeWindowOpen=true; queueRecipes()
+  elseif event=="TRADE_SKILL_CLOSE" then
+    recipeWindowOpen=false
+  elseif event=="TRADE_SKILL_UPDATE" or event=="TRADE_SKILL_LIST_UPDATE" or event=="TRADE_SKILL_DATA_SOURCE_CHANGED" then
+    if recipeWindowOpen then queueRecipes() end
+  elseif event=="GET_ITEM_INFO_RECEIVED" then
+    if unit and GrimoireSyncDB and GrimoireSyncDB.equipment then
+      for _,item in ipairs(GrimoireSyncDB.equipment) do
+        if item.id==unit and (item.stats==nil or item.quality==0) then captureEquipment();rebuildPayload();break end
+      end
+    end
+  elseif event=="PLAYER_LOGOUT" then
+    captureRecipes(); capture()
   elseif event=="BAG_UPDATE_DELAYED" and C_Timer and C_Timer.After then
     if pendingInventory then return end; pendingInventory=true
     C_Timer.After(0.5,function()pendingInventory=false;capture()end)
@@ -264,4 +367,5 @@ SlashCmdList.GRIMOIRESYNC=function(message)
   print("|cffd9b56cGrimoireSync|r : "..tostring(GrimoireSyncDB.lastCharacter)..", "..#(GrimoireSyncDB.inventory or {}).." piles dans les sacs.")
   print("|cffd9b56cGrimoireSync|r : ouvre l'hotel des ventes puis tape |cffffffff/grimoire scan|r. /reload enregistre les donnees.")
 end
+
 
