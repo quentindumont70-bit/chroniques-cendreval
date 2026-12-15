@@ -1,4 +1,4 @@
--- GrimoireSync 0.9.1 : progression, inventaire, quetes et metiers en lecture seule.
+-- GrimoireSync 0.9.2 : progression, inventaire, quetes et metiers en lecture seule.
 local addon, scan = CreateFrame("Frame"), CreateFrame("Frame")
 local pendingInventory = false
 local trackedQuestIDs={79976} -- fallback si l'API de liste complete n'est pas disponible
@@ -149,18 +149,30 @@ local recipeProfessions={
   Cuisine="cooking", Cooking="cooking",
 }
 local recipeWindowOpen, pendingRecipes=false,false
-local function captureRecipes()
-  if not recipeWindowOpen or not GrimoireSyncDB or not GrimoireSyncDB.lastCharacter then return false end
+local function isRecipeFrameVisible()
+  return safe(ProfessionsFrame and ProfessionsFrame.IsShown,ProfessionsFrame)
+    or safe(TradeSkillFrame and TradeSkillFrame.IsShown,TradeSkillFrame)
+end
+local function captureRecipes(manual)
+  if (not manual and not recipeWindowOpen and not isRecipeFrameVisible()) or not GrimoireSyncDB or not GrimoireSyncDB.lastCharacter then return false end
   local api=C_TradeSkillUI or {}
   if safe(api.IsTradeSkillLinked) or safe(api.IsTradeSkillGuild) or safe(IsTradeSkillLinked) then return false end
   local name,rank,maximum=safe(GetTradeSkillLine)
-  local info=safe(api.GetChildProfessionInfo) or safe(api.GetBaseProfessionInfo)
-  local profession=recipeProfessions[name]
-  if type(info)=="table" and recipeProfessions[info.professionName] then
-    name=info.professionName
-    profession=recipeProfessions[name]
-    rank,maximum=info.skillLevel or rank,info.maxSkillLevel or maximum
+  local function useProfessionInfo(info)
+    if type(info)~="table" then return false end
+    local candidate=recipeProfessions[info.parentProfessionName] and info.parentProfessionName or info.professionName
+    if not recipeProfessions[candidate] then return false end
+    name,rank,maximum=candidate,info.skillLevel or rank,info.maxSkillLevel or maximum
+    return true
   end
+  if not useProfessionInfo(safe(api.GetBaseProfessionInfo)) then
+    useProfessionInfo(safe(api.GetChildProfessionInfo))
+  end
+  if not recipeProfessions[name] then
+    local _,label,skill,cap=safe(api.GetTradeSkillLine)
+    if recipeProfessions[label] then name,rank,maximum=label,skill,cap end
+  end
+  local profession=recipeProfessions[name]
   if not profession then return false end
   local rows={}
   local seen={}
@@ -178,9 +190,21 @@ local function captureRecipes()
       local recipe=safe(api.GetRecipeInfo,id)
       if type(recipe)~="table" or recipe.learned==nil then
         complete=false
-      elseif recipe.learned==true then
+      elseif recipe.learned and not recipe.isRecraft then
         local output=safe(api.GetRecipeItemLink,id)
-        add({name=recipe.name,recipeID=id,itemID=output and tonumber(output:match("item:(%d+)"))})
+        local schematic=safe(api.GetRecipeSchematic,id,false)
+        local materials={}
+        if type(schematic)=="table" then
+          for _,slot in ipairs(schematic.reagentSlotSchematics or {}) do
+            local options=slot.reagents or {}
+            local mat=#options==1 and options[1] or nil
+            if mat and mat.itemID and tonumber(slot.quantityRequired) and slot.quantityRequired>0 and not slot.isOptional then
+              local label=safe((C_Item or {}).GetItemNameByID,mat.itemID)
+              materials[#materials+1]={itemID=mat.itemID,count=slot.quantityRequired,name=label}
+            end
+          end
+        end
+        add({name=recipe.name,recipeID=id,itemID=output and tonumber(output:match("item:(%d+)")) or (type(schematic)=="table" and schematic.outputItemID or nil),materials=materials})
       end
     end
   end
@@ -334,7 +358,7 @@ addon:SetScript("OnEvent",function(_,event,unit)
   elseif event=="TRADE_SKILL_CLOSE" then
     recipeWindowOpen=false
   elseif event=="TRADE_SKILL_UPDATE" or event=="TRADE_SKILL_LIST_UPDATE" or event=="TRADE_SKILL_DATA_SOURCE_CHANGED" then
-    if recipeWindowOpen then queueRecipes() end
+    if recipeWindowOpen or isRecipeFrameVisible() then queueRecipes() end
   elseif event=="GET_ITEM_INFO_RECEIVED" then
     if unit and GrimoireSyncDB and GrimoireSyncDB.equipment then
       for _,item in ipairs(GrimoireSyncDB.equipment) do
@@ -363,6 +387,18 @@ SlashCmdList.GRIMOIRESYNC=function(message)
   message=(message or ""):lower():match("^%s*(.-)%s*$")
   if message=="scan" then startAuctionScan(); return end
   capture()
+  if message=="metiers" then
+    if captureRecipes(true) then
+      print("|cffd9b56cGrimoireSync|r : recettes enregistrées. Tape /reload pour écrire le fichier.")
+    else
+      local api=C_TradeSkillUI or {}
+      local ids=safe(api.GetAllRecipeIDs)
+      local base=safe(api.GetBaseProfessionInfo)
+      local child=safe(api.GetChildProfessionInfo)
+      print("|cffd9b56cGrimoireSync|r : aucune recette. Garde la fenêtre ouverte. Lignes="..tostring(safe(GetNumTradeSkills) or 0)..", IDs="..(type(ids)=="table" and #ids or 0)..", métier="..tostring(safe(GetTradeSkillLine) or (type(base)=="table" and base.professionName) or (type(child)=="table" and child.parentProfessionName) or "non détecté"))
+    end
+    return
+  end
   if message=="debug" then print("GrimoireSync schema="..tostring(GrimoireSyncDB.schema).." quetes="..tostring((function()local n=0 for _ in pairs(GrimoireSyncDB.completedTrackedQuests or {}) do n=n+1 end return n end)()).." API_QUETES="..tostring(GrimoireSyncDB.questAPI).." JOURNAL="..tostring(GrimoireSyncDB.questLogAPI).." ACTIVES="..tostring(#(GrimoireSyncDB.activeQuests or {})).." inventaire="..tostring(#(GrimoireSyncDB.inventory or {})).." API_AH="..tostring(C_AuctionHouse and C_AuctionHouse.ReplicateItems~=nil).." XP="..tostring(safe(UnitXP,"player")).."/"..tostring(safe(UnitXPMax,"player")).." statut="..tostring(GrimoireSyncDB.xpStatus or "capture initiale")); return end
   print("|cffd9b56cGrimoireSync|r : "..tostring(GrimoireSyncDB.lastCharacter)..", "..#(GrimoireSyncDB.inventory or {}).." piles dans les sacs.")
   print("|cffd9b56cGrimoireSync|r : ouvre l'hotel des ventes puis tape |cffffffff/grimoire scan|r. /reload enregistre les donnees.")
