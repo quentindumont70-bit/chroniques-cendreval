@@ -44,5 +44,6 @@ function render(){
  }
 }
 for(const event of ['binch:adventure-ready','grimoire:sync','binch:profile-updated'])document.addEventListener(event,render);
+window.addEventListener('storage',e=>{if(e.storageArea===localStorage&&(['grimoire.hub.v3','grimoire.bridge.last',null].includes(e.key)))render();});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',render);else render();
 })();
