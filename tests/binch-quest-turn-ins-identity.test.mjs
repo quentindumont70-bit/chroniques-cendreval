@@ -76,3 +76,25 @@ test('ignore une clé sans rapport et sessionStorage, mais masque le carnet apr�
   page.receiveStorage(null);
   assert.equal(page.panel,null);
 });
+
+test('affiche six quêtes, puis les liens restants dans un volet repliable',()=>{
+  const ready=Array.from({length:6},(_,i)=>({id:i+1,title:'Quête '+(i+1),complete:true}));
+  const questLog=[...ready,{...ready[0],title:'Doublon'}, {id:123,title:'Pas finie',complete:false}, ...capture.questLog];
+  const page=fakeDocument('Shaaby','Royaume A',{...capture,questLog});
+  const [summary,,first,more]=page.panel.children;
+  assert.equal(summary.textContent,'7 quêtes à rendre au dernier relevé');
+  assert.equal(first.children.length,6);
+  assert.match(first.children[0].children[0].href,/quest=1$/);
+  assert.equal(more.tag,'details');
+  assert.notEqual(more.open,true);
+  assert.equal(more.children[0].textContent,'Voir 1 autre quête');
+  assert.equal(more.children[1].children[0].children[0].href,'#sac-tarides');
+  page.receiveStorage('grimoire.hub.v3',{data:{pseudo:'Shaaby',realm:'Royaume B'}});
+  assert.equal(page.panel,null);
+});
+test('n’ajoute pas de volet inutile avec exactement six quêtes',()=>{
+  const questLog=Array.from({length:6},(_,i)=>({id:i+1,title:'Quête '+(i+1),complete:true}));
+  const {panel}=fakeDocument('Shaaby','Royaume A',{...capture,questLog});
+  assert.equal(panel.children[2].children.length,6);
+  assert.equal(panel.children.length,3);
+});
