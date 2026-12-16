@@ -17,6 +17,9 @@ function fakeDocument(name, realm, input = capture) {
   let panel = null;
   const resume = {after(node){panel=node}};
   const handlers = {};
+  const storageListeners = {};
+  const window = {addEventListener(kind,listener){storageListeners[kind]=listener}};
+  const localStorage = {getItem:k=>JSON.stringify(data[k])};
   const data = {'grimoire.hub.v3':{data:{pseudo:name,realm}},'grimoire.bridge.last':input};
   const document = { readyState:'complete',
     getElementById(id){return id==='binch-resume'?resume:id==='binch-quest-turn-ins'?panel:null},
@@ -24,8 +27,13 @@ function fakeDocument(name, realm, input = capture) {
     addEventListener(event,handler){handlers[event]=handler},
   };
   const time = class extends Date { static now(){return Date.parse(now)} };
-  runInNewContext(script,{document,Date:time,localStorage:{getItem:k=>JSON.stringify(data[k])}});
-  return {get panel(){return panel},setRealm(realm){data['grimoire.hub.v3'].data.realm=realm;handlers['binch:profile-updated']()}};
+  runInNewContext(script,{document,window,Date:time,localStorage});
+  return {get panel(){return panel},
+    receiveStorage(key, value, area = localStorage) {
+      if(area===localStorage){if(key===null){for(const k of Object.keys(data))delete data[k]}else data[key]=value}
+      storageListeners.storage?.({key,storageArea:area});
+    },
+    setRealm(realm){data['grimoire.hub.v3'].data.realm=realm;handlers['binch:profile-updated']()}};
 }
 
 test('cache les quêtes si le royaume du profil manque',()=>{
@@ -45,5 +53,26 @@ test('retire les anciennes alertes quand on passe à un profil sans royaume',()=
   const page=fakeDocument('Shaaby','Royaume A');
   assert.ok(page.panel);
   page.setRealm(undefined);
+  assert.equal(page.panel,null);
+});
+
+test('actualise le carnet si un autre onglet change le profil ou le relevé',()=>{
+  const page=fakeDocument('Shaaby','Royaume A');
+  assert.ok(page.panel);
+  page.receiveStorage('grimoire.hub.v3',{data:{pseudo:'Autre',realm:'Royaume A'}});
+  assert.equal(page.panel,null);
+  page.receiveStorage('grimoire.hub.v3',{data:{pseudo:'Shaaby',realm:'Royaume A'}});
+  assert.ok(page.panel);
+  page.receiveStorage('grimoire.bridge.last',{...capture,questLog:[]});
+  assert.equal(page.panel,null);
+});
+test('ignore une clé sans rapport et sessionStorage, mais masque le carnet après clear()',()=>{
+  const page=fakeDocument('Shaaby','Royaume A');
+  const panel=page.panel;
+  page.receiveStorage('preferences', {});
+  assert.equal(page.panel,panel);
+  page.receiveStorage('grimoire.bridge.last',{}, {});
+  assert.equal(page.panel,panel);
+  page.receiveStorage(null);
   assert.equal(page.panel,null);
 });
