@@ -16,7 +16,7 @@ function readyQuests(profile,capture,now=Date.now()){
   if(title&&!ready.has(entry.id))ready.set(entry.id,title);
  }
  if(!ready.size)return null;
- return {stamp,total:ready.size,entries:[...ready].slice(0,LIMIT).map(([id,title])=>({id,title}))};
+ return {stamp,total:ready.size,entries:[...ready].map(([id,title])=>({id,title}))};
 }
 function render(){
  const resume=document.getElementById('binch-resume');if(!resume)return;
@@ -30,17 +30,23 @@ function render(){
  const summary=document.createElement('summary');
  summary.textContent=info.total===1?'1 quête à rendre au dernier relevé':info.total+' quêtes à rendre au dernier relevé';
  const stamp=document.createElement('p');stamp.textContent='Capture WoW du '+new Date(info.stamp).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})+'.';
- const ul=document.createElement('ul');
- for(const entry of info.entries){
-  const li=document.createElement('li');
-  const a=document.createElement('a');a.textContent=entry.title;
-  a.href=entry.id===97253?'#sac-tarides':'https://www.wowhead.com/forever/fr/quest='+entry.id;
-  if(entry.id!==97253){a.target='_blank';a.rel='noopener noreferrer'}
-  li.append(a);ul.append(li);
+ function list(entries){
+  const ul=document.createElement('ul');
+  for(const entry of entries){
+   const li=document.createElement('li');
+   const a=document.createElement('a');a.textContent=entry.title;
+   a.href=entry.id===97253?'#sac-tarides':'https://www.wowhead.com/forever/fr/quest='+entry.id;
+   if(entry.id!==97253){a.target='_blank';a.rel='noopener noreferrer'}
+   li.append(a);ul.append(li);
+  }
+  return ul;
  }
- panel.replaceChildren(summary,stamp,ul);
- if(info.total>LIMIT){
-  const extra=document.createElement('p');extra.textContent='Et '+(info.total-LIMIT)+' autre(s) dans ton journal WoW.';panel.append(extra);
+ panel.replaceChildren(summary,stamp,list(info.entries.slice(0,LIMIT)));
+ const rest=info.entries.slice(LIMIT);
+ if(rest.length){
+  const more=document.createElement('details'),toggle=document.createElement('summary');
+  toggle.textContent=rest.length===1?'Voir 1 autre quête':'Voir '+rest.length+' autres quêtes';
+  more.append(toggle,list(rest));panel.append(more);
  }
 }
 for(const event of ['binch:adventure-ready','grimoire:sync','binch:profile-updated'])document.addEventListener(event,render);
