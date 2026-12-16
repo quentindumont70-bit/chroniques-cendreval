@@ -7,7 +7,7 @@ const api=new Set(['GetQuestLogTitle','C_QuestLog.GetInfo']);
 const LIMIT=6;
 function readyQuests(profile,capture,now=Date.now()){
  const name=id(profile?.data?.pseudo),realm=id(profile?.data?.realm),stamp=Date.parse(capture?.capturedAt);
- if(!name||name!==id(capture?.name)||!id(capture?.realm)||(realm&&realm!==id(capture.realm))||
+ if(name==='' || name!==id(capture?.name) || realm==='' || realm!==id(capture?.realm)||
   !Number.isFinite(stamp)||stamp>now+5*60e3||!api.has(capture.questLogAPI)||!Array.isArray(capture.questLog))return null;
  const ready=new Map();
  for(const entry of capture.questLog.slice(0,100)){
