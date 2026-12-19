@@ -1018,6 +1018,9 @@ body:has(#app:not(.hidden) #page-mille-pointes.active){--binch-wall:url("./mille
 #page-mille-pointes .binch-mille-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:12px;margin:12px 0 0}
 #page-mille-pointes .binch-mille-grid .panel{min-width:0;margin:0;background:#201b17f2;border:1px solid #987442;color:#f8e9d4}
 #page-mille-pointes .binch-mille-grid h3{margin:0 0 10px;color:#ffe2ae}
+#page-mille-pointes .binch-mille-access{margin:0 0 16px;padding:12px 14px;border:1px solid #987442;border-radius:10px;background:#30261c}
+#page-mille-pointes .binch-mille-access p{margin:0 0 6px}
+#page-mille-pointes .binch-mille-access a{display:inline-flex;align-items:center;min-height:44px;color:#ffe1a4;text-decoration:underline;text-underline-offset:.2em}
 #page-mille-pointes .binch-mille-route ol{padding-inline-start:1.55em;margin:0;display:grid;gap:10px}
 #page-mille-pointes .binch-mille-route li::marker{font-weight:800;color:#ffd47d}
 #page-mille-pointes .binch-mille-map figure{margin:0 0 10px}
@@ -1098,11 +1101,17 @@ body:has(#app:not(.hidden) #page-mille-pointes.active){--binch-wall:url("./mille
 <header class="binch-mille-scene">
 <div class="eyebrow">Carnet de route · Kalimdor</div>
 <h2 id="binch-mille-title">Mille pointes</h2>
-<p>Rends ta quête à Librevent, puis groupe tes objectifs avant de redescendre dans le canyon.</p>
-<div class="binch-mille-badges"><span>Horde · niv. 25–30</span><span>Librevent · 45,0 / 49,1</span></div>
+<p>Trouve l’ascenseur de Librevent, débloque le vol, puis prépare ta boucle dans le canyon.</p>
+<div class="binch-mille-badges"><span>Horde · niv. 25–30</span><span>Point de vol · 45,0 / 49,1</span></div>
 </header>
 <div class="binch-mille-grid">
 <section class="panel section binch-mille-route" aria-label="Itinéraire">
+<section class="binch-mille-access" aria-labelledby="binch-librevent-lift">
+<h3 id="binch-librevent-lift">Monter au Poste de Librevent</h3>
+<p><strong>En bas : ascenseur vers 47 / 53.</strong> Reste au fond du canyon, au pied du piton de Librevent. Attends que la plateforme en bois soit arrêtée avant de monter.</p>
+<p><strong>En haut : maître de vol à 45,0 / 49,1.</strong> Débloque-le dès ton arrivée. Le Grand Ascenseur des Tarides, lui, sert à descendre dans les Mille pointes.</p>
+<a href="https://bindonforever.com/zones/thousand-needles">Voir l’approche et la carte</a>
+</section>
 <h3>La boucle de Librevent</h3>
 <ol>
 <li><strong>Librevent · 45,0 / 49,1.</strong> Rends <em>Un message pour le poste de Librevent</em> si elle est dans ton journal. Prends le point de vol et récupère <em>Pacifier les centaures</em> et <em>L’œuf étrange</em> si elles sont disponibles.</li>
