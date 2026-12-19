@@ -1018,6 +1018,9 @@ body:has(#app:not(.hidden) #page-mille-pointes.active){--binch-wall:url("./mille
 #page-mille-pointes .binch-mille-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:12px;margin:12px 0 0}
 #page-mille-pointes .binch-mille-grid .panel{min-width:0;margin:0;background:#201b17f2;border:1px solid #987442;color:#f8e9d4}
 #page-mille-pointes .binch-mille-grid h3{margin:0 0 10px;color:#ffe2ae}
+#page-mille-pointes .binch-mille-access{margin:0 0 16px;padding:12px 14px;border:1px solid #987442;border-radius:10px;background:#30261c}
+#page-mille-pointes .binch-mille-access p{margin:0 0 6px}
+#page-mille-pointes .binch-mille-access a{display:inline-flex;align-items:center;min-height:44px;color:#ffe1a4;text-decoration:underline;text-underline-offset:.2em}
 #page-mille-pointes .binch-mille-route ol{padding-inline-start:1.55em;margin:0;display:grid;gap:10px}
 #page-mille-pointes .binch-mille-route li::marker{font-weight:800;color:#ffd47d}
 #page-mille-pointes .binch-mille-map figure{margin:0 0 10px}
@@ -1098,11 +1101,17 @@ body:has(#app:not(.hidden) #page-mille-pointes.active){--binch-wall:url("./mille
 <header class="binch-mille-scene">
 <div class="eyebrow">Carnet de route · Kalimdor</div>
 <h2 id="binch-mille-title">Mille pointes</h2>
-<p>Rends ta quête à Librevent, puis groupe tes objectifs avant de redescendre dans le canyon.</p>
-<div class="binch-mille-badges"><span>Horde · niv. 25–30</span><span>Librevent · 45,0 / 49,1</span></div>
+<p>Trouve l’ascenseur de Librevent, débloque le vol, puis prépare ta boucle dans le canyon.</p>
+<div class="binch-mille-badges"><span>Horde · niv. 25–30</span><span>Point de vol · 45,0 / 49,1</span></div>
 </header>
 <div class="binch-mille-grid">
 <section class="panel section binch-mille-route" aria-label="Itinéraire">
+<section class="binch-mille-access" aria-labelledby="binch-librevent-lift">
+<h3 id="binch-librevent-lift">Monter au Poste de Librevent</h3>
+<p><strong>En bas : ascenseur vers 47 / 53.</strong> Reste au fond du canyon, au pied du piton de Librevent. Attends que la plateforme en bois soit arrêtée avant de monter.</p>
+<p><strong>En haut : maître de vol à 45,0 / 49,1.</strong> Débloque-le dès ton arrivée. Le Grand Ascenseur des Tarides, lui, sert à descendre dans les Mille pointes.</p>
+<a href="https://bindonforever.com/zones/thousand-needles">Voir l’approche et la carte</a>
+</section>
 <h3>La boucle de Librevent</h3>
 <ol>
 <li><strong>Librevent · 45,0 / 49,1.</strong> Rends <em>Un message pour le poste de Librevent</em> si elle est dans ton journal. Prends le point de vol et récupère <em>Pacifier les centaures</em> et <em>L’œuf étrange</em> si elles sont disponibles.</li>
@@ -1116,7 +1125,7 @@ body:has(#app:not(.hidden) #page-mille-pointes.active){--binch-wall:url("./mille
 <a href="https://azeroth.wiki/fr/forever/carte/mille-pointes/traqueur-des-combes"><img src="./skinning-traqueurs-combes.webp" width="991" height="807" loading="lazy" decoding="async" alt="Carte des Mille pointes : Traqueurs des combes au nord-ouest de Librevent, 42,0 / 44,2."></a>
 <figcaption class="muted">Détour dépeçage · Traqueurs des combes. La carte ne donne pas les prix de ton hôtel des ventes.</figcaption>
 </figure>
-<div class="binch-mille-links"><a href="https://azeroth.wiki/fr/forever/carte/mille-pointes">Carte complète</a><a href="https://azeroth.wiki/fr/forever/quetes/zone/mille-pointes">Quêtes de la zone</a></div>
+<div class="binch-mille-links"><a href="#binch-skinning">Guide Dépeçage</a><a href="#tdc-mat-moyen">Fiche Cuir moyen</a><a href="https://azeroth.wiki/fr/forever/carte/mille-pointes">Carte complète</a><a href="https://azeroth.wiki/fr/forever/quetes/zone/mille-pointes">Quêtes de la zone</a></div>
 </section>
 </div>
 </section>
@@ -2505,7 +2514,7 @@ css.textContent="\n.binch-secret-trigger{position:absolute;top:33px;right:195px;
 document.head.append(css);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
 })();
-</script><script>document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('binch-sync-manual');if(b)b.onclick=()=>{document.querySelector('#app nav.nav [data-page="hub"]')?.click();setTimeout(()=>{document.getElementById('pseudo')?.focus();document.getElementById('pseudo')?.scrollIntoView({behavior:'smooth',block:'center'})},100)}})</script><script src="./guild-tools.js?v=026" defer></script><link rel="stylesheet" href="./guild-planner.css?v=001"><script src="./guild-planner.js?v=002" defer></script><script src="./guild-roster.js?v=005" defer></script><script src="./guild-calendar.js?v=004" defer></script><script src="./guild-weekly.js?v=001" defer></script><script src="./dungeon-prep.js?v=004" defer></script><script src="./personal-objectives.js?v=004" defer></script><script src="./session-planner.js?v=005" defer></script><script src="./leveling-log.js?v=002" defer></script><script src="./local-backup.js?v=002" defer></script><script src="./dashboard-organizer.js?v=002" defer></script><script src="./gm-workspace.js?v=001" defer></script><link rel="stylesheet" href="./guild-operations.css?v=002"><script src="./guild-operations.js?v=002" defer></script><link rel="stylesheet" href="./guild-cloud.css?v=002"><script src="./guild-cloud.js?v=002" defer></script><link rel="stylesheet" href="./market-board.css?v=001"><script src="./market-board.js?v=001" defer></script><script src="./progression-pulse.js?v=002" defer></script><script src="./zone-planner.js?v=004" defer></script><script src="./mobile-nav.js?v=005" defer></script><script src="./site-diagnostics.js?v=009" defer></script><script src="./welcome-guide.js?v=001" defer></script><script>
+</script><script>document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('binch-sync-manual');if(b)b.onclick=()=>{document.querySelector('#app nav.nav [data-page="hub"]')?.click();setTimeout(()=>{document.getElementById('pseudo')?.focus();document.getElementById('pseudo')?.scrollIntoView({behavior:'smooth',block:'center'})},100)}})</script><script src="./guild-tools.js?v=026" defer></script><link rel="stylesheet" href="./guild-planner.css?v=001"><script src="./guild-planner.js?v=002" defer></script><script src="./guild-roster.js?v=005" defer></script><script src="./guild-calendar.js?v=004" defer></script><script src="./guild-weekly.js?v=001" defer></script><script src="./dungeon-prep.js?v=004" defer></script><script src="./personal-objectives.js?v=004" defer></script><script src="./session-planner.js?v=005" defer></script><script src="./leveling-log.js?v=002" defer></script><script src="./local-backup.js?v=002" defer></script><script src="./dashboard-organizer.js?v=002" defer></script><script src="./gm-workspace.js?v=001" defer></script><link rel="stylesheet" href="./guild-operations.css?v=002"><script src="./guild-operations.js?v=002" defer></script><link rel="stylesheet" href="./guild-cloud.css?v=002"><script src="./guild-cloud.js?v=002" defer></script><link rel="stylesheet" href="./market-board.css?v=001"><script src="./market-board.js?v=001" defer></script><script src="./progression-pulse.js?v=002" defer></script><script src="./zone-planner.js?v=004" defer></script><script src="./mobile-nav.js?v=006" defer></script><script src="./site-diagnostics.js?v=009" defer></script><script src="./welcome-guide.js?v=001" defer></script><script>
 (()=>{
  const start=()=>{
   document.querySelectorAll('[data-binch-file-picker]').forEach(button=>{
@@ -2694,7 +2703,9 @@ body:has(#binch-intendant-panel:not([hidden]),#binch-faith-dialogue:not([hidden]
    const quick=document.createElement('div');quick.className='binch-exp-quick-actions';
    const actionIcon=path=>'<svg class="binch-cover-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
    quick.innerHTML='<a href="#sac-tarides">'+actionIcon('M7 8c0-6 10-6 10 0M5 8h14l2 5v8H3v-8l2-5Zm-2 6 9 2 9-2M10.5 14.5h3v3h-3z')+'<span class="binch-cover-action-copy"><strong>Quête du sac</strong><small>Cabestan · 8 places</small></span><span aria-hidden="true">↓</span></a>'+
-     '<button type="button" data-exp-page="sync">'+actionIcon('M3 5q5-2 9 2 4-4 9-2v14q-5-2-9 2-4-4-9-2V5Zm9 2v14M6 9l3 1m-3 3 3 1m6-4 3-1m-3 5 3-1')+'<span class="binch-cover-action-copy"><strong>Grimoire</strong><small>Importer ton perso</small></span><span aria-hidden="true">↗</span></button>';
+     '<button type="button" data-exp-page="sync">'+actionIcon('M3 5q5-2 9 2 4-4 9-2v14q-5-2-9 2-4-4-9-2V5Zm9 2v14M6 9l3 1m-3 3 3 1m6-4 3-1m-3 5 3-1')+'<span class="binch-cover-action-copy"><strong>Grimoire</strong><small>Importer ton perso</small></span><span aria-hidden="true">↗</span></button>' +
+     '<button type="button" data-exp-page="mille-pointes">'+actionIcon('M2 19l7-12 5 8 3-5 5 9H2Z')+'<span class="binch-cover-action-copy"><strong>Mille pointes</strong><small>Trajet et ascenseur</small></span><span aria-hidden="true">↗</span></button>'+
+     '<a href="#tdc-mat-moyen">'+actionIcon('M4 3l4 2h8l4-2v5l-3 3v3l3 4v3l-5-2H9l-5 2v-3l3-4v-3L4 8V3Z')+'<span class="binch-cover-action-copy"><strong>Cuir moyen</strong><small>Spot et prérequis</small></span><span aria-hidden="true">↗</span></a>';
    const go=e=>{const btn=e.target.closest('button[data-exp-page]');if(!btn)return;installPlates();const id=btn.dataset.expPage;document.querySelector('#app nav.nav button[data-page="'+id+'"]')?.click();requestAnimationFrame(()=>document.querySelector('#page-'+id+'.active > .binch-atlas-plate h1')?.focus({preventScroll:true}));};
    nav.addEventListener('click',go);quick.addEventListener('click',go);
    const chapterIds=new Set([...chapters,syncChapter].map(([id])=>id).concat("mille-pointes"));
