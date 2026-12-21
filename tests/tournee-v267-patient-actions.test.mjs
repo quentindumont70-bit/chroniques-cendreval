@@ -1,3 +1,4 @@
+import { assertPublicCacheParity } from './helpers/tournee-public-cache.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -105,9 +106,8 @@ test('V267 : cache public, tests historiques et feuille de route à jour',async(
   readFile(new URL('../package.json',import.meta.url),'utf8'),
   readFile(new URL('../docs/tournee-pro/PLAN-DE-LANCEMENT.md',import.meta.url),'utf8')
  ]);
- assert.match(sw,/big-cthu-public-v2-v267/);
  assert.match(sw,/'\.\/tournee-v267-patients\.css'/);
- assert.match(control,/big-cthu-public-v2-v267/);
+ assertPublicCacheParity(sw,control);
  assert.match(pkg,/tests\/tournee-v267-patient-actions\.test\.mjs/);
  assert.match(plan,/Golipette V267/);
 });

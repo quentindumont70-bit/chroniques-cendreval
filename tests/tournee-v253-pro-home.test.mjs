@@ -12,6 +12,13 @@ const code=source.slice(from,to);
 const view=code.slice(code.indexOf('function viewTour(){'));
 const quick=code.slice(0,code.indexOf('function viewTour(){'));
 
+function section(first,last){
+ const start=source.indexOf(first),end=source.indexOf(last,start+first.length);
+ assert.ok(start>=0&&end>start,'Source actuelle : '+first);
+ return source.slice(start,end);
+}
+const countCode=section('function tqDayCounts(','function initials(');
+const identityCode=section('function dkey(','function rel(');
 function fixture(opts={}){
  const D=opts.done||[],day='2026-11-19',L=opts.patients||[],notes=opts.notes||[];
  const jc=['D','L','M','M','J','V','S'];
@@ -21,7 +28,8 @@ function fixture(opts={}){
   CHR:()=>[day],remOf:()=>false,rel:()=> 'Jeudi',short:d=>d,
   tqStickyText:()=>notes.join('\n'),tqStickyItems:()=>notes,
   esc:s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),
-  st:{get:(key,fallback)=>key==='swhint'?3:fallback,set(){}},
+  absSet:()=>opts.absent||[],
+  st:{get:(key,fallback)=>key==='swhint'?3:key==='done_'+day?D:fallback,set(){}},
   remBanner:()=>'',tqPostitBlock:()=>'<section class="tq-sticky">Post-it du jeudi</section>',
   ordoChip:()=>'',bkChip:()=>'',suspBlock:()=>'',absBanner:()=>'',bdayBanner:()=>'',veilleBanner:()=>'',tqWeekWarning:()=>'',tourCommandWarning:()=>'',vigilBlock:()=>'',endBlock:()=>'',tasksBlock:()=>'',memoBlock:()=>'',absDayList:()=>'',bilanCard:()=>'',chBlock:()=>'',tqChatBlock:()=>'<section class="tq-chat">Assistant</section>',tqWeekBlock:()=>'<section class="tq-week">Semaines</section>',dayBand:()=>'<div class="band">Météo</div>',
   greet:()=> 'Bonjour',who:()=>'',greetName:()=>'',dateFor:()=>new Date(),
@@ -29,7 +37,7 @@ function fixture(opts={}){
   routeUrl:()=>'',qaForm(){},tqFocusSticky(){},tqOpenAssistant(){},
   pct:0,Math,Date,JSON,Object,Array
  };
- runInNewContext(code+'\nthis.dashboard=tqProOverview;this.tour=viewTour;',ctx,{timeout:1000});
+ runInNewContext(identityCode+countCode+code+'\nthis.dashboard=()=>tqProOverview(list(day),tqDayCounts(list(day),st.get("done_"+dkey(day),[]),absSet(day)));this.tour=viewTour;',ctx,{timeout:1000});
  return {ctx,render:ctx.tour,overview:ctx.dashboard};
 }
 
@@ -54,9 +62,9 @@ test('V253 : la journée utile apparaît AVANT les réglages, avec post-it visib
 
 test('V253 : statistiques et rappels sont propres au jour choisi',()=>{
  const f=fixture({patients:[{id:'fictif1'},{id:'fictif2'},{id:'fictif3'}],done:['fictif1'],notes:['Test laboratoire','Prendre les clés']});
- const dashboard=f.overview([{id:'fictif1'},{id:'fictif2'},{id:'fictif3'}],1);
+ const dashboard=f.overview();
  assert.match(dashboard,/3<\/strong> passages/);
- assert.match(dashboard,/2<\/strong> restants/);
+ assert.match(dashboard,/1 réalisé · 0 absents · 2 restants/);
  assert.match(dashboard,/2<\/strong> rappels ce jour/);
  assert.match(dashboard,/Commencer \/ reprendre/);
  assert.match(dashboard,/Ajouter un passage/);

@@ -1,3 +1,4 @@
+import { publicWorkerCache } from './helpers/tournee-public-cache.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -157,7 +158,7 @@ test('V262 : cache offline, tests complets et documentation; aucun réseau dans 
   readFile(new URL('../docs/tournee-pro/PLAN-DE-LANCEMENT.md',import.meta.url),'utf8'),
   read('tournee-v262-mobile.css'),read('tournee-quick-core.js')
  ]);
- assert.match(sw,/big-cthu-public-v2-v267/);
+ publicWorkerCache(sw);
  assert.match(sw,/'\.\/tournee-v262-mobile\.css'/);
  assert.match(pkg,/tests\/tournee-v262-cycle-switch-banner\.test\.mjs/);
  assert.match(plan,/Golipette V262/);
