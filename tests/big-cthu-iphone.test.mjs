@@ -157,11 +157,11 @@ test('Discobinch: importer un lot présente les doublons, préserve les fiches e
  let current=JSON.stringify({d:[photo],wish:[{id:'w',art:'Souhait',alb:'À garder'}]}),writes=0,confirmations=0;
  const localStorage={getItem:()=>current,setItem:(_key,value)=>{writes++;current=value;}};
  const app=runInNewContext(`
- let staged,collection,wishlist;const KEY='fixture';const render=()=>{};
+ let staged,collection,wishlist;const KEY='fixture';const render=()=>{};const privateSleeves=new Map(),sleeveReady=Promise.resolve();
  ${slice('const len=','const isWish=')}${slice('const isWish=','function store(')}
  ${slice('const key=','function el(')}${slice('function parseFile(', "\x24('merge').addEventListener")}
- ({importNow});
- `,{$,el,JSON,localStorage,confirm:()=>{confirmations++;return true}});
+ discoPhotosReady=true;({importNow});
+ `,{$,el,JSON,URL,localStorage,confirm:()=>{confirmations++;return true}});
  const choose=data=>fileHandlers.importfilechange({target:{files:[{size:200,text:async()=>JSON.stringify(data)}]}});
  await choose(input);
  assert.match($('importpreview').textContent,/1 disque.*2 doublon/);
@@ -183,4 +183,35 @@ test('Discobinch: importer un lot présente les doublons, préserve les fiches e
  await choose({d:[],wish:[]});resolve(JSON.stringify(input));await older;
  assert.match($('importpreview').textContent,/^0 disque.*0 doublon/);
  assert.equal(writes,1);
+ await choose({d:[{...fresh,cover:'https://example.invalid/new-cover.jpg'}],wish:[]});
+ assert.match($('importpreview').textContent,/^0 disque.*1 pochette/);
+ assert.equal($('merge').disabled,false);
+ assert.equal(writes,1);
+ app.importNow('merge');
+ assert.equal(writes,2);
+ assert.equal(JSON.parse(current).d[1].cover,'https://example.invalid/new-cover.jpg');
+ assert.equal(JSON.parse(current).d.length,2);
+});
+
+
+test('Discobinch : compléter seulement la pochette d’une fiche identifiable vide',async()=>{
+ const src=await read('discobinch.html');
+ const start=src.indexOf('function classifyDiscoCover('),end=src.indexOf('function previewDiscoImport(',start);
+ assert.ok(start>=0&&end>start);
+ const plan=runInNewContext(src.slice(start,end)+';planDiscoImport',{URL,key:x=>JSON.stringify([x.art,x.alb,x.fmt])});
+ const photo='https://example.invalid/cover.jpg';
+ const album=(id,fields={})=>({id,art:'Artiste',alb:id,fmt:'Vinyle',fav:true,...fields});
+ const bare=album('sans-edition'),known=album('identifie',{barcode:'123456789012'}),wrong=album('autre-edition',{barcode:'222222222222'}),locked=album('photo-locale'),already=album('en-ligne',{cover:'https://example.invalid/existing.jpg'}),unconfirmed=album('a-verifier',{edition:'Réédition'}),duplicate=album('multiple'),invalid=album('url-refusee');
+ const old={d:[bare,known,wrong,locked,already,unconfirmed,duplicate,invalid],wish:[]};
+ const packet={d:old.d.map(x=>({...x,id:'entrant-'+x.id,cover:photo,fav:false})),wish:[]};
+ packet.d[2].barcode='333333333333';delete packet.d[5].edition;packet.d.push({...packet.d[6],cover:'https://example.invalid/other.jpg'});
+ packet.d[7].cover='https://user:pass@example.invalid/x.jpg';
+ const result=plan(old,packet,new Set([JSON.stringify([locked.art,locked.alb,locked.fmt])]));
+ assert.equal(result.coverAdded,2);assert.equal(result.added,0);assert.equal(result.duplicates,7);
+ assert.deepEqual(result.d.slice(0,2).map(x=>[x.cover,x.id,x.fav]),[[photo,bare.id,true],[photo,known.id,true]]);
+ assert.deepEqual(result.d.slice(2),old.d.slice(2));
+ for(const item of ['Édition différente : ignorée','Photo personnelle conservée','Pochette existante conservée','Édition à vérifier : ignorée','Éditions multiples : ignorées','Lien de pochette refusé'])
+  assert.ok(result.entries.some(x=>x.status===item),item);
+ assert.equal(plan(old,packet,new Set(),false).coverAdded,0);
+ assert.match(src,/const privatePhoto=sleevePreview\(x\);if\(privatePhoto\)card.append\(privatePhoto\);if\(x.cover&&!privatePhoto\)/);
 });
