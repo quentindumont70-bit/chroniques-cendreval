@@ -25,6 +25,9 @@ test('the expedition shortcuts and the mobile favorite use the supported routes'
  assert.match(binch,/href="#binch-skinning">Guide Dépeçage/);
  assert.match(binch,/id="page-mille-pointes"/);
  assert.match(binch,/id="binch-skinning"/);
+ assert.match(binch,/ascenseur vers 47 \/ 53/);
+ assert.match(binch,/Nyse, maître de vol, à 45,1 \/ 49,1/);
+ assert.match(binch,/ultimate-session\.js\?v=004/);
  assert.match(binch,/src="\.\/mobile-nav\.js\?v=006"/);
  assert.match(mobile,/\['mille-pointes','Mille pointes'/);
  assert.match(mobile,/defaults=ITEMS\.slice\(0,4\)/);

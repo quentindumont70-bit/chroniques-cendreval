@@ -20,3 +20,7 @@
 .binch-session-check>label>input{width:19px;height:19px;accent-color:#e9c98d;flex:0 0 auto}
 .binch-session-check>label>span{min-width:0;flex:1}
 @media(max-width:520px){.binch-session-check>label{flex:1 1 100%}}
+
+.binch-ultimate-session [hidden]{display:none!important}
+#binch-session-message:empty{display:none}
+#binch-session-next,#binch-ultimate-briefing .binch-session-controls button{min-height:44px}
