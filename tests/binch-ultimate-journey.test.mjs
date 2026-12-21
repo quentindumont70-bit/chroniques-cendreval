@@ -38,3 +38,68 @@ test('Ultimate: real local guild duties are ranked but never marked as Discord-c
  assert.match(task.description,/pas une confirmation Discord/);
  assert.equal(p.actions.some(x=>x.id==='guild:finished'),false);
 });
+
+
+// Integration of the actual session module with an isolated DOM/storage fixture.
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+const sessionModule=readFileSync(new URL('../public/binch/ultimate-session.js',import.meta.url),'utf8');
+
+function fakeSession(storage, plan){
+ const nodes=new Map();
+ const make=()=>({
+  hidden:false, open:true, textContent:'', dataset:{}, parentElement:{}, handlers:{},
+  addEventListener(type, cb){this.handlers[type]=cb},
+  querySelectorAll(){return []},
+  append(child){nodes.set(child.id,child)}
+ });
+ const $=id=>{if(id==='binch-ultimate-session')return nodes.get(id);if(!nodes.has(id))nodes.set(id,make());return nodes.get(id)};
+ $('binch-ultimate-actions').after=x=>nodes.set(x.id,x);
+ const subscribers=make(), storageSubscribers=make(), opened=[];
+ const window={...storageSubscribers,BinchUltimate:{getPlan:()=>({actions:plan.current}),open:x=>opened.push(x)}};
+ const localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)};
+ runInNewContext(sessionModule,{window,localStorage,document:{...subscribers,readyState:'complete',getElementById:$,createElement:make},navigator:{}});
+ $('binch-ultimate-session').handlers.toggle();
+ return { $, opened, changed:()=>subscribers.handlers['binch:ultimate-updated'](),
+  check(id){const box={dataset:{sessionDone:id},checked:true};$('binch-ultimate-session').handlers.change({target:{closest:()=>box}})}
+ };
+}
+const row=(id)=>({id,title:'Tâche '+id,page:'progression',when:'now',category:'Quêtes',origin:'Test'});
+const profile=name=>JSON.stringify({data:{pseudo:name},race:'Tauren',classe:'Druide'});
+
+test('session WoW : la liste active résiste aux recommandations et reprend au premier geste non coché',()=>{
+ const storage=new Map([['grimoire.hub.v3',profile('A')]]);
+ const plan={current:[row('a'),row('b'),row('c'),row('d')]};
+ const ui=fakeSession(storage,plan), pick=ui.$('binch-ultimate-session-duration');
+ pick.onchange({target:{value:'30'}});ui.$('binch-session-start').onclick();
+ assert.equal(pick.disabled,true);
+ ui.check('a');
+ plan.current=[row('nouvelle')];ui.changed();
+ assert.match(ui.$('binch-session-progress').textContent,/^1 \/ 3/);
+ assert.equal(ui.$('binch-session-next-title').textContent,'Tâche b');
+ ui.$('binch-session-next').onclick();assert.deepEqual(ui.opened,['progression']);
+ const resumed=fakeSession(storage,plan);
+ assert.equal(resumed.$('binch-session-next-title').textContent,'Tâche b');
+ assert.match(resumed.$('binch-session-list').innerHTML,/Tâche c/);
+ assert.doesNotMatch(resumed.$('binch-session-list').innerHTML,/Tâche (nouvelle|d)/);
+ resumed.$('binch-session-finish').onclick();
+ resumed.$('binch-session-keep').onclick();
+ assert.match(resumed.$('binch-session-progress').textContent,/^1 \/ 3/);
+ resumed.$('binch-session-finish').onclick();resumed.$('binch-session-finish').onclick();
+ assert.match(resumed.$('binch-session-list').innerHTML,/Tâche nouvelle/);
+ assert.equal(resumed.$('binch-ultimate-session-duration').disabled,false);
+});
+test('session WoW : isolation des personnages, migration des coches et aucun import implicite',()=>{
+ const storage=new Map([['grimoire.hub.v3',profile('A')],['binch.ultimate.session.v1.a.tauren.druide',JSON.stringify({duration:30,checked:['a']})]]);
+ const plan={current:[row('a'),row('b')]};
+ const ui=fakeSession(storage,plan);
+ assert.match(ui.$('binch-session-progress').textContent,/^1 \/ 2/);
+ ui.$('binch-session-start').onclick();
+ storage.set('grimoire.hub.v3',profile('B'));ui.changed();
+ assert.match(ui.$('binch-session-progress').textContent,/^0 \/ 2/);
+ assert.equal(ui.$('binch-session-next').hidden,true);
+ storage.set('grimoire.hub.v3',profile('A'));ui.changed();
+ assert.match(ui.$('binch-session-progress').textContent,/^1 \/ 2/);
+ assert.equal(ui.$('binch-session-next-title').textContent,'Tâche b');
+ assert.deepEqual([...storage.keys()].sort(),['binch.ultimate.session.v1.a.tauren.druide','grimoire.hub.v3']);
+});
