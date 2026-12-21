@@ -59,7 +59,7 @@ footer{padding-top:26px;padding-bottom:34px;font-size:12px}
 <script id="diagnostic-script">
 (function(){
 'use strict';
-const CACHE_NAME='big-cthu-public-v2-v267';
+const CACHE_NAME='big-cthu-public-v2-v335';
 const REQUIRED=['tournee-complete.html','tournee-demarrage.html','tournee-controle-iphone.html'];
 function show(id,value){document.getElementById(id).textContent=value}
 async function checkOfflineShell(){
@@ -75,7 +75,7 @@ async function checkOfflineShell(){
   if(typeof caches==='undefined')throw new Error('CacheStorage indisponible');
   const names=await caches.keys();
   if(!names.includes(CACHE_NAME)){
-   show('shell','Cache V257 absent');
+   show('shell','Cache des pages publiques absent');
    result.dataset.state='attention';
    result.textContent='Cache non confirmé. Ouvre Tournée une première fois en ligne, termine toute saisie puis réessaie.';
    return {ready:false,reason:'missing-cache'};
