@@ -1,3 +1,4 @@
+import { publicWorkerCache } from './helpers/tournee-public-cache.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -78,7 +79,7 @@ test('V259: cache, commande et risques documentés',async()=>{
  const sw=await readFile(new URL('../big-cthu-beta/sw.js',import.meta.url),'utf8');
  const pkg=await readFile(new URL('../package.json',import.meta.url),'utf8');
  const plan=await readFile(new URL('../docs/tournee-pro/PLAN-DE-LANCEMENT.md',import.meta.url),'utf8');
- assert.match(sw,/big-cthu-public-v2-v267/);
+ publicWorkerCache(sw);
  assert.match(pkg,/tournee-v259-conflict-freeze\.test\.mjs/);
  assert.match(plan,/Golipette V259/);
 });

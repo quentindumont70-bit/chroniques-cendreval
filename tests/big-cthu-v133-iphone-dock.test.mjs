@@ -4,19 +4,19 @@ import {readFile} from 'node:fs/promises';
 
 const read=name=>readFile(new URL('../big-cthu-beta/'+name,import.meta.url),'utf8');
 
-test('V133: quatre raccourcis locaux adaptés aux vrais gestes quotidiens',async()=>{
+test('V133: six raccourcis vers des espaces locaux ou privés adaptés aux vrais gestes quotidiens',async()=>{
  const html=await read('index.html');
  const start=html.indexOf('<nav class="cthu-mobile-dock"');
  const end=html.indexOf('</nav>',start);
  assert.ok(start>0&&end>start);
  const dock=html.slice(start,end);
- assert.equal((dock.match(/<a href=/g)||[]).length,4);
- for(const href of ['#activePulse','./tournee-complete.html','./maison.html','./capture.html'])assert.ok(dock.includes('href="'+href+'"'),href);
+ assert.equal((dock.match(/<a href=/g)||[]).length,6);
+ for(const href of ['./tournee-complete.html','./maison.html','./discobinch.html','./capture.html'])assert.ok(dock.includes('href="'+href+'"'),href);
  assert.match(dock,/aria-label="Accès rapides iPhone"/);
  assert.match(html,/id="activePulse"/);
 });
 
-test('V133: barre masquée sur ordinateur, quatre cibles tactiles sur téléphone',async()=>{
+test('V133: barre masquée sur ordinateur, cibles tactiles sur une grille mobile de quatre colonnes',async()=>{
  const css=await read('cockpit-themes.css');
  assert.match(css,/\.cthu-mobile-dock\{display:none\}/);
  assert.match(css,/@media\(max-width:700px\)/);
@@ -26,10 +26,23 @@ test('V133: barre masquée sur ordinateur, quatre cibles tactiles sur téléphon
  assert.match(css,/\.cthu-mobile-dock a:focus-visible/);
 });
 
-test('V133: aucun lien externe ni modification de Tournée ou des données privées',async()=>{
+test('V133: seuls les deux espaces privés connus sortent du site et aucun élément métier ne fuit',async()=>{
  const [html,tour,sw]=await Promise.all(['index.html','tournee-complete.html','sw.js'].map(read));
  const dock=html.slice(html.indexOf('<nav class="cthu-mobile-dock"'),html.indexOf('</nav>',html.indexOf('<nav class="cthu-mobile-dock"')));
- assert.doesNotMatch(dock,/https?:\/\/|javascript:|onclick|data:|localStorage|indexedDB/);
+ const links=[...dock.matchAll(/<a\b[^>]*>/g)].map(([tag])=>({tag,href:tag.match(/\shref="([^"]+)"/)?.[1]}));
+ assert.equal(links.length,6);
+ const outside=links.filter(({href})=>!href?.startsWith('./'));
+ assert.deepEqual(outside.map(({href})=>href).sort(),[
+  'https://big-cthu-suivi.quentin-dumont70.chatgpt.site/',
+  'https://big-cthu-todo.quentin-dumont70.chatgpt.site',
+ ]);
+ for(const {tag,href} of outside){
+  assert.match(tag,/\brel="noreferrer"/);
+  const target=new URL(href);
+  assert.equal(target.pathname,'/');
+  assert.equal(target.search+target.hash+target.username+target.password,'');
+ }
+ assert.doesNotMatch(dock,/javascript:|\bon\w+\s*=|data:|localStorage|indexedDB/i);
  assert.doesNotMatch(tour,/cthu-mobile-dock/);
  assert.match(sw,/big-cthu-public-v2-v\d+/);
 });

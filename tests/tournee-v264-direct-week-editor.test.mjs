@@ -1,3 +1,4 @@
+import { publicWorkerCache } from './helpers/tournee-public-cache.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -119,7 +120,7 @@ test('V264 : CSS compact sur iPhone, sans transmission, et cache public à jour'
  assert.match(css,/@media\(max-width:350px\)/);
  assert.match(css,/focus-visible/);
  assert.doesNotMatch(css,/@import|url\(|https?:\/\//);
- assert.match(sw,/big-cthu-public-v2-v267/);
+ publicWorkerCache(sw);
  assert.match(sw,/'\.\/tournee-v263-calendar\.css'/);
  assert.match(plan,/Golipette V264/);
  assert.match(pkg,/tests\/tournee-v264-direct-week-editor\.test\.mjs/);

@@ -7,7 +7,8 @@ import { runInNewContext } from 'node:vm';
 // The fake localStorage deliberately throws to simulate a full/private browser.
 async function boot(page, initial = {}) {
   const html = await readFile(new URL('../big-cthu-beta/' + page, import.meta.url), 'utf8');
-  const source = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]);
+  const source = page === 'maison.html' ? scripts.find((script) => script.includes("const KEY='big-cthu-v2-maison-v1'")) : scripts[0];
   assert.ok(source, page + ' must have a script');
   const nodes = new Map();
   const memory = new Map(Object.entries(initial));
@@ -19,6 +20,7 @@ async function boot(page, initial = {}) {
     className: '', dataset: {}, listeners: {}, style: {},
     append(...children) { this.children.push(...children); },
     replaceChildren(...children) { this.children = children; },
+    contains(target) { return this === target || this.children.some((child) => child?.contains?.(target)); },
     setAttribute() {}, focus() {}, reset() {}, scrollIntoView() {},
     addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); },
     async fire(type, override = {}) {
@@ -34,7 +36,7 @@ async function boot(page, initial = {}) {
   const document = {
     body: { dataset: {} },
     createElement: node,
-    getElementById: get,
+    getElementById: (id) => id ? get(id) : null,
     querySelector: (s) => get(s.startsWith('#') ? s.slice(1) : s),
     querySelectorAll() { return []; },
     addEventListener() {},
@@ -259,7 +261,9 @@ test('Maison: reject quota, restore status selection and preserve data on invali
   assert.equal(JSON.parse(m.memory.get(key)).length, 1);
   assert.match(m.alerts.at(-1), /Import impossible/);
   m.setFull(true);
-  await article.children.at(-1).children[1].fire('click');
+  const remove = article.children.at(-1).children.find((child) => child.textContent === 'Supprimer');
+  assert.ok(remove, 'le bouton Supprimer doit rester présent');
+  await remove.fire('click');
   assert.equal(JSON.parse(m.memory.get(key)).length, 1);
   assert.ok(m.alerts.length >= 3);
 });
@@ -347,13 +351,13 @@ test('Cockpit: find tentacules without accents and respect current profile', asy
   lookup.value = 'infirmiere';
   await lookup.fire('input');
   assert.equal(h.get('tiles').children.length, 1);
-  assert.match(h.get('tiles').children[0].textContent, /Aucune tentacule/);
-  lookup.value = 'tournée';
+  assert.match(h.get('tiles').children[0].textContent, /Aucun outil trouvé/);
+  lookup.value = 'tournee';
   await lookup.fire('input');
-  assert.equal(h.get('tiles').children.length, 1);
+  const protectedTile = () => h.get('tiles').children.some((tile) => tile.href?.startsWith('./tournee-complete.html'));
+  assert.equal(protectedTile(), true);
   await h.get('profile').fire('click');
-  assert.equal(h.get('tiles').children.length, 1);
-  assert.match(h.get('tiles').children[0].textContent, /Aucune tentacule/);
+  assert.equal(protectedTile(), false);
   await h.get('tentacleReset').fire('click');
   assert.match(h.get('tentacleCount').textContent, /essentiels/);
 });
@@ -423,7 +427,7 @@ test('Cockpit: accès rapides persistants et isolation des données métier', as
   const h=await boot('index.html');
   const key='big-cthu-v2-favorites-v1';
   assert.equal(h.get('favoriteLinks').children.length,3);
-  assert.equal(h.get('favoriteLinks').children[0].children[0].href,'./tournee-complete.html');
+  assert.equal(h.get('favoriteLinks').children[0].href,'./tournee-complete.html');
   h.get('favoriteSelect').value='voyages';
   await h.get('favoriteAdd').fire('click');
   assert.deepEqual(JSON.parse(h.memory.get(key)),['tour','agenda','budget','voyages']);
@@ -431,8 +435,8 @@ test('Cockpit: accès rapides persistants et isolation des données métier', as
   assert.equal(h.memory.has('tidel_Pl'),false,'Favoris ne touchent pas au stockage clinique');
   const fresh=await boot('index.html',{[key]:h.memory.get(key)});
   assert.equal(fresh.get('favoriteLinks').children.length,4);
-  assert.equal(fresh.get('favoriteLinks').children[3].children[0].href,'./voyages.html');
-  const remove=fresh.get('favoriteLinks').children[3].children[1];
+  assert.equal(fresh.get('favoriteLinks').children[3].href,'./voyages.html');
+  const remove=fresh.get('favoriteRemovals').children[3];
   await remove.fire('click');
   assert.equal(JSON.parse(fresh.memory.get(key)).includes('voyages'),false);
 });

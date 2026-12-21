@@ -164,9 +164,9 @@ test('V151: la scène cinématographique affiche le nombre réel sans autre stoc
  assert.equal(active.writes(),0);
  assert.equal(active.network(),0);
  const html=await read('index.html');
- assert.match(html,/id="cinemaPulseCount" aria-live="polite"/);
- assert.match(html,/class="cinema-live-pulse" href="#activePulse"/);
- assert.match(html,/class="mini" href="\.\/musique\.html"/);
+ assert.match(html,/<span\b(?=[^>]*\bid="cinemaPulseCount")(?=[^>]*\baria-live="polite")[^>]*>/);
+ assert.match(html,/<a\b[^>]*\bhref="#activePulse"[^>]*>\s*À reprendre\s*<\/a>/);
+ assert.match(html,/<a\b[^>]*\bhref="\.\/musique\.html"[^>]*>/);
 });
 
 test('V169: le cockpit reprend deux vrais événements Agenda proches, et aucun événement ancien',async()=>{
@@ -294,7 +294,7 @@ test('V181: les vraies urgences passent devant les DDM et les loisirs sans doubl
 test('V181: CSS, accessibilité et stockage existant sont préservés',async()=>{
  const [html,css,js,sw,tour]=await Promise.all(['index.html','cinema-upgrade.css','active-pulse.js','sw.js','tournee-complete.html'].map(read));
  assert.match(css,/\.active-pulse-item\.is-urgent:focus-visible/);
- assert.match(html,/D’abord les échéances urgentes/);
+ assert.match(html,/<option value="Urgentes">Urgences et priorités<\/option>/);
  assert.match(js,/results\.sort\(\(a,b\)=>a\.rank-b\.rank\)/);
  assert.doesNotMatch(js,/localStorage\.setItem|fetch\(|XMLHttpRequest|WebSocket/);
  assert.match(sw,/big-cthu-public-v2-v\d+/);
