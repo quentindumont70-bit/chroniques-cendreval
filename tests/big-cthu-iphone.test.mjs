@@ -142,3 +142,45 @@ test('iPhone V76: état hors ligne informatif sans prétendre synchroniser',asyn
  assert.match(guide,/seules les pages déjà mises en cache/);
  assert.doesNotMatch(guide,/synchronisation automatique des patients/);
 });
+
+
+test('Discobinch: importer un lot présente les doublons, préserve les fiches et refuse un aperçu périmé',async()=>{
+ const source=await read('discobinch.html');
+ const slice=(a,b)=>{const i=source.indexOf(a);assert.ok(i>=0,a);const j=source.indexOf(b,i);assert.ok(j>i,b);return source.slice(i,j)};
+ assert.match(source,/<details id="importReplace"><summary>Restaurer une sauvegarde complète/);
+ const fileHandlers={},elements={};
+ const el=(tag,text)=>({tag,text});
+ const $=id=>elements[id]??={disabled:false,children:[],replaceChildren(){this.children=[]},append(x){this.children.push(x)},addEventListener(ev,cb){fileHandlers[id+ev]=cb}};
+ const photo={id:'a',art:'Artiste',alb:'Existant',fmt:'Vinyle',fav:true,cover:'https://example.invalid/a.jpg'};
+ const fresh={id:'b',art:'Artiste',alb:'Nouveau',fmt:'Vinyle'};
+ const input={d:[{...photo,fav:false,cover:''},fresh,fresh],wish:[]};
+ let current=JSON.stringify({d:[photo],wish:[{id:'w',art:'Souhait',alb:'À garder'}]}),writes=0,confirmations=0;
+ const localStorage={getItem:()=>current,setItem:(_key,value)=>{writes++;current=value;}};
+ const app=runInNewContext(`
+ let staged,collection,wishlist;const KEY='fixture';const render=()=>{};
+ ${slice('const len=','const isWish=')}${slice('const isWish=','function store(')}
+ ${slice('const key=','function el(')}${slice('function parseFile(', "\x24('merge').addEventListener")}
+ ({importNow});
+ `,{$,el,JSON,localStorage,confirm:()=>{confirmations++;return true}});
+ const choose=data=>fileHandlers.importfilechange({target:{files:[{size:200,text:async()=>JSON.stringify(data)}]}});
+ await choose(input);
+ assert.match($('importpreview').textContent,/1 disque.*2 doublon/);
+ assert.equal($('importlist').children.length,3);
+ assert.equal(writes,0);
+ current=JSON.stringify({...JSON.parse(current),marker:'nouvel onglet'});
+ app.importNow('merge');
+ assert.equal(writes,0);assert.equal(confirmations,0);
+ assert.match($('importpreview').textContent,/collection a changé/);
+ app.importNow('merge');
+ assert.equal(writes,1);assert.equal(confirmations,1);
+ assert.deepEqual(JSON.parse(current).d[0],photo);
+ assert.equal(JSON.parse(current).d.length,2);
+ assert.equal(JSON.parse(current).wish.length,1);
+ assert.equal(JSON.parse(current).marker,'nouvel onglet');
+ await choose(input);assert.equal($('merge').disabled,true);
+ let resolve;
+ const older=fileHandlers.importfilechange({target:{files:[{size:1,text:()=>new Promise(r=>{resolve=r})}]}});
+ await choose({d:[],wish:[]});resolve(JSON.stringify(input));await older;
+ assert.match($('importpreview').textContent,/^0 disque.*0 doublon/);
+ assert.equal(writes,1);
+});
