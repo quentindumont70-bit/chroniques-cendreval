@@ -6,7 +6,8 @@ const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{retur
 const PREFIX='binch.session.plan.v1.';
 const DURATIONS=[30,60,90,120],FOCUS=['Mixte','Quêtes','Métiers','Exploration','Donjons'];
 const classMilestones={Druide:[[10,'Forme d’ours'],[16,'Forme aquatique'],[20,'Forme de félin']],Chaman:[[4,'Totem de Terre'],[10,'Totem de Feu'],[30,'Totem d’Air']],Chasseur:[[10,'Familier : préparer les quêtes d’apprivoisement']],Guerrier:[[10,'Posture défensive']],Démoniste:[[10,'Marcheur du Vide']],Voleur:[[20,'Poisons']],Paladin:[[12,'Rédemption']]};
-let currentKey='',plan=null;
+let currentKey='',displayedKey='',plan=null,lastDone=null;
+const noteDrafts=new Map();
 function profile(){
  const p=read('grimoire.hub.v3',{}),name=String(p.data?.pseudo||'Aventurier').trim();
  return {name,cls:p.classe||'',race:p.race||'',level:Math.max(1,Math.min(60,Number(p.data?.level)||1)),jobs:Array.isArray(p.jobs)?p.jobs:[]};
@@ -14,10 +15,35 @@ function profile(){
 function key(p){return PREFIX+[p.name,p.race,p.cls].map(x=>encodeURIComponent(String(x).toLocaleLowerCase('fr'))).join('.')}
 function restore(p){
  const k=key(p);if(k===currentKey)return;
- currentKey=k;const x=read(k,{});
+ currentKey=k;lastDone=null;const x=read(k,{});
  plan={duration:DURATIONS.includes(x.duration)?x.duration:60,focus:FOCUS.includes(x.focus)?x.focus:'Mixte',done:x.done&&typeof x.done==='object'&&!Array.isArray(x.done)?x.done:{},notes:typeof x.notes==='string'?x.notes.slice(0,350):'',updated:Number(x.updated)||0};
 }
-function save(){plan.updated=Date.now();localStorage.setItem(currentKey,JSON.stringify(plan));document.dispatchEvent(new Event('binch:session-change'))}
+function commit(changes){
+ const next={...plan,...changes,updated:Date.now()};
+ try{localStorage.setItem(currentKey,JSON.stringify(next));plan=next}
+ catch{$('binch-session-feedback').textContent='Stockage indisponible : aucune modification confirmée.';return false}
+ document.dispatchEvent(new Event('binch:session-change'));return true;
+}
+function changeDone(id,value){
+ const done={...plan.done};if(value)done[id]=true;else delete done[id];
+ return commit({done});
+}
+function currentForm(){
+ restore(profile());
+ if(displayedKey===currentKey)return true;
+ render();$('binch-session-feedback').textContent='Personnage changé. La saisie précédente n’a pas été appliquée ici.';
+ return false;
+}
+function saveNote(value){
+ const note=value.slice(0,350);
+ if(!commit({notes:note})){
+  noteDrafts.set(currentKey,note);$('binch-session-note-retry').hidden=false;
+  $('binch-session-feedback').textContent='Note non enregistrée. Elle reste dans cette page pour ce personnage.';
+  return false;
+ }
+ noteDrafts.delete(currentKey);$('binch-session-note-retry').hidden=true;
+ $('binch-session-feedback').textContent='Note enregistrée.';return true;
+}
 function objectives(p){
  const key='binch.custom.objectives.v1.'+[p.name.toLocaleLowerCase('fr'),p.race,p.cls].map(x=>encodeURIComponent(String(x))).join('.');
  const entries=read(key,[]);
@@ -76,17 +102,27 @@ function init(){
  box.innerHTML='<div class="eyebrow">LA BINCH / MON TEMPS DE JEU</div><h2>Préparer ma prochaine session</h2><p class="muted">Un plan indicatif selon ton niveau, ta classe, tes métiers et tes objectifs personnels. Les durées sont des budgets suggérés, pas des durées réelles garanties.</p>'+
  '<div class="binch-session-settings"><label>Temps disponible<select id="binch-session-duration">'+DURATIONS.map(x=>'<option value="'+x+'">'+x+' minutes</option>').join('')+'</select></label><label>Priorité<select id="binch-session-focus">'+FOCUS.map(x=>'<option>'+x+'</option>').join('')+'</select></label><button type="button" id="binch-session-refresh">Recomposer</button></div>'+
  '<p id="binch-session-summary" role="status" aria-live="polite"></p><div id="binch-session-route"></div>'+
- '<label class="binch-session-notes">Note personnelle<textarea id="binch-session-note" maxlength="350" rows="2" placeholder="Ce que je veux absolument faire…"></textarea></label>'+
- '<div class="binch-session-actions"><button type="button" id="binch-session-copy">Copier mon plan</button><button type="button" id="binch-session-reset">Réinitialiser les étapes cochées</button></div>';
+ '<label class="binch-session-notes">Note personnelle<textarea id="binch-session-note" maxlength="350" rows="2" placeholder="Ce que je veux absolument faire…"></textarea></label><button type="button" id="binch-session-note-retry" hidden>Réessayer d’enregistrer la note</button>'+
+ '<div class="binch-session-actions"><button type="button" id="binch-session-copy">Copier mon plan</button><button type="button" id="binch-session-undo" hidden>Annuler la dernière coche</button><span id="binch-session-feedback" role="status"></span><button type="button" id="binch-session-reset">Réinitialiser les étapes cochées</button></div>';
  const adventure=$('binch-adventure-home');
  if(adventure)adventure.insertAdjacentElement('afterend',box);else host.prepend(box);
- $('binch-session-duration').onchange=e=>{restore(profile());plan.duration=Number(e.target.value);save();render()};
- $('binch-session-focus').onchange=e=>{restore(profile());plan.focus=e.target.value;save();render()};
+ $('binch-session-duration').onchange=e=>{const duration=Number(e.target.value);if(!currentForm())return;if(DURATIONS.includes(duration))commit({duration});render()};
+ $('binch-session-focus').onchange=e=>{const focus=e.target.value;if(!currentForm())return;if(FOCUS.includes(focus))commit({focus});render()};
  $('binch-session-refresh').onclick=render;
- $('binch-session-note').oninput=e=>{restore(profile());plan.notes=e.target.value.slice(0,350);save()};
+ $('binch-session-note').oninput=e=>{if(currentForm())saveNote(e.target.value)};
+ $('binch-session-note-retry').onclick=()=>{if(currentForm()&&noteDrafts.has(currentKey))saveNote(noteDrafts.get(currentKey))};
  $('binch-session-route').addEventListener('click',e=>{
-  const b=e.target.closest('[data-session-complete]');if(!b)return;restore(profile());plan.done[b.dataset.sessionComplete]=true;save();render();
+  const b=e.target.closest('[data-session-complete]');if(!b||!currentForm())return;const p=profile();const id=b.dataset.sessionComplete,step=schedule(p).find(x=>x.id===id);if(!step)return;
+  if(!changeDone(id,true))return;
+  lastDone={key:currentKey,id,label:step.label};render();$('binch-session-feedback').textContent='Étape cochée : '+step.label+'.';$('binch-session-undo').focus?.();
  });
+ $('binch-session-undo').onclick=()=>{
+  if(!currentForm())return;
+  if(!lastDone||lastDone.key!==currentKey||!plan.done[lastDone.id])return;
+  const {id,label}=lastDone;
+  if(!changeDone(id,false))return;
+  lastDone=null;render();$('binch-session-feedback').textContent='Coche annulée : '+label+'.';$('binch-session-refresh').focus?.();
+ };
  $('binch-session-copy').onclick=async()=>{
   const p=profile();restore(p);const steps=schedule(p);
   const text=['LA BINCH — SESSION '+plan.duration+' MIN','Personnage : '+p.name+' · niveau '+p.level,'Priorité : '+plan.focus,'',...steps.map((x,i)=>(i+1)+'. '+x.label+' (~'+x.minutes+' min)')];
@@ -94,8 +130,8 @@ function init(){
   try{await navigator.clipboard.writeText(text.join('\n'));$('binch-session-copy').textContent='Plan copié ✓'}catch{window.prompt('Copier le plan',text.join('\n'))}
  };
  $('binch-session-reset').onclick=()=>{
-  restore(profile());if(!Object.keys(plan.done).length)return;
-  if(confirm('Rendre de nouveau disponibles les étapes cochées de ce personnage ?')){plan.done={};save();render();}
+  if(!currentForm()||!Object.keys(plan.done).length)return;
+  if(confirm('Rendre de nouveau disponibles les étapes cochées de ce personnage ?')){if(!currentForm()||!commit({done:{}}))return;lastDone=null;render();$('binch-session-feedback').textContent='Étapes décochées.';}
  };
  document.addEventListener('grimoire:sync',render);document.addEventListener('binch:profile-changed',render);document.addEventListener('binch:zone-change',render);
  window.addEventListener('storage',render);
@@ -104,9 +140,13 @@ function init(){
 function render(){
  if(!$('binch-session-route'))return;
  const p=profile();restore(p);
+ if(displayedKey!==currentKey)$('binch-session-feedback').textContent='';
+ displayedKey=currentKey;
  $('binch-session-duration').value=String(plan.duration);
  $('binch-session-focus').value=plan.focus;
- $('binch-session-note').value=plan.notes;
+ $('binch-session-note').value=noteDrafts.get(currentKey)??plan.notes;
+ $('binch-session-note-retry').hidden=!noteDrafts.has(currentKey);
+ $('binch-session-undo').hidden=!(lastDone?.key===currentKey&&plan.done[lastDone.id]);
  const route=schedule(p),time=route.reduce((n,x)=>n+x.minutes,0);
  $('binch-session-summary').textContent=route.length+' étape(s) proposées · environ '+time+' minutes d’activités + '+(plan.duration-time)+' minutes de marge.';
  $('binch-session-route').innerHTML=route.length?route.map(x=>'<article class="binch-session-step"><div><small>'+esc(x.group)+' · niveau indicatif '+x.level+' · ~'+x.minutes+' min</small><strong>'+esc(x.label)+'</strong><p>'+esc(x.detail)+'</p></div><button type="button" data-session-complete="'+esc(x.id)+'">Fait ✓</button></article>').join(''):'<p class="muted">Plus d’étapes disponibles pour cette sélection. Réinitialise les étapes cochées pour recommencer.</p>';
