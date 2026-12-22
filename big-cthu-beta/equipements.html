@@ -1,5 +1,145 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#100e22"><title>Big Cthu · Équipements Maison</title><style>
-:root{font-family:system-ui,sans-serif;background:#100e22;color:#f9f3ff;color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 84% 0,#263e47,transparent 48%),#100e22}.wrap{max-width:990px;margin:auto;padding:24px 16px 60px}a{color:#bda6f3}h1{font-size:clamp(28px,5vw,43px)}p{color:#c5bad8;line-height:1.6}.grid{display:grid;grid-template-columns:1fr 1.25fr;gap:15px}.panel{background:#1d1a32;border:1px solid #51436c;border-radius:20px;padding:20px}.field{display:grid;gap:6px;margin-bottom:11px}.field label{font-size:13px}.field input,.field textarea,.field select{background:#121126;border:1px solid #57496f;color:#f6efff;border-radius:11px;padding:12px;width:100%;font:inherit;min-height:44px}.field textarea{resize:vertical;min-height:70px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.btn{background:#7959d4;color:#fff;border:0;border-radius:12px;padding:12px 17px;cursor:pointer;font:inherit;min-height:44px}.ghost{background:#302742;border:1px solid #67547d;color:#f6efff;padding:8px 12px;border-radius:11px;cursor:pointer}.entry{padding:13px;border:1px solid #4d405f;background:#29213e;border-radius:13px;margin:9px 0}.entry strong{display:block;overflow-wrap:anywhere}.entry small{color:#c3b7d5}.entry p{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.note{border:1px solid #3a6e65;background:#163632;color:#b9f2e6;border-radius:13px;padding:12px;font-size:13px}.warn{color:#f9d0bf}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #a6e9dd;outline-offset:2px}@media(max-width:750px){.grid,.two{grid-template-columns:1fr}}</style><link rel="stylesheet" href="./cockpit-themes.css"><script src="./cockpit-themes.js"></script></head><body data-cthu-theme-tentacle="yes"><main class="wrap"><a href="./maison.html">← Maison & Travaux</a><h1>🏡 Mes équipements</h1><p><a href="./migration-maison.html">↥ Importer les équipements de Maison Claude (JSON)</a></p><p>Une fiche par équipement de la maison, avec pièce, garantie, entretien et échéances. Pas besoin de compte IA.</p><div class="note">Les fiches et leurs prochaines dates d'entretien restent locales. Aucun fichier, photo ou justificatif n'est téléchargé vers un serveur.</div><div class="grid" style="margin-top:18px"><section class="panel"><h2>Nouvel équipement</h2><form id="form"><div class="field"><label for="name">Nom</label><input id="name" required maxlength="120" placeholder="VMC, chaudière, vidéoprojecteur…"></div><div class="two"><div class="field"><label for="room">Pièce</label><input id="room" maxlength="75" placeholder="Sous-sol"></div><div class="field"><label for="ref">Marque / référence</label><input id="ref" maxlength="100"></div></div><div class="two"><div class="field"><label for="warranty">Fin de garantie</label><input id="warranty" type="date"></div><div class="field"><label for="maintenance">Prochain entretien</label><input id="maintenance" type="date"></div></div><div class="field"><label for="notes">Notes d'entretien</label><textarea id="notes" maxlength="800"></textarea></div><button type="submit" class="btn">Enregistrer</button></form></section><section class="panel"><h2>Inventaire</h2><p id="count" style="font-size:13px"></p><div class="field"><label for="query">Recherche</label><input id="query" placeholder="Équipement ou pièce" maxlength="100"></div><div id="list" aria-live="polite"></div></section></div></main><script>
-(()=>{'use strict';const KEY='big-cthu-v2-equipments-v1',$=id=>document.getElementById(id),dateOk=s=>!s||/^\d{4}-\d{2}-\d{2}$/.test(s);const valid=x=>x&&typeof x.id==='string'&&typeof x.name==='string'&&x.name.length>0&&x.name.length<=120&&typeof x.room==='string'&&x.room.length<=75&&typeof x.ref==='string'&&x.ref.length<=100&&typeof x.notes==='string'&&x.notes.length<=800&&dateOk(x.warranty)&&dateOk(x.maintenance);let data=[];try{const a=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(a))data=a.filter(valid).slice(0,1000)}catch(e){}function el(tag,txt){const e=document.createElement(tag);e.textContent=txt;return e}function save(next){try{localStorage.setItem(KEY,JSON.stringify(next));data=next;return true}catch(e){alert('Équipement non enregistré : vérifie le stockage local de ce navigateur.');return false}}function render(){const host=$('list');host.replaceChildren();$('count').textContent=data.length+' équipement(s) enregistré(s)';const filter=$('query').value.trim().toLowerCase();const list=data.filter(x=>(x.name+' '+x.room+' '+x.ref).toLowerCase().includes(filter)).sort((a,b)=>(a.maintenance||'9999').localeCompare(b.maintenance||'9999'));if(!list.length){host.append(el('p','Aucun équipement à afficher.'));return}const today=new Date(),d=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');list.forEach(x=>{const entry=el('div','');entry.className='entry';entry.append(el('strong',x.name),el('small',(x.room||'Sans pièce')+(x.ref?' · '+x.ref:'')));if(x.maintenance){const p=el('p','Prochain entretien : '+x.maintenance);if(x.maintenance<d)p.className='warn';entry.append(p)}if(x.warranty)entry.append(el('p','Garantie jusqu’au '+x.warranty));if(x.notes)entry.append(el('p',x.notes));const row=el('div','');row.className='row';const del=el('button','Supprimer');del.className='ghost';del.type='button';del.addEventListener('click',()=>{if(confirm('Supprimer cette fiche ?')){if(save(data.filter(z=>z.id!==x.id)))render()}});row.append(del);entry.append(row);host.append(entry)})}
-$('form').addEventListener('submit',e=>{e.preventDefault();if(data.length>=1000){alert('Limite de 1000 équipements atteinte');return}const x={id:crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random(),name:$('name').value.trim(),room:$('room').value.trim(),ref:$('ref').value.trim(),warranty:$('warranty').value,maintenance:$('maintenance').value,notes:$('notes').value.trim()};if(!valid(x)){alert('Données invalides');return}if(save([...data,x])){$('form').reset();render()}});$('query').addEventListener('input',render);render()})();
+:root{font-family:system-ui,sans-serif;background:#100e22;color:#f9f3ff;color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 84% 0,#263e47,transparent 48%),#100e22}.wrap{max-width:990px;margin:auto;padding:24px 16px 60px}a{color:#bda6f3}h1{font-size:clamp(28px,5vw,43px)}p{color:#c5bad8;line-height:1.6}.grid{display:grid;grid-template-columns:1fr 1.25fr;gap:15px}.panel{background:#1d1a32;border:1px solid #51436c;border-radius:20px;padding:20px}.field{display:grid;gap:6px;margin-bottom:11px}.field label{font-size:13px}.field input,.field textarea,.field select{background:#121126;border:1px solid #57496f;color:#f6efff;border-radius:11px;padding:12px;width:100%;font:inherit;min-height:44px}.field textarea{resize:vertical;min-height:70px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.btn{background:#7959d4;color:#fff;border:0;border-radius:12px;padding:12px 17px;cursor:pointer;font:inherit;min-height:44px}.ghost{background:#302742;border:1px solid #67547d;color:#f6efff;padding:8px 12px;border-radius:11px;cursor:pointer}.entry{padding:13px;border:1px solid #4d405f;background:#29213e;border-radius:13px;margin:9px 0}.entry strong{display:block;overflow-wrap:anywhere}.entry small{color:#c3b7d5}.entry p{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.note{border:1px solid #3a6e65;background:#163632;color:#b9f2e6;border-radius:13px;padding:12px;font-size:13px}.warn{color:#f9d0bf}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #a6e9dd;outline-offset:2px}@media(max-width:750px){.grid,.two{grid-template-columns:1fr}}.panel,.field{min-width:0}.ghost{min-height:44px;font:inherit}.field input,.field select,.field textarea{font-size:16px;min-width:0}.entry small,#status,#deadlines{overflow-wrap:anywhere}#status{min-height:1.5em}#status[data-error="true"]{color:#ffb6b6}#copy-panel{margin:12px 0}#copy-panel textarea{width:100%;margin:8px 0;resize:vertical;font:inherit;padding:10px;border-radius:8px;background:#121126;color:#fff;border:1px solid #759b99}#copy-panel[hidden],#cancel[hidden]{display:none}select:focus-visible{outline:2px solid #a6e9dd;outline-offset:2px}</style><link rel="stylesheet" href="./cockpit-themes.css"><script src="./cockpit-themes.js"></script></head><body data-cthu-theme-tentacle="yes"><main class="wrap"><a href="./maison.html">← Maison & Travaux</a><h1>🏡 Mes équipements</h1><p><a href="./migration-maison.html">↥ Importer les équipements de Maison Claude (JSON)</a></p><p>Une fiche par équipement de la maison, avec pièce, garantie, entretien et échéances. Pas besoin de compte IA.</p><div class="note">Les fiches et leurs prochaines dates d'entretien restent locales. Aucun fichier, photo ou justificatif n'est téléchargé vers un serveur.</div><div class="grid" style="margin-top:18px"><section class="panel"><h2 id="form-heading">Nouvel équipement</h2><form id="form"><div class="field"><label for="name">Nom</label><input id="name" required maxlength="120" placeholder="VMC, chaudière, vidéoprojecteur…"></div><div class="two"><div class="field"><label for="room">Pièce</label><input id="room" maxlength="75" placeholder="Sous-sol"></div><div class="field"><label for="ref">Marque / référence</label><input id="ref" maxlength="100"></div></div><div class="two"><div class="field"><label for="warranty">Fin de garantie</label><input id="warranty" type="date"></div><div class="field"><label for="maintenance">Prochain entretien</label><input id="maintenance" type="date"></div></div><div class="field"><label for="notes">Notes, entretien et mesures (cm)</label><textarea id="notes" maxlength="800"></textarea></div><div class="row"><button id="submit" type="submit" class="btn">Enregistrer</button><button id="cancel" type="button" class="ghost" hidden>Annuler le brouillon</button></div></form><p id="status" role="status" aria-live="polite"></p></section><section class="panel"><h2>Inventaire</h2><p id="count" style="font-size:13px"></p><p id="deadlines" class="note" aria-live="polite"></p><div class="field"><label for="query">Recherche</label><input id="query" placeholder="Équipement, pièce, référence, notes…" maxlength="100"></div><div class="field"><label for="filter">Échéances</label><select id="filter"><option value="all">Tous les équipements</option><option value="late">Entretiens en retard</option><option value="maint">Entretiens dans les 30 jours</option><option value="warranty">Garanties expirant dans les 30 jours</option><option value="expired">Garanties échues</option><option value="missing">Sans date d’échéance</option></select></div><p id="visible-count" aria-live="polite"></p><div id="copy-panel" class="note" hidden><label for="copy-text">Fiche à copier</label><textarea id="copy-text" readonly rows="6"></textarea><button type="button" class="ghost" id="copy-hide">Fermer le résumé</button></div><div id="list" aria-live="polite"></div></section></div></main><script>
+(()=>{
+'use strict';
+const KEY='big-cthu-v2-equipments-v1',LIMIT=1000,$=id=>document.getElementById(id);
+const FIELDS=['name','room','ref','warranty','maintenance','notes'];
+const dateOk=s=>s===undefined||s===null||s===''||typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s);
+const valid=x=>!!x&&typeof x.id==='string'&&x.id.length>0&&typeof x.name==='string'&&x.name.trim().length>0&&x.name.length<=120&&
+ typeof x.room==='string'&&x.room.length<=75&&typeof x.ref==='string'&&x.ref.length<=100&&typeof x.notes==='string'&&x.notes.length<=800&&dateOk(x.warranty)&&dateOk(x.maintenance);
+let data=[],editing=null,blocked=false;
+function notice(message,error=false){$('status').textContent=message;$('status').dataset.error=String(error)}
+function el(tag,txt){const e=document.createElement(tag);e.textContent=txt||'';return e}
+function calendarDate(s){
+ if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;
+ const d=new Date(s+'T12:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===s;
+}
+function dateKey(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+function bounds(){const now=new Date(),end=new Date(now);end.setDate(end.getDate()+30);return [dateKey(now),dateKey(end)]}
+function read(){
+ try{
+  const raw=localStorage.getItem(KEY),rows=raw===null?[]:JSON.parse(raw);
+  if(!Array.isArray(rows)||rows.length>LIMIT||!rows.every(valid)||new Set(rows.map(x=>x.id)).size!==rows.length)throw Error('Inventaire non conforme');
+  blocked=false;return {raw,rows};
+ }catch(e){blocked=true;notice('Inventaire existant illisible ou stockage inaccessible. Aucune modification autorisée.',true);return null}
+}
+function persist(next,raw){
+ try{
+  if(blocked||localStorage.getItem(KEY)!==raw){alert('Inventaire changé ailleurs : recharge la fiche avant de continuer.');notice('Enregistrement refusé : données changées ailleurs. Le brouillon reste ici.',true);return false}
+  if(next.length>LIMIT||!next.every(valid)||new Set(next.map(x=>x.id)).size!==next.length)throw Error('Inventaire non conforme');
+  const json=JSON.stringify(next);localStorage.setItem(KEY,json);
+  if(localStorage.getItem(KEY)!==json)throw Error('Écriture non confirmée');
+  data=next;notice('Inventaire enregistré sur cet appareil.');return true;
+ }catch(e){alert('Équipement non enregistré : vérifie le stockage local de ce navigateur.');notice('Écriture non confirmée. Tes champs restent disponibles.',true);return false}
+}
+const normalize=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/œ/g,'oe').replace(/æ/g,'ae');
+function due(date,start,end){return calendarDate(date)&&date>=start&&date<=end}
+function overdue(date,start){return calendarDate(date)&&date<start}
+function filterMatch(x,value,start,end){
+ switch(value){
+ case 'late':return overdue(x.maintenance,start);
+ case 'maint':return due(x.maintenance,start,end);
+ case 'warranty':return due(x.warranty,start,end);
+ case 'expired':return overdue(x.warranty,start);
+ case 'missing':return !calendarDate(x.maintenance)&&!calendarDate(x.warranty);
+ default:return true;
+ }
+}
+function formatDate(s){return calendarDate(s)?s.split('-').reverse().join('/'):'date à vérifier'}
+function priority(x){return calendarDate(x.maintenance)?x.maintenance:'9999-12-31'}
+function clearForm(){
+ editing=null; $('form').reset();FIELDS.forEach(k=>{$(k).value=''});
+ $('form-heading').textContent='Nouvel équipement';$('submit').textContent='Enregistrer';$('cancel').hidden=true;
+}
+function hasNewDraft(){return FIELDS.some(k=>$(k).value.trim().length>0)}
+function beginEdit(item){
+ if(editing||hasNewDraft()){notice('Enregistre ou annule le brouillon avant d’ouvrir une autre fiche.',true);$('name').focus();return}
+ const snapshot=read();if(!snapshot){render();return}
+ data=snapshot.rows;
+ const target=data.find(x=>x.id===item.id);
+ if(!target||JSON.stringify(target)!==JSON.stringify(item)){render();notice('Cette fiche a changé ailleurs. Ouvre-la à nouveau.',true);return}
+ editing={id:item.id,snapshot:JSON.stringify(target)};
+ for(const k of FIELDS)$(k).value=target[k]??'';
+ $('form-heading').textContent='Modifier : '+target.name;$('submit').textContent='Enregistrer les modifications';$('cancel').hidden=false;
+ $('form-heading').scrollIntoView?.({block:'start'});$('name').focus();render();
+ if(['warranty','maintenance'].some(k=>target[k]&&!calendarDate(target[k])))notice('Une date ancienne est illisible. Saisis une date valide pour la corriger ; sinon, elle restera inchangée.',true);
+}
+function remove(item){
+ if(editing||hasNewDraft()){notice('Enregistre ou annule le brouillon avant de supprimer une fiche.',true);$('name').focus();return}
+ if(!confirm('Supprimer cette fiche d’équipement ?'))return;
+ const snapshot=read();if(!snapshot){render();return}
+ const target=snapshot.rows.find(x=>x.id===item.id);
+ if(!target||JSON.stringify(target)!==JSON.stringify(item)){
+  data=snapshot.rows;render();notice('Cette fiche a changé ailleurs ; aucune suppression.',true);return
+ }
+ if(persist(snapshot.rows.filter(x=>x.id!==item.id),snapshot.raw))render();
+}
+async function shareSummary(item){
+ const output=$('copy-text'),panel=$('copy-panel');
+ // Copied texts stay on the device; no sharing or network request.
+ output.value=[item.name,item.room?'Pièce : '+item.room:'',item.ref?'Référence : '+item.ref:'',item.warranty?'Garantie : '+formatDate(item.warranty):'',item.maintenance?'Entretien : '+formatDate(item.maintenance):'',item.notes?'Notes et mesures : '+item.notes:''].filter(Boolean).join('\n');
+ panel.hidden=false;output.focus();output.select?.();
+ try{
+  if(!navigator.clipboard?.writeText)throw Error('Copie indisponible');
+  await navigator.clipboard.writeText(output.value);
+  notice('Fiche copiée. Vérifie le texte avant de le partager.');
+ }catch(e){notice('Fiche sélectionnable : copie le texte affiché.')}
+}
+function render(){
+ const host=$('list');host.replaceChildren();
+ $('count').textContent=blocked?'Inventaire à vérifier':data.length+' équipement(s) enregistré(s)';
+ if(blocked){$('deadlines').textContent='';host.append(el('p','Données protégées : aucune fiche modifiée.'));return}
+ const [start,end]=bounds(),selected=$('filter').value;
+ const n=mode=>data.filter(x=>filterMatch(x,mode,start,end)).length;
+ $('deadlines').textContent=n('late')+' entretien(s) en retard · '+n('maint')+' à faire dans les 30 jours · '+n('warranty')+' garantie(s) bientôt échue(s).';
+ const terms=normalize($('query').value).trim().split(/\s+/).filter(Boolean);
+ const rows=data.filter(x=>filterMatch(x,selected,start,end)&&terms.every(term=>normalize([x.name,x.room,x.ref,x.notes].join(' ')).includes(term)));
+ rows.sort((a,b)=>{if(selected==='expired'||selected==='warranty')return String(a.warranty).localeCompare(String(b.warranty))||a.name.localeCompare(b.name,'fr');return priority(a).localeCompare(priority(b))||a.name.localeCompare(b.name,'fr')});
+ $('visible-count').textContent=rows.length+' résultat(s)';
+ if(!rows.length){host.append(el('p',data.length?'Aucun équipement dans ce filtre.':'Aucun équipement à afficher.'));return}
+ for(const x of rows){
+  const entry=el('article','');entry.className='entry';entry.append(el('strong',x.name),el('small',(x.room||'Sans pièce')+(x.ref?' · '+x.ref:'')));
+  if(x.maintenance){const late=overdue(x.maintenance,start),soon=due(x.maintenance,start,end);const p=el('p',(late?'Entretien en retard · ':soon?'Entretien bientôt · ':'Prochain entretien : ')+formatDate(x.maintenance));if(late||soon)p.className='warn';entry.append(p)}
+  if(x.warranty){const expired=overdue(x.warranty,start),soon=due(x.warranty,start,end);const p=el('p',(expired?'Garantie échue · ':soon?'Fin de garantie bientôt · ':'Garantie jusqu’au ')+formatDate(x.warranty));if(expired||soon)p.className='warn';entry.append(p)}
+  if(x.notes)entry.append(el('p',x.notes));
+  if(editing?.id===x.id)entry.append(el('p','Modification en cours ci-dessus'));
+  const row=el('div','');row.className='row';
+  const actions=[['Supprimer',()=>remove(x)],['Modifier',()=>beginEdit(x)],['Copier la fiche',()=>shareSummary(x)]];
+  for(const [label,action] of actions){
+   const b=el('button',label);b.type='button';b.className='ghost';b.setAttribute('aria-label',label+' : '+x.name);b.addEventListener('click',action);row.append(b);
+  }
+  entry.append(row);host.append(entry);
+ }
+}
+$('form').addEventListener('submit',e=>{
+ e.preventDefault();
+ const snapshot=read();if(!snapshot){render();return}
+ const values=Object.fromEntries(FIELDS.map(k=>[k,$(k).value.trim()]));
+ if(!values.name||values.name.length>120||values.room.length>75||values.ref.length>100||values.notes.length>800||
+  (values.warranty&&!calendarDate(values.warranty))||(values.maintenance&&!calendarDate(values.maintenance))){
+  notice('Vérifie le nom, les dates et les longueurs des champs.',true);return
+ }
+ let next;
+ if(editing){
+  const target=snapshot.rows.find(x=>x.id===editing.id);
+  if(!target||JSON.stringify(target)!==editing.snapshot){notice('Cette fiche a changé ailleurs. Ton brouillon est conservé. Annule puis rouvre la fiche après avoir copié tes corrections.',true);data=snapshot.rows;render();return}
+  // Preserve a legacy unrecognized date unless the owner explicitly supplies a valid replacement.
+  for(const k of ['warranty','maintenance'])if(!values[k]&&!calendarDate(target[k])){if(Object.prototype.hasOwnProperty.call(target,k))values[k]=target[k];else delete values[k]}
+  next=snapshot.rows.map(x=>x.id===editing.id?{...x,...values}:x);
+ }else{
+  if(snapshot.rows.length>=LIMIT){notice('Limite de 1000 équipements atteinte.',true);return}
+  const id=typeof crypto.randomUUID==='function'?crypto.randomUUID():Date.now().toString(36)+Math.random();
+  if(snapshot.rows.some(x=>x.id===id)){notice('Identifiant déjà présent, rien enregistré. Réessaie.',true);return}
+  next=[...snapshot.rows,{id,...values}];
+ }
+ if(persist(next,snapshot.raw)){clearForm();render()}
+});
+$('cancel').addEventListener('click',()=>{clearForm();const snap=read();if(snap){data=snap.rows;notice('Brouillon annulé.')}render()});
+FIELDS.forEach(k=>$(k).addEventListener('input',()=>{if(!editing)$('cancel').hidden=!hasNewDraft()}));
+$('query').addEventListener('input',render);$('filter').addEventListener('change',render);
+$('copy-hide').addEventListener('click',()=>{$('copy-text').value='';$('copy-panel').hidden=true});
+window.addEventListener('storage',e=>{if(e.key!==KEY&&e.key!==null)return;const snap=read();if(snap){data=snap.rows;if(editing||hasNewDraft())notice('Inventaire modifié ailleurs. Le brouillon reste ici.',true);else notice('Inventaire actualisé depuis un autre onglet.')}render()});
+window.addEventListener('pageshow',()=>{const snap=read();if(snap)data=snap.rows;render()});
+const initial=read();if(initial)data=initial.rows;render()
+})();
 </script></body></html>

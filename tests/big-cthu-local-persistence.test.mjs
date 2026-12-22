@@ -522,3 +522,74 @@ test('V183: Maison follows only open jobs by default, with completed jobs safely
  assert.equal(h.get('jobs').children.length,1);
  assert.equal(h.memory.get(key),raw);
 });
+
+const eqKey='big-cthu-v2-equipments-v1';
+const eqRow=(id,fields={})=>({id,name:'Équipement '+id,room:'Cuisine',ref:'Ref 42',warranty:'',maintenance:'',notes:'Valeur fictive',...fields});
+function eqDate(offset){
+ const d=new Date();d.setDate(d.getDate()+offset);
+ return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+}
+test('Équipements : corriger une fiche sans modifier son ID, les champs inconnus ou les autres fiches',async()=>{
+ const original=eqRow('a',{unknown:{carton:'à conserver'}}),other=eqRow('b');
+ const e=await boot('equipements.html',{[eqKey]:JSON.stringify([original,other])});
+ const edit=e.get('list').children[0].children.at(-1).children[1];
+ await edit.fire('click');assert.equal(e.get('name').value,original.name);
+ e.get('ref').value='Nouvelle référence';e.get('notes').value='56 × 58 × 56 cm';
+ e.setFull(true);await e.get('form').fire('submit');
+ assert.deepEqual(JSON.parse(e.memory.get(eqKey)),[original,other]);assert.equal(e.get('notes').value,'56 × 58 × 56 cm');
+ e.setFull(false);await e.get('form').fire('submit');
+ assert.deepEqual(JSON.parse(e.memory.get(eqKey)),[{...original,ref:'Nouvelle référence',notes:'56 × 58 × 56 cm'},other]);
+ assert.equal(e.get('form-heading').textContent,'Nouvel équipement');assert.equal(e.get('name').value,'');
+});
+test('Équipements : échéances locales, recherche avec accents et termes multiples, fiche à copier',async()=>{
+ const a=eqRow('a',{name:'Chaudière fictive',maintenance:eqDate(-1),notes:'Sous-sol'});
+ const b=eqRow('b',{name:'Four fictif',maintenance:eqDate(1),warranty:eqDate(30),notes:'Dimensions 55 cm'});
+ const c=eqRow('c',{name:'Écran fictif',warranty:eqDate(-2)});
+ const e=await boot('equipements.html',{[eqKey]:JSON.stringify([a,b,c])});
+ assert.match(e.get('deadlines').textContent,/1 entretien\(s\) en retard · 1 à faire dans les 30 jours · 1 garantie/);
+ const names=()=>e.get('list').children.filter(x=>x.className==='entry').map(x=>x.children[0].textContent);
+ for(const [filter,want] of [['late',[a.name]],['maint',[b.name]],['warranty',[b.name]],['expired',[c.name]],['all',[a.name,b.name,c.name]]]){
+  e.get('filter').value=filter;await e.get('filter').fire('change');assert.deepEqual(names(),want)
+ }
+ e.get('query').value='chaudiere sous-sol';await e.get('query').fire('input');assert.deepEqual(names(),[a.name]);
+ await e.get('list').children[0].children.at(-1).children[2].fire('click');
+ assert.match(e.get('copy-text').value,/Chaudière fictive\nPièce : Cuisine\nRéférence : Ref 42/);assert.match(e.get('copy-text').value,/Sous-sol/);
+ assert.equal(e.get('copy-panel').hidden,false);assert.deepEqual(JSON.parse(e.memory.get(eqKey)),[a,b,c]);
+});
+test('Équipements : ne jamais écraser une fiche concurrente, garder le brouillon et les nouvelles fiches ailleurs',async()=>{
+ const a=eqRow('a'),e=await boot('equipements.html',{[eqKey]:JSON.stringify([a])});
+ await e.get('list').children[0].children.at(-1).children[1].fire('click');
+ e.get('name').value='Mon brouillon';
+ const external={...a,name:'Autre onglet'},newRow=eqRow('b');
+ e.memory.set(eqKey,JSON.stringify([external,newRow]));
+ await e.get('form').fire('submit');assert.equal(e.get('name').value,'Mon brouillon');
+ assert.match(e.get('status').textContent,/changé ailleurs/);assert.deepEqual(JSON.parse(e.memory.get(eqKey)),[external,newRow]);
+ await e.get('cancel').fire('click');assert.equal(e.get('name').value,'');
+ const card=e.get('list').children.find(x=>x.children[0].textContent===external.name);
+ await card.children.at(-1).children[1].fire('click');e.get('ref').value='Correction vérifiée';
+ const extra=eqRow('c');e.memory.set(eqKey,JSON.stringify([external,newRow,extra]));
+ await e.get('form').fire('submit');assert.deepEqual(JSON.parse(e.memory.get(eqKey)),[{...external,ref:'Correction vérifiée'},newRow,extra]);
+});
+test('Équipements : doublons, stockage corrompu et fiche changée avant suppression ne perdent aucun octet',async()=>{
+ const a=eqRow('a');
+ for(const seed of ['{corrompu',JSON.stringify([a,a]),JSON.stringify([a,{invalid:1}])]){
+  const e=await boot('equipements.html',{[eqKey]:seed});e.get('name').value='Nouvelle fiche';
+  await e.get('form').fire('submit');assert.equal(e.memory.get(eqKey),seed);assert.match(e.get('status').textContent,/Aucune modification autorisée/);
+ }
+ const e=await boot('equipements.html',{[eqKey]:JSON.stringify([a])});
+ const del=e.get('list').children[0].children.at(-1).children[0];
+ const changed={...a,notes:'Modifié ailleurs'};e.memory.set(eqKey,JSON.stringify([changed]));
+ await del.fire('click');assert.deepEqual(JSON.parse(e.memory.get(eqKey)),[changed]);assert.match(e.get('status').textContent,/aucune suppression/);
+});
+test('Équipements : une date invalide ancienne n’est pas effacée par une correction sans rapport',async()=>{
+ const original=eqRow('a',{maintenance:'2026-02-31'});
+ const e=await boot('equipements.html',{[eqKey]:JSON.stringify([original])});
+ await e.get('list').children[0].children.at(-1).children[1].fire('click');
+ assert.match(e.get('status').textContent,/date ancienne est illisible/);
+ // Native date inputs render invalid legacy calendar dates as blank.
+ e.get('maintenance').value='';e.get('ref').value='Modèle retrouvé';await e.get('form').fire('submit');
+ assert.deepEqual(JSON.parse(e.memory.get(eqKey)),[{...original,ref:'Modèle retrouvé'}]);
+ await e.get('list').children[0].children.at(-1).children[1].fire('click');
+ e.get('maintenance').value='2027-01-15';await e.get('form').fire('submit');
+ assert.deepEqual(JSON.parse(e.memory.get(eqKey)),[{...original,ref:'Modèle retrouvé',maintenance:'2027-01-15'}]);
+});
