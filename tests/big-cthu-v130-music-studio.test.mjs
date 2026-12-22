@@ -192,7 +192,7 @@ test('Studio : ni un filtre ni une mise à jour concurrente ne détruit un broui
  form.listeners.submit({preventDefault(){}});
  assert.equal(env.writes(),0);assert.equal(env.rows()[0].note,'Note enregistrée ailleurs');assert.equal(input.value,'Mon brouillon local');
  assert.match(env.nodes.get('studio-status').textContent,/brouillon est conservé/);
- form.children[1].children[1].listeners.click();
+ form.children.at(-1).children[1].listeners.click();
  assert.equal(env.list()[0].children[2].textContent,'Note enregistrée ailleurs');assert.equal(env.writes(),0);
 });
 test('Studio : les nouveaux contrôles sont accessibles et l’Academy est préservée',async()=>{
@@ -201,7 +201,7 @@ test('Studio : les nouveaux contrôles sont accessibles et l’Academy est prés
  assert.match(page,/<option value="done">Terminés<\/option>/);
  assert.match(page,/id="studio-archive-count"[^>]*aria-live="polite"/);
  assert.match(page,/bobinch-academy\.quentin-dumont70\.chatgpt\.site/);
- assert.match(page,/musique-studio\.js\?v=135/);
+ assert.match(page,/musique-studio\.js\?v=136/);
 });
 
 test('Studio : reprendre le dernier actif depuis les archives sans écrire ni perdre un brouillon',async()=>{
@@ -244,4 +244,20 @@ test('Studio : reprise planifiée, changement dans un autre onglet et absence de
  env.event('storage',{key:KEY});
  assert.equal(panel.hidden,true);
  assert.equal(env.writes(),0);
+});
+
+test('Studio : renommer une piste sans prochaine action, protéger les changements concurrents',async()=>{
+ const initial={...legacy,status:'active',note:''};
+ const env=await setup({seed:JSON.stringify([initial,workout])});
+ let card=env.list()[0];
+ card.children.at(-1).children.find(x=>x.textContent.includes('Modifier')).listeners.click();
+ let form=card.querySelector('.studio-edit'),title=form.children[1].children[0];
+ assert.equal(title.value,initial.title);title.value='Nouveau titre fictif';
+ form.listeners.submit({preventDefault(){}});
+ assert.equal(env.rows()[0].title,'Nouveau titre fictif');assert.equal(env.rows()[0].id,initial.id);assert.equal(env.rows()[0].note,'');assert.equal(env.rows()[0].metric,initial.metric);assert.deepEqual(env.rows()[1],workout);
+ card=env.list()[0];card.children.at(-1).children.find(x=>x.textContent.includes('Modifier')).listeners.click();
+ form=card.querySelector('.studio-edit');title=form.children[1].children[0];title.value='Mon brouillon';
+ env.data.set(KEY,JSON.stringify([{...env.rows()[0],title:'Autre onglet'},workout]));form.listeners.submit({preventDefault(){}});
+ assert.equal(env.rows()[0].title,'Autre onglet');assert.equal(title.value,'Mon brouillon');assert.equal(env.writes(),1);
+ assert.match(env.nodes.get('studio-status').textContent,/brouillon est conservé/);
 });
