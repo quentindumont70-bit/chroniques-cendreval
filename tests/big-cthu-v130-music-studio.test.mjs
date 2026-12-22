@@ -15,7 +15,7 @@ function fake({seed,failWrites=false,confirm=true}={}){
   addEventListener(key,cb){this.listeners[key]=cb},
   setAttribute(key,value){this.attrs[key]=value},
   focus(){this.focused=true},classList:{add(){}}});
- for(const id of ['studio-form','studio-title','studio-next','studio-list','studio-count','studio-status','studio-view','studio-search','studio-archive-count'])nodes.set(id,create());
+ for(const id of ['studio-form','studio-title','studio-next','studio-list','studio-count','studio-status','studio-view','studio-search','studio-archive-count','studio-resume','studio-resume-title','studio-resume-note','studio-resume-button'])nodes.set(id,create());
  const find=(node,id)=>node.id===id?node:node.children.map(child=>find(child,id)).find(Boolean);
  const document={readyState:'complete',getElementById:id=>nodes.get(id)||find(nodes.get('studio-list'),id),createElement:create,addEventListener(){}};
  let writes=0;
@@ -201,5 +201,47 @@ test('Studio : les nouveaux contrôles sont accessibles et l’Academy est prés
  assert.match(page,/<option value="done">Terminés<\/option>/);
  assert.match(page,/id="studio-archive-count"[^>]*aria-live="polite"/);
  assert.match(page,/bobinch-academy\.quentin-dumont70\.chatgpt\.site/);
- assert.match(page,/musique-studio\.js\?v=134/);
+ assert.match(page,/musique-studio\.js\?v=135/);
+});
+
+test('Studio : reprendre le dernier actif depuis les archives sans écrire ni perdre un brouillon',async()=>{
+ const active={...legacy,id:'active-demo',date:'2026-11-14',status:'active',title:'Actif fictif'};
+ const planned={...legacy,id:'planned-demo',date:'2026-11-15'};
+ const env=await setup({seed:JSON.stringify([active,planned,workout])});
+ assert.equal(env.nodes.get('studio-resume-title').textContent,active.title);
+ env.changeView('done');env.search('inconnu');
+ const resume=env.nodes.get('studio-resume-button');
+ resume.listeners.click();
+ assert.equal(env.nodes.get('studio-view').value,'open');
+ assert.equal(env.nodes.get('studio-search').value,'');
+ const card=env.document.getElementById('studio-active-demo');
+ assert.equal(card.focused,true);
+ assert.equal(env.writes(),0);
+ const edit=card.children.at(-1).children.find(x=>x.textContent.includes('Modifier'));
+ edit.listeners.click();
+ const snapshot=env.list()[0];
+ resume.listeners.click();
+ assert.equal(env.list()[0],snapshot);
+ assert.match(env.nodes.get('studio-status').textContent,/avant de changer/);
+ assert.equal(env.writes(),0);
+});
+
+test('Studio : reprise planifiée, changement dans un autre onglet et absence de projet ouvert',async()=>{
+ const active={...legacy,id:'other-tab-active',title:'Nouveau projet fictif',status:'active'};
+ const env=await setup({seed:JSON.stringify([legacy,workout])});
+ const panel=env.nodes.get('studio-resume'),resume=env.nodes.get('studio-resume-button');
+ assert.equal(panel.hidden,false);
+ assert.equal(resume.textContent,'Ouvrir le prochain projet');
+ resume.listeners.click();
+ assert.equal(env.document.getElementById('studio-old-song').focused,true);
+ env.data.set(KEY,JSON.stringify([legacy,active,workout]));
+ env.event('storage',{key:KEY});
+ assert.equal(resume.textContent,'Reprendre ce projet');
+ assert.equal(env.nodes.get('studio-resume-title').textContent,active.title);
+ resume.listeners.click();
+ assert.equal(env.document.getElementById('studio-other-tab-active').focused,true);
+ env.data.set(KEY,JSON.stringify([{...legacy,status:'done'},{...active,status:'done'},workout]));
+ env.event('storage',{key:KEY});
+ assert.equal(panel.hidden,true);
+ assert.equal(env.writes(),0);
 });
