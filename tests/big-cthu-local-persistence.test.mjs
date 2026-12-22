@@ -593,3 +593,61 @@ test('Équipements : une date invalide ancienne n’est pas effacée par une cor
  e.get('maintenance').value='2027-01-15';await e.get('form').fire('submit');
  assert.deepEqual(JSON.parse(e.memory.get(eqKey)),[{...original,ref:'Modèle retrouvé',maintenance:'2027-01-15'}]);
 });
+
+const mealKey='big-cthu-v2-meals-v1';
+function mealDay(offset){
+ const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7+offset);
+ return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
+}
+const mealRow=(id,fields={})=>({id,date:mealDay(0),meal:'Dîner',recipe:'Repas fictif '+id,portions:'2',ingredients:'Oignons 2',status:'Prévu',...fields});
+const mealCards=e=>e.get('entries').children.filter(x=>x.className==='item');
+const mealNames=e=>mealCards(e).map(x=>x.children[0].textContent);
+const mealShopping=e=>e.get('shopping').children.filter(x=>x.className==='shoppingItem').map(x=>x.textContent);
+test('Repas : courses limitées à la semaine choisie, même depuis la recherche ou l’historique',async()=>{
+ const current=mealRow('current',{ingredients:'Œufs 6\nTomate 2'}),last=mealRow('last',{date:mealDay(-1),ingredients:'Ancienne pomme'}),next=mealRow('next',{date:mealDay(7),ingredients:'Futur concombre'}),same=mealRow('sun',{date:mealDay(6),ingredients:'Œufs 6\nTomate 4'}),prepared=mealRow('done',{status:'Préparé',ingredients:'Non nécessaire'});
+ const e=await boot('repas.html',{[mealKey]:JSON.stringify([last,next,current,same,prepared])});
+ assert.deepEqual(mealShopping(e),['Œufs 6','Tomate 2','Tomate 4']);
+ e.get('search').value='Fictif current';await e.get('search').fire('input');
+ assert.deepEqual(mealNames(e),[current.recipe]);assert.deepEqual(mealShopping(e),['Œufs 6','Tomate 2','Tomate 4']);
+ e.get('search').value='';await e.get('search').fire('input');await e.get('history-mode').fire('click');
+ assert.equal(mealCards(e).length,5);assert.deepEqual(mealShopping(e),['Œufs 6','Tomate 2','Tomate 4']);
+ await e.get('next-week').fire('click');assert.deepEqual(mealNames(e),[next.recipe]);assert.deepEqual(mealShopping(e),['Futur concombre']);
+ await e.get('copyShopping').fire('click');assert.equal(e.get('shopping-text').value,'Futur concombre');
+ await e.get('prev-week').fire('click');assert.deepEqual(mealShopping(e),['Œufs 6','Tomate 2','Tomate 4']);assert.match(e.get('shopping-message').textContent,/actualisée/);
+ await e.get('prev-week').fire('click');assert.deepEqual(mealShopping(e),['Ancienne pomme']);
+ await e.get('current-week').fire('click');assert.deepEqual(mealShopping(e),['Œufs 6','Tomate 2','Tomate 4']);
+ assert.deepEqual(JSON.parse(e.memory.get(mealKey)),[last,next,current,same,prepared]);
+});
+test('Repas : préparer et remettre en prévu changent seulement le statut, sans fausse écriture après quota',async()=>{
+ const row=mealRow('a',{unknown:{safe:true},ingredients:'Œufs 6'}),other=mealRow('b',{date:mealDay(7)});
+ const seed=JSON.stringify([row,other]),e=await boot('repas.html',{[mealKey]:seed});
+ const action=()=>mealCards(e)[0].children.at(-1).children[0];
+ e.setFull(true);await action().fire('click');assert.equal(e.memory.get(mealKey),seed);assert.deepEqual(mealShopping(e),['Œufs 6']);
+ e.setFull(false);await action().fire('click');assert.deepEqual(JSON.parse(e.memory.get(mealKey)),[{...row,status:'Préparé'},other]);assert.deepEqual(mealShopping(e),[]);
+ await action().fire('click');assert.deepEqual(JSON.parse(e.memory.get(mealKey)),[row,other]);assert.deepEqual(mealShopping(e),['Œufs 6']);
+});
+test('Repas : correction du plat et report de semaine préservent les autres champs et repas concurrent ajoutés',async()=>{
+ const base=mealRow('a',{oldField:55}),other=mealRow('b',{date:mealDay(8)});
+ const e=await boot('repas.html',{[mealKey]:JSON.stringify([base,other])});
+ await mealCards(e)[0].children.at(-1).children[1].fire('click');
+ e.get('date').value=mealDay(7);e.get('recipe').value='Soupe à corriger';
+ const newRow=mealRow('c',{date:mealDay(8)});e.memory.set(mealKey,JSON.stringify([base,other,newRow]));
+ e.setFull(true);await e.get('form').fire('submit');assert.equal(e.get('recipe').value,'Soupe à corriger');assert.deepEqual(JSON.parse(e.memory.get(mealKey)),[base,other,newRow]);
+ e.setFull(false);await e.get('form').fire('submit');
+ assert.deepEqual(JSON.parse(e.memory.get(mealKey)),[{...base,date:mealDay(7),recipe:'Soupe à corriger'},other,newRow]);
+ assert.equal(e.get('meal-form-heading').textContent,'Nouvelle entrée');assert.ok(mealNames(e).includes('Soupe à corriger'));
+});
+test('Repas : conflit ou stock corrompu ne détruit ni brouillon ni données',async()=>{
+ const a=mealRow('a'),e=await boot('repas.html',{[mealKey]:JSON.stringify([a])});
+ await mealCards(e)[0].children.at(-1).children[1].fire('click');
+ e.get('recipe').value='Mon brouillon';
+ const ext={...a,recipe:'Autre onglet'};e.memory.set(mealKey,JSON.stringify([ext]));
+ await e.get('form').fire('submit');assert.equal(e.get('recipe').value,'Mon brouillon');assert.deepEqual(JSON.parse(e.memory.get(mealKey)),[ext]);assert.match(e.get('meal-status').textContent,/brouillon est conservé/);
+ await e.get('cancel-meal').fire('click');
+ const del=mealCards(e)[0].children.at(-1).children[2];
+ const newer={...ext,portions:'4'};e.memory.set(mealKey,JSON.stringify([newer]));await del.fire('click');assert.deepEqual(JSON.parse(e.memory.get(mealKey)),[newer]);
+ for(const malformed of ['{corrompu',JSON.stringify([a,a]),JSON.stringify([a,{invalid:1}])]){
+  const m=await boot('repas.html',{[mealKey]:malformed});m.get('recipe').value='Nouvelle recette';
+  await m.get('form').fire('submit');assert.equal(m.memory.get(mealKey),malformed);assert.match(m.get('meal-status').textContent,/Aucune modification autorisée/);
+ }
+});
