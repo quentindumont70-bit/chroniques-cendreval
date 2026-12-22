@@ -98,3 +98,18 @@ test('Contrôles tactiles et cache public : recherche indépendante et aucun cha
  assert.equal(worker.match(/const CACHE='([^']+)'/)[1],diagnostic.match(/const CACHE_NAME='([^']+)'/)[1]);
  assert.match(html,/<script src="\.\/kitchen-shared.js"><\/script>/);
 });
+
+test('Kitchen: accès direct à une étape préserve le minuteur, les ingrédients et le stock',()=>{
+ const steps=['Une.','Deux.','Trois.'],r=recipe('recette-synthetique','Fictive','Test',10,[['A',1],['B',2]],[1,1,1,1]);r[5]=steps.join(' ');
+ const initial={id:r[0],session:'session-test',portions:2,step:0,checked:[true,false],stockDone:false,deadline:50000,remaining:22000,duration:60000};
+ let raw=JSON.stringify(initial),writes=0,fail=false;
+ const nodes={},el=(tag,text)=>({tag,textContent:text,attrs:{},children:[],append(...v){this.children.push(...v)},replaceChildren(){this.children=[]},setAttribute(k,v){this.attrs[k]=v},focus(){this.focused=true}}),$=id=>nodes[id]??=el(id);
+ const ctx={RECIPES:[r],el,$,localStorage:{getItem:()=>raw,setItem(k,v){assert.equal(k,'big-cthu-kitchen-cook-v1');writes++;if(fail)throw Error('quota');raw=v}}};
+ vm.runInNewContext(extract('const COOKKEY=','function startCooking(')+extract('function renderCookStepMap(','function left()')+'function renderCook(){renderCookStepMap(stepsFor(cookingRecipes.get(cooking.id)))};globalThis.view={renderCook,get:()=>cooking,replace:s=>cooking=s}',ctx);
+ const map=$('cookStepMap'),items=$('cookStepList');map.open=true;ctx.view.renderCook();
+ assert.equal(items.children[0].children[0].attrs['aria-current'],'step');items.children[0].children[0].onclick();assert.equal(writes,0);assert.equal(map.open,false);
+ map.open=true;items.children[2].children[0].onclick();assert.equal(writes,1);assert.deepEqual(JSON.parse(raw),{...initial,step:2});assert.equal(items.children[2].children[0].attrs['aria-current'],'step');assert.equal($('cookStep').focused,true);assert.equal(map.open,false);
+ map.open=true;fail=true;items.children[1].children[0].onclick();assert.equal(ctx.view.get().step,2);assert.equal(map.open,true);assert.equal(writes,2);
+ fail=false;raw=JSON.stringify({...initial,session:'autre'});items.children[0].children[0].onclick();assert.equal(writes,2);assert.equal(map.open,true);assert.match($('cookStorage').textContent,/modifiée ailleurs/);
+ ctx.view.replace({...initial,session:'autre'});items.children[2].children[0].onclick();assert.equal(writes,2);
+});
