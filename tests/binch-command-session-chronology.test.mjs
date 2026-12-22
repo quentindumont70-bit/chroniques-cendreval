@@ -65,3 +65,18 @@ test('La Binch : copier les quêtes de la vue sans écrire',async()=>{
  n('search').input({target:{value:'absente'}});assert.equal(n('copy').disabled,true);assert.equal(n('export').hidden,true);
  n('search').input({target:{value:''}});values['grimoire.hub.v3']=JSON.stringify({data:{pseudo:'AutreFictif'}});events['grimoire:sync']();assert.equal(n('copy').disabled,true);assert.equal(n('export').value,'');await n('copy').click();assert.equal(clip.length,1);assert.equal(writes,0);
 });
+
+test('La Binch : état réel des épingles, filtre et échec de stockage',()=>{
+ const js=readFileSync(new URL('../public/binch/command-questlog.js',import.meta.url),'utf8');
+ let fail=false,calls=0;const pinned=new Set(['quest:10']),listeners={},nodes={};
+ const el=()=>({children:[],attr:{},append(...x){this.children.push(...x)},set textContent(v){this.text=v;if(v==='')this.children=[]},setAttribute(k,v){this.attr[k]=v},addEventListener(k,f){this[k]=f},focus(){this.focused=true}});
+ for(const id of ['search','filter','import','status','list','copy','copy-status','export','pin-status'])nodes['binch-command-quest-'+id]=el();
+ nodes['page-command']={querySelector:()=>({querySelector:()=>({after(){}})})};
+ const n=id=>nodes['binch-command-quest-'+id],btn=()=>n('list').children[0]?.children[2];
+ const values={'grimoire.hub.v3':JSON.stringify({data:{pseudo:'Demo'}}),'grimoire.bridge.last':JSON.stringify({name:'Demo',questLogAPI:'synthetic',questLog:[{id:10,title:'Quête fictive',complete:true},{id:11,title:'Deuxième',complete:false}]})};
+ const win={addEventListener(){},BinchPinned:{has:id=>pinned.has(id),set({id}){calls++;if(!fail){if(pinned.has(id))pinned.delete(id);else pinned.add(id)}listeners['binch:pins-changed']?.()}}};
+ runInNewContext(js,{document:{readyState:'complete',getElementById:id=>nodes[id]??n('list').children.find(x=>x.children?.[2]?.id===id)?.children[2],createElement:el,addEventListener:(k,fn)=>listeners[k]=fn},window:win,localStorage:{getItem:k=>values[k]}});
+ assert.equal(btn().attr['aria-pressed'],'true');fail=true;btn().click();assert.equal(btn().attr['aria-pressed'],'true');assert.match(n('pin-status').text,/Aucun changement/);
+ fail=false;n('filter').change({target:{value:'pinned'}});assert.equal(n('list').children.length,1);btn().click();assert.equal(btn(),undefined);assert.equal(n('filter').focused,true);assert.equal(pinned.has('quest:10'),false);
+ pinned.add('quest:11');listeners['binch:pins-changed']();assert.equal(btn().attr['aria-pressed'],'true');assert.equal(calls,2);
+});
