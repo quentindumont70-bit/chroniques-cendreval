@@ -1069,8 +1069,24 @@ function useConditions(r){
 function paint(){
  const all=read(localStorage),history=q('sp-route-history'),best=q('sp-route-pb');const words=norm(find.value).split(/\s+/).filter(Boolean);const rows=words.length?all.filter(r=>words.every(w=>norm(label(r)).includes(w))):all;q('sp-route-count').textContent=rows.length+' résultat(s) sur '+all.length+' · '+Math.min(rows.length,shown)+' affiché(s)';clearFind.hidden=!find.value;more.hidden=rows.length<=shown;
  history.replaceChildren();best.replaceChildren();
- const matchingTypes=new Set(rows.map(type));
- for(const {row,value} of pbs(all).filter(pb=>matchingTypes.has(type(pb.row))))best.append(E('li',row.name+' · '+value+' '+units[row.unit]+' · '+conditions(row)+' · '+row.date));
+ const matchingTypes=new Set(rows.map(type)),comparables=new Map();
+ for(const row of all){if(!row.propre||![row.variant,row.load,row.tempo].every(Boolean))continue;const k=type(row);if(!matchingTypes.has(k))continue;const series=comparables.get(k)||[];series.push(row);comparables.set(k,series);}
+ for(const {row,value} of pbs(all).filter(pb=>matchingTypes.has(type(pb.row)))){
+  const item=E('li',row.name+' · '+value+' '+units[row.unit]+' · '+conditions(row)+' · '+row.date),details=E('details',''),summary=E('summary','Comparer les séries : '+row.name);
+  details.append(summary);
+  const ordered=(comparables.get(type(row))||[]).slice().reverse().sort((a,b)=>b.date.localeCompare(a.date));
+  const recent=ordered.slice(0,8),byDay=new Map();
+  for(const sample of ordered)byDay.set(sample.date,Math.max(byDay.get(sample.date)||0,...sample.series));
+  const list=E('ol','');
+  for(const sample of recent)list.append(E('li',sample.date+' · '+sample.series.join(' / ')+' '+units[sample.unit]));
+  const [last,prior]=byDay;
+  details.append(E('p','Seules les séries propres avec mêmes variante, charge, tempo et unité sont comparées. Au plus 8 entrées récentes.'),list);
+  if(last&&prior){
+   const delta=last[1]-prior[1];
+   details.append(E('p','Meilleure série : '+(delta>0?'+':'')+delta+' '+units[row.unit]+' depuis la dernière date comparable ('+prior[0]+').'));
+  }
+  item.append(details);best.append(item);
+ }
  if(!best.childElementCount)best.append(E('li','Pas encore de repère comparable. Indique la variante, la charge et le tempo des séries propres.'));
  for(const r of rows.slice().reverse().sort((x,y)=>y.date.localeCompare(x.date)).slice(0,shown)){
   const line=E('li',''),button=E('button','Reprendre les conditions');
