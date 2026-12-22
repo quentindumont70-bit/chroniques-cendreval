@@ -97,3 +97,48 @@ d.set('grimoire.hub.v3',JSON.stringify({data:{pseudo:'Demo',level:21},race:'Taur
 n('binch-session-refresh').onclick();a.equal(note.value,'Brouillon fictif');retry.onclick();a.equal(writes,3);a.equal(JSON.parse(d.get(key)).notes,'Brouillon fictif');
 reset.onclick();a.equal(writes,4);a.deepEqual(JSON.parse(d.get(key)).done,{});a.equal(JSON.parse(d.get(key)).notes,'Brouillon fictif');
 });
+
+const prepSource=readFileSync(new URL('../public/binch/dungeon-prep.js',import.meta.url),'utf8');
+const prepModule={exports:{}};
+runInNewContext(prepSource,{module:prepModule},{timeout:1000});
+const prep=prepModule.exports;
+const plain=v=>JSON.parse(JSON.stringify(v));
+const prepEvent=(id,date,fields={})=>({id,date,time:'20:30',title:'Ragefeu guilde fictive',kind:'Donjon',size:5,attendees:[],done:false,...fields});
+test('Donjon : une sortie garde ses propres coches et notes, sans migration destructrice du libre',()=>{
+ const old={dungeon:'Ragefeu',notes:{Ragefeu:'Ancien préparatif'},checked:{Ragefeu:{gear:true}},other:{safe:true}};
+ const base=prep.parse(JSON.stringify(old));
+ let next=prep.changedState(base,'Ragefeu','sortie-a','select');
+ next=prep.changedState(next,'Ragefeu','sortie-a','check',{id:'quests',value:true});
+ next=prep.changedState(next,'Ragefeu','sortie-a','note','Quêtes de vendredi');
+ next=prep.changedState(next,'Ragefeu','sortie-b','select');
+ assert.deepEqual(plain(next.checked),{Ragefeu:{gear:true},[prep.contextKey('Ragefeu','sortie-a')]:{quests:true}});
+ assert.equal(next.notes[prep.contextKey('Ragefeu','sortie-b')],undefined);
+ assert.equal(next.notes.Ragefeu,'Ancien préparatif');
+ next=prep.changedState(next,'Ragefeu','sortie-a','clear');
+ assert.deepEqual(plain(next.notes),old.notes);assert.deepEqual(plain(next.checked),old.checked);assert.deepEqual(plain(next.other),old.other);
+ assert.notEqual(prep.contextKey('Ragefeu','a'),prep.contextKey('sortie:Ragefeu:a'));
+ assert.deepEqual(plain(prep.parse(JSON.stringify(next))),plain(next));
+});
+test('Donjon : sorties valides seulement, identité stable et doublons refusés',()=>{
+ const dungeon={name:'Ragefeu'};
+ const a=prepEvent('first','2026-12-22'),b=prepEvent('second','2026-12-23');
+ const rows=[b,a,prepEvent('past','2026-12-21'),prepEvent('week','2026-12-22',{kind:'Raid'}),prepEvent('invalid','2026-02-31'),prepEvent('done','2026-12-22',{done:true}),prepEvent('dup','2026-12-24'),prepEvent('dup','2026-12-25')];
+ assert.deepEqual(plain(prep.matchingEvents(dungeon,rows,'2026-12-22')).map(v=>v.id),['first','second']);
+ assert.equal(prep.matchingEvents(dungeon,Array.from({length:101},()=>a),'2026-12-22').length,0);
+});
+test('Donjon : rôle flexible ne comble aucun poste automatiquement ; rôles ambigus et tailles atypiques',()=>{
+ const attendees=[{name:'T fictif',role:'Tank',status:'Confirmé'},{name:'F fictif',role:'Flexible',status:'Confirmé'},{name:'D fictif',role:'DPS',status:'Confirmé'},{name:'S fictif',role:'Soigneur',status:'Incertain'}];
+ const event=prepEvent('a','2026-12-22',{attendees}),r=prep.rosterCoverage(event);
+ assert.deepEqual(plain(r.gaps),{Tank:0,Soigneur:1,DPS:2});assert.equal(r.remaining,2);
+ assert.match(prep.coverageLines(event,r).join(' '),/Flexible 1 \(non assigné\)/);
+ const duplicate=prepEvent('b','2026-12-22',{attendees:[...attendees,{...attendees[0],role:'Soigneur'}]});
+ assert.equal(prep.rosterCoverage(duplicate).ambiguous,true);assert.equal(prep.rosterCoverage(duplicate).gaps,null);
+ assert.equal(prep.rosterCoverage({...event,size:10}).gaps,null);
+ assert.equal(prep.rosterCoverage({...event,size:2}).excess,1);
+});
+test('Donjon : import malformed bloqué, sauvegarde locale autorise seulement la clé exacte',()=>{
+ for(const bad of ['{corrompu','[]',JSON.stringify({dungeon:'x',checked:{x:{gear:'oui'}}}),JSON.stringify({notes:{x:1}}),JSON.stringify({contexts:{x:'?'}}),'x'.repeat(200001)])assert.throws(()=>prep.parse(bad));
+ const backup=readFileSync(new URL('../public/binch/local-backup.js',import.meta.url),'utf8');assert.match(backup,/const EXACT=\[[^\]]*'binch\.dungeon\.prep\.v1'/);
+ const index=readFileSync(new URL('../public/binch/index.html',import.meta.url),'utf8');
+ assert.match(index,/dungeon-prep\.js\?v=005/);assert.match(index,/dungeon-prep\.css\?v=002/);assert.match(index,/local-backup\.js\?v=003/);
+});
