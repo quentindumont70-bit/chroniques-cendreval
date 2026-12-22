@@ -15,7 +15,7 @@ function fake({seed,failWrites=false,confirm=true}={}){
   addEventListener(key,cb){this.listeners[key]=cb},
   setAttribute(key,value){this.attrs[key]=value},
   focus(){this.focused=true},classList:{add(){}}});
- for(const id of ['studio-form','studio-title','studio-next','studio-list','studio-count','studio-status','studio-view','studio-search','studio-archive-count','studio-resume','studio-resume-title','studio-resume-note','studio-resume-button'])nodes.set(id,create());
+ for(const id of ['studio-form','studio-title','studio-next','studio-list','studio-count','studio-status','studio-view','studio-search','studio-archive-count','studio-release-count','studio-resume','studio-resume-title','studio-resume-note','studio-resume-button'])nodes.set(id,create());
  const find=(node,id)=>node.id===id?node:node.children.map(child=>find(child,id)).find(Boolean);
  const document={readyState:'complete',getElementById:id=>nodes.get(id)||find(nodes.get('studio-list'),id),createElement:create,addEventListener(){}};
  let writes=0;
@@ -201,7 +201,7 @@ test('Studio : les nouveaux contrôles sont accessibles et l’Academy est prés
  assert.match(page,/<option value="done">Terminés<\/option>/);
  assert.match(page,/id="studio-archive-count"[^>]*aria-live="polite"/);
  assert.match(page,/bobinch-academy\.quentin-dumont70\.chatgpt\.site/);
- assert.match(page,/musique-studio\.js\?v=136/);
+ assert.match(page,/musique-studio\.js\?v=137/);
 });
 
 test('Studio : reprendre le dernier actif depuis les archives sans écrire ni perdre un brouillon',async()=>{
@@ -260,4 +260,73 @@ test('Studio : renommer une piste sans prochaine action, protéger les changemen
  env.data.set(KEY,JSON.stringify([{...env.rows()[0],title:'Autre onglet'},workout]));form.listeners.submit({preventDefault(){}});
  assert.equal(env.rows()[0].title,'Autre onglet');assert.equal(title.value,'Mon brouillon');assert.equal(env.writes(),1);
  assert.match(env.nodes.get('studio-status').textContent,/brouillon est conservé/);
+});
+
+const release=card=>card.children.find(x=>x.className==='studio-release');
+const releaseButton=(env,name)=>release(env.list()[0]).children.flatMap(x=>[x,...x.children]).find(x=>x.textContent===name);
+test('Studio : suivi facultatif jusqu’à sortie vérifiée, sans modifier statut ni date ni autres passions',async()=>{
+ const original={...legacy,status:'done',extra:{keep:true}};
+ const seed=JSON.stringify([workout,original]);
+ const env=await setup({seed});
+ env.changeView('done');assert.equal(env.writes(),0);
+ releaseButton(env,'Activer le suivi').listeners.click();
+ assert.deepEqual(env.rows()[1],{...original,studioReleaseV1:0});
+ env.changeView('release');assert.deepEqual(titles(env),[original.title]);
+ for(let i=1;i<=5;i++){
+  releaseButton(env,'Valider cette étape').listeners.click();
+  assert.deepEqual(env.rows(),[workout,{...original,studioReleaseV1:i}]);
+ }
+ assert.deepEqual(titles(env),[]);
+ assert.match(env.nodes.get('studio-release-count').textContent,/1 sortie\(s\) déclarée/);
+ env.changeView('done');releaseButton(env,'Corriger la dernière étape').listeners.click();
+ assert.deepEqual(env.rows(),[workout,{...original,studioReleaseV1:4}]);
+ env.changeView('release');assert.deepEqual(titles(env),[original.title]);
+ assert.equal(env.writes(),7);
+});
+test('Studio : aucune écriture/recul silencieux avec confirmation refusée, conflit ou suivi inconnu',async()=>{
+ const entry={...legacy,studioReleaseV1:1,extra:42};
+ const seed=JSON.stringify([entry,workout]);
+ const refused=await setup({seed,confirm:false});releaseButton(refused,'Valider cette étape').listeners.click();assert.equal(refused.writes(),0);
+ const env=await setup({seed});
+ const stale=releaseButton(env,'Valider cette étape');
+ env.data.set(KEY,JSON.stringify([{...entry,studioReleaseV1:3},workout]));
+ stale.listeners.click();assert.equal(env.rows()[0].studioReleaseV1,3);assert.equal(env.writes(),0);
+ assert.match(env.nodes.get('studio-status').textContent,/changé ailleurs/);
+ const corrupted={...entry,studioReleaseV1:{futureFormat:true}};
+ const unknown=await setup({seed:JSON.stringify([corrupted,workout])});
+ assert.match(release(unknown.list()[0]).children[0].textContent,/indisponible/);
+ assert.equal(releaseButton(unknown,'Valider cette étape'),undefined);
+ assert.equal(unknown.writes(),0);assert.deepEqual(unknown.rows()[0],corrupted);
+});
+test('Studio : un suivi préserve les champs concurrents non liés et respecte un brouillon actif',async()=>{
+ const entry={...legacy,status:'active',studioReleaseV1:2};
+ const env=await setup({seed:JSON.stringify([entry,workout])});
+ const next=releaseButton(env,'Valider cette étape');
+ env.data.set(KEY,JSON.stringify([{...entry,note:'Action actualisée ailleurs',newField:77},workout]));
+ next.listeners.click();
+ assert.deepEqual(env.rows()[0],{...entry,note:'Action actualisée ailleurs',newField:77,studioReleaseV1:3});
+ const card=env.list()[0];card.children.at(-1).children.find(x=>x.textContent.includes('Modifier')).listeners.click();
+ const form=card.querySelector('.studio-edit'),input=form.children[0].children[0];input.value='Note à garder';
+ releaseButton(env,'Valider cette étape').listeners.click();assert.equal(env.writes(),1);
+ assert.equal(input.value,'Note à garder');assert.equal(env.list()[0],card);
+ assert.match(env.nodes.get('studio-status').textContent,/avant de changer/);
+});
+test('Studio : contrôle sortie accessible et statique, sans confondre publication et statut local',async()=>{
+ const page=await read('musique.html');assert.match(page,/<option value="release">Sorties à préparer<\/option>/);assert.match(page,/id="studio-release-count"[^>]*aria-live="polite"/);
+ const ss=await read('musique-studio.js');assert.match(ss,/Aucun envoi ni changement sur Suno ou YouTube/);
+ assert.doesNotMatch(ss,/fetch\(|XMLHttpRequest|WebSocket/);
+});
+test('Studio : un interclassement entre relecture et sauvegarde est refusé',async()=>{
+ const entry={...legacy,studioReleaseV1:1};
+ const env=await setup({seed:JSON.stringify([entry,workout])});
+ const next=releaseButton(env,'Valider cette étape'),get=env.localStorage.getItem;
+ let reads=0;
+ env.localStorage.getItem=key=>{
+  if(key===KEY&&++reads===2)env.data.set(KEY,JSON.stringify([{...entry,studioReleaseV1:4},workout]));
+  return get(key);
+ };
+ next.listeners.click();
+ assert.equal(env.writes(),0);
+ assert.equal(env.rows()[0].studioReleaseV1,4);
+ assert.match(env.nodes.get('studio-status').textContent,/changé ailleurs/);
 });
