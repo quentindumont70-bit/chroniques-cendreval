@@ -10,14 +10,83 @@ const valid=x=>!!x&&typeof x.id==='string'&&x.id.length>0&&x.id.length<=120&&
  typeof x.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&
  typeof x.metric==='string'&&x.metric.length<=60&&
  typeof x.note==='string'&&x.note.length<=1200&&STATUS.includes(x.status);
-let blocked=false,rows=[],pageSize=PAGE,view='open',viewSearch='',draft=null;
-const VIEWS=['open','active','planned','done','all'];
+let blocked=false,rows=[],pageSize=PAGE,view='open',viewSearch='',draft=null,lastReadRaw=null;
+const VIEWS=['open','active','planned','done','release','all'];
+// Un suivi volontaire et distinct du statut de l'atelier. Aucune action sur Suno / YouTube.
+const RELEASE='studioReleaseV1';
+const RELEASE_STEPS=[
+ ['Générations rangées','Toutes les prises sont dans la playlist TO DO.'],
+ ['Sélection validée','Likes retenus, remixes à la fin ; playlist DONE.'],
+ ['Masters récupérés','WAV ou FLAC originaux, sans intermédiaire MP3.'],
+ ['Vidéos montées','Visuels et audio final vérifiés.'],
+ ['Sortie vérifiée','Publication vérifiée sur la plateforme choisie.']
+];
+const releaseOpen=new Set();
+function releaseProgress(item){
+ if(!Object.prototype.hasOwnProperty.call(item,RELEASE))return null;
+ return Number.isInteger(item[RELEASE])&&item[RELEASE]>=0&&item[RELEASE]<=RELEASE_STEPS.length?item[RELEASE]:-1;
+}
+function releaseChange(item,next){
+ if(draftGuard())return;
+ const prev=releaseProgress(item);
+ if(prev===-1||!Number.isInteger(next)||next<0||next>RELEASE_STEPS.length||
+   (prev===null?next!==0:Math.abs(next-prev)!==1))return;
+ const question=prev===null?'Ajouter un suivi de sortie à « '+item.title+' » ?':
+ next>prev?'Confirmer que cette étape est réellement terminée : '+RELEASE_STEPS[prev][0]+' ?':
+ 'Corriger le suivi : revenir à l’étape précédente ? Aucun fichier ni publication ne sera modifié.';
+ if(!confirm(question))return;
+ const loaded=currentData();if(!loaded)return;
+ const target=loaded.find(x=>x.id===item.id&&x.mode==='musique');
+ if(!target||target.title!==item.title||releaseProgress(target)!==prev){
+  rows=loaded;render(false);notice('Ce suivi a changé ailleurs : vérifie la liste actualisée.',true);return;
+ }
+ if(persist(loaded.map(x=>x.id===item.id?{...x,[RELEASE]:next}:x),lastReadRaw)){
+  releaseOpen.add(item.id);render(false);
+  $('studio-'+item.id)?.focus();
+  notice('Suivi local mis à jour. Aucun envoi ni changement sur Suno ou YouTube.');
+ }
+}
+function releasePanel(item){
+ const progress=releaseProgress(item),panel=element('details','studio-release');
+ panel.open=releaseOpen.has(item.id);
+ panel.addEventListener('toggle',()=>{if(panel.open)releaseOpen.add(item.id);else releaseOpen.delete(item.id)});
+ const label=progress===null?'＋ Suivre une sortie musicale':progress===-1?'Suivi de sortie indisponible':
+ 'Sortie · '+progress+'/'+RELEASE_STEPS.length+(progress===RELEASE_STEPS.length?' · vérifiée':'');
+ panel.append(element('summary','',label));
+ if(progress===-1){panel.append(element('p','muted','Format de suivi inconnu : données conservées sans modification.'));return panel}
+ if(progress===null){
+  panel.append(element('p','muted','Facultatif : suivre les étapes d’un album ou d’une piste, sans modifier son statut dans Studio.'));
+  const begin=element('button','','Activer le suivi');begin.type='button';
+  begin.addEventListener('click',()=>releaseChange(item,0));panel.append(begin);return panel;
+ }
+ const list=element('ol','studio-release-steps');
+ RELEASE_STEPS.forEach(([title,help],i)=>{
+  const li=element('li',i<progress?'release-checked':i===progress?'release-next':'release-pending');
+  li.append(element('strong','',(i<progress?'✓ ':i===progress?'→ ':'○ ')+title));
+  if(i===progress)li.append(element('span','muted',help));
+  list.append(li);
+ });
+ panel.append(list);
+ const actions=element('div','studio-release-actions');
+ if(progress<RELEASE_STEPS.length){
+  const next=element('button','','Valider cette étape');next.type='button';
+  next.setAttribute('aria-label','Valider '+RELEASE_STEPS[progress][0]+' pour '+item.title);
+  next.addEventListener('click',()=>releaseChange(item,progress+1));actions.append(next);
+ }
+ if(progress>0){
+  const back=element('button','','Corriger la dernière étape');back.type='button';
+  back.addEventListener('click',()=>releaseChange(item,progress-1));actions.append(back);
+ }
+ panel.append(actions,element('p','muted','Les étapes sont déclarées par toi. Studio ne vérifie ni ne modifie les plateformes.'));
+ return panel;
+}
+
 function draftGuard(){if(!draft)return false;notice('Enregistre ou annule les modifications avant de changer de vue.',true);draft.input.focus();return true}
 function changeView(next){view=VIEWS.includes(next)?next:'open';const control=$('studio-view');if(control)control.value=view;pageSize=PAGE}
 function openLink(){const item=rows.find(x=>x.mode==='musique'&&x.id===linkedProjectId());if(item)changeView(item.status==='done'?'done':'open')}
 function read(){
  try{
-  const raw=localStorage.getItem(KEY);
+  const raw=localStorage.getItem(KEY);lastReadRaw=raw;
   if(raw===null)return [];
   const data=JSON.parse(raw);
   if(!Array.isArray(data)||data.length>LIMIT||!data.every(valid)||
@@ -28,10 +97,11 @@ function read(){
 function notice(message,error=false){
  const el=$('studio-status');if(el){el.textContent=message;el.dataset.error=error?'true':'false'}
 }
-function persist(next){
+function persist(next,expectedRaw=undefined){
  if(blocked){notice('Données protégées : aucune modification enregistrée.',true);return false}
  try{
   const json=JSON.stringify(next);
+  if(expectedRaw!==undefined&&localStorage.getItem(KEY)!==expectedRaw){notice('Ce suivi a changé ailleurs : recharge la liste avant de continuer.',true);return false}
   localStorage.setItem(KEY,json);
   if(localStorage.getItem(KEY)!==json)throw Error('Write not confirmed');
   rows=next;notice('Enregistré localement dans ton atelier.');
@@ -75,7 +145,9 @@ function render(jumpToLink=true,alreadyVisible=null){
  if(!alreadyVisible)host.replaceChildren();
  const all=rows.filter(x=>x.mode==='musique');
  renderResume(all);
- const projects=all.filter(x=>view==='all'||(view==='open'?x.status!=='done':x.status===view))
+ const releases=all.map(releaseProgress).filter(x=>x!==null&&x>=0);
+ const releaseCount=$('studio-release-count');if(releaseCount)releaseCount.textContent=releases.filter(x=>x<RELEASE_STEPS.length).length+' sortie(s) à préparer · '+releases.filter(x=>x===RELEASE_STEPS.length).length+' sortie(s) déclarée(s) vérifiée(s).';
+ const projects=all.filter(x=>view==='all'||(view==='release'?releaseProgress(x)!==null&&releaseProgress(x)>=0&&releaseProgress(x)<RELEASE_STEPS.length:view==='open'?x.status!=='done':x.status===view))
   .sort((a,b)=>['active','planned','done'].indexOf(a.status)-['active','planned','done'].indexOf(b.status)||b.date.localeCompare(a.date));
  const archive=$('studio-archive-count');if(archive){const completed=all.filter(x=>x.status==='done').length;archive.textContent=completed+' terminé(s) conservé(s). Terminé dans Studio ne signifie pas publié sur YouTube ou Suno.'}
  const words=searchText(viewSearch).trim().split(/\s+/).filter(Boolean);
@@ -84,7 +156,7 @@ function render(jumpToLink=true,alreadyVisible=null){
   return words.every(w=>hay.includes(w));
  }):projects;
  const count=$('studio-count');if(count){const active=current.filter(x=>x.status==='active').length;count.textContent=words.length?current.length+' / '+projects.length+' projets':view==='open'?(active?active+' en cours · '+(current.length-active)+' à démarrer':current.length+' piste(s) à démarrer'):current.length+' projet(s)'}
- if(!current.length){host.append(element('p','muted',words.length?'Aucun projet trouvé. Efface ou change la recherche pour revoir tes projets.':view==='done'?'Aucune archive pour le moment.':view==='open'?'Aucun projet en cours : une idée suffit pour commencer.':'Aucun projet dans cette vue.'));return}
+ if(!current.length){host.append(element('p','muted',words.length?'Aucun projet trouvé. Efface ou change la recherche pour revoir tes projets.':view==='done'?'Aucune archive pour le moment.':view==='release'?'Aucune sortie à préparer. Active le suivi dans un projet.':view==='open'?'Aucun projet en cours : une idée suffit pour commencer.':'Aucun projet dans cette vue.'));return}
  const linkedId=words.length?'':linkedProjectId();
  const visible=current.slice(0,pageSize),linked=current.find(x=>x.id===linkedId);
  if(linked&&!visible.includes(linked))visible.unshift(linked);
@@ -94,6 +166,7 @@ function render(jumpToLink=true,alreadyVisible=null){
   card.id='studio-'+item.id;card.tabIndex=-1;
   card.append(name,date);
   if(item.note)card.append(element('p','',item.note));
+  card.append(releasePanel(item));
   const actions=element('div','project-actions');
   if(item.status==='done'){
    const reopen=element('button','','Réouvrir');
