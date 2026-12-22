@@ -57,10 +57,24 @@ function linkedProjectId(){
  if(!hash.startsWith('#studio='))return '';
  try{return decodeURIComponent(hash.slice(8))}catch{return ''}
 }
+function resumeCandidate(entries){
+ return entries.filter(x=>x.mode==='musique'&&x.status!=='done').sort((a,b)=>
+  (a.status==='active'?0:1)-(b.status==='active'?0:1)||b.date.localeCompare(a.date))[0];
+}
+function renderResume(entries){
+ const panel=$('studio-resume'),item=resumeCandidate(entries);
+ if(!panel)return;
+ panel.hidden=!item;
+ if(!item)return;
+ $('studio-resume-title').textContent=item.title;
+ $('studio-resume-note').textContent=item.note||'Aucune prochaine action renseignée.';
+ $('studio-resume-button').textContent=item.status==='planned'?'Ouvrir le prochain projet':'Reprendre ce projet';
+}
 function render(jumpToLink=true,alreadyVisible=null){
  const host=$('studio-list');if(!host)return;
  if(!alreadyVisible)host.replaceChildren();
  const all=rows.filter(x=>x.mode==='musique');
+ renderResume(all);
  const projects=all.filter(x=>view==='all'||(view==='open'?x.status!=='done':x.status===view))
   .sort((a,b)=>['active','planned','done'].indexOf(a.status)-['active','planned','done'].indexOf(b.status)||b.date.localeCompare(a.date));
  const archive=$('studio-archive-count');if(archive){const completed=all.filter(x=>x.status==='done').length;archive.textContent=completed+' terminé(s) conservé(s). Terminé dans Studio ne signifie pas publié sur YouTube ou Suno.'}
@@ -186,6 +200,18 @@ function setup(){
  });
  window.addEventListener('storage',event=>{if(event.key===KEY){blocked=false;if(draft){notice('Une autre page a changé l’atelier. Ton brouillon reste ici.',true);return}const loaded=read();if(loaded!==null)rows=loaded;render()}});
  const search=$('studio-search'),control=$('studio-view');
+ $('studio-resume-button')?.addEventListener('click',()=>{
+  if(draftGuard())return;
+  const loaded=currentData();if(loaded===null)return;
+  rows=loaded;
+  const item=resumeCandidate(rows);
+  if(!item){render(false);return}
+  if(search)search.value='';
+  viewSearch='';changeView('open');render(false);
+  const target=$('studio-'+item.id);
+  target?.scrollIntoView?.({block:'center',behavior:'auto'});
+  target?.focus();
+ });
  search?.addEventListener('input',()=>{if(draftGuard()){search.value=viewSearch;return}viewSearch=search.value;pageSize=PAGE;render(false)});
  control?.addEventListener('change',()=>{if(draftGuard()){control.value=view;return}changeView(control.value);render(false)});
  window.addEventListener('hashchange',()=>{if(draftGuard())return;if(search)search.value='';viewSearch='';openLink();pageSize=PAGE;render()});
