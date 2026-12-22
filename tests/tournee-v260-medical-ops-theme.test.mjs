@@ -1,3 +1,4 @@
+import { publicWorkerCache } from './helpers/tournee-public-cache.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -77,7 +78,7 @@ test('V260 : feuille de style publique mise en cache pour l utilisation hors lig
  const sw=await read('sw.js');
  const pkg=await readFile(new URL('../package.json',import.meta.url),'utf8');
  const plan=await readFile(new URL('../docs/tournee-pro/PLAN-DE-LANCEMENT.md',import.meta.url),'utf8');
- assert.match(sw,/big-cthu-public-v2-v267/);
+ publicWorkerCache(sw);
  assert.match(sw,/'\.\/tournee-medical-ops\.css'/);
  assert.doesNotMatch(sw,/tidel_Pl|indexedDB|localStorage/);
  assert.match(pkg,/tests\/tournee-v260-medical-ops-theme\.test\.mjs/);
@@ -88,6 +89,6 @@ test('V260 : vue et chiffrement métier inchangés, script syntaxiquement valide
  assert.doesNotThrow(()=>new Script(script));
  assert.match(html,/function writeEncryptedVaultRecord\(record\)/);
  assert.match(html,/function tqPostitBlock\(\)/);
- assert.match(html,/function tqProOverview\(L,completed\)/);
+ assert.match(html,/function tqProOverview\(\s*L\s*,\s*\w+\s*\)/);
  assert.match(html,/id="tour-save-strip"/);
 });

@@ -1,3 +1,4 @@
+import { assertPublicCacheParity } from './helpers/tournee-public-cache.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -68,7 +69,7 @@ test('V266 : Tous les jours efface seulement les jours fixes et dates exclusives
  assert.equal(refresh,1);
 });
 test('V266 : les passages antérieurs à la date de début ne sont jamais programmés',async()=>{
- const {js}=await app(),source=cut(js,'function onDate(p,s){','function daysOf(p){');
+ const {js}=await app(),source=cut(js,'function onDate(','function daysOf(p){');
  const ctx={ALL:[1,2,3,4,5,6,0],DT:s=>new Date(s+'T12:00:00'),tqOverride:()=>null,tourCommandDays:()=>null,suspOf:()=>false,cyk:()=>'',Date};
  runInNewContext(source+'this.isDue=onDate;',ctx,{timeout:1000});
  const p={id:'FICTIF-V266',deb:'2026-11-25',h:'6h45',routeFirst:true};
@@ -142,9 +143,8 @@ test('V266 : aucune fiche réelle embarquée dans le code, chiffrement et caches
  assert.doesNotThrow(()=>new Script(js));
  assert.match(html,/function writeEncryptedVaultRecord\(record\)/);
  assert.match(js,/async function cfgSave\(msg\)/);
- assert.match(sw,/big-cthu-public-v2-v267/);
  assert.match(sw,/'\.\/tournee-v266-intake\.css'/);
- assert.match(control,/big-cthu-public-v2-v267/);
+ assertPublicCacheParity(sw,control);
  assert.match(pkg,/tests\/tournee-v266-new-patient-start\.test\.mjs/);
  assert.match(plan,/Golipette V266/);
  assert.doesNotMatch(html,/D'Andrea|Delandine|0763331378/i);

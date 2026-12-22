@@ -1,3 +1,4 @@
+import { assertPublicCacheParity } from './helpers/tournee-public-cache.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -111,7 +112,6 @@ test('V258 : pas de transmission réseau ni deuxième base, cache actualisé et 
  assert.doesNotMatch(code,/fetch\s*\(|XMLHttpRequest|sendBeacon|indexedDB\.open|location\.reload/);
  assert.match(code,/navigator\.locks\.request\('bigcthu-tournee-vault:'\+SECURE_KEY/);
  assert.match(code,/window\.addEventListener\('storage'/);
- assert.match(sw,/big-cthu-public-v2-v267/);
- assert.match(control,/big-cthu-public-v2-v267/);
+ assertPublicCacheParity(sw,control);
  assert.match(packageJson,/tests\/tournee-v258-concurrent-vault\.test\.mjs/);
 });

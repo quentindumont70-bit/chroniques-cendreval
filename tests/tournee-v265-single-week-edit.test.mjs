@@ -1,3 +1,4 @@
+import { assertPublicCacheParity } from './helpers/tournee-public-cache.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -159,7 +160,7 @@ test('V265 : raccourci de fiche active la cible avant rendu, sans écrire des do
  assert.match(method,/tqWeekFill\(\)/);
  assert.match(method,/Seule cette semaine sera enregistrée/);
  assert.doesNotMatch(method,/TOUR_STORE\.(?:set|remove)Item|fetch\s*\(|indexedDB|XMLHttpRequest/);
- assert.match(js,/function render\(\)\{if\(tab!=="tour"\)tqWeekTargetIndex=null/);
+ assert.match(js,/function render\(\)\{(?:oBsiPulse\(\);)?if\(tab!=="tour"\)tqWeekTargetIndex=null;header\(\)/);
  assert.doesNotThrow(()=>new Script(js));
 });
 test('V265 : CSS, cache offline et feuille de route sont actualisés',async()=>{
@@ -170,8 +171,7 @@ test('V265 : CSS, cache offline et feuille de route sont actualisés',async()=>{
  ]);
  assert.match(css,/\.tq-week-slot\[hidden\]\{display:none!important\}/);
  assert.match(css,/\.tq-week \.tq-actions button\{min-height:48px\}/);
- assert.match(sw,/big-cthu-public-v2-v267/);
- assert.match(control,/big-cthu-public-v2-v267/);
+ assertPublicCacheParity(sw,control);
  assert.match(sw,/'\.\/tournee-v263-calendar\.css'/);
  assert.match(pkg,/tests\/tournee-v265-single-week-edit\.test\.mjs/);
  assert.match(plan,/Golipette V265/);

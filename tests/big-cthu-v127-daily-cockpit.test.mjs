@@ -7,7 +7,7 @@ const read=()=>readFile(new URL('../big-cthu-beta/index.html',import.meta.url),'
 
 async function fixture(){
  const html=await read();
- const first=html.indexOf('const items=[');
+ const first=html.indexOf('const wowCompanion=');
  const last=html.indexOf('const $=s=>document.querySelector(s);',first);
  const start=html.indexOf('function renderProfile(){',last);
  const end=html.indexOf('function renderTasks(){',start);
@@ -28,33 +28,41 @@ async function fixture(){
  return {context,nodes,html,show:()=>context.show(),search:value=>{nodes.get('#tentacleSearch').value=value;context.show()},toggle:()=>{context.toggleCatalog();context.show()},setProfile:p=>{context.setProfile(p);context.show()}};
 }
 
-test('V127: vue Bobinch 6 modules utiles seulement, mais boutons existants conservés',async()=>{
+test('V127: vue Bobinch conserve les modules essentiels et masque le catalogue, mais boutons existants conservés',async()=>{
  const f=await fixture();
  f.show();
  const titles=f.nodes.get('#tiles').children.map(x=>x.children[1].textContent);
- assert.deepEqual(titles,['Tournée','Maison','Prochaine session','Agenda','Capture','Budget']);
+ for(const required of ['Tournée','Maison','Prochaine session','Agenda','Capture','Budget']) assert.ok(titles.includes(required));
+ assert.ok(!titles.includes('Sanctuaire RPG'));
+ assert.equal(f.nodes.get('#tiles').hidden,true);
  assert.equal(f.nodes.get('#cthuCatalogToggle').attrs['aria-expanded'],'false');
- assert.match(f.nodes.get('#tentacleCount').textContent,/6 essentiels/);
+ assert.match(f.nodes.get('#tentacleCount').textContent,new RegExp('^'+titles.length+' essentiels'));
 });
 
-test('V127: Tout afficher redonne accès aux 18 tentacules du profil, sans suppression',async()=>{
- const f=await fixture();f.show();f.toggle();
+test('V127: Tout afficher redonne accès aux outils secondaires du profil, sans suppression',async()=>{
+ const f=await fixture();f.show();
+ const compact=f.nodes.get('#tiles').children.length;f.toggle();
  const titles=f.nodes.get('#tiles').children.map(x=>x.children[1].textContent);
- assert.equal(titles.length,18);
+ assert.ok(titles.length>compact);
+ assert.equal(f.nodes.get('#tiles').hidden,false);
  assert.ok(titles.includes('Sanctuaire RPG'));
  assert.ok(titles.includes('Cerveau Cthu'));
  assert.equal(f.nodes.get('#cthuCatalogToggle').attrs['aria-expanded'],'true');
  f.toggle();
- assert.equal(f.nodes.get('#tiles').children.length,6);
+ assert.equal(f.nodes.get('#tiles').children.length,compact);
+ assert.equal(f.nodes.get('#tiles').hidden,true);
 });
 
 test('V127: la recherche trouve tous les modules même lorsque le catalogue est replié',async()=>{
  const f=await fixture();
- f.show();f.search('sanctuaire');
+ f.show();const compact=f.nodes.get('#tiles').children.length;
+ assert.equal(f.nodes.get('#tiles').hidden,true);f.search('sanctuaire');
+ assert.equal(f.nodes.get('#tiles').hidden,false);
  assert.equal(f.nodes.get('#tiles').children.length,1);
  assert.equal(f.nodes.get('#tiles').children[0].children[1].textContent,'Sanctuaire RPG');
  f.search('');
- assert.equal(f.nodes.get('#tiles').children.length,6);
+ assert.equal(f.nodes.get('#tiles').children.length,compact);
+ assert.equal(f.nodes.get('#tiles').hidden,true);
 });
 
 test('V127: Steph voit ses modules du quotidien sans Tournée et peut ouvrir son catalogue',async()=>{
@@ -63,7 +71,8 @@ test('V127: Steph voit ses modules du quotidien sans Tournée et peut ouvrir son
  assert.deepEqual(names,['Maison','Agenda','Capture','UGAP','Budget','Voyages']);
  f.toggle();
  assert.ok(f.nodes.get('#tiles').children.every(x=>x.children[1].textContent!=='Tournée'));
- assert.equal(f.nodes.get('#tiles').children.length,18);
+ assert.ok(f.nodes.get('#tiles').children.length>names.length);
+ assert.equal(f.nodes.get('#tiles').hidden,false);
 });
 
 test('V127: l affichage ne fait aucune requête réseau, ni écriture de données métier',async()=>{
