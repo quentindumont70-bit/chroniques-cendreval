@@ -6,7 +6,7 @@ import {runInNewContext} from 'node:vm';
 const read=name=>readFile(new URL('../big-cthu-beta/'+name,import.meta.url),'utf8');
 const KEY='big-cthu-v2-passions-v1';
 function fake({seed,failWrites=false,confirm=true}={}){
- const data=new Map(seed===undefined?[]:[[KEY,seed]]),nodes=new Map();
+ const data=new Map(seed===undefined?[]:[[KEY,seed]]),nodes=new Map(),events=new Map();
  const create=()=>({value:'',textContent:'',children:[],dataset:{},listeners:{},href:'',className:'',attrs:{},
   append(...items){this.children.push(...items)},
   replaceChildren(...items){this.children=[...items]},
@@ -15,7 +15,7 @@ function fake({seed,failWrites=false,confirm=true}={}){
   addEventListener(key,cb){this.listeners[key]=cb},
   setAttribute(key,value){this.attrs[key]=value},
   focus(){this.focused=true},classList:{add(){}}});
- for(const id of ['studio-form','studio-title','studio-next','studio-list','studio-count','studio-status'])nodes.set(id,create());
+ for(const id of ['studio-form','studio-title','studio-next','studio-list','studio-count','studio-status','studio-view','studio-search','studio-archive-count'])nodes.set(id,create());
  const find=(node,id)=>node.id===id?node:node.children.map(child=>find(child,id)).find(Boolean);
  const document={readyState:'complete',getElementById:id=>nodes.get(id)||find(nodes.get('studio-list'),id),createElement:create,addEventListener(){}};
  let writes=0;
@@ -23,14 +23,17 @@ function fake({seed,failWrites=false,confirm=true}={}){
   getItem:key=>data.get(key)??null,
   setItem(key,value){writes++;if(failWrites)throw Error('quota');data.set(key,value)}
  };
- return {data,nodes,document,localStorage,writes:()=>writes,confirm:()=>confirm,
+ return {data,nodes,document,localStorage,writes:()=>writes,confirm:()=>confirm,window:{addEventListener:(name,fn)=>events.set(name,fn)},
+  event:(name,value)=>events.get(name)?.(value),
+  changeView:value=>{const el=nodes.get('studio-view');el.value=value;el.listeners.change()},
+  search:value=>{const el=nodes.get('studio-search');el.value=value;el.listeners.input()},
   submit(){nodes.get('studio-form').listeners.submit({preventDefault(){}})},
   list:()=>nodes.get('studio-list').children,
   rows:()=>JSON.parse(data.get(KEY)||'[]')};
 }
 async function setup(opts){
  const env=fake(opts),js=await read('musique-studio.js');
- runInNewContext(js,{document:env.document,localStorage:env.localStorage,window:{addEventListener(){}},location:opts?.location,confirm:env.confirm,JSON,Math,Date,Set,Object},{timeout:1200});
+ runInNewContext(js,{document:env.document,localStorage:env.localStorage,window:env.window,location:opts?.location,confirm:env.confirm,JSON,Math,Date,Set,Object},{timeout:1200});
  return env;
 }
 const legacy={id:'old-song',mode:'musique',title:'Mix original fictif',date:'2026-11-13',metric:'174 BPM',note:'Revoir le drop',status:'planned'};
@@ -145,4 +148,58 @@ test('Le raccourci direct reste unique quand son projet rejoint la page suivante
  assert.equal(linked.querySelector('.studio-edit'),form);
  assert.equal(form.children[0].children[0].value,'Garder ce brouillon');
  assert.equal(env.writes(),0);
+});
+
+const archived={...legacy,id:'archive-song',title:'Échantillon terminé fictif',status:'done',metric:'174 BPM'};
+const active={...legacy,id:'active-song',title:'Mix actif fictif',status:'active'};
+const titles=env=>env.list().filter(x=>x.id).map(x=>x.children[0].textContent);
+test('Studio : les archives, les filtres et la recherche restent en lecture seule',async()=>{
+ const seed=JSON.stringify([legacy,workout,archived,active]);
+ const env=await setup({seed});
+ assert.deepEqual(titles(env),[active.title,legacy.title]);
+ assert.match(env.nodes.get('studio-archive-count').textContent,/1 terminé/);
+ assert.match(env.nodes.get('studio-archive-count').textContent,/ne signifie pas publié/);
+ env.changeView('done');assert.deepEqual(titles(env),[archived.title]);
+ env.search('echantillon 174');assert.deepEqual(titles(env),[archived.title]);
+ env.search('inexistant');assert.deepEqual(titles(env),[]);
+ env.search('');env.changeView('planned');assert.deepEqual(titles(env),[legacy.title]);
+ env.changeView('active');assert.deepEqual(titles(env),[active.title]);
+ env.changeView('all');assert.deepEqual(titles(env),[active.title,legacy.title,archived.title]);
+ assert.equal(env.writes(),0);assert.equal(env.data.get(KEY),seed);
+});
+test('Studio : réouvrir une archive ne change que son statut, ni son BPM ni les autres passions',async()=>{
+ const seed=JSON.stringify([workout,archived]);
+ const env=await setup({seed});env.changeView('done');
+ env.list()[0].children.at(-1).children[0].listeners.click();
+ assert.deepEqual(env.rows(),[workout,{...archived,status:'active'}]);
+ assert.equal(env.writes(),1);assert.deepEqual(titles(env),[]);
+ env.changeView('active');assert.deepEqual(titles(env),[archived.title]);
+ const no=await setup({seed,confirm:false});no.changeView('done');no.list()[0].children.at(-1).children[0].listeners.click();assert.equal(no.writes(),0);
+ const full=await setup({seed,failWrites:true});full.changeView('done');full.list()[0].children.at(-1).children[0].listeners.click();assert.equal(full.data.get(KEY),seed);assert.deepEqual(titles(full),[archived.title]);
+});
+test('Studio : une archive liée ouvre automatiquement la vue Terminés sans écrire',async()=>{
+ const env=await setup({seed:JSON.stringify([legacy,archived]),location:{hash:'#studio='+archived.id}});
+ assert.equal(env.nodes.get('studio-view').value,'done');assert.deepEqual(titles(env),[archived.title]);assert.equal(env.writes(),0);
+});
+test('Studio : ni un filtre ni une mise à jour concurrente ne détruit un brouillon ou une autre note',async()=>{
+ const env=await setup({seed:JSON.stringify([active,workout,archived])});
+ const card=env.list()[0];card.children.at(-1).children[1].listeners.click();
+ const form=card.querySelector('.studio-edit'),input=form.children[0].children[0];input.value='Mon brouillon local';
+ env.changeView('done');assert.equal(env.nodes.get('studio-view').value,'open');assert.equal(env.list()[0],card);
+ env.search('absent');assert.equal(env.nodes.get('studio-search').value,'');assert.equal(input.value,'Mon brouillon local');
+ env.data.set(KEY,JSON.stringify([{...active,note:'Note enregistrée ailleurs'},workout,archived]));
+ env.event('storage',{key:KEY});assert.equal(env.list()[0],card);assert.equal(input.value,'Mon brouillon local');
+ form.listeners.submit({preventDefault(){}});
+ assert.equal(env.writes(),0);assert.equal(env.rows()[0].note,'Note enregistrée ailleurs');assert.equal(input.value,'Mon brouillon local');
+ assert.match(env.nodes.get('studio-status').textContent,/brouillon est conservé/);
+ form.children[1].children[1].listeners.click();
+ assert.equal(env.list()[0].children[2].textContent,'Note enregistrée ailleurs');assert.equal(env.writes(),0);
+});
+test('Studio : les nouveaux contrôles sont accessibles et l’Academy est préservée',async()=>{
+ const page=await read('musique.html');
+ assert.match(page,/<select id="studio-view" aria-controls="studio-list">/);
+ assert.match(page,/<option value="done">Terminés<\/option>/);
+ assert.match(page,/id="studio-archive-count"[^>]*aria-live="polite"/);
+ assert.match(page,/bobinch-academy\.quentin-dumont70\.chatgpt\.site/);
+ assert.match(page,/musique-studio\.js\?v=134/);
 });

@@ -10,7 +10,11 @@ const valid=x=>!!x&&typeof x.id==='string'&&x.id.length>0&&x.id.length<=120&&
  typeof x.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&
  typeof x.metric==='string'&&x.metric.length<=60&&
  typeof x.note==='string'&&x.note.length<=1200&&STATUS.includes(x.status);
-let blocked=false,rows=[],pageSize=PAGE;
+let blocked=false,rows=[],pageSize=PAGE,view='open',viewSearch='',draft=null;
+const VIEWS=['open','active','planned','done','all'];
+function draftGuard(){if(!draft)return false;notice('Enregistre ou annule la prochaine action avant de changer de vue.',true);draft.input.focus();return true}
+function changeView(next){view=VIEWS.includes(next)?next:'open';const control=$('studio-view');if(control)control.value=view;pageSize=PAGE}
+function openLink(){const item=rows.find(x=>x.mode==='musique'&&x.id===linkedProjectId());if(item)changeView(item.status==='done'?'done':'open')}
 function read(){
  try{
   const raw=localStorage.getItem(KEY);
@@ -56,29 +60,44 @@ function linkedProjectId(){
 function render(jumpToLink=true,alreadyVisible=null){
  const host=$('studio-list');if(!host)return;
  if(!alreadyVisible)host.replaceChildren();
- const projects=rows.filter(x=>x.mode==='musique'&&x.status!=='done')
-  .sort((a,b)=>(a.status==='active'?0:1)-(b.status==='active'?0:1)||b.date.localeCompare(a.date));
- const words=searchText($('studio-search')?.value).trim().split(/\s+/).filter(Boolean);
+ const all=rows.filter(x=>x.mode==='musique');
+ const projects=all.filter(x=>view==='all'||(view==='open'?x.status!=='done':x.status===view))
+  .sort((a,b)=>['active','planned','done'].indexOf(a.status)-['active','planned','done'].indexOf(b.status)||b.date.localeCompare(a.date));
+ const archive=$('studio-archive-count');if(archive){const completed=all.filter(x=>x.status==='done').length;archive.textContent=completed+' terminé(s) conservé(s). Terminé dans Studio ne signifie pas publié sur YouTube ou Suno.'}
+ const words=searchText(viewSearch).trim().split(/\s+/).filter(Boolean);
  const current=words.length?projects.filter(x=>{
-  const hay=searchText(x.title+' '+x.note);
+  const hay=searchText(x.title+' '+x.note+' '+x.metric);
   return words.every(w=>hay.includes(w));
  }):projects;
- const count=$('studio-count');if(count){const active=current.filter(x=>x.status==='active').length;count.textContent=words.length?current.length+' / '+projects.length+' projets':active?active+' en cours · '+(current.length-active)+' à démarrer':current.length+' piste(s) à démarrer'}
- if(!current.length){host.append(element('p','muted',words.length?'Aucun projet trouvé. Efface ou change la recherche pour revoir tes projets.':'Aucun projet en cours : une idée suffit pour commencer.'));return}
+ const count=$('studio-count');if(count){const active=current.filter(x=>x.status==='active').length;count.textContent=words.length?current.length+' / '+projects.length+' projets':view==='open'?(active?active+' en cours · '+(current.length-active)+' à démarrer':current.length+' piste(s) à démarrer'):current.length+' projet(s)'}
+ if(!current.length){host.append(element('p','muted',words.length?'Aucun projet trouvé. Efface ou change la recherche pour revoir tes projets.':view==='done'?'Aucune archive pour le moment.':view==='open'?'Aucun projet en cours : une idée suffit pour commencer.':'Aucun projet dans cette vue.'));return}
  const linkedId=words.length?'':linkedProjectId();
  const visible=current.slice(0,pageSize),linked=current.find(x=>x.id===linkedId);
  if(linked&&!visible.includes(linked))visible.unshift(linked);
  for(const item of visible){
   if(alreadyVisible?.has(item.id))continue;
-  const card=element('article','project'),name=element('strong','',item.title),date=element('small','',item.date+' · '+(item.status==='active'?'En cours':'À démarrer'));
+  const card=element('article','project'),name=element('strong','',item.title),date=element('small','',item.date+' · '+(item.status==='active'?'En cours':item.status==='done'?'Terminé dans Studio':'À démarrer'));
   card.id='studio-'+item.id;card.tabIndex=-1;
   card.append(name,date);
   if(item.note)card.append(element('p','',item.note));
   const actions=element('div','project-actions');
+  if(item.status==='done'){
+   const reopen=element('button','','Réouvrir');
+   reopen.type='button';reopen.setAttribute('aria-label','Réouvrir le projet '+item.title);
+   reopen.addEventListener('click',()=>{
+    if(draftGuard()||!confirm('Réouvrir « '+item.title+' » dans Studio ?'))return;
+    const loaded=currentData();if(!loaded)return;
+    const target=loaded.find(x=>x.id===item.id&&x.mode==='musique');
+    if(!target||target.status!=='done'){rows=loaded;render(false);notice('Ce projet a changé ailleurs : liste actualisée.',true);return}
+    if(persist(loaded.map(x=>x.id===item.id?{...x,status:'active'}:x))){render(false);notice('Projet réouvert : retrouve-le dans En cours.')}
+   });
+   const link=element('a','','Historique');link.href='./passions.html#musique';
+   actions.append(reopen,link);card.append(actions);host.append(card);continue;
+  }
   const done=element('button','','✓ Terminé');done.type='button';
   done.setAttribute('aria-label','Terminer le projet '+item.title);
   done.addEventListener('click',()=>{
-   if(!confirm('Marquer « '+item.title+' » comme terminé ?'))return;
+   if(draftGuard()||!confirm('Marquer « '+item.title+' » comme terminé ?'))return;
    const loaded=currentData();if(!loaded)return;
    const target=loaded.find(x=>x.id===item.id&&x.mode==='musique');
    if(!target||target.status==='done'){rows=loaded;render();notice('Projet déjà modifié ailleurs : liste actualisée.',true);return}
@@ -87,7 +106,7 @@ function render(jumpToLink=true,alreadyVisible=null){
   const edit=element('button','','Modifier la prochaine action');edit.type='button';
   edit.setAttribute('aria-label','Modifier la prochaine action de '+item.title);
   edit.addEventListener('click',()=>{
-   if(card.querySelector('.studio-edit'))return;
+   if(draftGuard()||card.querySelector('.studio-edit'))return;
    const form=element('form','studio-edit');
    const label=element('label','','Prochaine action pour '+item.title);
    const input=element('textarea','studio-edit-input');
@@ -96,7 +115,7 @@ function render(jumpToLink=true,alreadyVisible=null){
    const controls=element('div','project-actions');
    const save=element('button','','Enregistrer');save.type='submit';
    const cancel=element('button','','Annuler');cancel.type='button';
-   cancel.addEventListener('click',()=>{form.remove();edit.focus()});
+   cancel.addEventListener('click',()=>{draft=null;card.removeChild(form);const loaded=read();if(loaded!==null){rows=loaded;render(false);$('studio-'+item.id)?.focus()}else edit.focus()});
    controls.append(save,cancel);form.append(controls);
    form.addEventListener('submit',event=>{
     event.preventDefault();
@@ -104,17 +123,18 @@ function render(jumpToLink=true,alreadyVisible=null){
     if(!note||note.length>1200){notice('Ajoute une prochaine action de 1200 caractères maximum.',true);return}
     const loaded=currentData();if(!loaded)return;
     const target=loaded.find(x=>x.id===item.id&&x.mode==='musique');
-    if(!target||target.status==='done'){rows=loaded;render();notice('Ce projet a été modifié ailleurs ; liste actualisée.',true);return}
+    if(!target||target.status!==item.status||target.note!==item.note){notice('Ce projet a changé ailleurs. Ton brouillon est conservé ici ; copie-le si nécessaire puis annule et rouvre le projet.',true);return}
     const next=loaded.map(x=>x.id===item.id?{...x,note,date:today()}:x);
-    if(persist(next))render();
+    if(persist(next)){draft=null;render()}
    });
-   card.append(form);input.focus();
+   draft={id:item.id,input};card.append(form);input.focus();
   });
   const link=element('a','','Historique');link.href='./passions.html#musique';
   if(item.status==='planned'){
    const start=element('button','','Démarrer');start.type='button';
    start.setAttribute('aria-label','Démarrer le projet '+item.title);
    start.addEventListener('click',()=>{
+    if(draftGuard())return;
     const loaded=currentData();if(!loaded)return;
     const target=loaded.find(x=>x.id===item.id&&x.mode==='musique');
     if(!target||target.status!=='planned'){rows=loaded;render(false);notice('Ce projet a changé ailleurs : liste actualisée.',true);return}
@@ -151,9 +171,10 @@ function render(jumpToLink=true,alreadyVisible=null){
 function setup(){
  const form=$('studio-form');if(!form)return;
  const initial=read();if(initial!==null)rows=initial;
- render();
+ openLink();render();
  form.addEventListener('submit',event=>{
   event.preventDefault();
+  if(draftGuard())return;
   if(blocked){notice('Sauvegarde bloquée pour protéger tes entrées existantes.',true);return}
   const title=$('studio-title').value.trim(),next=$('studio-next').value.trim();
   if(!title||!next||title.length>140||next.length>1200)return;
@@ -163,11 +184,12 @@ function setup(){
   if(!valid(item)){notice('Projet invalide, aucune entrée ajoutée.',true);return}
   if(persist([...loaded,item])){$('studio-title').value='';$('studio-next').value='';render();$('studio-title').focus()}
  });
- window.addEventListener('storage',event=>{if(event.key===KEY){blocked=false;const loaded=read();if(loaded!==null)rows=loaded;render()}});
- const search=$('studio-search');
- search?.addEventListener('input',()=>{pageSize=PAGE;render(false)});
- window.addEventListener('hashchange',()=>{if(search)search.value='';pageSize=PAGE;render()});
- window.addEventListener('pageshow',()=>{if(!blocked){const loaded=read();if(loaded!==null)rows=loaded;render()}});
+ window.addEventListener('storage',event=>{if(event.key===KEY){blocked=false;if(draft){notice('Une autre page a changé l’atelier. Ton brouillon reste ici.',true);return}const loaded=read();if(loaded!==null)rows=loaded;render()}});
+ const search=$('studio-search'),control=$('studio-view');
+ search?.addEventListener('input',()=>{if(draftGuard()){search.value=viewSearch;return}viewSearch=search.value;pageSize=PAGE;render(false)});
+ control?.addEventListener('change',()=>{if(draftGuard()){control.value=view;return}changeView(control.value);render(false)});
+ window.addEventListener('hashchange',()=>{if(draftGuard())return;if(search)search.value='';viewSearch='';openLink();pageSize=PAGE;render()});
+ window.addEventListener('pageshow',()=>{if(!blocked&&!draft){const loaded=read();if(loaded!==null)rows=loaded;render()}});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();
 })();
