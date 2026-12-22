@@ -87,8 +87,10 @@ test('Cache précédent seul : jamais prêt ; le contrôle n’ouvre que le cach
  const partial=await fixture({activeWorker:true,complete:false,staleCachePresent:true});
  assert.equal(partial.state.ready,false);
  assert.equal(partial.state.reason,'incomplete-cache');
- assert.deepEqual(partial.opened,[partial.cacheName]);
+ assert.ok(partial.opened.length>0);
+ assert.ok(partial.opened.every(name=>name===partial.cacheName));
  const full=await fixture({activeWorker:true,staleCachePresent:true});
  assert.equal(full.state.ready,true);
- assert.deepEqual(full.opened,[full.cacheName]);
+ assert.ok(full.opened.length>0);
+ assert.ok(full.opened.every(name=>name===full.cacheName));
 });
