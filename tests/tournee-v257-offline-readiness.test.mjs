@@ -5,7 +5,7 @@ import {readFile} from 'node:fs/promises';
 import {runInNewContext} from 'node:vm';
 
 const read=name=>readFile(new URL('../big-cthu-beta/'+name,import.meta.url),'utf8');
-async function fixture({activeWorker=false,cachePresent=true,complete=true,controlled=true,offline=false,denied=false}={}){
+async function fixture({activeWorker=false,cachePresent=true,complete=true,controlled=true,offline=false,denied=false,staleCachePresent=false}={}){
  const html=await read('tournee-controle-iphone.html');
  const cacheName=activeWorker?publicWorkerCache(await read('sw.js')):html.match(/\bconst CACHE_NAME\s*=\s*['"](big-cthu-public-v2-v\d+)['"]/)?.[1];
  assert.ok(cacheName,'le nom du cache doit être explicite');
@@ -17,12 +17,14 @@ async function fixture({activeWorker=false,cachePresent=true,complete=true,contr
   return nodes.get(id);
  };
  const paths=['tournee-complete.html','tournee-demarrage.html','tournee-controle-iphone.html'];
+ const opened=[];
+ const staleName='big-cthu-public-v2-v'+(Number(cacheName.match(/v(\d+)$/)[1])-1);
  const caches={
-  keys:async()=>{if(denied)throw Error('not allowed');return cachePresent?[cacheName]:[]},
-  open:async()=>({match:async url=>{
+  keys:async()=>{if(denied)throw Error('not allowed');return [...(staleCachePresent?[staleName]:[]),...(cachePresent?[cacheName]:[])]},
+  open:async name=>{opened.push(name); return {match:async url=>{
    const found=paths.find(path=>url.endsWith(path));
    return found&&(!(!complete&&found==='tournee-demarrage.html'))?{ok:true}:undefined;
-  }})
+  }}}
  };
  const window={},ctx={
   window,document:{getElementById:get},caches,navigator:{serviceWorker:{controller:controlled?{}:null},onLine:!offline},
@@ -31,7 +33,7 @@ async function fixture({activeWorker=false,cachePresent=true,complete=true,contr
  };
  runInNewContext(script,ctx,{timeout:1000});
  const state=await window.tourneeOfflineCheck();
- return {state,get,html,callbacks};
+ return {state,get,html,callbacks,opened,cacheName};
 }
 test('V257 : cache complet et service actif = pages publiques prêtes pour essai réel',async()=>{
  const f=await fixture({offline:true});
@@ -75,4 +77,18 @@ test('V257 : aucun accès aux données de santé, aucun réseau et intégration 
  const actual=await fixture({activeWorker:true});
  assert.equal(actual.state.ready,true);
  assert.match(packageJson,/tests\/tournee-v257-offline-readiness\.test\.mjs/);
+});
+
+test('Cache précédent seul : jamais prêt ; le contrôle n’ouvre que le cache actif du worker',async()=>{
+ const missing=await fixture({activeWorker:true,cachePresent:false,staleCachePresent:true});
+ assert.equal(missing.state.ready,false);
+ assert.equal(missing.state.reason,'missing-cache');
+ assert.deepEqual(missing.opened,[]);
+ const partial=await fixture({activeWorker:true,complete:false,staleCachePresent:true});
+ assert.equal(partial.state.ready,false);
+ assert.equal(partial.state.reason,'incomplete-cache');
+ assert.deepEqual(partial.opened,[partial.cacheName]);
+ const full=await fixture({activeWorker:true,staleCachePresent:true});
+ assert.equal(full.state.ready,true);
+ assert.deepEqual(full.opened,[full.cacheName]);
 });
