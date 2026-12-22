@@ -12,7 +12,7 @@ const valid=x=>!!x&&typeof x.id==='string'&&x.id.length>0&&x.id.length<=120&&
  typeof x.note==='string'&&x.note.length<=1200&&STATUS.includes(x.status);
 let blocked=false,rows=[],pageSize=PAGE,view='open',viewSearch='',draft=null;
 const VIEWS=['open','active','planned','done','all'];
-function draftGuard(){if(!draft)return false;notice('Enregistre ou annule la prochaine action avant de changer de vue.',true);draft.input.focus();return true}
+function draftGuard(){if(!draft)return false;notice('Enregistre ou annule les modifications avant de changer de vue.',true);draft.input.focus();return true}
 function changeView(next){view=VIEWS.includes(next)?next:'open';const control=$('studio-view');if(control)control.value=view;pageSize=PAGE}
 function openLink(){const item=rows.find(x=>x.mode==='musique'&&x.id===linkedProjectId());if(item)changeView(item.status==='done'?'done':'open')}
 function read(){
@@ -117,15 +117,16 @@ function render(jumpToLink=true,alreadyVisible=null){
    if(!target||target.status==='done'){rows=loaded;render();notice('Projet déjà modifié ailleurs : liste actualisée.',true);return}
    if(persist(loaded.map(x=>x.id===item.id?{...x,status:'done'}:x)))render();
   });
-  const edit=element('button','','Modifier la prochaine action');edit.type='button';
-  edit.setAttribute('aria-label','Modifier la prochaine action de '+item.title);
+  const edit=element('button','','Modifier titre ou action');edit.type='button';
+  edit.setAttribute('aria-label','Modifier le titre ou la prochaine action de '+item.title);
   edit.addEventListener('click',()=>{
    if(draftGuard()||card.querySelector('.studio-edit'))return;
    const form=element('form','studio-edit');
    const label=element('label','','Prochaine action pour '+item.title);
    const input=element('textarea','studio-edit-input');
-   input.maxLength=1200;input.required=true;input.value=item.note||'';
+   input.maxLength=1200;input.value=item.note||'';
    label.append(input);form.append(label);
+   const titleLabel=element('label','','Titre du projet');const titleInput=element('input','studio-edit-title');titleInput.type='text';titleInput.maxLength=140;titleInput.required=true;titleInput.value=item.title;titleLabel.append(titleInput);form.append(titleLabel);
    const controls=element('div','project-actions');
    const save=element('button','','Enregistrer');save.type='submit';
    const cancel=element('button','','Annuler');cancel.type='button';
@@ -133,13 +134,14 @@ function render(jumpToLink=true,alreadyVisible=null){
    controls.append(save,cancel);form.append(controls);
    form.addEventListener('submit',event=>{
     event.preventDefault();
-    const note=input.value.trim();
-    if(!note||note.length>1200){notice('Ajoute une prochaine action de 1200 caractères maximum.',true);return}
+    const note=input.value.trim(),title=titleInput.value.trim();
+    if(!title||title.length>140||note.length>1200){notice('Vérifie le titre (140 caractères) et la prochaine action (1200 caractères).',true);return}
     const loaded=currentData();if(!loaded)return;
     const target=loaded.find(x=>x.id===item.id&&x.mode==='musique');
-    if(!target||target.status!==item.status||target.note!==item.note){notice('Ce projet a changé ailleurs. Ton brouillon est conservé ici ; copie-le si nécessaire puis annule et rouvre le projet.',true);return}
-    const next=loaded.map(x=>x.id===item.id?{...x,note,date:today()}:x);
-    if(persist(next)){draft=null;render()}
+    if(!target||target.status!==item.status||target.note!==item.note||target.title!==item.title){notice('Ce projet a changé ailleurs. Ton brouillon est conservé ici ; copie-le si nécessaire puis annule et rouvre le projet.',true);return}
+    if(title===target.title&&note===target.note){draft=null;rows=loaded;render(false);notice('Aucun changement à enregistrer.');$('studio-'+item.id)?.focus();return}
+    const next=loaded.map(x=>x.id===item.id?{...x,title,note,date:today()}:x);
+    if(persist(next)){draft=null;render();$('studio-'+item.id)?.focus()}
    });
    draft={id:item.id,input};card.append(form);input.focus();
   });
