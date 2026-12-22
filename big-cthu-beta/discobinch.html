@@ -15,24 +15,53 @@ function discoListStatus(f,q,total,matched,shown){
  return matched+' résultat'+(matched>1?'s':'')+' sur '+total+' disques'+(shown<matched?' · '+shown+' affichés pour l’instant':'')+'.';
 }
 const DISCO_PAGE_SIZE=36;let discoLimit=DISCO_PAGE_SIZE;
-function render(){const records=$('records');records.replaceChildren();$('total').textContent=collection.length;$('vinyls').textContent=collection.filter(x=>x.fmt==='Vinyle').length;$('cds').textContent=collection.filter(x=>x.fmt==='CD').length;$('wishcount').textContent=wishlist.length;let list=$('filter').value==='wish'?wishlist.map((x,i)=>({...clean(x,i),wish:true})):collection.filter(x=>$('filter').value==='all'||x.fmt===$('filter').value||$('filter').value==='fav'&&x.fav);const q=$('search').value.trim();list=list.filter(x=>discoMatches(x,q));const order=$('sort').value;list.sort((a,b)=>String(order==='year'?a.an:order==='album'?a.alb:a.art).localeCompare(String(order==='year'?b.an:order==='album'?b.alb:b.art),'fr'));const mode=$('filter').value,shown=Math.min(discoLimit,list.length);$('discoCount').textContent=discoListStatus(mode,q,collection.length,list.length,shown);$('discoClear').hidden=!q&&mode==='all';$('discoMore').hidden=list.length<=discoLimit;if(!list.length){records.append(el('p',q?'Aucun disque pour cette recherche et ce filtre.':'Aucun disque à afficher.','muted'));return}list.slice(0,discoLimit).forEach(x=>{const card=el('article','','record');const vinyl=el('div','','vinyl'),disc=el('span',x.fmt==='CD'?'CD':'●');disc.style.background=x.coul;vinyl.append(disc);const privatePhoto=x.cover?null:sleevePreview(x);if(privatePhoto)card.append(privatePhoto);if(x.cover){try{const url=new URL(x.cover);if(url.protocol==='https:'&&!url.username&&!url.password){const pic=el('img');pic.src=url.href;pic.alt='Pochette '+x.alb;pic.loading='lazy';pic.referrerPolicy='no-referrer';pic.style.cssText='width:100%;max-width:180px;aspect-ratio:1;object-fit:cover;border-radius:12px;margin-bottom:8px';pic.addEventListener('error',()=>{pic.remove()});card.append(pic)}}catch(e){}}card.append(vinyl,el('strong',x.alb),el('small',x.art),el('span',(x.fmt||'Vinyle')+(x.an?' · '+x.an:'')+(x.gen?' · '+x.gen:'')+(x.label?' · '+x.label:'')+(x.catalog?' · '+x.catalog:''),'chip'));if(x.edition)card.append(el('small',x.edition));if(x.barcode)card.append(el('small','EAN/UPC : '+x.barcode));const row=el('div','','row');if(!x.wish){const lookup=el('button','🔎 Métadonnées','button secondary');lookup.type='button';lookup.addEventListener('click',()=>{const query=encodeURIComponent(x.art+' '+x.alb);window.open('https://musicbrainz.org/search?query='+query+'&type=release&method=indexed','_blank','noopener,noreferrer')});row.append(lookup);const fav=el('button',x.fav?'♥ Favori':'♡ Favori','button secondary');fav.type='button';fav.addEventListener('click',()=>{const target=collection.find(y=>y.id===x.id);if(!target)return;target.fav=!target.fav;store();render()});row.append(fav)}const del=el('button','Supprimer','button danger');del.type='button';del.addEventListener('click',()=>{if(!confirm('Supprimer cet élément ?'))return;if(x.wish)wishlist=wishlist.filter(y=>!(y.art===x.art&&y.alb===x.alb));else collection=collection.filter(y=>y.id!==x.id);store();render()});row.append(del);card.append(row);records.append(card)})}
+function render(){const records=$('records');records.replaceChildren();$('total').textContent=collection.length;$('vinyls').textContent=collection.filter(x=>x.fmt==='Vinyle').length;$('cds').textContent=collection.filter(x=>x.fmt==='CD').length;$('wishcount').textContent=wishlist.length;let list=$('filter').value==='wish'?wishlist.map((x,i)=>({...clean(x,i),wish:true})):collection.filter(x=>$('filter').value==='all'||x.fmt===$('filter').value||$('filter').value==='fav'&&x.fav);const q=$('search').value.trim();list=list.filter(x=>discoMatches(x,q));const order=$('sort').value;list.sort((a,b)=>String(order==='year'?a.an:order==='album'?a.alb:a.art).localeCompare(String(order==='year'?b.an:order==='album'?b.alb:b.art),'fr'));const mode=$('filter').value,shown=Math.min(discoLimit,list.length);$('discoCount').textContent=discoListStatus(mode,q,collection.length,list.length,shown);$('discoClear').hidden=!q&&mode==='all';$('discoMore').hidden=list.length<=discoLimit;if(!list.length){records.append(el('p',q?'Aucun disque pour cette recherche et ce filtre.':'Aucun disque à afficher.','muted'));return}list.slice(0,discoLimit).forEach(x=>{const card=el('article','','record');const vinyl=el('div','','vinyl'),disc=el('span',x.fmt==='CD'?'CD':'●');disc.style.background=x.coul;vinyl.append(disc);const privatePhoto=sleevePreview(x);if(privatePhoto)card.append(privatePhoto);if(x.cover&&!privatePhoto){try{const url=new URL(x.cover);if(url.protocol==='https:'&&!url.username&&!url.password){const pic=el('img');pic.src=url.href;pic.alt='Pochette '+x.alb;pic.loading='lazy';pic.referrerPolicy='no-referrer';pic.style.cssText='width:100%;max-width:180px;aspect-ratio:1;object-fit:cover;border-radius:12px;margin-bottom:8px';pic.addEventListener('error',()=>{pic.remove()});card.append(pic)}}catch(e){}}card.append(vinyl,el('strong',x.alb),el('small',x.art),el('span',(x.fmt||'Vinyle')+(x.an?' · '+x.an:'')+(x.gen?' · '+x.gen:'')+(x.label?' · '+x.label:'')+(x.catalog?' · '+x.catalog:''),'chip'));if(x.edition)card.append(el('small',x.edition));if(x.barcode)card.append(el('small','EAN/UPC : '+x.barcode));const row=el('div','','row');if(!x.wish){const lookup=el('button','🔎 Métadonnées','button secondary');lookup.type='button';lookup.addEventListener('click',()=>{const query=encodeURIComponent(x.art+' '+x.alb);window.open('https://musicbrainz.org/search?query='+query+'&type=release&method=indexed','_blank','noopener,noreferrer')});row.append(lookup);const fav=el('button',x.fav?'♥ Favori':'♡ Favori','button secondary');fav.type='button';fav.addEventListener('click',()=>{const target=collection.find(y=>y.id===x.id);if(!target)return;target.fav=!target.fav;store();render()});row.append(fav)}const del=el('button','Supprimer','button danger');del.type='button';del.addEventListener('click',()=>{if(!confirm('Supprimer cet élément ?'))return;if(x.wish)wishlist=wishlist.filter(y=>!(y.art===x.art&&y.alb===x.alb));else collection=collection.filter(y=>y.id!==x.id);store();render()});row.append(del);card.append(row);records.append(card)})}
 $('form').addEventListener('submit',e=>{e.preventDefault();const d=clean({id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random(),art:$('artist').value,alb:$('album').value,fmt:$('format').value,an:$('year').value,gen:$('genre').value,coul:$('color').value,label:$('label').value,catalog:$('catalog').value,barcode:$('barcode').value,edition:$('edition').value,cover:$('cover').value},0);if(!valid(d)||collection.length>=3000){alert('Disque invalide ou limite atteinte');return}if(collection.some(x=>key(x)===key(d))){alert('Ce disque existe déjà dans cette édition.');return}collection.push(d);store();$('form').reset();render()});
 $('wishadd').addEventListener('click',()=>{const art=$('artist').value.trim(),alb=$('album').value.trim();if(!art||!alb)return alert('Indique artiste et album');if(wishlist.length>=1500)return alert('Liste pleine');if(!wishlist.some(x=>x.art===art&&x.alb===alb))wishlist.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),art:art.slice(0,140),alb:alb.slice(0,160)});store();render()});
 function parseFile(src){let data=src;if(!data||typeof data!=='object'||Array.isArray(data)||!Array.isArray(data.d)||!Array.isArray(data.wish))throw Error('Format Discobinch non reconnu');if(data.d.length>3000||data.wish.length>1500)throw Error('Limites du format dépassées');const discs=data.d.map(clean),wishlistData=data.wish.map(x=>({id:String(x.id||'wish-'+Math.random()),art:String(x.art||'').slice(0,140),alb:String(x.alb||'').slice(0,160)}));if(!discs.every(valid)||!wishlistData.every(isWish))throw Error('Export contient des disques invalides');return {d:discs,wish:wishlistData}}
 $('discoImportLot').addEventListener('click',()=>{$('discoBackup').open=true;});
-let importRead=0,importSnapshot=null;
+let importRead=0,importSnapshot=null,importPlan=null,discoPhotosReady=false;
 function currentImportData(raw){
  if(raw===null)return {d:[],wish:[]};
  const data=JSON.parse(raw);
  if(!data||!Array.isArray(data.d)||!Array.isArray(data.wish)||!data.d.every(valid)||!data.wish.every(isWish))throw Error('Collection locale illisible.');
  return data;
 }
-function planDiscoImport(old,incoming){
- const d=old.d.slice(),wish=old.wish.slice(),seen=new Set(d.map(key)),wishKey=x=>JSON.stringify([x.art.toLowerCase(),x.alb.toLowerCase()]),wishSeen=new Set(wish.map(wishKey));
- let added=0,duplicates=0,limit=0,addedWish=0,skippedWish=0;
+function classifyDiscoCover(existing,incoming,photoPresent){
+ if(!incoming.cover)return 'Déjà présent';
+ try{const u=new URL(incoming.cover);if(u.protocol!=='https:'||u.username||u.password)return 'Lien de pochette refusé'}catch{return 'Lien de pochette refusé'}
+ if(photoPresent)return 'Photo personnelle conservée';
+ if(existing.cover)return 'Pochette existante conservée';
+ const value=(x,k)=>String(x[k]||'').trim().toLocaleLowerCase('fr');
+ const equal=k=>value(existing,k)&&value(existing,k)===value(incoming,k);
+ const clash=k=>value(existing,k)&&value(incoming,k)&&!equal(k);
+ if(['barcode','catalog','label','edition'].some(clash))return 'Édition différente : ignorée';
+ const hasEdition=x=>['barcode','catalog','edition'].some(k=>value(x,k));
+ if((hasEdition(existing)||hasEdition(incoming))&&!(equal('barcode')||(equal('catalog')&&equal('label'))))
+  return 'Édition à vérifier : ignorée';
+ return 'Pochette à compléter';
+}
+function planDiscoImport(old,incoming,localPhotos=new Set(),photosReady=true){
+ const d=old.d.slice(),wish=old.wish.slice(),indices=new Map(),seen=new Set(),wishKey=x=>JSON.stringify([x.art.toLowerCase(),x.alb.toLowerCase()]),wishSeen=new Set(wish.map(wishKey));
+ d.forEach((record,i)=>{const k=key(record), matches=indices.get(k)||[];matches.push(i);indices.set(k,matches);seen.add(k)});
+ const batchCounts=new Map();incoming.d.forEach(x=>{const k=key(x);batchCounts.set(k,1+(batchCounts.get(k)||0))});
+ let added=0,duplicates=0,coverAdded=0,limit=0,addedWish=0,skippedWish=0;
  const entries=incoming.d.map(x=>{
   const k=key(x);
-  if(seen.has(k)){duplicates++;return {record:x,status:'Déjà présent'}}
+  if(seen.has(k)){
+   const matches=indices.get(k);
+   let status='Déjà présent';
+   if(x.cover&&matches?.length){
+    if(matches.length!==1||batchCounts.get(k)!==1)status='Éditions multiples : ignorées';
+    else if(!photosReady)status='Photos locales indisponibles : ignorée';
+    else{
+     const i=matches[0];
+     status=classifyDiscoCover(d[i],x,localPhotos.has(k));
+     if(status==='Pochette à compléter'){d[i]={...d[i],cover:x.cover};coverAdded++;return {record:x,status}}
+    }
+   }
+   duplicates++;return {record:x,status};
+  }
   if(d.length>=3000){limit++;return {record:x,status:'Collection pleine'}}
   d.push(x);seen.add(k);added++;return {record:x,status:'À ajouter'};
  });
@@ -41,19 +70,19 @@ function planDiscoImport(old,incoming){
   if(wishSeen.has(k)||wish.length>=1500){skippedWish++;continue}
   wish.push(x);wishSeen.add(k);addedWish++;
  }
- return {d,wish,entries,added,duplicates,limit,addedWish,skippedWish};
+ return {d,wish,entries,added,duplicates,coverAdded,limit,addedWish,skippedWish};
 }
 function previewDiscoImport(){
  const list=$('importlist'),status=$('importpreview');
  list.replaceChildren();list.hidden=true;$('merge').disabled=$('replace').disabled=true;
  if(!staged)return;
  importSnapshot=localStorage.getItem(KEY);
- const plan=planDiscoImport(currentImportData(importSnapshot),staged);
+ const plan=importPlan=planDiscoImport(currentImportData(importSnapshot),staged,privateSleeves,discoPhotosReady);
  for(const {record,status} of plan.entries.slice(0,12))list.append(el('li',record.art+' · '+record.alb+' : '+status));
  if(plan.entries.length>12)list.append(el('li','… et '+(plan.entries.length-12)+' autre(s) disque(s).'));
  list.hidden=plan.entries.length===0;
- status.textContent=plan.added+' disque(s) à ajouter, '+plan.duplicates+' doublon(s) ignoré(s). '+(plan.limit?plan.limit+' hors limite. ':'')+(staged.wish.length?plan.addedWish+' souhait(s) à ajouter, '+plan.skippedWish+' ignoré(s). ':'')+' Rien n’a été enregistré.';
- $('merge').disabled=!plan.added&&!plan.addedWish;
+ status.textContent=plan.added+' disque(s) à ajouter, '+plan.duplicates+' doublon(s) ignoré(s), '+plan.coverAdded+' pochette(s) à compléter. '+(plan.limit?plan.limit+' hors limite. ':'')+(staged.wish.length?plan.addedWish+' souhait(s) à ajouter, '+plan.skippedWish+' ignoré(s). ':'')+' Rien n’a été enregistré.';
+ $('merge').disabled=!plan.added&&!plan.addedWish&&!plan.coverAdded;
  $('replace').disabled=false;
 }
 $('importfile').addEventListener('change',async e=>{
@@ -65,6 +94,7 @@ $('importfile').addEventListener('change',async e=>{
  try{
   if(file.size>3000000)throw Error('Plus de 3 Mo');
   const data=JSON.parse(await file.text());
+  await sleeveReady.catch(()=>{});
   if(token!==importRead)return;
   staged=parseFile(data);previewDiscoImport();
  }catch(err){
@@ -79,19 +109,21 @@ function importNow(mode){
   if(localStorage.getItem(KEY)!==importSnapshot){
    previewDiscoImport();status.textContent='La collection a changé. Vérifie le nouvel aperçu avant de confirmer.';return;
   }
-  const old=currentImportData(importSnapshot),plan=planDiscoImport(old,staged),replace=mode==='replace';
-  if(!replace&&!plan.added&&!plan.addedWish)return;
-  if(!confirm(replace?'Remplacer la collection locale ? Exporte d’abord une sauvegarde.':'Confirmer : '+plan.added+' disque(s) et '+plan.addedWish+' souhait(s) à ajouter ?'))return;
+  const old=currentImportData(importSnapshot),plan=planDiscoImport(old,staged,privateSleeves,discoPhotosReady),replace=mode==='replace';
+  if(!replace&&JSON.stringify(plan)!==JSON.stringify(importPlan)){previewDiscoImport();status.textContent='Les pochettes ont changé. Vérifie le nouvel aperçu.';return;}
+  if(!replace&&!plan.added&&!plan.addedWish&&!plan.coverAdded)return;
+  if(!confirm(replace?'Remplacer la collection locale ? Exporte d’abord une sauvegarde.':'Confirmer : '+plan.added+' disque(s) et '+plan.addedWish+ ' souhait(s) à ajouter, '+plan.coverAdded+' pochette(s) à compléter ?'))return;
   if(localStorage.getItem(KEY)!==importSnapshot){
    previewDiscoImport();status.textContent='La collection a changé. Vérifie le nouvel aperçu avant de confirmer.';return;
   }
+  if(!replace&&JSON.stringify(planDiscoImport(old,staged,privateSleeves,discoPhotosReady))!==JSON.stringify(plan)){previewDiscoImport();status.textContent='Les pochettes ont changé. Vérifie le nouvel aperçu.';return;}
   const next=replace?staged:{...old,d:plan.d,wish:plan.wish};
   const json=JSON.stringify(next);
   localStorage.setItem(KEY,json);
   if(localStorage.getItem(KEY)!==json)throw Error('Sauvegarde non confirmée.');
   collection=next.d;wishlist=next.wish;
   staged=null;$('importfile').value='';$('importReplace').open=false;previewDiscoImport();
-  status.textContent=replace?'Collection restaurée sur cet appareil.':plan.added+' disque(s) ajouté(s), '+plan.duplicates+' doublon(s) ignoré(s). '+(plan.addedWish?plan.addedWish+' souhait(s) ajouté(s). ':'')+'Enregistré sur cet appareil.';
+  status.textContent=replace?'Collection restaurée sur cet appareil.':plan.added+' disque(s) ajouté(s), '+plan.duplicates+' doublon(s) ignoré(s), '+plan.coverAdded+' pochette(s) complétée(s). '+(plan.addedWish?plan.addedWish+' souhait(s) ajouté(s). ':'')+'Enregistré sur cet appareil.';
   render();
  }catch(err){status.textContent='Import non confirmé : '+err.message}
 }
@@ -378,6 +410,7 @@ const sleeveReady=(async ()=>{
  for(const item of items)cacheSleeve(item);
  if(items.length)render();
 })();
+sleeveReady.then(()=>{discoPhotosReady=true},()=>{});
 sleeveReady.catch(()=>{sleeveStatus.textContent='Le stockage local des photos est indisponible sur cet appareil.'});
 
 window.addEventListener('hashchange',()=>showRecordLink());
