@@ -1,3 +1,22 @@
 #page-command #binch-command-progress{margin-top:10px;padding:12px 17px;border:1px solid #5b716e;border-radius:9px;background:linear-gradient(110deg,#1d3032,#18252d)}
 #page-command #binch-command-progress .binch-command-label{margin:0 0 4px;padding:0;border:none}
 #page-command #binch-command-progress-summary{font-size:.79rem;color:#d4e4da;margin:5px 0;line-height:1.5}
+#page-command .binch-progress-dates{margin-top:8px;border-top:1px solid #536e6b;padding-top:5px}
+#page-command .binch-progress-dates summary{min-height:44px;display:flex;align-items:center;color:#f1d59d;font-weight:700;cursor:pointer;line-height:1.35}
+#page-command .binch-progress-dates p{font-size:.77rem;line-height:1.45;color:#d4e4da;margin:6px 0}
+#page-command .binch-progress-selects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+#page-command .binch-progress-selects label{min-width:0;font-size:.73rem;color:#c7d9d4;display:grid;gap:4px}
+#page-command .binch-progress-selects select{min-width:0;width:100%;height:44px;font-size:16px;background:#14282c;color:#f4ead7;border:1px solid #78918b;border-radius:6px}
+#page-command #binch-command-progress-details{padding:10px 0;overflow-wrap:anywhere}
+#page-command #binch-command-progress-details strong{color:#f3d9a8;font-size:.88rem}
+#page-command #binch-command-progress-copy{min-height:44px;width:100%;margin-bottom:6px}
+#page-command #binch-command-progress-copytext{width:100%;font-size:16px;box-sizing:border-box;min-height:100px;resize:vertical}
+#page-command #binch-command-progress-copytext[hidden]{display:none}
+#page-command #binch-command-progress-timeline{list-style:none;padding:0;display:grid;gap:6px;margin:7px 0;overflow-wrap:anywhere}
+#page-command #binch-command-progress-timeline li{display:grid;gap:4px;padding:8px;border-left:2px solid #bba06c;background:#13272b;border-radius:4px}
+#page-command #binch-command-progress-timeline li strong{font-size:.80rem;color:#ffdfab}
+#page-command #binch-command-progress-timeline li span{font-size:.78rem;color:#e5efeb}
+#page-command #binch-command-progress-timeline li small{font-size:.72rem;color:#b8cdc6}
+@media(max-width:480px){#page-command .binch-progress-selects{grid-template-columns:1fr}}
+#page-command .binch-progress-dates summary::before{content:'▸';display:inline-block;margin-right:8px;color:#d4b989}
+#page-command .binch-progress-dates[open] summary::before{content:'▾'}

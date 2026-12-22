@@ -142,3 +142,28 @@ test('Donjon : import malformed bloqué, sauvegarde locale autorise seulement la
  const index=readFileSync(new URL('../public/binch/index.html',import.meta.url),'utf8');
  assert.match(index,/dungeon-prep\.js\?v=005/);assert.match(index,/dungeon-prep\.css\?v=002/);assert.match(index,/local-backup\.js\?v=003/);
 });
+
+const progressModule={exports:{}};runInNewContext(js,{module:progressModule});
+const progress=progressModule.exports;
+const profile={data:{pseudo:'TaurenTest',realm:'Fictif'}};
+const snap=(day,fields={})=>progress.snapshot(profile,{name:'TaurenTest',realm:'Fictif',level:21,xp:450,xpMax:1000,zone:'Champ fictif',inventory:[{id:2770,count:3}],questLogAPI:'GetQuestLogTitle',questLog:[{id:10,complete:true},{id:11,complete:false}],updated:'2026-12-'+day+'T12:00:00Z',capturedAt:'2026-12-'+day+'T11:00:00Z',...fields});
+test('Chronique : nouvelles captures agrégées, pas de quêtes ou de sac bruts ni de zéro inventé',()=>{
+ const s=snap('01');assert.equal(s.copper,3);assert.equal(s.questCount,2);assert.equal(s.questReady,1);assert.equal(s.inventoryKnown,true);assert.equal(s.xp,450);assert.equal(s.questLog,undefined);assert.equal(s.inventory,undefined);
+ const unknown=snap('02',{xp:null,xpMax:null,inventory:[],questLogAPI:'unavailable'});assert.equal(unknown.xp,null);assert.equal(unknown.copper,null);assert.equal(unknown.questCount,null);assert.equal(unknown.questReady,null);assert.equal(unknown.inventoryKnown,false);
+ assert.equal(snap('03',{realm:'Autre'}),null);assert.equal(snap('03',{questLog:[{id:10,complete:'false'}]}).questCount,null);
+ assert.equal(snap('04',{questLog:[]}).questCount,0);
+});
+test('Chronique : comparaison entre deux imports, différences de niveau et soldes, captures inversées bloquées',()=>{
+ const a=snap('01'),b=snap('02',{xp:800,zone:'Mont fictif',inventory:[{id:2770,count:6}],questLog:[{id:10,complete:false}]});
+ let d=progress.compare(a,b);assert.match(d.lines.join(' '),/\+350 XP/);assert.match(d.lines.join(' '),/\+3 minerai/);assert.match(d.lines.join(' '),/-1 quête\(s\) dans le journal/);assert.match(d.lines.join(' '),/Mont fictif/);assert.match(d.warning,/soldes/);
+ const level=snap('03',{level:22,xp:100});d=progress.compare(b,level);assert.match(d.lines.join(' '),/\+1 niveau/);assert.doesNotMatch(d.lines.join(' '),/XP/);
+ const stale=snap('03',{capturedAt:'2026-12-01T10:00:00Z'});assert.equal(progress.compare(b,stale).lines.length,0);assert.match(progress.compare(b,stale).warning,/antérieure/);
+ const old={...a,capturedAt:undefined,inventoryKnown:undefined,questCount:undefined,questReady:undefined};d=progress.compare(old,b);assert.match(d.warning,/date de capture incomplète/);assert.doesNotMatch(d.lines.join(' '),/minerai|quête/);
+});
+test('Chronique : migration sans écraser historique v1 et stockage corrompu ou doublé',()=>{
+ const a=snap('01'),b=snap('02');const old={id:a.id,name:a.name,level:20,copper:1,updated:a.updated,ts:a.ts};const db={[a.id]:[old],unrelated:[{opaque:true}]},next=progress.observeState(db,b);
+ assert.deepEqual(plain(next[a.id][0]),old);assert.deepEqual(plain(next.unrelated),db.unrelated);assert.equal(db[a.id].length,1);assert.equal(progress.observeState(next,b),null);
+ assert.equal(progress.recordsFor({[a.id]:[old,{...old}]},a.id),null);
+ assert.equal(progress.observeState({[a.id]:[old,{...old}]},b),null);
+ assert.equal(progress.readHistory('{broken'),null);
+});
