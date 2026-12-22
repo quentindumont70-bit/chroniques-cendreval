@@ -18,3 +18,12 @@
 #binch-dungeon-prep .binch-dungeon-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
 #binch-dungeon-prep #binch-dungeon-status{color:#e5d29d;font-weight:650}
 @media(max-width:720px){#binch-dungeon-prep .binch-dungeon-controls,#binch-dungeon-prep #binch-dungeon-checklist{grid-template-columns:1fr}}
+
+#binch-dungeon-prep .binch-dungeon-context{margin:12px 0}
+#binch-dungeon-prep button,#binch-dungeon-prep select,#binch-dungeon-prep input[type=search]{min-height:44px}
+#binch-dungeon-prep select,#binch-dungeon-prep input[type=search],#binch-dungeon-prep textarea{font-size:16px}
+#binch-dungeon-prep #binch-dungeon-copybox{margin:12px 0}
+#binch-dungeon-prep #binch-dungeon-copybox[hidden]{display:none}
+#binch-dungeon-prep #binch-dungeon-roster p,#binch-dungeon-prep #binch-dungeon-info p,#binch-dungeon-prep #binch-dungeon-status{overflow-wrap:anywhere}
+#binch-dungeon-prep #binch-dungeon-status[data-error="true"]{color:#ffa6a6}
+#binch-dungeon-prep button:focus-visible,#binch-dungeon-prep input:focus-visible,#binch-dungeon-prep select:focus-visible,#binch-dungeon-prep textarea:focus-visible{outline:2px solid #e9ca8d;outline-offset:3px}
