@@ -80,3 +80,20 @@ test('La Binch : état réel des épingles, filtre et échec de stockage',()=>{
  fail=false;n('filter').change({target:{value:'pinned'}});assert.equal(n('list').children.length,1);btn().click();assert.equal(btn(),undefined);assert.equal(n('filter').focused,true);assert.equal(pinned.has('quest:10'),false);
  pinned.add('quest:11');listeners['binch:pins-changed']();assert.equal(btn().attr['aria-pressed'],'true');assert.equal(calls,2);
 });
+
+
+test('La Binch : annuler une coche de session sans réinitialiser les autres étapes',()=>{
+const a=assert;let fail=false,writes=0;const nodes={},n=id=>nodes[id]??={value:'',prepend(){},addEventListener(k,f){this[k]=f},focus(){this.focused=true}};const d=new Map([['grimoire.hub.v3',JSON.stringify({data:{pseudo:'Demo',level:21},race:'Tauren',classe:'Druide'})]]);d.set('binch.session.plan.v1.demo.tauren.druide',JSON.stringify({done:{'autre-etape':true},notes:'Note fictive'}));runInNewContext(readFileSync(new URL('../public/binch/session-planner.js',import.meta.url),'utf8'),{document:{readyState:'complete',getElementById:id=>['binch-session-planner','binch-adventure-home'].includes(id)?null:n(id),createElement:()=>({}),addEventListener(){},dispatchEvent(){}},window:{addEventListener(){}},Event:class{},confirm:()=>true,localStorage:{getItem:k=>d.get(k)||null,setItem(k,v){if(fail)throw Error('quota');writes++;d.set(k,v)}}});const route=n('binch-session-route'),undo=n('binch-session-undo'),feedback=n('binch-session-feedback');const id=route.innerHTML.match(/data-session-complete="([^"]+)/)[1],click=()=>route.click({target:{closest:()=>({dataset:{sessionComplete:id}})}});a.equal(undo.hidden,true);fail=true;click();a.equal(writes,0);a.equal(undo.hidden,true);a.match(feedback.textContent,/indisponible/);fail=false;click();a.equal(writes,1);a.equal(undo.hidden,false);a.equal(undo.focused,true);const key=[...d.keys()].find(k=>k.startsWith('binch.session'));a.equal(JSON.parse(d.get(key)).done[id],true);fail=true;undo.onclick();a.equal(writes,1);a.equal(undo.hidden,false);a.equal(JSON.parse(d.get(key)).done[id],true);fail=false;undo.onclick();a.equal(writes,2);a.equal(undo.hidden,true);a.equal(JSON.parse(d.get(key)).done[id],undefined);a.equal(JSON.parse(d.get(key)).done['autre-etape'],true);a.equal(JSON.parse(d.get(key)).notes,'Note fictive');a.match(route.innerHTML,new RegExp('data-session-complete="'+id));
+
+const duration=n('binch-session-duration'),focus=n('binch-session-focus'),note=n('binch-session-note'),retry=n('binch-session-note-retry'),reset=n('binch-session-reset');
+fail=true;duration.value='90';duration.onchange({target:duration});a.equal(duration.value,'60');
+focus.value='Métiers';focus.onchange({target:focus});a.equal(focus.value,'Mixte');
+note.value='Brouillon fictif';note.oninput({target:note});a.equal(retry.hidden,false);
+reset.onclick();a.equal(JSON.parse(d.get(key)).done['autre-etape'],true);a.equal(writes,2);
+n('binch-session-refresh').onclick();a.equal(note.value,'Brouillon fictif');
+fail=false;d.set('grimoire.hub.v3',JSON.stringify({data:{pseudo:'Autre',level:21},race:'Tauren',classe:'Druide'}));
+retry.onclick();a.equal(writes,2);a.equal(note.value,'');a.equal(retry.hidden,true);
+d.set('grimoire.hub.v3',JSON.stringify({data:{pseudo:'Demo',level:21},race:'Tauren',classe:'Druide'}));
+n('binch-session-refresh').onclick();a.equal(note.value,'Brouillon fictif');retry.onclick();a.equal(writes,3);a.equal(JSON.parse(d.get(key)).notes,'Brouillon fictif');
+reset.onclick();a.equal(writes,4);a.deepEqual(JSON.parse(d.get(key)).done,{});a.equal(JSON.parse(d.get(key)).notes,'Brouillon fictif');
+});
