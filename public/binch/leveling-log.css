@@ -28,3 +28,12 @@
 #binch-leveling-journal .binch-level-insight-track{height:8px;border-radius:8px;background:#304036;overflow:hidden}
 #binch-leveling-journal .binch-level-insight-track i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#719d79,#dfba75)}
 @media(max-width:560px){#binch-leveling-journal .binch-level-insight{grid-template-columns:1fr auto}#binch-leveling-journal .binch-level-insight-track{grid-column:1/-1;grid-row:2}}
+#binch-leveling-journal .binch-level-entry-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;flex-shrink:0}
+#binch-leveling-journal .binch-level-entry-actions [data-level-log-edit]{color:#e7d4a8}
+#binch-leveling-journal .binch-level-days{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:7px}
+#binch-leveling-journal .binch-level-days>div{background:#1d3024;border:1px solid #536d58;border-radius:6px;padding:8px;display:grid;gap:3px}
+#binch-leveling-journal .binch-level-days small{color:#bdcbb6}
+#binch-leveling-journal .binch-level-log-entry>div:first-child{min-width:0}
+#binch-leveling-journal #binch-level-log-cancel[hidden]{display:none}
+@media(max-width:450px){#binch-leveling-journal .binch-level-log-entry{align-items:flex-start;flex-direction:column}#binch-leveling-journal .binch-level-entry-actions{align-self:flex-end}}
+#binch-leveling-journal #binch-level-log-report[hidden]{display:none}
