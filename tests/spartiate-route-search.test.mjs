@@ -19,3 +19,16 @@ test('Spartiate : retrouver une ancienne série sans écrire dans le carnet',asy
  $('sp-route-clear').onclick();assert.equal($('sp-route-history').children.length,30);assert.equal($('sp-route-find').focused,true);assert.equal(writes,0);
  assert.equal(importRaw.value,rawBefore);assert.equal($('sp-route-preview').children[0],staged);assert.equal($('sp-route-confirm').hidden,false);
 });
+
+test('Spartiate : comparer seulement les bonnes séries à conditions identiques',async()=>{
+ const html=await read('spartiate.html'),code=html.match(/<script id="sp-route-code">([\s\S]*?)<\/script>/)[1];
+ const same={name:'Roue fictive',variant:'Au sol',load:'À vide',tempo:'Lent',unit:'reps',propre:true,note:''};
+ const rows=[{...same,date:'2026-01-03',series:[4,6]},{...same,date:'2026-01-12',series:[7,9]},{...same,date:'2026-01-12',series:[8]},{...same,date:'2026-01-13',series:[91],propre:false},{...same,date:'2026-01-14',series:[92],tempo:'Rapide'},{...same,date:'2026-01-15',series:[93],unit:'sec'}];
+ const nodes={},node=tag=>({tag,children:[],value:'',append(...x){this.children.push(...x)},replaceChildren(){this.children=[]},setAttribute(){},get childElementCount(){return this.children.length}});
+ const $=id=>nodes[id]??=node(id);$('sp-route-form').elements={date:node('date')};let writes=0;
+ runInNewContext(code,{document:{getElementById:$,createElement:node},window:{addEventListener(){}},localStorage:{getItem:k=>k==='big-cthu-spartiate-carnet-v1'?JSON.stringify(rows):null,setItem(){writes++}}});
+ const best=$('sp-route-pb').children.find(x=>x.textContent.includes('9 reps'));
+ assert.ok(best);const details=best.children[0],serialized=JSON.stringify(details);
+ assert.equal(details.tag,'details');assert.match(serialized,/2026-01-12/);assert.match(serialized,/2026-01-03/);
+ assert.doesNotMatch(serialized,/91|92|93/);assert.match(serialized,/\+3 reps depuis la dernière date comparable \(2026-01-03\)/);assert.equal(writes,0);
+});
