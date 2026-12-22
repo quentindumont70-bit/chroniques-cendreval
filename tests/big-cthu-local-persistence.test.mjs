@@ -304,12 +304,13 @@ test('Entretiens: completion is not recorded when storage fails; imported duplic
   await m.get('form').fire('submit');
   assert.equal(JSON.parse(m.memory.get(key)).length, 1);
   const item = m.get('list').children[0];
-  const done = item.children.at(-1).children[0];
+  const done = item.children.find(x => x.id === 'details' && x.children[0].textContent.includes('Déclarer un entretien')).children[1];
   m.setFull(true);
-  await done.fire('click');
+  await done.fire('submit');
   assert.deepEqual(JSON.parse(m.memory.get(key))[0].history, []);
+  assert.match(m.get('maintenanceStatus').textContent, /non confirmé/);
   m.setFull(false);
-  await done.fire('click');
+  await done.fire('submit');
   assert.equal(JSON.parse(m.memory.get(key))[0].history.length, 1);
   const file = { size: 300, text: async () => JSON.stringify({ rec: [
     { t: 'Fenêtres', cat: 'Maison', every: 12, next: '2026-12-01' },
@@ -317,7 +318,7 @@ test('Entretiens: completion is not recorded when storage fails; imported duplic
   ] }) };
   await m.get('file').fire('change', { target: { files: [file] } });
   assert.match(m.get('preview').textContent, /1 à ajouter/);
-  assert.ok(m.alerts.length >= 2);
+  assert.equal(m.memory.has(key), true);
 });
 
 test('Dépenses Maison: do not alter the ledger if a write is refused', async () => {
