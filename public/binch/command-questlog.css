@@ -20,3 +20,10 @@
 #page-command .binch-command-quest-controls input,#page-command .binch-command-quest-controls select{min-height:38px;padding:8px 10px;border:1px solid #806f52;border-radius:7px;background:#17282a;color:#f3e5c9;font:inherit}
 #page-command .binch-command-quest-controls input{flex:1;min-width:190px}
 #page-command .binch-command-quest-controls select{min-width:148px}
+
+#page-command #binch-command-quest-copy{min-height:44px;padding:8px 14px;border:1px solid #806f52;border-radius:7px;background:#203d40;color:#f3e5c9;font:inherit;max-width:100%;white-space:normal}
+#page-command #binch-command-quest-copy:disabled{opacity:.5;cursor:not-allowed}
+#page-command #binch-command-quest-copy:focus-visible,#page-command #binch-command-quest-export:focus-visible{outline:2px solid #c5e1e6;outline-offset:3px}
+#page-command #binch-command-quest-copy-status{color:#b8cfce;font-size:.81rem;line-height:1.5;margin:8px 0}
+#page-command #binch-command-quest-export{display:block;width:100%;min-height:120px;padding:12px;border:1px solid #806f52;border-radius:7px;background:#17282a;color:#f3e5c9;font:inherit;resize:vertical;margin:0 0 12px}
+#page-command #binch-command-quest-export[hidden]{display:none}

@@ -50,3 +50,18 @@ test('un relevé malformé dans l’historique bloque toute mutation',()=>{
  assert.equal(f.data.get(KEY),raw);
  assert.match(f.text(),/conservé sans modification/);
 });
+
+test('La Binch : copier les quêtes de la vue sans écrire',async()=>{
+ const js=readFileSync(new URL('../public/binch/command-questlog.js',import.meta.url),'utf8');
+ const e=()=>({children:[],append(...x){this.children.push(...x)},setAttribute(){},addEventListener(k,f){this[k]=f},focus(){this.focused=true},select(){this.selected=true}}),nodes={},events={};
+ for(const id of ['search','filter','import','status','list','copy','copy-status','export'])nodes['binch-command-quest-'+id]=e();
+ nodes['page-command']={querySelector:()=>({querySelector:()=>({after(){}})})};let writes=0,clip=[],reject=false;
+ const values={'grimoire.hub.v3':JSON.stringify({data:{pseudo:'DemoFictif'}}),'grimoire.bridge.last':JSON.stringify({name:'DemoFictif',questLogAPI:'synthetic',questLog:[{id:10,title:'Étoile du matin',complete:true},{id:11,title:'Sommet fictif',complete:false},{id:12,title:'Inconnue',complete:'false'},null,{id:-1,title:'Erreur'}]})};
+ runInNewContext(js,{document:{readyState:'complete',getElementById:id=>nodes[id],createElement:e,addEventListener(k,f){events[k]=f}},window:{addEventListener(){}},navigator:{clipboard:{writeText:async str=>{if(reject)throw Error('refus');clip.push(str)}}},localStorage:{getItem:k=>values[k],setItem(){writes++}}});
+ const n=id=>nodes['binch-command-quest-'+id];n('filter').change({target:{value:'ready'}});n('search').input({target:{value:'etoile matin'}});await n('copy').click();
+ assert.match(clip[0],/\[À rendre\] #10 Étoile du matin/);assert.doesNotMatch(clip[0],/#11|#12|DemoFictif/);
+ n('search').input({target:{value:''}});n('filter').change({target:{value:'pending'}});reject=true;await n('copy').click();
+ assert.equal(n('export').hidden,false);assert.equal(n('export').selected,true);assert.match(n('export').value,/\[Statut non confirmé\] #12/);assert.doesNotMatch(n('export').value,/#10|Erreur/);
+ n('search').input({target:{value:'absente'}});assert.equal(n('copy').disabled,true);assert.equal(n('export').hidden,true);
+ n('search').input({target:{value:''}});values['grimoire.hub.v3']=JSON.stringify({data:{pseudo:'AutreFictif'}});events['grimoire:sync']();assert.equal(n('copy').disabled,true);assert.equal(n('export').value,'');await n('copy').click();assert.equal(clip.length,1);assert.equal(writes,0);
+});
