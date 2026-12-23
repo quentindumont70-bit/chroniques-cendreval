@@ -40,3 +40,34 @@ L’export de la file garde son format et ses limites. Les captures WoW, y compr
 
 - `node --test tests/binch-bilan.test.mjs tests/binch-queue.test.cjs tests/binch-capture-age.test.mjs tests/binch-command-session-chronology.test.mjs tests/binch-quest-turn-ins-identity.test.mjs tests/binch-ultimate-journey.test.mjs`
 - `python tests/binch-bilan.py` utilise Chromium et Playwright avec interception locale des requêtes. Le scénario charge deux fichiers Lua synthétiques dans le sélecteur réel puis vérifie le refus d’un fichier invalide et d’un changement annulé, la sélection tactile à 375 px, le paysage à 844 px et le clavier à 1280 px.
+
+## Ma route · 15, 30 ou 60 minutes
+
+Ouvre **Prochaine session** dans le carnet, puis **Ma route** au-dessus du bilan. Le bouton **Ma route · 15, 30 ou 60 min** du planificateur ouvre la même vue pour le profil actif. Vérifie le personnage et le royaume affichés avant de composer le trajet.
+
+1. Choisis un budget. Le compteur indique les minutes réservées et le temps libre.
+2. Choisis une étape et un créneau, puis **Inclure**. **Compléter** utilise le créneau affiché pour autant d’étapes supplémentaires que possible. Il suit d’abord les lignes ouvertes de la file dans leur ordre, ensuite le journal puis les objectifs personnels. Il conserve les choix déjà faits.
+3. Ajuste chaque durée, précise une zone si tu la connais et utilise les flèches pour changer l’ordre. **Regrouper par zone** rassemble les destinations dans leur ordre de première apparition et place les inconnues à la fin. La croix retire l’étape de la route seule.
+4. Vérifie le résultat après chaque modification. Les étapes sont examinées dans l’ordre. Une étape trop longue reste en réserve et une étape plus courte peut encore entrer. Une source fermée, absente ou devenue prête à rendre reste visible en réserve. La durée réservée est recalculée à chaque lecture.
+5. **Vers la file** ajoute les étapes retenues qui manquent, en une seule écriture. Les entrées déjà présentes gardent leur position et leur état. Le transfert laisse la route disponible. Une file trop pleine bloque le lot entier.
+
+Les boutons sont accessibles avec Tab puis Entrée ou Espace. Les listes utilisent les commandes natives du navigateur. Les créneaux de 5 à 60 minutes sont des choix de planification. Ils ne prédisent ni les déplacements, ni la faisabilité en jeu, ni les gains.
+
+### Origine et conservation
+
+- La position du personnage vient de la capture. GrimoireSync ne fournit pas de destination pour chaque quête. La route utilise les zones des objectifs personnels et les choix explicites dans le catalogue local. Aucune destination n’est déduite du nom de la quête ou de la position du personnage. Une zone absente du catalogue actuel reste inconnue et doit être précisée.
+- Une capture ancienne reste un relevé daté, jamais une observation actuelle. Les dates invalides ou futures ne permettent pas un transfert de quête. Une quête non datée, non observée, prête à rendre ou déjà validée ne passe pas vers la file depuis cette vue. Sans journal exploitable, seuls les objectifs personnels ouverts sont proposés. Les objectifs personnels gardent leur périmètre historique décrit plus haut.
+- La route est une propriété facultative de la file v1 du personnage (nom, royaume, race, classe). Elle contient le budget et au maximum 24 références avec durée et zone choisie. Le format existant de sauvegarde locale inclut cette clé. Une ancienne file sans route commence à 30 minutes sans écriture au chargement. Une ancienne version de l’application qui réécrit la file peut supprimer le champ facultatif.
+- Un changement en parallèle déclenche une relecture. Le transfert revérifie le profil, le contenu de la file et les sources sous le même verrou que les modifications ordinaires. Sans Web Locks, la vérification avant écriture ne garantit pas l’exclusion de deux écritures simultanées. Les choix du sélecteur avant **Inclure** restent temporaires.
+
+### Tests complémentaires
+
+Depuis la racine, avec des données synthétiques et interception locale des requêtes Chromium.
+
+```sh
+node --test tests/binch-queue.test.cjs tests/binch-bilan.test.mjs tests/binch-capture-age.test.mjs tests/binch-command-session-chronology.test.mjs tests/binch-quest-turn-ins-identity.test.mjs tests/binch-ultimate-journey.test.mjs
+python tests/binch-route-minute.py
+python tests/binch-queue-tabs.py
+python tests/binch-queue.py
+python tests/binch-bilan.py
+```

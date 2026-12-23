@@ -33,8 +33,84 @@
        !Array.isArray(last.questLog)) return [];
    return last.questLog.slice(0,100).filter(q => Number.isSafeInteger(q?.id) && q.id > 0 && clean(q.title));
  }
+ // A route is an optional extension of the v1 queue, under the same character lock.
+ const budgets=[15,30,60], slots=[5,10,15,20,25,30,45,60], maxSteps=24;
+ function routePlan(raw){
+   const data=raw===null?{}:JSON.parse(raw);
+   if(!Object.hasOwn(data,'route'))return {budget:30,steps:[]};
+   const plan=data.route;
+   const exact=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).length===keys.length&&keys.every(k=>Object.hasOwn(value,k));
+   if(!exact(plan,['budget','steps'])||!budgets.includes(plan.budget)||!Array.isArray(plan.steps)||plan.steps.length>maxSteps||
+      !plan.steps.every(s=>exact(s,['id','minutes','zone'])&&valid(s.id)&&slots.includes(s.minutes)&&typeof s.zone==='string'&&s.zone.length<=80)||
+      new Set(plan.steps.map(s=>s.id)).size!==plan.steps.length)throw Error('Invalid route');
+   return plan;
+ }
+ // Keep historical observations usable for planning, but never treat an invalid
+ // or future timestamp as dated evidence (same bounds as BinchCapture.state).
+ function validCaptureDate(last,now=Date.now()){
+   const ms=typeof last?.capturedAt==='string'?Date.parse(last.capturedAt):NaN;
+   return Number.isSafeInteger(ms)&&ms>=Date.UTC(2004,0,1)&&ms<=now+5*60000;
+ }
+ function routeSources(last,personal,titles,rows,readable,zones){
+   const sources=new Map(),states=new Map(rows.map(r=>[r.id,r.state]));
+   const completed=new Set((Array.isArray(last?.questIdList)?last.questIdList:[]).map(String));
+   const put=(id,zone,reason)=>{
+     if(!titles.has(id))return;
+     const state=states.get(id);
+     sources.set(id,{title:titles.get(id),zone,state,reason:reason||(state===2?'Fait dans la file':'')});
+   };
+   if(readable)for(const q of last.questLog){
+     const reason=!validCaptureDate(last)?'Capture non datée':completed.has(String(q.id))?'Déjà validée selon la capture':
+       q.complete?'Prête à rendre':'';
+     put('q:'+q.id,'',reason);
+   }
+   if(Array.isArray(personal))for(const item of personal.slice(0,120)){
+     if(item&&!item.done){
+       const zone=clean(item.zone);
+       put('p:'+item.id,!zones||zones.has(zone)?zone:'','');
+     }
+   }
+   return sources;
+ }
+ const zoneFor=(step,sources,zones)=>{
+   const zone=step.zone||sources.get(step.id)?.zone||'';
+   return !zones||zones.has(zone)?zone:'';
+ };
+ function itinerary(plan,sources,zones){
+   let used=0;
+   const transfer=[];
+   const lines=plan.steps.map(step=>{
+     const src=sources.get(step.id);
+     const reason=src?src.reason:step.id.startsWith('q:')?'Non observée dans le journal':'Objectif fermé ou absent';
+     const zone=zoneFor(step,sources,zones);
+     if(reason)return {step,src,zone,reason};
+     if(used+step.minutes>plan.budget)return {step,src,zone,reason:'Hors budget'};
+     used+=step.minutes;
+     if(src.state===undefined)transfer.push(step.id);
+     return {step,src,zone,end:used};
+   });
+   return {used,lines,transfer};
+ }
+ function grouped(steps,sources,zones){
+   const zone=s=>zoneFor(s,sources,zones);
+   const order=new Map();
+   for(const step of steps)if(!order.has(zone(step)))order.set(zone(step),order.size);
+   const rank=s=>zone(s)?order.get(zone(s)):Infinity;
+   return [...steps].sort((a,b)=>rank(a)-rank(b));
+ }
+ function fillPlan(plan,sources,minutes){
+   const steps=plan.steps.slice(),seen=new Set(steps.map(s=>s.id));
+   let left=plan.budget-itinerary(plan,sources).used;
+   for(const [id,src] of sources){
+     if(left<minutes||steps.length>=maxSteps)break;
+     if(src.reason||seen.has(id))continue;
+     steps.push({id,minutes,zone:''});
+     left-=minutes;
+   }
+   return {...plan,steps};
+ }
  if (typeof document === 'undefined') {
-   module.exports = {decode,change,journal};
+   module.exports = {decode,change,journal,routePlan,routeSources,itinerary,grouped,fillPlan};
    return;
  }
  const read = key => {
@@ -130,6 +206,113 @@
    report.append(el('p','Les entrées déjà dans la file et les quêtes prêtes à rendre sont exclues de la sélection.'));
    host.replaceChildren(report);
  }
+ function routeContext(key,last,titles,rows){
+   const [name,,race,cls]=identity(key);
+   const personal=read('binch.custom.objectives.v1.'+[name,race,cls].map(encodeURIComponent).join('.'));
+   const readable=!!window.BinchCaptureDelta?.readableLog(last);
+   const zones=new Map();
+   for(const z of window.GRIMOIRE_ZONES||[])if(clean(z?.id)&&z.id.length<=80&&clean(z.name))zones.set(z.id,z.name);
+   const items=routeSources(last,personal,titles,rows,readable,zones);
+   const sources=new Map();
+   for(const {id} of rows)if(items.has(id))sources.set(id,items.get(id));
+   for(const [id,src] of items)sources.set(id,src);
+   const signature=JSON.stringify([last?.capturedAt,last?.updated,last?.zone,readable,[...sources]]);
+   return {sources,last,readable,zones,room:220-rows.length,signature};
+ }
+ function routeView(panel,plan,context,save,feedback){
+   const {sources,last,readable,zones,room}=context;
+   const {lines,used,transfer}=itinerary(plan,sources,zones);
+   const el=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n};
+   const button=(text,action,disabled=false)=>{
+     const b=el('button',text);
+     b.type='button';b.disabled=disabled;b.onclick=action;return b;
+   };
+   const select=(label,choices,value)=>{
+     const s=el('select');s.setAttribute('aria-label',label);
+     for(const [v,t] of choices)s.add(new Option(t,v));
+     s.value=String(value);return s;
+   };
+   const times=slots.map(m=>[m,m+' min']);
+   const zoneName=id=>zones.get(id)||'Zone inconnue';
+   const summary=el('summary','Ma route · '+used+' / '+plan.budget+' min');
+   const note=el('p',feedback);
+   note.setAttribute('role','status');
+   const meter=el('progress');
+   meter.max=plan.budget;meter.value=used;meter.setAttribute('aria-label','Minutes prévues');
+   const controls=el('div');
+   for(const minutes of budgets){
+     const b=button(minutes+' min',()=>save({...plan,budget:minutes},'budget-'+minutes));
+     b.dataset.focus='budget-'+minutes;
+     b.setAttribute('aria-pressed',String(plan.budget===minutes));controls.append(b);
+   }
+   const stamp=last&&window.BinchCapture?window.BinchCapture.label(window.BinchCapture.state(last)):'Aucune capture datée';
+   const area=clean(last?.zone);
+   const dated=validCaptureDate(last);
+   const origin=el('p',stamp+(dated?' · Position au relevé : '+(area&&fold(area)!=='unknown'?area:'inconnue'):' · Position non confirmée.'));
+   const ready=readable&&dated?last.questLog.filter(q=>q.complete).length:0;
+   const info=el('p',readable&&dated?'Journal au relevé · '+ready+' prête(s) à rendre, hors sélection. Vérifie en jeu si le relevé est ancien.':
+     'Journal non daté ou indisponible · seuls les objectifs personnels ouverts sont proposés.');
+   panel.replaceChildren(summary,controls,meter,el('p',(plan.budget-used)+' min libres · Créneaux choisis, trajets non calculés.'),origin,info,note);
+   const pickable=[...sources].filter(([id,s])=>!s.reason&&!plan.steps.some(step=>step.id===id));
+   if(pickable.length&&lines.length<maxSteps){
+     const picker=select('Étape à prévoir',pickable.map(([id,s])=>[id,s.title+' · '+zoneName(s.zone)]),pickable[0][0]);
+     picker.dataset.focus='picker';
+     const duration=select('Créneau par étape',times,5);
+     const line=el('div');
+     const add=button('Inclure',()=>{
+       const step={id:picker.value,minutes:Number(duration.value),zone:''};
+       save({...plan,steps:[...plan.steps,step]},'time-'+lines.length);
+     });
+     const fill=button('Compléter',()=>save(fillPlan(plan,sources,Number(duration.value)),'group'));
+     duration.onchange=()=>{fill.disabled=Number(duration.value)>plan.budget-used};
+     duration.onchange();
+     line.append(duration,add,fill);
+     panel.append(picker,line,el('p','Compléter utilise le créneau choisi pour chaque étape, en privilégiant la file ouverte puis les autres objectifs.'));
+   }else panel.append(el('p',lines.length>=maxSteps?'24 étapes maximum.':'Aucune autre étape disponible dans les sources locales.'));
+   if(!lines.length)return;
+   const group=button('Regrouper par zone',()=>save({...plan,steps:grouped(plan.steps,sources,zones)},'group'),lines.length<2);
+   group.dataset.focus='group';
+   panel.append(group,el('p','La zone d’une quête est à préciser. Les zones choisies ici restent locales.'));
+   const ordered=el('section');
+   ordered.className='bq-stops';
+   let previous=null;
+   lines.forEach(({step,src,zone,reason,end},i)=>{
+     if(previous!==zone)ordered.append(el('h4',zoneName(zone)));
+     previous=zone;
+     const card=el('article');
+     const title=src?.title||step.id;
+     const state=src?.state;
+     const observed=step.id.startsWith('p:')?'Objectif local':'Journal';
+     const status=reason||((observed==='Journal'?'En cours au relevé':observed)+(state===undefined?'':' · File : '+states[state]));
+     card.append(el('b',(i+1)+'. '+title),el('p',(reason?'En réserve':(end-step.minutes)+'–'+end+' min')+' · '+status));
+     if(reason)card.className='bq-reserve';
+     const update=patch=>plan.steps.map((s,j)=>j===i?{...s,...patch}:s);
+     const orphan=step.zone&&!zones.has(step.zone)?[[step.zone,'Ancienne zone inconnue · à préciser']]:[];
+     const place=select('Zone de '+title,[['',src?.zone?'Objectif · '+zoneName(src.zone):'Zone à préciser'],...orphan,...[...zones].map(([id,name])=>[id,'Choix · '+name])],step.zone);
+     place.dataset.focus='zone-'+i;
+     place.onchange=()=>save({...plan,steps:update({zone:place.value})},place.dataset.focus);
+     const time=select('Durée de '+title,times,step.minutes);
+     time.dataset.focus='time-'+i;
+     time.onchange=()=>save({...plan,steps:update({minutes:Number(time.value)})},time.dataset.focus);
+     const tools=el('div');tools.append(time);
+     for(const [text,label,offset] of [['↑','Monter',-1],['↓','Descendre',1],['×','Retirer de la route',0]]){
+       const j=i+offset;
+       const b=button(text,()=>{
+         const steps=plan.steps.slice();
+         steps.splice(i,1);
+         if(offset)steps.splice(j,0,step);
+         save({...plan,steps},'time-'+Math.min(j,steps.length-1));
+       },j<0||j>=lines.length);
+       b.setAttribute('aria-label',label+' · '+title);
+       tools.append(b);
+     }
+     card.append(place,tools);ordered.append(card);
+   });
+   panel.append(ordered);
+   const send=button('Vers la file · '+transfer.length+' ajout(s)',()=>save(plan,'file',transfer),!transfer.length||transfer.length>room);
+   send.className='bq-transfer';
+   panel.append(send,el('p',transfer.length>room?'File pleine. Libère des places avant le transfert.':'Seules les étapes retenues absentes de la file seront ajoutées, dans cet ordre. Les lignes existantes ne bougent pas.'));
+ }
  function mount() {
    const anchor = document.getElementById('binch-resume');
    if (!anchor || document.getElementById('binch-queue')) return;
@@ -138,6 +321,7 @@
    box.innerHTML = `<summary>Prochaine session <span></span></summary>
     <p>Sur cet appareil · Les états de la file ne changent ni WoW ni tes objectifs.</p>
     <label>Personnage<select id="bq-person"></select></label>
+    <details id="bq-route"></details>
     <section id="bq-review"></section>
     <div><select aria-label="Quête ou objectif personnel" id="bq-choice"></select><button type="button">Ajouter</button></div>
     <p role="status"></p><ol></ol>`;
@@ -146,8 +330,19 @@
    const add = box.querySelector('button'), list = box.querySelector('ol');
    const status = box.querySelector('[role=status]'), summary = box.querySelector('span');
    const host=box.querySelector('#bq-review');
+   const route=box.querySelector('#bq-route');
+   document.addEventListener('binch:plan-route',()=>{
+     current=null;
+     box.open=true;
+     route.open=true;
+     render();
+     if(host.firstElementChild)host.firstElementChild.open=false;
+     route.querySelector('summary')?.focus();
+     route.scrollIntoView({block:'start'});
+   });
    const openReport=()=>{
      box.open=true;
+     route.open=false;
      const report=host.firstElementChild;
      if(!report){box.querySelector('summary').focus();return;}
      report.open=true;
@@ -180,6 +375,7 @@
      const previous = choice.value;
      const expanded=host.firstElementChild?.open;
      host.replaceChildren();
+     route.replaceChildren();
      list.replaceChildren();
      add.disabled = true;
      choice.replaceChildren();
@@ -204,7 +400,7 @@
        person.replaceChildren(...Array.from(keys,key => new Option(identity(key).filter(Boolean).join(' · '),key)));
        person.value = selected;
        const key = selected, raw = localStorage.getItem(key);
-       const rows = decode(raw), titles = sources(key);
+       const rows = decode(raw), titles = sources(key), plan=routePlan(raw);
        const title = id => titles.get(id) || (id.startsWith('q:') ? 'Quête #'+id.slice(2)+' · capture indisponible' : 'Objectif terminé ou absent · '+id.slice(2));
        const pending = rows.filter(r => r.state !== 2);
        summary.textContent = identity(key)[0]+' · '+(pending.length ? pending.length+' à finir · '+title(pending[0].id) : rows.length ? 'Tout est fait' : 'Choisir mes priorités');
@@ -215,20 +411,41 @@
        const last=capture(key),available=candidates(last,titles,rows);
        review(host,last,available,220-rows.length,ids=>edit(ids[0],'batch',ids));
        host.firstElementChild.open=!!expanded;
-       async function edit(id,action,ids=[]) {
+       const context=routeContext(key,last,titles,rows);
+       routeView(route,plan,context,(next,focus,ids=[])=>edit(ids[0],'route',ids,{next,focus}),message);
+       async function edit(id,action,ids=[],draft=null) {
          const commit = () => {
            if (selected !== key || active() !== profile || localStorage.getItem(key) !== raw ||
                (action === 'add' && sources(key).get(id) !== titles.get(id)))
              return render('Données modifiées ailleurs. Vérifie la file et réessaie.');
            let next;
-           if(action==='batch'){
+           if(draft){
+             const now=routeContext(key,capture(key),sources(key),rows);
+             if(now.signature!==context.signature)return render('Sources modifiées. Vérifie ta route.');
+             if(ids.length&&(ids.length>now.room||JSON.stringify(itinerary(plan,now.sources).transfer)!==JSON.stringify(ids)))
+               return render('La sélection a changé. Vérifie ta route.');
+             next=ids.reduce((acc,k)=>change(acc,k,'add'),rows);
+           }else if(action==='batch'){
              const fresh=capture(key),allowed=candidates(fresh,sources(key),rows);
              if(JSON.stringify(fresh)!==JSON.stringify(last)||!ids.length||ids.length+rows.length>220||
                new Set(ids).size!==ids.length||ids.some(k=>!available.has(k)||allowed.get(k)!==available.get(k)))
                return render('Sources modifiées. Vérifie le bilan et sélectionne à nouveau.');
              next=ids.reduce((acc,k)=>change(acc,k,'add'),rows);
            }else next=change(rows,id,action);
-           localStorage.setItem(key,JSON.stringify({version:1,rows:next}));
+           const data={...JSON.parse(raw),version:1,rows:next};
+           if(draft)data.route=draft.next;
+           const value=JSON.stringify(data);
+           routePlan(value);
+           decode(value);
+           localStorage.setItem(key,value);
+           if(draft){
+             if(ids.length)route.open=false;
+             render(ids.length?ids.length+' étape(s) ajoutée(s) à la file.':'Route enregistrée sur cet appareil.');
+             const control=ids.length?list.children[rows.length]?.querySelector('select'):
+               route.querySelector('[data-focus="'+draft.focus+'"]:enabled');
+             (control||route.querySelector('summary'))?.focus();
+             return;
+           }
            if(action==='batch')host.firstElementChild.open=false;
            render(action==='batch'?ids.length+' priorité(s) ajoutée(s) à la file locale.':'File enregistrée sur cet appareil.');
            const index = next.findIndex(r => r.id === id);
@@ -276,7 +493,7 @@
      if (!e.key || [selected,'grimoire.hub.v3','grimoire.bridge.last'].includes(e.key) ||
          e.key.startsWith('grimoire.bridge.parked.v1.') || e.key.startsWith(prefix) || e.key.startsWith('binch.custom.objectives.')) render('Données modifiées ailleurs. File actualisée, vérifie tes choix.');
    });
-   box.ontoggle = () => { if (box.open&&!host.firstElementChild?.open) render(); };
+   box.ontoggle = () => { if (box.open&&!route.open&&!host.firstElementChild?.open) render(); };
    render();
  }
  const observer = new MutationObserver(() => {

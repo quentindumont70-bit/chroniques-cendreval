@@ -21,12 +21,35 @@ with sync_playwright() as pw:
     a.locator('#binch-queue > div button').first.click()
     b.locator('li').wait_for()
     key = a.evaluate("Object.keys(localStorage).find(k=>k.startsWith('binch.queue.'))")
+    # Both tabs see the same route. A stale transfer must not overwrite a newer plan.
+    for page in [a, b]:
+        page.locator('#bq-route > summary').click()
+    a.locator('#bq-route').get_by_role('button',name='Compléter').click()
+    b.locator('#bq-route article').nth(1).wait_for()
+    a.evaluate("key=>{navigator.locks.request(key,()=>new Promise(resolve=>window.releaseRoute=resolve))}",key)
+    a.wait_for_function('!!window.releaseRoute')
+    b.locator('.bq-transfer').click()
+    a.evaluate('''key=>{
+       const data=JSON.parse(localStorage[key]);
+       data.route.budget=15;
+       localStorage[key]=JSON.stringify(data);
+       releaseRoute();
+    }''',key)
+    b.wait_for_function("document.querySelector('#bq-route summary').textContent.includes('/ 15 min')")
+    b.evaluate("key=>navigator.locks.request(key,()=>true)",key)
+    assert b.evaluate("key=>JSON.parse(localStorage[key]).rows.length",key)==1
+    assert b.evaluate("key=>JSON.parse(localStorage[key]).route.budget",key)==15
+    b.locator('.bq-transfer').click()
+    a.locator('#binch-queue li').nth(1).wait_for()
+    a.locator('[data-move=remove]').last.click()
+    b.wait_for_function("document.querySelectorAll('#binch-queue li').length===1")
+    assert b.evaluate("key=>JSON.parse(localStorage[key]).route.steps.length",key)==2
     # Hold a queued edit while another writer replaces the original snapshot.
     a.evaluate("""key => {navigator.locks.request(key,()=>new Promise(resolve=>window.release=resolve))}""",key)
     a.wait_for_function('!!window.release')
     b.locator('[data-move=remove]').click()
     a.evaluate("""key => {localStorage[key]=JSON.stringify({version:1,rows:[{id:'p:a',state:1}]});release()}""",key)
-    b.get_by_text('Données modifiées ailleurs', exact=False).wait_for()
+    b.locator('#binch-queue > [role=status]').filter(has_text='Données modifiées ailleurs').wait_for()
     assert b.locator('li select').input_value() == 'En cours'
     a.evaluate("""() => {localStorage['grimoire.hub.v3']=JSON.stringify({data:{pseudo:'Other'}})}""")
     b.wait_for_function("document.querySelector('summary').textContent.includes('other')")
