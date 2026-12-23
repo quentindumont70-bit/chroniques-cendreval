@@ -136,11 +136,13 @@ test('Donjon : rôle flexible ne comble aucun poste automatiquement ; rôles amb
  assert.equal(prep.rosterCoverage({...event,size:10}).gaps,null);
  assert.equal(prep.rosterCoverage({...event,size:2}).excess,1);
 });
-test('Donjon : import malformed bloqué, sauvegarde locale autorise seulement la clé exacte',()=>{
+test('Donjon : import malformed bloqué, sauvegarde locale autorise seulement les deux clés Donjon exactes',()=>{
  for(const bad of ['{corrompu','[]',JSON.stringify({dungeon:'x',checked:{x:{gear:'oui'}}}),JSON.stringify({notes:{x:1}}),JSON.stringify({contexts:{x:'?'}}),'x'.repeat(200001)])assert.throws(()=>prep.parse(bad));
- const backup=readFileSync(new URL('../public/binch/local-backup.js',import.meta.url),'utf8');assert.match(backup,/const EXACT=\[[^\]]*'binch\.dungeon\.prep\.v1'/);
+ const backup=readFileSync(new URL('../public/binch/local-backup.js',import.meta.url),'utf8');const keys=name=>[...backup.match(new RegExp('const '+name+'=\\[([^\\]]*)\\]'))[1].matchAll(/'([^']+)'/g)].map(m=>m[1]);
+ assert.deepEqual(keys('EXACT').filter(k=>k.startsWith('binch.dungeon.')).sort(),['binch.dungeon.journal.v1','binch.dungeon.prep.v1']);
+ assert.equal(keys('PREFIXES').some(p=>'binch.dungeon.unlisted.v1'.startsWith(p)||'binch.dungeon.prep.v1.extra'.startsWith(p)||'binch.dungeon.journal.v1.extra'.startsWith(p)),false);
  const index=readFileSync(new URL('../public/binch/index.html',import.meta.url),'utf8');
- assert.match(index,/dungeon-prep\.js\?v=005/);assert.match(index,/dungeon-prep\.css\?v=002/);assert.match(index,/local-backup\.js\?v=004/);
+ assert.match(index,/dungeon-prep\.js\?v=005/);assert.match(index,/dungeon-prep\.css\?v=003/);assert.match(index,/local-backup\.js\?v=005/);assert.match(index,/dungeon-journal\.js\?v=001/);
 });
 
 const progressModule={exports:{}};runInNewContext(js,{module:progressModule});
