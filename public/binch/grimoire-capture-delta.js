@@ -41,7 +41,7 @@ function render(){
  const resume=document.getElementById('binch-resume');if(!resume)return;
  const p=read('grimoire.hub.v3'),last=read('grimoire.bridge.last'),delta=last.sessionDelta,active=normalize(p.data?.pseudo),realm=normalize(p.data?.realm);
  let panel=document.getElementById('binch-capture-delta');
- const labels=active&&active===normalize(last.name)&&(!realm||realm===normalize(last.realm))&&delta?.to===last.capturedAt&&Array.isArray(delta.items)?delta.items.slice(0,4).map(label).filter(Boolean):[];
+ const labels=active&&active===normalize(last.name)&&(!realm||realm===normalize(last.realm))&&delta?.to===last.capturedAt&&Array.isArray(delta?.items)?delta.items.slice(0,4).map(label).filter(Boolean):[];
  const date=Date.parse(delta?.to),prior=Date.parse(delta?.from);
  if(!labels.length||!Number.isFinite(date)||!Number.isFinite(prior)||date<=prior){panel?.remove();return}
  if(!panel){panel=document.createElement('details');panel.id='binch-capture-delta';resume.before(panel)}

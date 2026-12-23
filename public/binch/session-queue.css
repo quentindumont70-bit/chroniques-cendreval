@@ -1,0 +1,15 @@
+#binch-queue{min-width:0;margin:0 0 12px;padding:0 12px;border:1px solid #87683e;border-radius:14px;background:#171421;color:#f6ebd6;overflow-wrap:anywhere}
+#binch-queue summary{cursor:pointer;padding:13px 0;color:#ffda92;font-weight:700}
+#binch-queue summary span{display:block;font-size:.88rem;color:#efe4d4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#binch-queue p{margin:6px 0;font-size:.85rem;color:#dcceba}
+#binch-queue :is(div,label,li){display:flex;align-items:center;gap:6px;margin:6px 0;min-width:0}
+#binch-queue :is(button,select){min-height:44px;min-width:44px;width:auto;margin:0;padding:5px 8px;font-size:16px;background:#302939;color:#ffdea3;border:1px solid #93764f;border-radius:9px}
+#binch-queue select{flex:1;min-width:0;text-overflow:ellipsis}
+#binch-queue button:disabled{opacity:.42}
+#binch-queue :focus-visible{outline:2px solid #ffe6af;outline-offset:2px}
+#binch-queue ol{padding:0;margin:0 0 10px}
+#binch-queue li{flex-wrap:wrap;border-top:1px solid #544733;padding-top:8px}
+#binch-queue strong{flex:1 0 100%;font-size:.94rem}
+#binch-queue li[data-state="2"] strong{text-decoration:line-through;color:#b1ccbb}
+#binch-queue li[data-state="1"] strong{color:#ffd17a}
+@media(min-width:760px){#binch-queue strong{flex:1 1 300px}#binch-queue li select{max-width:145px}}
