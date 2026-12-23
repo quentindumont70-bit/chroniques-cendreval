@@ -17,8 +17,8 @@ with sync_playwright() as pw:
               localStorage['binch.custom.objectives.v1.fake..']=JSON.stringify([{id:'a',title:'A'},{id:'b',title:'B'}])
             }""")
         page.add_script_tag(content=script)
-        page.locator('summary').click()
-    a.locator('#binch-queue button').first.click()
+        page.locator('#binch-queue > summary').click()
+    a.locator('#binch-queue > div button').first.click()
     b.locator('li').wait_for()
     key = a.evaluate("Object.keys(localStorage).find(k=>k.startsWith('binch.queue.'))")
     # Hold a queued edit while another writer replaces the original snapshot.
@@ -35,5 +35,5 @@ with sync_playwright() as pw:
     assert b.locator('li select').input_value() == 'En cours'
     a.evaluate("key => localStorage[key]='broken'",key)
     b.get_by_text('File indisponible').wait_for()
-    assert b.locator('#binch-queue button').first.is_disabled()
+    assert b.locator('#binch-queue > div button').first.is_disabled()
     print('Two tabs OK')
