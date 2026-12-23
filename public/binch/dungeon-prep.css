@@ -27,3 +27,19 @@
 #binch-dungeon-prep #binch-dungeon-roster p,#binch-dungeon-prep #binch-dungeon-info p,#binch-dungeon-prep #binch-dungeon-status{overflow-wrap:anywhere}
 #binch-dungeon-prep #binch-dungeon-status[data-error="true"]{color:#ffa6a6}
 #binch-dungeon-prep button:focus-visible,#binch-dungeon-prep input:focus-visible,#binch-dungeon-prep select:focus-visible,#binch-dungeon-prep textarea:focus-visible{outline:2px solid #e9ca8d;outline-offset:3px}
+#binch-dungeon-journal summary{font-weight:700;cursor:pointer;min-height:44px;padding:8px 0}
+#binch-dungeon-journal input,#binch-dungeon-journal textarea,#binch-dungeon-journal select{width:100%;max-width:100%;box-sizing:border-box;font-size:16px;min-height:44px}
+#binch-dungeon-journal button{min-height:44px}
+#binch-dungeon-journal p,#binch-dungeon-journal h3{overflow-wrap:anywhere;white-space:pre-wrap}
+#binch-dungeon-journal .binch-journal-entry{border:1px solid rgba(160,170,170,.4);border-radius:12px;padding:12px;margin:12px 0;min-width:0}
+#binch-dungeon-journal [hidden]{display:none!important}
+#binch-dungeon-journal{margin:18px 0;background:linear-gradient(135deg,#13231f,#172024);border:1px solid #7f866d}
+#binch-dungeon-journal label{display:grid;gap:7px;color:#e4d5b8;font-weight:650;font-size:.86rem;min-width:0}
+#binch-dungeon-journal select,#binch-dungeon-journal input,#binch-dungeon-journal textarea{border:1px solid #667b6e;border-radius:7px;padding:10px;background:#0d1817;color:#f6eddb}
+#binch-dungeon-journal button{cursor:pointer;padding:10px 14px;border:1px solid #bd9c64;background:#273b32;border-radius:7px;color:#f9e3b7}
+#binch-dungeon-journal button:disabled{opacity:.55;cursor:not-allowed}
+#binch-dungeon-journal .binch-dungeon-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0}
+#binch-dungeon-journal .binch-dungeon-notes{margin:14px 0}
+#binch-dungeon-journal .binch-dungeon-actions{display:flex;flex-wrap:wrap;gap:9px;margin:16px 0}
+#binch-dungeon-journal h3{color:#f0d5a0;font-size:1.12rem;margin:14px 0 8px}
+@media(max-width:720px){#binch-dungeon-journal .binch-dungeon-controls{grid-template-columns:1fr}}
