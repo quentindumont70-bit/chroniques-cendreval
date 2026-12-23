@@ -8,3 +8,31 @@
 #binch-command-checkpoint ul{padding-left:20px}
 #binch-command-checkpoint textarea{width:100%;min-width:0;box-sizing:border-box;font:inherit;font-size:16px;border:1px solid #667b6e;border-radius:7px;padding:10px;background:#0d1817;color:#f6eddb}
 #binch-command-checkpoint [hidden]{display:none!important}
+
+/* Le menu complet reste dans le flux : il occupait 296 px sur un écran de 390 px en paysage. */
+#app nav.nav.binch-nav-grid{position:static!important;top:auto!important}
+#app :is(#binch-command-checkpoint,#binch-local-backup,#page-command .binch-command-top,#page-sync){scroll-margin-top:12px}
+#binch-command-checkpoint .bc-badge{display:inline-block;font:600 .75rem system-ui,sans-serif;vertical-align:middle;border:1px solid #7f866d;border-radius:20px;padding:4px 8px;margin:4px;color:#eddfbd;background:#30332a}
+#binch-command-checkpoint .bc-badge[data-ready=true]{background:#244537;border-color:#94c49d;color:#ddf0da}
+#binch-command-checkpoint .bc-steps,#binch-command-checkpoint .bc-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:10px;margin:10px 0}
+#binch-command-checkpoint :is(.bc-step,.bc-metric){display:grid;align-content:start;gap:7px;min-width:0;padding:12px;border:1px solid #667b6e;border-radius:9px;background:#10231f;color:#e9dfc9}
+#binch-command-checkpoint .bc-step strong{color:#f3d9a8}
+#binch-command-checkpoint .bc-step button{width:100%;margin-top:auto;white-space:normal}
+#binch-command-checkpoint .bc-metric strong{font-size:1.55rem;line-height:1.2;color:#f5dc9c}
+#binch-command-checkpoint .bc-metric small{color:#c5d1c7}
+#binch-command-checkpoint .bc-footer{border-top:1px solid #667b6e;padding-top:10px}
+#app .bc-shortcut{min-height:44px;background:#263f33;color:#ffe4ad;border:1px solid #ba9c67;border-radius:8px;font:700 .88rem system-ui,sans-serif;padding:9px 13px;white-space:normal;cursor:pointer}
+#app #bc-hub-shortcut{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:12px 0;padding:10px 14px;border:1px solid #677b6c;border-radius:9px;background:#132720;color:#e6dec4;font-size:.86rem}
+#app #bc-hub-shortcut span{flex:1 1 200px}
+#app :is(.bc-shortcut,#binch-command-checkpoint button,#binch-command-checkpoint summary):focus-visible{outline:3px solid #f8d69b;outline-offset:2px}
+@media(max-width:750px){
+ html{scroll-padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+ #app #bc-hub-shortcut button{width:100%}
+ #binch-command-checkpoint .bc-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #binch-command-checkpoint .bc-metric{padding:9px 5px}
+ #binch-command-checkpoint .bc-metric span,#binch-command-checkpoint .bc-metric small{overflow-wrap:anywhere;line-height:1.25;font-size:.75rem}
+}
+
+/* Pendant le bilan ouvert, les lanceurs flottants ne doivent pas masquer ses données.
+   Les panneaux déjà ouverts et le mode édition restent intacts ; refermer le bilan rend les lanceurs. */
+body:not(.binch-editing):has(#page-command.active #binch-command-checkpoint[open]) :is(#binch-faith-dock,#binch-intendant-launcher,#binch-editor-toggle,#binch-scroll-recovery){display:none!important}

@@ -79,8 +79,24 @@ const stamp=x=>new Date(x.capturedAt).toLocaleString('fr-FR');
 function mount(){
  const host=$('binch-command-progress');if(!host||$('binch-command-checkpoint'))return;
  const section=document.createElement('details');section.id='binch-command-checkpoint';section.className='panel section';
- section.innerHTML='<summary>Avant / après ma session · relevés GrimoireSync</summary><p class="muted">Garde explicitement le relevé de départ avant un donjon ou une séance de leveling, puis importe un nouveau fichier après ta session. Compare les deux captures, pas l’heure à laquelle elles ont été importées.</p><p id="bc-current"></p><p id="bc-reference"></p><div class="bc-actions"><button type="button" id="bc-save">Garder ce relevé de départ</button><button type="button" id="bc-clear">Retirer mon point de départ</button></div><p id="bc-status" role="status" aria-live="polite"></p><div id="bc-result"></div><div class="bc-actions"><button id="bc-copy" type="button">Préparer le bilan à copier</button></div><label id="bc-copybox" hidden>Bilan à copier<textarea id="bc-copytext" readonly rows="7"></textarea></label><p class="muted">Comparaison locale : une pièce non observée n’est pas déclarée perdue ; une quête non revue n’est pas déclarée rendue ; les écarts de sac sont des quantités observées, pas du butin certain. Aucun changement dans WoW ou dans tes imports.</p>';
+ section.innerHTML='<summary id="bc-title">Avant / après ma session · relevés GrimoireSync <span id="bc-badge" class="bc-badge"></span></summary><p class="muted">Garde explicitement le relevé de départ avant un donjon ou une séance de leveling, puis importe un nouveau fichier après ta session. Compare les deux captures, pas l’heure à laquelle elles ont été importées.</p><div class="bc-steps"><div class="bc-step"><strong>1 · Avant la session</strong><p id="bc-reference"></p><button type="button" id="bc-save">Garder ce relevé de départ</button></div><div class="bc-step"><strong>2 · Après la session</strong><p id="bc-current"></p><button type="button" id="bc-sync">Ouvrir GrimoireSync</button></div></div><div class="bc-actions"><button type="button" id="bc-clear">Retirer mon point de départ</button></div><p id="bc-status" role="status" aria-live="polite"></p><div id="bc-result"></div><div class="bc-actions"><button id="bc-copy" type="button">Préparer le bilan à copier</button></div><label id="bc-copybox" hidden>Bilan à copier<textarea id="bc-copytext" readonly rows="7"></textarea></label><div class="bc-actions bc-footer"><button id="bc-backup" type="button">Sauvegardes locales</button><button id="bc-top" type="button">Retour au cockpit</button></div><p class="muted">Comparaison locale : une pièce non observée n’est pas déclarée perdue ; une quête non revue n’est pas déclarée rendue ; les écarts de sac sont des quantités observées, pas du butin certain. Aucun changement dans WoW ou dans tes imports. Referme ce bilan pour retrouver les outils flottants.</p>';
  host.after(section);
+ // Tous les raccourcis empruntent la navigation existante ; aucune écriture de profil.
+ const reveal=(el,focus)=>{if(!el)return;requestAnimationFrame(()=>{el.scrollIntoView({block:'start',behavior:'instant'});if(focus)focus.focus({preventScroll:true});})};
+ const goPage=name=>document.querySelector('#app nav.nav button[data-page="'+name+'"]')?.click();
+ const open=()=>{if(!$('page-command')?.classList.contains('active'))goPage('command');section.open=true;reveal(section,$('bc-title'))};
+ const button=(id,label,fn)=>{const b=document.createElement('button');b.type='button';b.id=id;b.className='bc-shortcut';b.textContent=label;b.onclick=fn;return b};
+ const controls=$('page-command')?.querySelector('.binch-command-controls');
+ if(controls&&!$('bc-command-shortcut'))controls.append(button('bc-command-shortcut','Avant / après ma session',open));
+ const hub=$('page-hub');
+ if(hub&&!$('bc-hub-shortcut')){
+  const row=document.createElement('div');row.id='bc-hub-shortcut';row.className='bc-hub-shortcut';
+  const label=document.createElement('span');label.textContent='Prépare ton prochain bilan GrimoireSync.';
+  row.append(label,button('bc-hub-open','Avant / après ma session',open));const anchor=$('binch-adventure-home');if(anchor?.parentElement===hub)anchor.after(row);else hub.prepend(row);
+ }
+ $('bc-sync').onclick=()=>{goPage('sync');const page=$('page-sync');const title=page?.querySelector('h1,h2');if(title)title.tabIndex=-1;reveal(page,title)};
+ $('bc-backup').onclick=()=>{goPage('hub');const backup=$('binch-local-backup');if(backup){backup.open=true;reveal(backup,backup.querySelector('summary'))}};
+ $('bc-top').onclick=()=>{section.open=false;const top=$('page-command')?.querySelector('.binch-command-top');reveal(top,$('bc-command-shortcut'))};
  let state=parse(null),raw=null,bad=false,display=null;
  const profile=()=>read('grimoire.hub.v3',{}),status=t=>{$('bc-status').textContent=t};
  function load(){try{const next=localStorage.getItem(KEY);state=parse(next);raw=next;bad=false;return true}catch{bad=true;status('Point de départ illisible : aucune écriture autorisée.');return false}}
@@ -101,7 +117,15 @@ function mount(){
   $('bc-reference').textContent=reference?'Point de départ : '+stamp(reference):'Aucun point de départ pour ce personnage.';
   $('bc-save').disabled=bad||!current||!!reference&&Date.parse(current.capturedAt)<=Date.parse(reference.capturedAt);$('bc-save').textContent=reference?'Remplacer le point de départ':'Garder ce relevé de départ';$('bc-clear').disabled=bad||!reference;$('bc-copy').disabled=!d||bad;
   $('bc-copybox').hidden=true;$('bc-copytext').value='';const root=$('bc-result');root.replaceChildren();
+  const badge=$('bc-badge');
+  badge.textContent=bad?'Lecture seule':!reference?'À préparer':!d?'En attente d’un nouvel import':'Bilan disponible';
+  badge.dataset.ready=String(!!d&&!bad);
   if(!d){root.append(node('p',!reference?'Après avoir gardé un point de départ, importe une capture plus récente.':!current?'Import non confirmé : le point de départ est conservé.':'Aucune capture strictement plus récente : le point de départ est conservé.'));return}
+  const cards=node('div','');cards.className='bc-metrics';
+  for(const [name,rows] of [['Équipement',d.equipment],['Sacs',d.bag],['Quêtes',d.quests]]){
+   const card=node('div','');card.className='bc-metric';card.append(node('strong',rows===null?'—':String(rows.length)),node('span',name),node('small',rows===null?'Non comparable':'Écarts observés'));cards.append(card);
+  }
+  root.append(cards);
   if(d.summary.length)root.append(node('p',d.summary.join(' · ')));
   category(root,'Équipement observé',d.equipment,eqLine);category(root,'Quantités observées dans les sacs',d.bag,bagLine);category(root,'Journal des quêtes',d.quests,questLine);
  }
