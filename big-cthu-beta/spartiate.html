@@ -130,6 +130,40 @@ button,.link,summary{touch-action:manipulation}
 <p class="sp-edition">Definitive Edition · Renaissance</p><section class="panel" id="sp-coach"><p class="eyebrow">OPÉRATION RENAISSANCE · COACH LOCAL</p><h2>Mon bilan Spartiate</h2><p data-coach-status role="status"></p><form style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><label style="min-width:0">Sommeil<select name="sleep" required style="width:100%;min-height:44px"><option value="">Choisir</option><option value="1">1 · Très mauvais</option><option value="2">2 · Mauvais</option><option value="3">3 · Moyen</option><option value="4">4 · Bon</option><option value="5">5 · Excellent</option></select></label><label style="min-width:0">Énergie<select name="energy" required style="width:100%;min-height:44px"><option value="">Choisir</option><option value="1">1 · Très faible</option><option value="2">2 · Faible</option><option value="3">3 · Moyenne</option><option value="4">4 · Bonne</option><option value="5">5 · Excellente</option></select></label><label style="min-width:0">Courbatures<select name="sore" required style="width:100%;min-height:44px"><option value="">Choisir</option><option value="1">1 · Aucune</option><option value="2">2 · Légères</option><option value="3">3 · Modérées</option><option value="4">4 · Fortes</option><option value="5">5 · Très fortes</option></select></label><label>Douleur inhabituelle<select name="pain" required style="width:100%;min-height:44px"><option value="">Choisir</option><option value="no">Non</option><option value="yes">Oui</option></select></label><button type="submit" class="primary" style="grid-column:1/-1">Enregistrer mon bilan</button></form><p data-coach-advice role="status"></p><p class="muted">Auto-évaluation subjective, pas un avis médical. Le coach ne modifie pas le programme.</p><div class="sp-adaptive" id="sp-adaptive"><p class="eyebrow">COACH ADAPTATIF · AUJOURD’HUI</p><h3>Ma séance conseillée</h3><label>Temps dont je dispose<select id="sp-adaptive-time"><option value="20">20 min · format court</option><option value="35">35 min · format intermédiaire</option><option value="60" selected>Sans réduction liée au temps</option></select></label><p id="sp-adaptive-decision" role="status"></p><p id="sp-adaptive-evidence" class="muted"></p><div id="sp-adaptive-preview"></div><details><summary>Comparaisons de performances (28 jours)</summary><div id="sp-adaptive-trends"></div></details><p class="muted">Proposition indicative uniquement. Les séries et les charges enregistrées ne sont jamais modifiées, et aucune séance n’est lancée automatiquement. Les comparaisons supposent une technique et un matériel identiques ; elles ne mesurent pas la fatigue à elles seules. Les exercices non consignés ne sont pas interprétés comme des échecs. Les créneaux courts ne sont pas des durées garanties.</p><a class="link" href="#sp-workout-panel">Voir ma séance</a></div><h3>Rétrospective hebdomadaire</h3><label>Cycle depuis le 5 décembre 2026 <select data-coach-select></select></label><ul data-coach-week style="padding-left:20px;line-height:1.55"></ul><div class="row"><a class="link" href="./force.html">Carnet de force</a><a class="link" href="./spartiate-suivi.html">Mesures et évolution photo</a></div><p class="muted">Bilans locaux, sans lecture des images. L’alimentation se gère exclusivement dans <a href="./nutrition.html">Nutrition & Kitchen</a>.</p></section><section class="panel" id="sp-cycle"><h2>Cycle de progression</h2><p id="sp-calendar-phase" role="status"></p><button id="sp-align-week" type="button">Utiliser la semaine calendaire</button><p class="muted">Le programme reste ajustable. En cas de pause ou de récupération, tu peux conserver une semaine plus facile.</p><label class="phase">Semaine du cycle<select id="week"></select></label><p id="phase" role="status"></p><p class="muted">Échauffement 5 min + séries légères. Repos 2–3 min sur les exercices principaux, 60–90 s sur l’isolation. Descente contrôlée, sans échec systématique. Augmente la difficulté seulement lorsque toutes les séries sont propres et la récupération suffisante.</p></section>
 <section class="panel" id="sp-workout-panel"><div class="row"><h2 id="sp-program-title">Ma séance</h2><button id="today">Reprendre le programme</button><button id="sp-combat-open" class="primary" type="button">⚔ Mode combat</button></div><div id="sp-rhythm" class="sp-adaptive"><div class="row" role="group" aria-label="Rythme du programme"><button type="button" id="sp-rhythm-manual" aria-pressed="true">Repos du guerrier</button><button type="button" id="sp-rhythm-calendar" aria-pressed="false">Mode spartiate</button></div><p id="sp-rhythm-note" class="muted" role="status"></p></div><div class="days" id="days" aria-label="Programme de la semaine"></div><h2 id="title"></h2><p id="subtitle"></p><progress id="progress" max="1" value="0"></progress><p id="count" class="muted" role="status"></p><button id="sp-custom-exit" type="button" hidden>Revenir au programme habituel</button><div id="list"></div><p id="extra"></p><button id="sp-validate-slot" class="primary" type="button" hidden>Valider cette séance</button><p id="status" class="muted" role="status"></p></section>
 <section id="sp-route" class="panel"><p class="eyebrow">SÉANCES LIBRES · REPÈRES DE PROGRESSION</p><h2>Carnet de route</h2><p>Note les séries réellement faites. Tes records comparent les séries propres à variante, charge et tempo identiques. Une séance libre ne change jamais l’étape du programme.</p>
+<style>
+#sp-review{margin:14px 0;padding:12px;border:1px solid #97714c;border-radius:16px;background:#191511;color:#fff4dc;overflow-wrap:anywhere}
+#sp-review summary{cursor:pointer;min-height:44px;padding:10px 0;color:#ffda99;font-weight:700}
+#sp-review :is(button,select){min-height:46px;font-size:16px;max-width:100%}
+#sp-review select{text-overflow:ellipsis}
+#sp-review label{margin-bottom:10px;color:#ecd1aa}
+#sp-review :focus-visible{outline:3px solid #ffe4a0;outline-offset:2px}
+#sp-review [hidden]{display:none}
+#sp-review .dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#sp-review table{width:100%;border-collapse:collapse;font-size:.9rem;font-variant-numeric:tabular-nums}
+#sp-review :is(td,th){padding:8px 3px;text-align:right;border-bottom:1px solid #57452f}
+#sp-review th:first-child{text-align:left}
+#sp-review caption{text-align:left;font-weight:bold;color:#ffda99}
+#sp-review p{margin:10px 0;line-height:1.45}
+#sp-review-use{width:100%;white-space:normal}
+@media(max-width:360px){#sp-review .dates{grid-template-columns:1fr}}
+</style>
+<details id="sp-review">
+<summary>Mes séances par exercice</summary>
+<p id="sp-review-empty" role="status"></p>
+<div id="sp-review-body" hidden>
+<label>Exercice · dernier jour consigné<select id="sp-review-move"></select></label>
+<p id="sp-review-last"></p>
+<label>Conditions · les plus récentes en premier<select id="sp-review-track"></select></label>
+<p id="sp-review-source"></p>
+<button type="button" id="sp-review-use">Reprendre ces conditions</button>
+<p>Seules les conditions sont proposées pour aujourd’hui. Les séries restent à saisir.</p>
+<div class="dates">
+<label>Jour étudié<select id="sp-review-end"></select></label>
+<label>Référence antérieure<select id="sp-review-start"></select></label>
+</div>
+<div id="sp-review-report" aria-live="polite" aria-atomic="true"></div>
+</div>
+</details>
 <form id="sp-route-form">
 <label>Exercice<input name="name" list="sp-route-exercises" maxlength="80" required></label><datalist id="sp-route-exercises"><option>Full Metal Merguez</option><option>Roue abdominale</option></datalist>
 <label>Date<input name="date" type="date" required></label>
@@ -137,7 +171,7 @@ button,.link,summary{touch-action:manipulation}
 <label>Charge réelle<input name="load" maxlength="60" placeholder="Ex. poids du corps, sac 8 kg"></label>
 <label>Tempo<input name="tempo" maxlength="60" placeholder="Ex. lent et contrôlé"></label>
 <label>Unité<select name="unit"><option value="reps">Répétitions</option><option value="cycles">Cycles</option><option value="sec">Secondes</option></select></label>
-<label>Séries effectuées<input name="results" maxlength="120" required placeholder="Ex. 8 / 7 / 6"></label>
+<label>Séries effectuées<input name="results" aria-describedby="sp-review-hint" maxlength="120" required placeholder="Ex. 8 / 7 / 6"><small id="sp-review-hint" hidden></small></label>
 <label>Note facultative<input name="note" maxlength="160" placeholder="Ex. 2 répétitions en réserve"></label>
 <label class="sp-route-propre"><input name="propre" type="checkbox"> Séries propres, comparables</label>
 <button class="primary" type="submit">Ajouter au carnet</button>
@@ -1048,7 +1082,33 @@ function pbs(a){
  }
  return [...records.values()].sort((a,b)=>a.row.name.localeCompare(b.row.name,'fr'));
 }
-root.BCSpRoute={KEY,valid,make,read,parse,merge,pbs};
+// The journal has calendar dates but no session IDs or timestamps.
+function timeline(rows,sample,limit){
+ const days=new Map();
+ for(const r of rows){
+  if(r.date>limit||!r.propre||!r.variant||!r.load||!r.tempo||type(r)!==type(sample))continue;
+  if(!days.has(r.date))days.set(r.date,[]);
+  days.get(r.date).push(r.series);
+ }
+ // Only an explicit single kg load on repetitions can be multiplied.
+ const match=sample.unit==='reps'&&/^(\d{1,4})(?:[,.](\d{1,3}))?\s*kg$/i.exec(sample.load);
+ const grams=match?Number(match[1])*1000+Number((match[2]||'').padEnd(3,'0')):0;
+ return Array.from(days,([date,blocks])=>{
+  const series=blocks.flat(),total=series.reduce((a,b)=>a+b,0);
+  return {date,blocks,total,count:series.length,best:Math.max(...series),volume:grams?grams*total:null};
+ }).sort((a,b)=>b.date.localeCompare(a.date));
+}
+function differences(day,prior){
+ const metrics=['count','total','best'];
+ if(day.volume!==null)metrics.push('volume');
+ const result=metrics.map(key=>[key,day[key],prior?prior[key]:null]);
+ if(day.blocks.length===1&&prior?.blocks.length===1){
+  const [a]=day.blocks,[b]=prior.blocks;
+  for(let i=0;i<Math.max(a.length,b.length);i++)result.push([i+1,a[i]??null,b[i]??null]);
+ }
+ return result;
+}
+root.BCSpRoute={timeline,differences,KEY,valid,make,read,parse,merge,pbs};
 if(!root.document)return;
 const q=id=>document.getElementById(id), E=(tag,text)=>{const a=document.createElement(tag);a.textContent=text;return a}, f=q('sp-route-form'), status=q('sp-route-status'), raw=q('sp-route-block'), review=q('sp-route-preview'), submit=q('sp-route-confirm');if(!f)return;
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
@@ -1058,15 +1118,125 @@ const label=r=>[r.date,r.name,conditions(r),r.series.join(' / ')+' '+units[r.uni
 const ROUTE_PAGE=30,find=q('sp-route-find'),clearFind=q('sp-route-clear'),more=q('sp-route-more'); let shown=ROUTE_PAGE;
 let pending=null;
 function resetReview(){pending=null;review.replaceChildren();submit.hidden=true}
-function useConditions(r){
- if((f.elements.results.value||f.elements.note.value)&&!root.confirm('Remplacer la saisie non enregistrée ?'))return;
+const hint=q('sp-review-hint');
+function clearHint(){hint.hidden=true;hint.textContent=''}
+f.addEventListener?.('input',event=>{
+ if(['name','variant','load','tempo','unit'].includes(event.target.name))clearHint();
+});
+function useConditions(r,reference=''){
+ if((['results','note','name','variant','load','tempo'].some(k=>f.elements[k]?.value)||f.elements.propre.checked||f.elements.unit.value==='sec'||f.elements.unit.value==='cycles'||f.elements.date.value!==today())&&!root.confirm('Remplacer la saisie non enregistrée ?'))return;
+ clearHint();
+ if(reference){hint.textContent=reference;hint.hidden=false}
  for(const k of ['name','variant','load','tempo','unit'])f.elements[k].value=r[k];
  f.elements.date.value=today();
  f.elements.results.value='';f.elements.note.value='';f.elements.propre.checked=false;
  status.textContent='Conditions reprises. Saisis les séries réellement faites avant d’ajouter au carnet.';
  f.elements.results.focus();
 }
+function setupReview(){
+ const panel=q('sp-review');
+ if(!panel?.querySelector)return;
+ const get=id=>q('sp-review-'+id);
+ const move=get('move'),track=get('track'),end=get('end'),start=get('start');
+ const report=get('report'),body=get('body'),empty=get('empty'),use=get('use');
+ let rows=[],sample,days=[],snapshot;
+ function fill(select,choices){
+  const old=select.value;
+  select.replaceChildren(...choices.map(([value,text])=>new Option(text,value)));
+  if(choices.some(([key])=>key===old))select.value=old;
+  select.parentElement.hidden=!choices.length;
+ }
+ function draw(){
+  report.replaceChildren();
+  const day=days.find(x=>x.date===end.value),prior=days.find(x=>x.date===start.value);
+  if(!day){
+   report.append(E('p','Aucune journée comparable. Il faut une variante, une charge, un tempo et des séries déclarées propres.'));
+   return;
+  }
+  const unit=units[sample.unit];
+  const record=days.reduce((a,b)=>a.best>b.best?a:b);
+  report.append(E('p','Meilleure série propre du carnet à ces conditions : '+record.best+' '+unit+' le '+record.date+'.'));
+  if(!prior)report.append(E('p','Aucune journée comparable avant cette date.'));
+  const table=E('table',''),head=table.createTHead().insertRow();
+  table.createCaption().textContent='Séries propres · '+unit;
+  for(const name of prior?['Mesure','Avant','Étudié','Écart']:['Mesure','Étudié']){
+   const cell=E('th',name);cell.scope='col';head.append(cell);
+  }
+  const labels={count:'Séries',total:'Total ('+unit+')',best:'Meilleure',volume:'Volume (kg × reps)'};
+  const tbody=table.createTBody();
+  for(const [key,value,base] of differences(day,prior)){
+   const tr=tbody.insertRow(),title=E('th',labels[key]||'Série '+key);
+   title.scope='row';tr.append(title);
+   const fmt=n=>n===null?'—':(key==='volume'?n/1000:n).toLocaleString('fr-FR');
+   if(prior)tr.insertCell().textContent=fmt(base);
+   tr.insertCell().textContent=fmt(value);
+   if(prior)tr.insertCell().textContent=value===null||base===null?'—':(value>base?'+':'')+fmt(value-base);
+  }
+  report.append(table);
+  for(const d of [prior,day].filter(Boolean)){
+   report.append(E('p',d.date+' · '+d.blocks.map(s=>s.join(' / ')).join('  •  ')+' '+unit));
+  }
+  if(day.blocks.length>1||prior?.blocks.length>1)
+   report.append(E('p','Plusieurs entrées le même jour. Les totaux les regroupent sans supposer un ordre entre les séries.'));
+  if(day.volume===null)report.append(E('p','Volume chiffré uniquement pour des répétitions avec une charge simple en kg.'));
+ }
+ function dates(){
+  fill(start,days.filter(d=>d.date<end.value).map(d=>[d.date,d.date]));
+  draw();
+ }
+ function conditionsChanged(){
+  sample=rows.find(r=>type(r)===track.value);
+  const recent=rows.filter(r=>type(r)===track.value&&r.date===sample.date);
+  get('source').textContent=sample.date+' · '+conditions(sample)+' · '+recent.map(r=>r.series.join(' / ')+' '+units[r.unit]+(r.propre?'':' (non validé)')).join(' • ');
+  days=timeline(rows,sample,today());
+  fill(end,days.map(d=>[d.date,d.date]));
+  dates();
+ }
+ function exercise(){
+  const group=rows.filter(r=>norm(r.name)===move.value),latest=group[0];
+  const tracks=new Map();
+  for(const r of group){
+   const key=type(r);
+   if(!tracks.has(key))tracks.set(key,[r.variant||'Variante inconnue',r.load||'Charge inconnue',r.tempo||'Tempo inconnu',units[r.unit],r.date].join(' · '));
+  }
+  get('last').textContent=latest.name+' · dernière journée consignée le '+latest.date;
+  fill(track,[...tracks]);
+  conditionsChanged();
+ }
+ function reload(){
+  body.hidden=true;
+  try{
+   snapshot=localStorage.getItem(KEY);
+   rows=read({getItem:()=>snapshot}).filter(r=>r.date<=today()).reverse().sort((a,b)=>b.date.localeCompare(a.date));
+   const moves=new Map();
+   for(const r of rows)if(!moves.has(norm(r.name)))moves.set(norm(r.name),r.name+' · '+r.date);
+   empty.textContent=rows.length?'':'Pas encore de séance consignée à cette date.';
+   if(!rows.length)return;
+   fill(move,[...moves]);
+   exercise();
+   body.hidden=false;
+  }catch{empty.textContent='Carnet indisponible. Aucune modification.'}
+ }
+ move.onchange=()=>{end.value=start.value='';exercise()};
+ track.onchange=()=>{end.value=start.value='';conditionsChanged()};
+ end.onchange=()=>{start.value='';dates()};
+ start.onchange=draw;
+ use.onclick=()=>{
+  try{
+   if(localStorage.getItem(KEY)!==snapshot){
+    reload();empty.textContent='Carnet modifié ailleurs. Vérifie les conditions avant de reprendre.';return;
+   }
+   const chosen=days.find(d=>d.date===end.value);
+   const reference=chosen?'Repère du '+chosen.date+' · '+chosen.blocks.map(block=>block.join(' / ')).join(' • ')+' '+units[sample.unit]:'';
+   useConditions(sample,reference);
+  }catch{reload()}
+ };
+ panel.ontoggle=()=>{if(panel.open)reload()};
+ return ()=>{if(panel.open)reload()};
+}
+const refreshReview=setupReview();
 function paint(){
+ refreshReview?.();
  const all=read(localStorage),history=q('sp-route-history'),best=q('sp-route-pb');const words=norm(find.value).split(/\s+/).filter(Boolean);const rows=words.length?all.filter(r=>words.every(w=>norm(label(r)).includes(w))):all;q('sp-route-count').textContent=rows.length+' résultat(s) sur '+all.length+' · '+Math.min(rows.length,shown)+' affiché(s)';clearFind.hidden=!find.value;more.hidden=rows.length<=shown;
  history.replaceChildren();best.replaceChildren();
  const matchingTypes=new Set(rows.map(type)),comparables=new Map();
@@ -1099,7 +1269,7 @@ function paint(){
 function persist(entries){
  const before=read(localStorage),after=merge(before,entries),n=after.length-before.length;
  if(n)localStorage.setItem(KEY,JSON.stringify(after));
- paint();status.textContent=n?n+' entrée(s) ajoutée(s).':'Déjà dans le carnet, aucun doublon ajouté.';
+ clearHint();paint();status.textContent=n?n+' entrée(s) ajoutée(s).':'Déjà dans le carnet, aucun doublon ajouté.';
 }
 f.onsubmit=e=>{e.preventDefault();try{const x=Object.fromEntries(new FormData(f));x.propre=f.elements.propre.checked;persist([make(x,today())]);f.elements.results.value='';f.elements.note.value=''}catch(e){status.textContent=e.message}};
 function refreshView(){try{paint()}catch(e){status.textContent=e.message}}
@@ -1107,7 +1277,7 @@ find.oninput=()=>{shown=ROUTE_PAGE;refreshView()};clearFind.onclick=()=>{find.va
 raw.oninput=resetReview;
 q('sp-route-load').onclick=()=>{resetReview();try{pending=parse(raw.value,today());for(const r of pending)review.append(E('li',label(r)));submit.hidden=false;status.textContent='Vérifie avant d’ajouter ces résultats.'}catch(e){status.textContent=e.message}};
 submit.onclick=()=>{if(!pending)return;try{persist(pending);raw.value='';resetReview()}catch(e){status.textContent=e.message}};
-window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null)try{paint()}catch(e){status.textContent=e.message}});
+window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null)try{clearHint();paint()}catch(e){status.textContent=e.message}});
 try{paint()}catch(e){status.textContent=e.message}
 })(globalThis);
 </script></body></html>
