@@ -50,6 +50,19 @@ with sync_playwright() as pw:
  p.once('dialog',lambda d:d.dismiss())
  assert p.evaluate("s=>BinchSync.importCharacter(BinchSync.parsePayload(s))",payload(1700002000,110,'43,Gamma,0','Other')) is False
  assert saved==p.evaluate(last)
+ # Switch away, then try importing the same name on another realm. The old
+ # realm-less local objective/craft/discovery keys may not be shared.
+ p.once('dialog',lambda d:d.accept())
+ with p.expect_navigation(wait_until='domcontentloaded'):
+  upload(p,payload(1700002000,110,'43,Gamma,0','Other'))
+ before=p.evaluate('JSON.stringify(Object.entries(localStorage).sort())')
+ upload(p,second.replace(',Test,',',OtherRealm,').replace('1700001000','1700003000'))
+ p.wait_for_function("document.querySelector('#grimoire-bridge-status').textContent.includes('Import impossible')")
+ assert p.evaluate('JSON.stringify(Object.entries(localStorage).sort())')==before
+ p.once('dialog',lambda d:d.accept())
+ with p.expect_navigation(wait_until='domcontentloaded'):
+  upload(p,second)
+ saved=p.evaluate(last)
  source=c.storage_state()
  for width,height in [(375,812),(844,375),(1280,820)]:
   if width==1280:

@@ -15,6 +15,7 @@ function start(){
  const store=new Map(),window={};
  const env={window,document:{readyState:'loading',addEventListener(){},dispatchEvent(){},getElementById(){return null}},
   setTimeout(){},CustomEvent:class{},confirm:()=>false,localStorage:{
+   get length(){return store.size},key:i=>[...store.keys()][i]??null,
    getItem:k=>store.get(k)??null,removeItem:k=>store.delete(k),
    setItem(k,v){if(env.block===k)throw Error('quota');store.set(k,v)}
   }};
@@ -88,4 +89,33 @@ test('Readable empty log differs from unavailable log, legacy captures remain re
  load(payload(1700003000,''));
  assert.deepEqual(last().sessionDelta.journal.absent,[]);
  assert.match(delta.summary(last()).join(' '),/Aucun changement/);
+});
+
+
+test('Returning through another character cannot bypass legacy same-name realm isolation',()=>{
+ const {env,store,load,last}=start();
+ load(first);
+ env.confirm=()=>true;
+ load(payload(1700000500,'7,Other,0','Second'));
+ const saved=[...store];
+ assert.throws(()=>load(payload(1700002000,'9,O,0','Demo','OtherRealm')),/même nom/);
+ assert.deepEqual([...store],saved);
+ load(next);
+ assert.equal(last().name,'Demo');
+ assert.equal(last().realm,'Test');
+ assert.deepEqual(last().sessionDelta.journal.added,[3]);
+});
+test('An accepted snapshot binds race/class and professions; same-time differences never rewrite it',()=>{
+ const {env,store,load,last}=start();
+ const original=first.replace('|P:','|P:Cuisine,10,75');
+ load(original);
+ const before=[...store];
+ assert.throws(()=>load(original.replace('Cuisine,10','Cuisine,11')),/même date/);
+ assert.throws(()=>load(next.replace('MAGE,Human','WARRIOR,Human')),/Race ou classe/);
+ assert.deepEqual([...store],before);
+ env.confirm=()=>true;
+ load(payload(1700000500,'7,Other,0','Second'));
+ load(original);
+ assert.deepEqual(last().queueProfile,['Humain','Mage']);
+ assert.deepEqual(last().skills,{Cuisine:10});
 });

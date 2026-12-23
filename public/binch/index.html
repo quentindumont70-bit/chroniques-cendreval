@@ -1865,8 +1865,17 @@ function renderStatus(text,isError=false){const el=$('grimoire-bridge-status');i
 function assertImportRealm(snap){
  let last=null;try{last=JSON.parse(localStorage.getItem('grimoire.bridge.last'))}catch{}
  const ident=s=>String(s||'').trim().normalize('NFC').toLowerCase();
- if(last&&ident(last.name)&&ident(last.name)===ident(snap.name)&&ident(last.realm)&&ident(snap.realm)&&ident(last.realm)!==ident(snap.realm))
-  throw Error('Ce personnage a le même nom que ta dernière capture, mais il vient du royaume « '+snap.realm+' » au lieu de « '+last.realm+' ». Pour éviter de mélanger les quêtes, importe-le dans un autre navigateur. Aucune donnée modifiée.');
+ // Legacy discovery, craft and personal-objective keys have no realm. A name
+ // collision must be rejected even when that character is parked, not active.
+ const conflictingRealm=(name,realm)=>ident(name)&&ident(name)===ident(snap.name)&&ident(realm)&&ident(snap.realm)&&ident(realm)!==ident(snap.realm);
+ const refuse=realm=>{throw Error('Ce personnage a le même nom qu’une capture conservée, mais il vient du royaume « '+snap.realm+' » au lieu de « '+realm+' ». Pour éviter de mélanger les quêtes, importe-le dans un autre navigateur. Aucune donnée modifiée.')};
+ if(last&&conflictingRealm(last.name,last.realm))refuse(last.realm);
+ for(let i=0;i<localStorage.length;i++){
+  const key=localStorage.key(i);
+  if(!key?.startsWith('grimoire.bridge.parked.v1.'))continue;
+  let parts;try{parts=JSON.parse(key.slice('grimoire.bridge.parked.v1.'.length))}catch{continue}
+  if(Array.isArray(parts)&&parts.length===2&&conflictingRealm(...parts))refuse(parts[1]);
+ }
 }
 function isAlreadyImported(snap){
  if(!Number.isSafeInteger(snap.timestamp)||snap.timestamp<=0||!snap.realm)return false;
@@ -1876,6 +1885,7 @@ function isAlreadyImported(snap){
   const race=RACE[snap.race],cls=CLASS[snap.cls];
   const ident=s=>String(s||'').trim().normalize('NFC').toLowerCase();
   if(!race||!cls||state.race!==race||state.classe!==cls||
+     (last.queueProfile&&JSON.stringify(last.queueProfile)!==JSON.stringify([race,cls]))||
      ident(state.data?.pseudo)!==ident(snap.name)||ident(last.name)!==ident(snap.name)||
      ident(last.realm)!==ident(snap.realm)||Date.parse(last.capturedAt)!==snap.timestamp*1000)return false;
   const craft=JSON.parse(localStorage.getItem('grimoire.craft.v1'))||{};
@@ -1913,12 +1923,19 @@ function saveImport(entries){
  }
 }
 function sameReading(previous,snap){
- return previous&&Date.parse(previous.capturedAt)===snap.timestamp*1000&&
-  ['level','zone','xp','xpMax','restedXP','questLog','questLogAPI','inventory','equipment'].every(k=>JSON.stringify(previous[k])===JSON.stringify(snap[k]))&&
-  JSON.stringify(previous.questIdList)===JSON.stringify(snap.questIds);
+ if(!previous||Date.parse(previous.capturedAt)!==snap.timestamp*1000)return false;
+ const race=RACE[snap.race],cls=CLASS[snap.cls],profile=[race,cls];
+ const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const craft=JSON.parse(localStorage.getItem('grimoire.craft.v1'))||{};
+ const skills=Object.hasOwn(previous,'skills')?previous.skills:craft.imports?.[snap.name.trim().toLowerCase()+'-'+race+'-'+cls]?.skills;
+ return (!previous.queueProfile||equal(previous.queueProfile,profile))&&
+  ['level','zone','xp','xpMax','restedXP','questLog','questLogAPI','inventory','equipment'].every(k=>equal(previous[k],snap[k]))&&
+  equal(previous.questIdList,snap.questIds)&&equal(skills,snap.skills);
 }
 function assertImportFreshness(snap){
  const previous=previousFor(snap);
+ if(previous?.queueProfile&&JSON.stringify(previous.queueProfile)!==JSON.stringify([RACE[snap.race],CLASS[snap.cls]]))
+  throw Error('Race ou classe différente de la capture conservée. Aucune donnée modifiée.');
  if(!window.BinchCapture.fromGameSeconds(snap.timestamp))
   throw Error('Date de capture invalide. Dernière capture conservée.');
  if(previous&&Date.parse(previous.capturedAt)>=snap.timestamp*1000&&!sameReading(previous,snap))
@@ -1950,6 +1967,8 @@ function importCharacter(snap){
  const last={name:next,realm:snap.realm,level:snap.level,zone:snap.zone,xp:snap.xp,xpMax:snap.xpMax,restedXP:snap.restedXP,questIds:snap.questIds.length,questLog:snap.questLog||[],questLogAPI:snap.questLogAPI||'unavailable',inventory:snap.inventory,equipment:snap.equipment,capturedAt:window.BinchCapture.fromGameSeconds(snap.timestamp),updated:new Date().toISOString(),completed};
  last.bagQuestStep=BAG_CHAIN.reduce((a,[id,label])=>snap.questIds.includes(id)?label:a,'Pas encore détectée');
  last.questIdList=snap.questIds;
+ last.queueProfile=[newRace,newClass];
+ last.skills=snap.skills||{};
  const previousCapture=previousFor(snap);
  last.sessionDelta=sameReading(previousCapture,snap)?previousCapture.sessionDelta||null:
   window.BinchCaptureDelta?.compare(previousCapture,last)||null;
@@ -1961,7 +1980,8 @@ function importCharacter(snap){
  const writes=[[KEY,state],[doneKey,done],[craftKey,craft],[lastKey,last]];
  if(switching&&activeCapture.capturedAt){
   const parked={...activeCapture};
-  if(sameName(before)===sameName(parked.name))parked.queueProfile=[stateBefore.race||'',stateBefore.classe||''];
+  if(!parked.queueProfile&&sameName(before)===sameName(parked.name)&&(!prev.realm||sameName(prev.realm)===sameName(parked.realm)))
+   parked.queueProfile=[stateBefore.race||'',stateBefore.classe||''];
   writes.unshift([parkedKey(activeCapture),parked]);
  }
  saveImport(writes);

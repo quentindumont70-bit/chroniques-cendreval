@@ -71,7 +71,7 @@
    const [name,realm,race,cls]=identity(key);
    const matches=x=>x&&fold(x.name)===fold(name)&&fold(x.realm)===fold(realm);
    const last=read('grimoire.bridge.last');
-   if(matches(last))return last;
+   if(matches(last)&&(last.queueProfile?JSON.stringify(last.queueProfile)===JSON.stringify([race,cls]):key===active()))return last;
    const parked=read('grimoire.bridge.parked.v1.'+JSON.stringify([fold(name),fold(realm)]));
    return matches(parked)&&JSON.stringify(parked.queueProfile)===JSON.stringify([race,cls])?parked:null;
  }
