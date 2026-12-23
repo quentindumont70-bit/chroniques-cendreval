@@ -71,3 +71,9 @@ python tests/binch-queue-tabs.py
 python tests/binch-queue.py
 python tests/binch-bilan.py
 ```
+
+### Jouer ma route (suivi local)
+
+Les étapes prévues apparaissent avec un compteur de coches, les étapes en cours et les réserves. La prochaine étape privilégie une activité encore admissible marquée en cours, sinon la première activité admissible dans l'ordre choisi. Pour les étapes déjà transférées vers la file, on peut commencer, terminer ou rouvrir directement depuis la route. Les lignes en réserve ne peuvent pas être démarrées ou achevées depuis ce panneau ; une coche locale existante reste réversible. L'édition vérifie la même identité complète et le même contenu de la file et des sources avant écriture.
+
+Le compteur est dérivé, sans nouveau stockage. Les validations de quête importées ne constituent jamais des coches locales ; les coches locales ne modifient jamais GrimoireSync ni les objectifs personnels. Les durées sont des créneaux choisis, et non le temps réellement joué. Une étape dont le journal disparaît reste visible avec son éventuel état local.

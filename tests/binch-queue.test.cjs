@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const source = require('node:fs').readFileSync(require.resolve('../public/binch/session-queue.js'),'utf8');
-const {change,decode,journal,routePlan,routeSources,itinerary,grouped,fillPlan} = require('node:vm').runInThisContext('(module => {'+source+'; return module.exports;})')({});
+const {change,decode,journal,routePlan,routeSources,itinerary,grouped,fillPlan,routeProgress,routeStateChange} = require('node:vm').runInThisContext('(module => {'+source+'; return module.exports;})')({});
 test('Ordre stable, doublons, limites et suppression', () => {
  const one = change([], 'q:99','add');
  const two = change(one,'p:test','add');
@@ -97,4 +97,53 @@ test('Une zone inconnue reste en fin de groupement et n’est pas assimilée à 
  assert.equal(itinerary({budget:15,steps},sources,known).lines[0].zone,'');
  const full={version:1,rows:[],route:{budget:30,steps:[{...step('q:1'),unexpected:'x'}]}};
  assert.throws(()=>routePlan(JSON.stringify(full)));
+});
+
+
+test('Progression : coches locales distinctes des quêtes rendues ou absentes',()=>{
+ const plan={budget:60,steps:[step('q:1'),step('q:2'),step('q:3'),step('q:99'),step('p:a'),step('p:c')]};
+ const rows=[{id:'q:1',state:0},{id:'q:99',state:2},{id:'p:a',state:1},{id:'p:c',state:2}];
+ const progress=routeProgress(plan,pool(rows),rows);
+ assert.equal(progress.done,2);
+ assert.equal(progress.running,1);
+ assert.equal(progress.reserve,2);
+ assert.equal(progress.planned,1);
+ assert.equal(progress.next.step.id,'p:a');
+ assert.equal(progress.entries[3].kind,'done');
+ assert.equal(progress.entries[3].reason,'Non observée dans le journal');
+ assert.equal(routeProgress(plan,pool(),[]).done,0);
+ assert.equal(routeProgress(plan,pool(),[]).next.step.id,'q:1');
+});
+test('États depuis la route : aucun ajout implicite et aucune écriture des sources',()=>{
+ const plan={budget:15,steps:[step('q:1',10),step('p:a',10),step('q:2'),step('q:99'),step('p:c')]};
+ const rows=[{id:'q:1',state:0},{id:'p:a',state:0},{id:'q:2',state:0},{id:'q:99',state:1}];
+ const sources=pool(rows),before=JSON.stringify({plan,rows,sample,objectives});
+ for(const id of ['p:a','q:2','q:99','p:c','not-present']){
+   assert.equal(routeStateChange(plan,sources,rows,id,1),null);
+   assert.equal(routeStateChange(plan,sources,rows,id,2),null);
+ }
+ assert.equal(routeStateChange(plan,sources,rows,'q:1',3),null);
+ assert.equal(routeStateChange(plan,sources,rows,'q:1',0),null);
+ const running=routeStateChange(plan,sources,rows,'q:1',1);
+ assert.equal(running[0].state,1);
+ const finished=routeStateChange(plan,pool(running),running,'q:1',2);
+ assert.equal(finished[0].state,2);
+ assert.equal(routeProgress(plan,pool(finished),finished).done,1);
+ assert.equal(routeStateChange(plan,pool(finished),finished,'q:1',1),null);
+ assert.deepEqual(routeStateChange(plan,pool(finished),finished,'q:1',0),rows);
+ assert.equal(routeStateChange(plan,sources,rows,'q:99',0)[3].state,0);
+ assert.equal(JSON.stringify({plan,rows,sample,objectives}),before);
+});
+test('Aucune prochaine étape quand la source a expiré ou est hors budget',()=>{
+ const plan={budget:15,steps:[step('q:1',60),step('q:2'),step('q:99')]};
+ const rows=[{id:'q:1',state:1},{id:'q:2',state:0},{id:'q:99',state:2}];
+ const progress=routeProgress(plan,pool(rows),rows);
+ assert.equal(progress.next,null);
+ assert.equal(progress.running,0);
+ assert.equal(progress.reserve,2);
+ assert.equal(progress.done,1);
+ assert.equal(routeStateChange(plan,pool(rows),rows,'q:1',2),null);
+ const missing=routeProgress(plan,new Map(),rows);
+ assert.equal(missing.next,null);
+ assert.equal(missing.done,1);
 });
