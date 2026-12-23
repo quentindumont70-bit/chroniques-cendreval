@@ -1,0 +1,10 @@
+#binch-command-checkpoint{margin:18px 0;background:linear-gradient(135deg,#13231f,#172024);border:1px solid #7f866d;min-width:0}
+#binch-command-checkpoint summary{cursor:pointer;font-size:1.05rem;font-weight:700;min-height:44px;padding:8px 0;color:#e4d5b8}
+#binch-command-checkpoint .bc-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#binch-command-checkpoint button{min-height:44px;font:inherit;cursor:pointer;padding:10px 14px;border:1px solid #bd9c64;background:#273b32;border-radius:7px;color:#f9e3b7}
+#binch-command-checkpoint button:disabled{opacity:.55;cursor:not-allowed}
+#binch-command-checkpoint p,#binch-command-checkpoint li{overflow-wrap:anywhere;white-space:pre-wrap;margin:8px 0}
+#binch-command-checkpoint .bc-category{border:1px solid #667b6e;border-radius:12px;padding:10px;margin:12px 0;min-width:0}
+#binch-command-checkpoint ul{padding-left:20px}
+#binch-command-checkpoint textarea{width:100%;min-width:0;box-sizing:border-box;font:inherit;font-size:16px;border:1px solid #667b6e;border-radius:7px;padding:10px;background:#0d1817;color:#f6eddb}
+#binch-command-checkpoint [hidden]{display:none!important}
