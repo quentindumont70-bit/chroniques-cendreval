@@ -100,12 +100,14 @@ function init(){
  const host=$('page-hub');if(!host||$('binch-session-planner'))return;
  const box=document.createElement('section');box.id='binch-session-planner';box.className='panel section';
  box.innerHTML='<div class="eyebrow">LA BINCH / MON TEMPS DE JEU</div><h2>Préparer ma prochaine session</h2><p class="muted">Un plan indicatif selon ton niveau, ta classe, tes métiers et tes objectifs personnels. Les durées sont des budgets suggérés, pas des durées réelles garanties.</p>'+
+ '<button type="button" id="binch-session-timed">Ma route · 15, 30 ou 60 min</button>'+
  '<div class="binch-session-settings"><label>Temps disponible<select id="binch-session-duration">'+DURATIONS.map(x=>'<option value="'+x+'">'+x+' minutes</option>').join('')+'</select></label><label>Priorité<select id="binch-session-focus">'+FOCUS.map(x=>'<option>'+x+'</option>').join('')+'</select></label><button type="button" id="binch-session-refresh">Recomposer</button></div>'+
  '<p id="binch-session-summary" role="status" aria-live="polite"></p><div id="binch-session-route"></div>'+
  '<label class="binch-session-notes">Note personnelle<textarea id="binch-session-note" maxlength="350" rows="2" placeholder="Ce que je veux absolument faire…"></textarea></label><button type="button" id="binch-session-note-retry" hidden>Réessayer d’enregistrer la note</button>'+
  '<div class="binch-session-actions"><button type="button" id="binch-session-copy">Copier mon plan</button><button type="button" id="binch-session-undo" hidden>Annuler la dernière coche</button><span id="binch-session-feedback" role="status"></span><button type="button" id="binch-session-reset">Réinitialiser les étapes cochées</button></div>';
  const adventure=$('binch-adventure-home');
  if(adventure)adventure.insertAdjacentElement('afterend',box);else host.prepend(box);
+ $('binch-session-timed').onclick=()=>document.dispatchEvent(new Event('binch:plan-route'));
  $('binch-session-duration').onchange=e=>{const duration=Number(e.target.value);if(!currentForm())return;if(DURATIONS.includes(duration))commit({duration});render()};
  $('binch-session-focus').onchange=e=>{const focus=e.target.value;if(!currentForm())return;if(FOCUS.includes(focus))commit({focus});render()};
  $('binch-session-refresh').onclick=render;
