@@ -1,0 +1,14 @@
+#binch-gear-goals{margin:18px 0;background:linear-gradient(135deg,#13231f,#172024);border:1px solid #7f866d;min-width:0}
+#binch-gear-goals summary{cursor:pointer;font-size:1.15rem;font-weight:700;min-height:44px;padding:8px 0}
+#binch-gear-goals .gg-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+#binch-gear-goals label{display:grid;gap:7px;color:#e4d5b8;font-weight:650;font-size:.86rem;min-width:0}
+#binch-gear-goals input:not([type=checkbox]),#binch-gear-goals textarea,#binch-gear-goals select{width:100%;max-width:100%;box-sizing:border-box;font:inherit;font-size:16px;min-height:44px;border:1px solid #667b6e;border-radius:7px;padding:10px;background:#0d1817;color:#f6eddb}
+#binch-gear-goals button{min-height:44px;font:inherit;cursor:pointer;padding:10px 14px;border:1px solid #bd9c64;background:#273b32;border-radius:7px;color:#f9e3b7}
+#binch-gear-goals button:disabled{opacity:.55;cursor:not-allowed}
+#binch-gear-goals .gg-actions{display:flex;flex-wrap:wrap;gap:9px;margin:14px 0}
+#binch-gear-goals p,#binch-gear-goals h3{overflow-wrap:anywhere;white-space:pre-wrap;margin:8px 0}
+#binch-gear-goals .gg-card{border:1px solid #667b6e;border-radius:12px;padding:12px;margin:12px 0;min-width:0}
+#binch-gear-goals .gg-card h3{color:#f0d5a0;font-size:1.12rem}
+#binch-gear-goals .gg-check{display:flex;align-items:center;gap:8px;min-height:44px}
+#binch-gear-goals [hidden]{display:none!important}
+@media(max-width:720px){#binch-gear-goals .gg-fields{grid-template-columns:1fr}}
