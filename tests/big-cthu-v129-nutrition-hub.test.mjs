@@ -131,15 +131,23 @@ test('Kitchen: le minuteur de la session se contrôle directement à côté de l
 // Shopping view is a read-only projection of the complete shopping list.
 test('Kitchen : recherche et commerce cumulables avec articles cochés, sans modifier la liste',async()=>{
  const page=await read('kitchen.html');
+ const bulk=page.slice(page.indexOf('let bulkUndo=null;'),page.indexOf('function shopRead(){'));
  const handlers=page.slice(page.indexOf('function render(){'),page.indexOf('function tab(view)'));
  const normalize=page.match(/const norm=s=>[^;]+;/)[0];
  const nodes={},el=(tag,text)=>({tag,textContent:text,children:[],append(...x){this.children.push(...x)},replaceChildren(){this.children=[]},setAttribute(){},addEventListener(k,f){this[k]=f},focus(){this.focused=true},value:''});
  const $=id=>nodes[id]??=el(id);let writes=0,clipboard='';
  const list=Object.freeze([{id:'a',name:'Œufs bio',group:'A',done:false},{id:'b',name:'Œufs bio',group:'B',done:true},{id:'c',name:'Pommes',group:'A',done:false},{id:'d',name:'Riz complet',group:'B',done:false}].map(Object.freeze));
- runInNewContext(normalize+handlers,{el,$,list,GROUPS:[['A'],['B']],ready(){},blocked:false,hide:false,save(){writes++},navigator:{clipboard:{writeText(v){clipboard=v;return Promise.resolve()}}}});
+ $('bulkPanel').open=true;
+ runInNewContext(normalize+bulk+handlers,{el,$,list,shopRaw:null,Option:function(text,value){Object.assign(this,{text,value})},GROUPS:[['A'],['B']],ready(){},blocked:false,hide:false,save(){writes++},navigator:{clipboard:{writeText(v){clipboard=v;return Promise.resolve()}}}});
  $('shopFind').value='oeufs bio';$('shopFind').oninput();assert.equal($('groups').children.length,2);
  $('shopStore').value='B';$('shopStore').onchange();assert.equal($('groups').children.length,1);assert.match($('shopMatches').textContent,/^1/);
+ assert.equal($('bulkRows').children.length,1);
+ $('bulkAll').onclick();
+ $('bulkAction').value='uncheck';$('bulkAction').onchange();
+ assert.match($('bulkCount').textContent,/^1 .+1 modification/);
  $('hide').onclick();assert.match($('groups').children[0].textContent,/Aucun/);assert.match($('shopMatches').textContent,/^0/);
+ assert.equal($('bulkRows').children.length,0);
+ assert.equal($('bulkApply').disabled,true);
  $('hide').onclick();assert.match($('shopMatches').textContent,/^1/);
  $('shopFind').value='introuvable';$('shopFind').oninput();assert.match($('groups').children[0].textContent,/Aucun/);
  await $('copy').onclick();assert.match(clipboard,/Pommes/);assert.match(clipboard,/Riz complet/);assert.match(clipboard,/Œufs bio/);
