@@ -109,8 +109,30 @@
    }
    return {...plan,steps};
  }
+ // Progress is derived from the route and the local queue only. A capture
+ // can make an item unavailable, but can never count as a local completion.
+ function routeProgress(plan,sources,rows,zones){
+   const fromQueue=new Map(rows.map(r=>[r.id,r.state]));
+   const {lines}=itinerary(plan,sources,zones);
+   const entries=lines.map(line=>{
+     const local=fromQueue.get(line.step.id);
+     const kind=local===2?'done':line.reason?'reserve':local===1?'running':'planned';
+     return {...line,local,kind};
+   });
+   const count=kind=>entries.filter(e=>e.kind===kind).length;
+   const next=entries.find(e=>e.kind==='running')||entries.find(e=>e.kind==='planned')||null;
+   return {entries,done:count('done'),running:count('running'),planned:count('planned'),reserve:count('reserve'),next};
+ }
+ function routeStateChange(plan,sources,rows,id,target,zones){
+   const line=routeProgress(plan,sources,rows,zones).entries.find(e=>e.step.id===id);
+   if(!line||line.local===undefined||![0,1,2].includes(target)||line.local===target)return null;
+   // Reopening a local mark is always possible. Starting/finishing requires
+   // a retained, eligible step, not a stale capture, reserve or removed row.
+   if(target!==0&&(line.reason||line.local===2))return null;
+   return change(rows,id,target);
+ }
  if (typeof document === 'undefined') {
-   module.exports = {decode,change,journal,routePlan,routeSources,itinerary,grouped,fillPlan};
+   module.exports = {decode,change,journal,routePlan,routeSources,itinerary,grouped,fillPlan,routeProgress,routeStateChange};
    return;
  }
  const read = key => {
@@ -217,10 +239,10 @@
    for(const {id} of rows)if(items.has(id))sources.set(id,items.get(id));
    for(const [id,src] of items)sources.set(id,src);
    const signature=JSON.stringify([last?.capturedAt,last?.updated,last?.zone,readable,[...sources]]);
-   return {sources,last,readable,zones,room:220-rows.length,signature};
+   return {sources,last,readable,zones,rows,room:220-rows.length,signature};
  }
- function routeView(panel,plan,context,save,feedback){
-   const {sources,last,readable,zones,room}=context;
+ function routeView(panel,plan,context,save,feedback,updateState){
+   const {sources,last,readable,zones,rows,room}=context;
    const {lines,used,transfer}=itinerary(plan,sources,zones);
    const el=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n};
    const button=(text,action,disabled=false)=>{
@@ -252,7 +274,26 @@
    const ready=readable&&dated?last.questLog.filter(q=>q.complete).length:0;
    const info=el('p',readable&&dated?'Journal au relevé · '+ready+' prête(s) à rendre, hors sélection. Vérifie en jeu si le relevé est ancien.':
      'Journal non daté ou indisponible · seuls les objectifs personnels ouverts sont proposés.');
-   panel.replaceChildren(summary,controls,meter,el('p',(plan.budget-used)+' min libres · Créneaux choisis, trajets non calculés.'),origin,info,note);
+   panel.replaceChildren(summary,controls,meter,el('p',(plan.budget-used)+' min libres pour les activités restantes · Créneaux choisis, pas un chronomètre ni un calcul de trajet.'),origin,info,note);
+   const progress=routeProgress(plan,sources,rows,zones);
+   if(progress.entries.length){
+     const follow=el('section');follow.className='bq-follow';
+     const completed=el('progress');completed.max=progress.entries.length;completed.value=progress.done;
+     completed.setAttribute('aria-label','Étapes cochées dans la file locale');
+     follow.append(el('h3','Jouer ma route'),el('b',progress.done+' / '+progress.entries.length+' étape(s) cochée(s) localement'),completed,
+       el('p',progress.running+' en cours · '+progress.planned+' prévue(s) · '+progress.reserve+' en réserve / à vérifier'));
+     const next=progress.next;
+     if(next){
+       follow.append(el('h4',next.kind==='running'?'Reprendre':'Prochaine étape'),el('p',next.src.title+' · '+next.step.minutes+' min prévues'));
+       if(next.local===undefined)follow.append(el('p','Transfère cette étape vers la file avant de la cocher.'));
+       else{
+         const action=button(next.kind==='running'?'Terminer l’étape en cours':'Commencer l’étape suivante',()=>updateState(next.step.id,next.kind==='running'?2:1,'follow-next'));
+         action.dataset.focus='follow-next';action.className='bq-follow-primary';follow.append(action);
+       }
+     }else follow.append(el('p',progress.done===progress.entries.length?'Route cochée ! Tu peux préparer la suite ou rouvrir une étape.':'Pas d’étape disponible maintenant. Vérifie les réserves ou importe un journal récent.'));
+     follow.append(el('p','Ces coches sont tes intentions locales, pas des validations WoW. Le journal importé reste intact.'));
+     panel.append(follow);
+   }
    const pickable=[...sources].filter(([id,s])=>!s.reason&&!plan.steps.some(step=>step.id===id));
    if(pickable.length&&lines.length<maxSteps){
      const picker=select('Étape à prévoir',pickable.map(([id,s])=>[id,s.title+' · '+zoneName(s.zone)]),pickable[0][0]);
@@ -281,11 +322,26 @@
      previous=zone;
      const card=el('article');
      const title=src?.title||step.id;
-     const state=src?.state;
+     const entry=progress.entries[i],state=entry.local;
      const observed=step.id.startsWith('p:')?'Objectif local':'Journal';
-     const status=reason||((observed==='Journal'?'En cours au relevé':observed)+(state===undefined?'':' · File : '+states[state]));
-     card.append(el('b',(i+1)+'. '+title),el('p',(reason?'En réserve':(end-step.minutes)+'–'+end+' min')+' · '+status));
-     if(reason)card.className='bq-reserve';
+     const status=reason||(observed==='Journal'?'En cours au relevé':observed);
+     const local=state===undefined?'Pas encore dans la file':'File locale : '+states[state];
+     card.append(el('b',(i+1)+'. '+title),el('p',(entry.kind==='done'?'Cochée localement':reason?'En réserve':(end-step.minutes)+'–'+end+' min')+' · '+status),el('p',local));
+     if(entry.kind==='done')card.className='bq-finished';
+     else if(reason)card.className='bq-reserve';
+     else if(entry.kind==='running')card.className='bq-running';
+     if(state!==undefined){
+       const actions=el('div');actions.className='bq-play-actions';
+       const addAction=(label,target)=>{
+         const b=button(label,()=>updateState(step.id,target,'state-'+i+'-'+target));
+         b.setAttribute('aria-label',label+' · '+title);b.dataset.focus='state-'+i+'-'+target;
+         actions.append(b);
+       };
+       if(!reason&&state===0)addAction('Commencer',1);
+       if(!reason&&state!==2)addAction('Fait ✓',2);
+       if(state!==0)addAction('Remettre à faire',0);
+       if(actions.children.length)card.append(actions);
+     }
      const update=patch=>plan.steps.map((s,j)=>j===i?{...s,...patch}:s);
      const orphan=step.zone&&!zones.has(step.zone)?[[step.zone,'Ancienne zone inconnue · à préciser']]:[];
      const place=select('Zone de '+title,[['',src?.zone?'Objectif · '+zoneName(src.zone):'Zone à préciser'],...orphan,...[...zones].map(([id,name])=>[id,'Choix · '+name])],step.zone);
@@ -412,7 +468,8 @@
        review(host,last,available,220-rows.length,ids=>edit(ids[0],'batch',ids));
        host.firstElementChild.open=!!expanded;
        const context=routeContext(key,last,titles,rows);
-       routeView(route,plan,context,(next,focus,ids=[])=>edit(ids[0],'route',ids,{next,focus}),message);
+       routeView(route,plan,context,(next,focus,ids=[])=>edit(ids[0],'route',ids,{next,focus}),message,
+         (id,target,focus)=>edit(id,'route-state',[],{next:plan,focus,transition:{id,target}}));
        async function edit(id,action,ids=[],draft=null) {
          const commit = () => {
            if (selected !== key || active() !== profile || localStorage.getItem(key) !== raw ||
@@ -424,7 +481,11 @@
              if(now.signature!==context.signature)return render('Sources modifiées. Vérifie ta route.');
              if(ids.length&&(ids.length>now.room||JSON.stringify(itinerary(plan,now.sources).transfer)!==JSON.stringify(ids)))
                return render('La sélection a changé. Vérifie ta route.');
-             next=ids.reduce((acc,k)=>change(acc,k,'add'),rows);
+             if(draft.transition){
+               const {id,target}=draft.transition;
+               next=routeStateChange(plan,now.sources,rows,id,target,now.zones);
+               if(!next)return render('Étape non disponible. Vérifie ta file et ta route.');
+             }else next=ids.reduce((acc,k)=>change(acc,k,'add'),rows);
            }else if(action==='batch'){
              const fresh=capture(key),allowed=candidates(fresh,sources(key),rows);
              if(JSON.stringify(fresh)!==JSON.stringify(last)||!ids.length||ids.length+rows.length>220||
@@ -440,9 +501,10 @@
            localStorage.setItem(key,value);
            if(draft){
              if(ids.length)route.open=false;
-             render(ids.length?ids.length+' étape(s) ajoutée(s) à la file.':'Route enregistrée sur cet appareil.');
+             render(draft.transition?'État local enregistré : '+states[draft.transition.target]+'.':ids.length?ids.length+' étape(s) ajoutée(s) à la file.':'Route enregistrée sur cet appareil.');
              const control=ids.length?list.children[rows.length]?.querySelector('select'):
-               route.querySelector('[data-focus="'+draft.focus+'"]:enabled');
+               route.querySelector('[data-focus="'+draft.focus+'"]:enabled')||
+               (draft.transition?route.querySelector('[data-focus="follow-next"]:enabled'):null);
              (control||route.querySelector('summary'))?.focus();
              return;
            }

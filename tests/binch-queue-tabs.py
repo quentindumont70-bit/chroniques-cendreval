@@ -44,6 +44,18 @@ with sync_playwright() as pw:
     a.locator('[data-move=remove]').last.click()
     b.wait_for_function("document.querySelectorAll('#binch-queue li').length===1")
     assert b.evaluate("key=>JSON.parse(localStorage[key]).route.steps.length",key)==2
+    # Hold a route-state mutation while another tab changes that row: no stale
+    # completion may overwrite the newer local decision.
+    if not b.locator('#bq-route').evaluate('e=>e.open'):
+        b.locator('#bq-route > summary').click()
+    b.locator('#bq-route').get_by_role('button',name='Commencer · Perso · A').wait_for()
+    a.evaluate("key=>{navigator.locks.request(key,()=>new Promise(resolve=>window.releasePlay=resolve))}",key)
+    a.wait_for_function('!!window.releasePlay')
+    b.locator('#bq-route').get_by_role('button',name='Fait ✓ · Perso · A').click()
+    a.evaluate("""key=>{const data=JSON.parse(localStorage[key]);data.rows[0].state=1;localStorage[key]=JSON.stringify(data);releasePlay()}""",key)
+    b.wait_for_function("document.querySelector('#bq-route .bq-follow').textContent.includes('1 en cours')")
+    b.evaluate("key=>navigator.locks.request(key,()=>true)",key)
+    assert b.evaluate("key=>JSON.parse(localStorage[key]).rows[0].state",key)==1
     # Hold a queued edit while another writer replaces the original snapshot.
     a.evaluate("""key => {navigator.locks.request(key,()=>new Promise(resolve=>window.release=resolve))}""",key)
     a.wait_for_function('!!window.release')

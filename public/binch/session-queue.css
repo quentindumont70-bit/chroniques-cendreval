@@ -37,3 +37,12 @@
 #binch-queue #bq-route article button{font-size:20px}
 #binch-queue #bq-route p[role=status]{color:#a6e6ce}
 @media(min-width:760px){.bq-stops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px}.bq-stops h4{grid-column:1/-1}}
+
+#binch-queue #bq-route .bq-follow{padding:10px;margin:12px 0;background:#0d2021;border:1px solid #638d82;border-radius:10px}
+#binch-queue #bq-route .bq-follow h3{color:#a6e6ce;margin:0 0 8px}
+#binch-queue #bq-route .bq-follow progress{accent-color:#a6e6ce}
+#binch-queue #bq-route .bq-follow-primary{width:100%;background:#a6e6ce;color:#102624;font-weight:700}
+#binch-queue #bq-route article.bq-running{border-color:#f5ce85;background:#282c25}
+#binch-queue #bq-route article.bq-finished{border-color:#86ca9d;background:#132a20}
+#binch-queue #bq-route .bq-play-actions{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#binch-queue #bq-route .bq-play-actions button{font-size:15px;flex:1 1 105px}

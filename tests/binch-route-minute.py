@@ -72,7 +72,7 @@ with sync_playwright() as pw:
   assert route.evaluate('e=>[e,...e.querySelectorAll("article,div")].every(x=>x.scrollWidth<=x.clientWidth+1)&&e.getBoundingClientRect().right<=innerWidth')
   cards.first.locator('select').first.select_option('elwynn')
   cards.first.locator('select').last.select_option('10')
-  route.get_by_text('En réserve',exact=False).wait_for()
+  route.get_by_text('En réserve · Hors budget',exact=True).wait_for()
   hit('Regrouper par zone')
   cards.nth(1).get_by_text('Test personnel',exact=False).wait_for()
   assert 'Test personnel' in cards.nth(1).inner_text()
@@ -98,6 +98,29 @@ with sync_playwright() as pw:
   hit('Vers la file · 1 ajout(s)')
   p.locator('#binch-queue li').nth(2).wait_for()
   assert len(data()['rows'])==3 and p.evaluate(last)==saved
+  press(route.locator('summary'))
+  follow=route.locator('.bq-follow')
+  assert '0 / 3' in follow.inner_text()
+  plan_before=data()['route']
+  hit('Commencer l’étape suivante')
+  follow.get_by_text('Reprendre',exact=True).wait_for()
+  assert data()['rows'][0]['state']==1 and data()['route']==plan_before
+  hit('Terminer l’étape en cours')
+  follow.get_by_text('1 / 3 étape(s) cochée(s) localement',exact=True).wait_for()
+  assert data()['rows'][0]['state']==2 and p.evaluate(last)==saved
+  assert cards.first.locator('button[aria-label^="Remettre à faire"]').count()==1
+  assert route.evaluate('e=>[e,...e.querySelectorAll("article,div,section")].every(x=>x.scrollWidth<=x.clientWidth+1)&&e.getBoundingClientRect().right<=innerWidth')
+  if width==375:
+   p.reload(wait_until='domcontentloaded')
+   press(p.locator('#binch-queue > summary'))
+   press(route.locator('summary'))
+   follow.get_by_text('1 / 3 étape(s) cochée(s) localement',exact=True).wait_for()
+  press(cards.first.get_by_role('button',name='Remettre à faire · Perso · Test personnel',exact=True))
+  follow.get_by_text('0 / 3 étape(s) cochée(s) localement',exact=True).wait_for()
+  hit('Commencer l’étape suivante')
+  follow.get_by_text('Reprendre',exact=True).wait_for()
+  assert data()['rows'][0]['state']==1 and data()['route']==plan_before
+  assert p.evaluate(last)==saved
   if width==375:
    before=data()
    p.once('dialog',lambda d:d.accept())
