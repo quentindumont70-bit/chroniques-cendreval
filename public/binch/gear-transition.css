@@ -1,0 +1,31 @@
+.binch-gear-transition{margin:18px 0;padding:16px;border:1px solid #6b8c8666;border-radius:12px;background:linear-gradient(145deg,#13232be8,#172b30b8);color:#e8e4d7;min-width:0}
+.binch-gear-transition h3{margin:4px 0 8px;font-size:1.2rem;color:#f1e4bc}
+.binch-gear-transition p{line-height:1.45;margin:8px 0;font-size:.88rem}
+.gt-selectors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.gt-selectors label{display:grid;gap:5px;font-weight:650;font-size:.86rem;min-width:0}
+.gt-selectors select,.binch-gear-transition textarea{width:100%;max-width:100%;min-height:44px;background:#10202a;color:#eceddf;border:1px solid #9aaca166;border-radius:6px;padding:8px;box-sizing:border-box;font:inherit}
+.gt-limit{border-left:3px solid #c6ad70;padding:8px 10px;background:#a8924614}
+.gt-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.gt-tools label{min-height:44px;display:flex;align-items:center;gap:9px;font-size:.86rem}
+.gt-tools input{width:20px;height:20px;accent-color:#c8ab67}
+.gt-tools button{min-height:44px;padding:8px 13px;border:1px solid #c9ad6b;border-radius:6px;color:#e8d8a6;background:#3a3528;font-weight:700}
+.gt-tools button:disabled{opacity:.55}
+#gear-transition-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#gear-transition-list article{margin:0;padding:12px;background:#101b22c7;border:1px solid #75959745;border-radius:8px;min-width:0}
+.gt-slot{display:flex;justify-content:space-between;gap:7px;align-items:baseline;flex-wrap:wrap}
+.gt-slot strong{color:#efdfb6}.gt-state{font-size:.77rem;border-radius:99px;background:#506e7633;padding:3px 7px}
+.gt-state.gt-change{background:#bd94552b;color:#f1d197}.gt-state.gt-same{color:#a7d4be}
+.gt-items{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;margin-top:8px;align-items:center}
+.gt-items>div{display:grid;gap:4px;overflow-wrap:anywhere;min-width:0}.gt-items small{color:#aec3c7;font-size:.72rem}.gt-items span{font-size:.84rem}
+.gt-arrow{color:#c3b179}.gt-availability{font-size:.8rem!important;color:#c5d0cf;border-top:1px solid #75959733;padding-top:8px;margin:8px 0 0!important}
+.gt-availability.gt-bag,.gt-availability.gt-worn-or-bag,.gt-availability.gt-equipped{color:#a8d7ba}
+.gt-availability.gt-not-confirmed{color:#e2bf80}
+#gear-transition-copytext{min-height:130px;margin:8px 0 0;resize:vertical;white-space:pre-wrap}
+#gear-transition-copytext[hidden]{display:none}
+@media(max-width:650px){.binch-gear-transition{padding:10px}.gt-selectors,#gear-transition-list{grid-template-columns:1fr}.gt-tools{align-items:stretch}.gt-tools button{width:100%}}
+/* A multi-row sticky legacy menu can cover ~75% of a landscape viewport.
+   Keep the equipment page reachable with natural scrolling in this layout. */
+@media(max-height:500px) and (min-width:751px){
+ #app:has(#page-equipment.active) nav.nav.binch-nav-grid{position:static!important}
+ #app:has(#page-equipment.active) #binch-mobile-tools{position:static!important;max-width:100%;margin:6px 0 12px}
+}
