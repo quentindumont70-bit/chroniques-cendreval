@@ -131,8 +131,25 @@
    if(target!==0&&(line.reason||line.local===2))return null;
    return change(rows,id,target);
  }
+ // Start only the first eligible (and not yet transferred) step. Keep the
+ // plan untouched and insert the queue row and its state in the same write.
+ function startPlannedRoute(plan,sources,rows,id,zones){
+   const next=routeProgress(plan,sources,rows,zones).next;
+   if(!next||next.step.id!==id||next.kind!=='planned'||next.local!==undefined||
+      !valid(id)||rows.length>=220||rows.some(r=>r.id===id))return null;
+   return [...rows,{id,state:1}];
+ }
+ function routeBrief(plan,sources,rows,zones){
+   const progress=routeProgress(plan,sources,rows,zones);
+   return {
+     total:progress.entries.length, done:progress.done, running:progress.running,
+     planned:progress.planned, reserve:progress.reserve, budget:plan.budget,
+     next:progress.next?{kind:progress.next.kind,title:progress.next.src.title,
+       minutes:progress.next.step.minutes,zone:progress.next.zone||'',needsTransfer:progress.next.local===undefined}:null
+   };
+ }
  if (typeof document === 'undefined') {
-   module.exports = {decode,change,journal,routePlan,routeSources,itinerary,grouped,fillPlan,routeProgress,routeStateChange};
+   module.exports = {decode,change,journal,routePlan,routeSources,itinerary,grouped,fillPlan,routeProgress,routeStateChange,startPlannedRoute,routeBrief};
    return;
  }
  const read = key => {
@@ -241,6 +258,18 @@
    const signature=JSON.stringify([last?.capturedAt,last?.updated,last?.zone,readable,[...sources]]);
    return {sources,last,readable,zones,rows,room:220-rows.length,signature};
  }
+ // The dashboard reads only the ACTIVE full character identity. It never
+ // opens an archived route implicitly and never writes to the storage.
+ function activeRouteBrief(){
+   try{
+     const key=active(),raw=localStorage.getItem(key),rows=decode(raw),plan=routePlan(raw);
+     const context=routeContext(key,capture(key),sources(key),rows);
+     const brief=routeBrief(plan,context.sources,rows,context.zones);
+     if(brief.next)brief.next.zone=context.zones.get(brief.next.zone)||'';
+     return {...brief,identity:identity(key).slice(0,2).filter(Boolean).join(' · ')};
+   }catch{return null;}
+ }
+ window.BinchRouteResume=Object.freeze({summary:activeRouteBrief});
  function routeView(panel,plan,context,save,feedback,updateState){
    const {sources,last,readable,zones,rows,room}=context;
    const {lines,used,transfer}=itinerary(plan,sources,zones);
@@ -285,8 +314,11 @@
      const next=progress.next;
      if(next){
        follow.append(el('h4',next.kind==='running'?'Reprendre':'Prochaine étape'),el('p',next.src.title+' · '+next.step.minutes+' min prévues'));
-       if(next.local===undefined)follow.append(el('p','Transfère cette étape vers la file avant de la cocher.'));
-       else{
+       if(next.local===undefined){
+         const action=button('Ajouter et commencer',()=>updateState(next.step.id,1,'follow-next',true),room<=0);
+         action.dataset.focus='follow-next';action.className='bq-follow-primary';
+         follow.append(action,el('p',room<=0?'File pleine · libère une place.':'Ajoute uniquement cette étape à la file et la marque en cours.'));
+       }else{
          const action=button(next.kind==='running'?'Terminer l’étape en cours':'Commencer l’étape suivante',()=>updateState(next.step.id,next.kind==='running'?2:1,'follow-next'));
          action.dataset.focus='follow-next';action.className='bq-follow-primary';follow.append(action);
        }
@@ -469,7 +501,7 @@
        host.firstElementChild.open=!!expanded;
        const context=routeContext(key,last,titles,rows);
        routeView(route,plan,context,(next,focus,ids=[])=>edit(ids[0],'route',ids,{next,focus}),message,
-         (id,target,focus)=>edit(id,'route-state',[],{next:plan,focus,transition:{id,target}}));
+         (id,target,focus,insert=false)=>edit(id,'route-state',[],{next:plan,focus,transition:{id,target,insert}}));
        async function edit(id,action,ids=[],draft=null) {
          const commit = () => {
            if (selected !== key || active() !== profile || localStorage.getItem(key) !== raw ||
@@ -482,8 +514,9 @@
              if(ids.length&&(ids.length>now.room||JSON.stringify(itinerary(plan,now.sources).transfer)!==JSON.stringify(ids)))
                return render('La sélection a changé. Vérifie ta route.');
              if(draft.transition){
-               const {id,target}=draft.transition;
-               next=routeStateChange(plan,now.sources,rows,id,target,now.zones);
+               const {id,target,insert}=draft.transition;
+               next=insert&&target===1?startPlannedRoute(plan,now.sources,rows,id,now.zones):
+                 routeStateChange(plan,now.sources,rows,id,target,now.zones);
                if(!next)return render('Étape non disponible. Vérifie ta file et ta route.');
              }else next=ids.reduce((acc,k)=>change(acc,k,'add'),rows);
            }else if(action==='batch'){
@@ -547,6 +580,7 @@
        summary.textContent = 'File indisponible';
        status.textContent = 'Stockage inaccessible ou format inconnu. Aucune donnée remplacée.';
      }
+     document.dispatchEvent(new Event('binch:route-changed'));
    }
    person.onchange = () => { selected = person.value; render(); };
    for (const event of ['grimoire:sync','binch:profile-updated','binch:objectives-change'])

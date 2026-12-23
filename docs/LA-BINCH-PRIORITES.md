@@ -77,3 +77,24 @@ python tests/binch-bilan.py
 Les étapes prévues apparaissent avec un compteur de coches, les étapes en cours et les réserves. La prochaine étape privilégie une activité encore admissible marquée en cours, sinon la première activité admissible dans l'ordre choisi. Pour les étapes déjà transférées vers la file, on peut commencer, terminer ou rouvrir directement depuis la route. Les lignes en réserve ne peuvent pas être démarrées ou achevées depuis ce panneau ; une coche locale existante reste réversible. L'édition vérifie la même identité complète et le même contenu de la file et des sources avant écriture.
 
 Le compteur est dérivé, sans nouveau stockage. Les validations de quête importées ne constituent jamais des coches locales ; les coches locales ne modifient jamais GrimoireSync ni les objectifs personnels. Les durées sont des créneaux choisis, et non le temps réellement joué. Une étape dont le journal disparaît reste visible avec son éventuel état local.
+
+### Reprise immédiate depuis le Mode jeu
+
+Sur l'accueil du carnet, la carte **Ma route locale** affiche les coches et la
+prochaine étape du personnage actif (identité complète, royaume compris). Le
+bouton **Jouer / Reprendre ma route** ouvre sa route directement, même si tu
+consultais auparavant le plan d'un autre personnage. Un plan vide propose de
+préparer une route ; une route indisponible ne propose aucune action d'écriture.
+La carte est un résumé local des intentions, pas une progression WoW en direct.
+
+Dans **Jouer ma route**, si la première étape disponible n'a pas encore été
+transférée, **Ajouter et commencer** crée uniquement cette entrée et la marque
+en cours dans la même écriture sous verrou. Le plan, le journal et les objectifs
+restent intacts. Les autres étapes ne sont pas ajoutées. Une route modifiée
+ailleurs, une source disparue, un changement de personnage ou une file pleine
+bloque l'action. **Vers la file** reste disponible pour la préparation en lot.
+Les contrôles existants permettent de terminer ou rouvrir cette étape.
+
+Tests : `node --test tests/binch-queue.test.cjs` (dont intégration dans un DOM
+minimal) ; `python tests/binch-route-resume.py` (Chromium, 375/844/1280 px,
+captures fictives, aucune requête externe). Voir les limites Web Locks ci-dessus.
