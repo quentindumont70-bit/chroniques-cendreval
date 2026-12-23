@@ -19,6 +19,25 @@ function save(p,id,checked){
  const done=get(p);done[id]=checked;
  try{localStorage.setItem(sessionKey(p),JSON.stringify({done}))}catch{}
 }
+function paintRoute(){
+ const card=$('binch-play-route-resume');
+ if(!card)return;
+ const brief=window.BinchRouteResume?.summary();
+ const label=$('binch-play-route-progress'),next=$('binch-play-route-next'),action=$('binch-play-route-open');
+ if(!brief){
+   label.textContent='Route non disponible';next.textContent='Vérifie la file locale dans ton carnet.';
+   action.textContent='Ouvrir Ma route';return;
+ }
+ label.textContent=(brief.identity?brief.identity+' · ':'')+(brief.total?brief.done+' / '+brief.total+' étapes cochées · '+brief.budget+' min prévues':'Aucune route préparée');
+ if(brief.next){
+   const n=brief.next;
+   next.textContent=(n.kind==='running'?'À reprendre : ':'À jouer : ')+n.title+' · '+n.minutes+' min prévues'+(n.zone?' · '+n.zone:'');
+   action.textContent=n.kind==='running'?'Reprendre ma route':'Jouer ma route';
+ }else{
+   next.textContent=brief.total?(brief.reserve?brief.reserve+' étape(s) en réserve · à vérifier':'Toutes les étapes sont cochées localement.'):'Prépare des étapes sur un créneau de 15, 30 ou 60 minutes.';
+   action.textContent=brief.total?'Revoir ma route':'Préparer ma route';
+ }
+}
 function paint(){
  const p=profile(),panel=$('binch-play-today');if(!panel)return;
  $('binch-play-title').textContent='Prêt pour le niveau '+p.level+' → '+Math.min(60,p.level+1)+' ?';
@@ -37,15 +56,22 @@ function paint(){
   wrap.append(checkbox,title,open);tasks.append(wrap);
  }
  if(focused)$(focused)?.focus({preventScroll:true});
+ paintRoute();
 }
 function mount(){
  const hub=$('page-hub');if(!hub||$('binch-play-today'))return;
  const panel=document.createElement('section');panel.id='binch-play-today';panel.className='panel section';panel.setAttribute('aria-label','Mode jeu');
- panel.innerHTML='<div class="eyebrow">MODE JEU · SANS CONFIGURATION SUPPLÉMENTAIRE</div><h2 id="binch-play-title">Prêt pour ton prochain niveau ?</h2><p id="binch-play-character"></p><p id="binch-play-status" role="status"></p><div class="binch-play-actions"><button id="binch-play-command" type="button">✦ Poste de commandement — 2e écran</button><button id="binch-play-route" type="button">▶ Jouer : ouvrir mon carnet de route</button><button id="binch-play-sync" type="button">↻ Actualiser après /reload</button></div><details><summary>Ma checklist de session (facultative)</summary><div id="binch-play-steps"></div><p class="muted">La checklist est enregistrée localement pour ce personnage et ce niveau.</p></details>';
+ panel.innerHTML='<div class="eyebrow">MODE JEU · SANS CONFIGURATION SUPPLÉMENTAIRE</div><h2 id="binch-play-title">Prêt pour ton prochain niveau ?</h2><p id="binch-play-character"></p><p id="binch-play-status" role="status"></p><div class="binch-play-actions"><button id="binch-play-command" type="button">✦ Poste de commandement — 2e écran</button><button id="binch-play-route" type="button">▶ Jouer : ouvrir mon carnet de route</button><button id="binch-play-sync" type="button">↻ Actualiser après /reload</button></div><section id="binch-play-route-resume" aria-label="Ma route locale"><div class="eyebrow">MA ROUTE LOCALE</div><strong id="binch-play-route-progress"></strong><p id="binch-play-route-next"></p><button id="binch-play-route-open" type="button">Ouvrir Ma route</button><small>Étapes choisies sur cet appareil · pas un suivi en jeu.</small></section><details><summary>Ma checklist de session (facultative)</summary><div id="binch-play-steps"></div><p class="muted">La checklist est enregistrée localement pour ce personnage et ce niveau.</p></details>';
  const hero=hub.querySelector('#binch-front')||hub.firstElementChild;
  if(hero)hero.before(panel);else hub.append(panel);
  $('binch-play-command').addEventListener('click',()=>go('command'));
  $('binch-play-route').addEventListener('click',()=>go('progression'));
+ $('binch-play-route-open').addEventListener('click',()=>{
+   // Already in the hub. Opening the planner resets its selector to the
+   // active character; no route or queue state changes until confirmation.
+   document.dispatchEvent(new Event('binch:plan-route'));
+ });
+ document.addEventListener('binch:route-changed',paintRoute);
  $('binch-play-sync').addEventListener('click',()=>go('sync'));
  window.addEventListener('storage',e=>{if(!e.key||e.key.startsWith(PREFIX)||[LEGACY,'grimoire.hub.v3','grimoire.bridge.last'].includes(e.key))paint()});
  document.addEventListener('grimoire:sync',paint);

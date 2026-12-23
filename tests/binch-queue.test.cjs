@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const source = require('node:fs').readFileSync(require.resolve('../public/binch/session-queue.js'),'utf8');
-const {change,decode,journal,routePlan,routeSources,itinerary,grouped,fillPlan,routeProgress,routeStateChange} = require('node:vm').runInThisContext('(module => {'+source+'; return module.exports;})')({});
+const {change,decode,journal,routePlan,routeSources,itinerary,grouped,fillPlan,routeProgress,routeStateChange,startPlannedRoute,routeBrief} = require('node:vm').runInThisContext('(module => {'+source+'; return module.exports;})')({});
 test('Ordre stable, doublons, limites et suppression', () => {
  const one = change([], 'q:99','add');
  const two = change(one,'p:test','add');
@@ -146,4 +146,84 @@ test('Aucune prochaine étape quand la source a expiré ou est hors budget',()=>
  const missing=routeProgress(plan,new Map(),rows);
  assert.equal(missing.next,null);
  assert.equal(missing.done,1);
+});
+test('Démarrage direct : une seule ligne ajoutée en cours, jamais le lot ni les sources',()=>{
+ const plan={budget:30,steps:[step('q:1'),step('q:2'),step('p:a'),step('p:c')]};
+ const rows=[{id:'p:c',state:2}];
+ const sources=pool(rows),before=JSON.stringify({plan,rows,sample,objectives});
+ assert.equal(startPlannedRoute(plan,sources,rows,'p:a'),null,'ne saute pas le prochain objectif');
+ assert.equal(startPlannedRoute(plan,sources,rows,'q:2'),null,'prête à rendre');
+ assert.equal(startPlannedRoute(plan,sources,rows,'p:c'),null,'déjà cochée');
+ assert.equal(startPlannedRoute(plan,new Map(),rows,'q:1'),null,'source disparue');
+ const started=startPlannedRoute(plan,sources,rows,'q:1');
+ assert.deepEqual(started,[{id:'p:c',state:2},{id:'q:1',state:1}]);
+ assert.equal(startPlannedRoute(plan,pool(started),started,'q:1'),null,'pas de doublon');
+ assert.equal(startPlannedRoute(plan,pool(started),started,'p:a'),null,'reprend une étape en cours');
+ const full=Array.from({length:220},(_,i)=>({id:'q:'+(i+1000),state:0}));
+ assert.equal(startPlannedRoute(plan,pool(full),full,'q:1'),null,'file pleine');
+ assert.equal(JSON.stringify({plan,rows,sample,objectives}),before);
+});
+test('Résumé de reprise : priorité à la ligne en cours, les réserves ne deviennent pas des coches',()=>{
+ const plan={budget:15,steps:[step('q:1',5,'z'),step('q:2'),step('p:a',5),step('p:c',5)]};
+ const rows=[{id:'p:a',state:1},{id:'p:c',state:2}];
+ const brief=routeBrief(plan,pool(rows),rows);
+ assert.deepEqual(brief,{total:4,done:1,running:1,planned:1,reserve:1,budget:15,
+    next:{kind:'running',title:'p:a',minutes:5,zone:'z',needsTransfer:false}});
+ const unstarted=routeBrief(plan,pool(),[]);
+ assert.equal(unstarted.next.title,'q:1');
+ assert.equal(unstarted.next.needsTransfer,true);
+ assert.equal(routeBrief(plan,new Map(),rows).next,null);
+ assert.equal(routeBrief(plan,new Map(),rows).done,1);
+});
+test('Intégration des scripts navigateur (DOM minimal) : reprise active, transfert jamais au clic du tableau, changement de profil',()=>{
+ const vm=require('node:vm');
+ const registry=new Map(),storage=new Map([
+   ['grimoire.hub.v3',JSON.stringify({data:{pseudo:'Demo',realm:'Test',level:12},race:'Humain',classe:'Mage'})],
+   ['binch.custom.objectives.v1.demo.Humain.Mage',JSON.stringify([{id:'fake',title:'Objectif test',zone:'elwynn',done:false}])],
+   ['binch.queue.v1.'+JSON.stringify(['demo','test','Humain','Mage']),JSON.stringify({version:1,rows:[{id:'p:fake',state:1}],route:{budget:15,steps:[step('p:fake',10)]}})]
+ ]);
+ class Element extends EventTarget{
+   constructor(tag){super();this.tag=tag;this.children=[];this._text='';this._id='';}
+   set id(v){this._id=v;if(v)registry.set(v,this);}
+   get id(){return this._id;}
+   set innerHTML(html){this._innerHTML=html;for(const m of html.matchAll(/<([a-z0-9]+)[^>]*?\sid="([^"]+)"/g)){const el=new Element(m[1]);el.id=m[2];this.append(el);}}
+   get innerHTML(){return this._innerHTML||'';}
+   set textContent(v){this._text=String(v);this.children=[];}
+   get textContent(){return this._text;}
+   append(...children){this.children.push(...children);}
+   before(){}
+   querySelector(){return null;}
+   contains(node){return this.children.includes(node);}
+   get firstElementChild(){return this.children[0]||null;}
+   setAttribute(){}
+   focus(){}
+ }
+ const doc=new EventTarget();
+ doc.readyState='complete';doc.documentElement={};doc.activeElement=null;
+ doc.getElementById=id=>registry.get(id)||null;doc.createElement=t=>new Element(t);
+ doc.querySelector=()=>null;
+ const hub=new Element('section');hub.id='page-hub';
+ const win=new EventTarget();
+ win.GRIMOIRE_ZONES=[{id:'elwynn',name:'Forêt d’Elwynn'}];
+ const context=vm.createContext({document:doc,window:win,Event,MutationObserver:class{observe(){}},
+  localStorage:{getItem:key=>storage.get(key)??null,setItem:()=>{throw Error('Écriture inattendue du tableau')}},
+  queueMicrotask});
+ vm.runInContext(source,context);
+ vm.runInContext(require('node:fs').readFileSync(require.resolve('../public/binch/play-now.js'),'utf8'),context);
+ const text=id=>registry.get(id).textContent,call=id=>registry.get(id).dispatchEvent(new Event('click'));
+ assert.match(text('binch-play-route-progress'),/demo · test · 0 \/ 1/);
+ assert.equal(text('binch-play-route-next'),'À reprendre : Perso · Objectif test · 10 min prévues · Forêt d’Elwynn');
+ assert.equal(text('binch-play-route-open'),'Reprendre ma route');
+ let opened=0;doc.addEventListener('binch:plan-route',()=>opened++);
+ const before=JSON.stringify([...storage]);call('binch-play-route-open');
+ assert.equal(opened,1);assert.equal(JSON.stringify([...storage]),before);
+ storage.set('grimoire.hub.v3',JSON.stringify({data:{pseudo:'Demo',realm:'Autre',level:12},race:'Humain',classe:'Mage'}));
+ doc.dispatchEvent(new Event('binch:route-changed'));
+ assert.match(text('binch-play-route-progress'),/demo · autre · Aucune route/);
+ assert.doesNotMatch(text('binch-play-route-next'),/Objectif test/);
+ assert.equal(text('binch-play-route-open'),'Préparer ma route');
+ storage.set('binch.queue.v1.'+JSON.stringify(['demo','autre','Humain','Mage']),'corrompu');
+ doc.dispatchEvent(new Event('binch:route-changed'));
+ assert.equal(text('binch-play-route-progress'),'Route non disponible');
+ assert.equal(text('binch-play-route-open'),'Ouvrir Ma route');
 });
