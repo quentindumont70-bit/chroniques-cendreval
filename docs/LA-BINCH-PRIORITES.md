@@ -21,3 +21,22 @@ python tests/binch-queue-tabs.py
 ```
 
 Les scénarios Python utilisent Playwright et Chromium installé dans /usr/bin/chromium, des profils temporaires et des données fictives. Les requêtes sont interceptées localement. Les largeurs 375 et 1280 px couvrent le tactile émulé et le clavier. Une validation Safari sur appareil reste utile.
+
+## Du bilan à la prochaine session
+
+Depuis le carnet, **Prochaine session** ouvre le bilan du personnage actif. Depuis **Avant / après ma session**, le bouton **Préparer ma file depuis les derniers imports** rejoint le même panneau. Le point de départ manuel, utile pour comparer l’équipement et les sacs sur une période choisie, reste indépendant.
+
+Le bilan automatique utilise les dates de capture WoW des deux derniers imports comparables du même personnage et du même royaume. Il affiche les gains de niveau ou d’XP au même niveau, le changement de zone et les mouvements observés dans le journal. Une quête qui disparaît peut avoir été abandonnée ou ne plus être visible. Une quête prête à rendre ne prouve pas sa remise. Un journal absent ou invalide ne vaut jamais un journal vide. La première capture sert de référence.
+
+Coche les quêtes encore en cours et les objectifs personnels ouverts, puis choisis **Ajouter à la file**. L’ordre des coches devient celui des nouvelles lignes. Avec un clavier, utilise Tab et Espace pour cocher, puis Entrée sur le bouton. Les entrées déjà présentes, même marquées « Fait » localement, restent inchangées. Si les sources ou la file ont changé, relis le bilan avant de confirmer. L’ajout manuel classique reste disponible sous le bilan.
+
+### Données locales
+
+Le résumé et les identifiants des changements sont stockés avec la capture existante dans `grimoire.bridge.last`. Un changement de personnage demande confirmation. La capture précédente datée reste sur le navigateur dans `grimoire.bridge.parked.v1.` avec une clé par nom et royaume. Elle sert de référence au retour du personnage. Un nouvel import de la même capture conserve le bilan. Les captures non datées existantes restent consultables, mais un nouvel import doit porter une date de jeu valide. Une erreur de stockage entraîne une tentative d’annulation des écritures de cet import. Le stockage local ne garantit pas de transaction entre plusieurs clés.
+
+L’export de la file garde son format et ses limites. Les captures WoW, y compris celles conservées lors d’un changement de personnage, restent hors de l’export. Aucune nouvelle communication réseau.
+
+### Validation locale
+
+- `node --test tests/binch-bilan.test.mjs tests/binch-queue.test.cjs tests/binch-capture-age.test.mjs tests/binch-command-session-chronology.test.mjs tests/binch-quest-turn-ins-identity.test.mjs tests/binch-ultimate-journey.test.mjs`
+- `python tests/binch-bilan.py` utilise Chromium et Playwright avec interception locale des requêtes. Le scénario charge deux fichiers Lua synthétiques dans le sélecteur réel puis vérifie le refus d’un fichier invalide et d’un changement annulé, la sélection tactile à 375 px, le paysage à 844 px et le clavier à 1280 px.

@@ -2,6 +2,23 @@
 (()=>{
 'use strict';
 const normalize=v=>typeof v==='string'?v.normalize('NFC').trim().toLowerCase():'';
+function readableLog(capture){
+ const log=capture?.questLog;
+ return ['GetQuestLogTitle','C_QuestLog.GetInfo'].includes(capture?.questLogAPI)&&
+  Array.isArray(log)&&log.length<=100&&new Set(log.map(q=>q?.id)).size===log.length&&
+  log.every(q=>Number.isSafeInteger(q?.id)&&q.id>0&&typeof q.complete==='boolean'&&normalize(q.title));
+}
+function compareJournal(previous,next){
+ if(!readableLog(previous)||!readableLog(next))return null;
+ const before=new Map(previous.questLog.map(q=>[q.id,q.complete]));
+ const after=new Set(next.questLog.map(q=>q.id));
+ const added=[],ready=[],reopened=[];
+ for(const q of next.questLog){
+  if(!before.has(q.id))added.push(q.id);
+  else if(before.get(q.id)!==q.complete)(q.complete?ready:reopened).push(q.id);
+ }
+ return {added,ready,reopened,absent:[...before.keys()].filter(id=>!after.has(id))};
+}
 function compare(previous,next){
  const a=Date.parse(previous?.capturedAt),b=Date.parse(next?.capturedAt);
  const name=normalize(next?.name),realm=normalize(next?.realm);
@@ -18,16 +35,11 @@ function compare(previous,next){
  if(normalize(previous.zone)&&normalize(next.zone)&&normalize(previous.zone)!==normalize(next.zone)){
   out.items.push({kind:'zone',from:previous.zone.slice(0,100),to:next.zone.slice(0,100)});
  }
- const readable=new Set(['GetQuestLogTitle','C_QuestLog.GetInfo']);
- if(readable.has(previous.questLogAPI)&&readable.has(next.questLogAPI)&&Array.isArray(previous.questLog)&&Array.isArray(next.questLog)){
-  const prev=new Map(previous.questLog.slice(0,100).filter(x=>Number.isSafeInteger(x?.id)).map(x=>[x.id,x.complete]));
-  const ready=new Set();
-  for(const entry of next.questLog.slice(0,100))if(entry?.complete===true&&prev.get(entry.id)===false)ready.add(entry.id);
-  if(ready.size)out.items.push({kind:'ready',amount:ready.size});
- }
- return out.items.length?out:null;
+ out.journal=compareJournal(previous,next);
+ if(out.journal?.ready.length)out.items.push({kind:'ready',amount:out.journal.ready.length});
+ return out;
 }
-window.BinchCaptureDelta={compare};
+window.BinchCaptureDelta={compare,summary,readableLog};
 const number=v=>v.toLocaleString('fr-FR');
 function label(item){
  if(item.kind==='level'&&Number.isInteger(item.from)&&Number.isInteger(item.to))return 'Niveau '+item.from+' → '+item.to;
@@ -35,6 +47,34 @@ function label(item){
  if(item.kind==='zone'&&typeof item.from==='string'&&typeof item.to==='string')return item.from+' → '+item.to;
  if(item.kind==='ready'&&Number.isSafeInteger(item.amount)&&item.amount>0)return item.amount===1?'1 quête devenue prête à rendre':item.amount+' quêtes devenues prêtes à rendre';
  return null;
+}
+function summary(last){
+ const delta=last?.sessionDelta;
+ const date=Date.parse(last?.capturedAt),from=Date.parse(delta?.from);
+ if(!Number.isFinite(date))return ['Capture non datée · comparaison indisponible.'];
+ const fmt=ms=>new Date(ms).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'});
+ if(delta?.to!==last.capturedAt||!(from<date)||!Array.isArray(delta.items))
+  return ['Capture du '+fmt(date)+' · aucun relevé antérieur comparable.'];
+ const lines=[fmt(from)+' → '+fmt(date)];
+ const changes=delta.items.slice(0,4).filter(item=>item&&item.kind!=='ready').map(label).filter(Boolean);
+ if(changes.length)lines.push(changes.join(' · '));
+ const log=delta.journal;
+ if(!log||!readableLog(last)){
+  const ready=delta.items.find(item=>item?.kind==='ready');
+  if(ready&&label(ready))lines.push(label(ready));
+  lines.push('Comparaison détaillée du journal indisponible.');
+  return lines;
+ }
+ const current=new Map(last.questLog.map(q=>[q.id,q.title]));
+ for(const [key,text] of [['added','Apparues'],['ready','Devenues prêtes à rendre'],['reopened','De nouveau en cours'],['absent','Absentes du journal']]){
+  const ids=log[key];
+  if(!Array.isArray(ids)||!ids.length)continue;
+  const titles=ids.slice(0,3).map(id=>current.get(id)||'#'+id);
+  lines.push(text+' ('+ids.length+') · '+titles.join(', ')+(ids.length>3?'…':''));
+ }
+ if(log.absent?.length)lines.push('Une absence ne confirme pas la fin d’une quête.');
+ if(lines.length===1)lines.push('Aucun changement détecté sur les indicateurs suivis.');
+ return lines;
 }
 function read(k){try{return JSON.parse(localStorage.getItem(k))||{}}catch{return {}}}
 function render(){
