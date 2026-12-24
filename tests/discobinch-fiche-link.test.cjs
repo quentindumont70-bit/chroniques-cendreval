@@ -132,3 +132,12 @@ test('un lien refusé reste récupérable et ne déclenche aucun ajout',()=>{
  assert.match(x.get('fichePasteStatus').textContent,/pas une fiche/);
  assert.equal(x.writes(),0);
 });
+
+test('un nouveau lien invalide désarme l’ancienne proposition ; ni ancienne fiche ni lien copié',()=>{
+ const x=boot();assert.equal(x.get('ficheAdd').disabled,false);
+ x.get('fichePaste').value='https://other.invalid/discobinch.html'+hash({v:1,records:[album]});
+ x.get('fichePasteLoad').on.click();
+ assert.equal(x.get('ficheAdd').disabled,true);assert.equal(x.get('ficheLink').hidden,true);
+ assert.equal(x.get('ficheCopy').hidden,true);
+ x.get('ficheAdd').on.click();assert.equal(x.writes(),0);
+});
