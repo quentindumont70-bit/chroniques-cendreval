@@ -903,6 +903,33 @@ body[data-cockpit-view=local] .cthu-local-welcome{padding:12px 16px}.cthu-local-
 @media(max-width:700px){.local-tentacles-controls{position:sticky;bottom:calc(62px + env(safe-area-inset-bottom,0px));z-index:3;background:#102a40;padding:8px 0;border-radius:8px}.local-tentacles-controls #localTentaclesSave{background:#d2edff;color:#142a40;font-weight:800}.local-tentacles-choices{padding-bottom:8px}}
  .cthu-first-guide[hidden],.cthu-first-guide [hidden]{display:none!important}.cthu-first-guide{margin-bottom:14px}.first-guide-header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.first-guide-header h2{margin:0 0 4px;font-size:1.15rem}.first-guide-header p{margin:0;font-size:.81rem}.first-guide-header button,.first-guide-actions button,.first-guide-steps button{min-height:44px}.first-guide-steps{counter-reset:guide-step;list-style:none;padding:0;margin:12px 0;display:grid;gap:12px}.first-guide-steps>li{counter-increment:guide-step;display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;padding:12px;border:1px solid #5b7f9b;border-radius:12px;background:#102d43}.first-guide-steps>li::before{content:counter(guide-step);display:grid;place-items:center;align-self:start;width:30px;height:30px;color:#0b2438;background:#cbe9ff;border-radius:50%;font-weight:800}.first-guide-steps h3{margin:2px 0 6px;font-size:1rem}.first-guide-steps p{margin:0 0 8px;font-size:.8rem;line-height:1.4}.first-guide-actions,.first-guide-action-list{display:flex;flex-wrap:wrap;gap:6px}.first-guide-action-list a{display:flex;flex-direction:column;justify-content:center;min-height:52px;padding:8px 10px;border:1px solid #7797b2;border-radius:10px;color:#e9f4ff;background:#1a3b54;text-decoration:none}.first-guide-action-list a small{font-size:.72rem;color:#cbdde9;margin-top:3px}.first-guide-evidence{display:grid;gap:4px;margin:6px 0 10px}.first-guide-evidence p{padding:7px 8px;border-left:3px solid #8ab1cf;background:#0d2438;margin:0}.first-guide-evidence p[data-valid=false]{border-left-color:#e4ba74}.cthu-first-guide #firstGuideStatus:empty{display:none}
 @media(max-width:700px){.first-guide-steps>li{padding:10px;grid-template-columns:26px minmax(0,1fr);gap:7px}.first-guide-steps>li::before{width:26px;height:26px}.first-guide-action-list a{flex:1 1 115px}.first-guide-actions button{flex:1 1 120px}.first-guide-header button{min-width:132px}}
+/* Première ouverture : uniquement une origine réellement vierge, aucun compte ni import implicite. */
+.cthu-intro-copy[hidden],.cthu-intro-detail[hidden],.cthu-local-topnav[hidden]{display:none!important}.cthu-local-topnav{display:none}
+body[data-cockpit-view=local] .topinner>.nav:not(.cthu-local-topnav){display:none!important}
+@media(min-width:1151px){body[data-cockpit-view=local] .cthu-local-topnav:not([hidden]){display:flex}}
+body[data-cockpit-intro=true] .topinner>.nav,body[data-cockpit-intro=true] .header-right,body[data-cockpit-intro=true] main.container>:not(#cockpitViewChoice),body[data-cockpit-intro=true] :is(footer,.mobile-dock,.cthu-mobile-dock){display:none!important}
+body[data-cockpit-intro=true] .page{background:radial-gradient(ellipse at 82% 18%,#284b64 0%,transparent 53%),linear-gradient(145deg,#102940,#071522 75%)}
+body[data-cockpit-intro=true] .page:before,body[data-cockpit-intro=true] .page:after{display:none!important}
+body[data-cockpit-intro=true] .topinner{max-width:900px;margin-inline:auto;justify-content:center}
+body[data-cockpit-intro=true] #cockpitViewChoice{max-width:900px;margin:20px auto 32px;padding:clamp(16px,4vw,36px);border:1px solid #6f9db8;background:linear-gradient(155deg,#18374b,#0d2539 80%);box-shadow:0 20px 70px #020f1b66}
+body[data-cockpit-intro=true] #cockpitViewChoice .cthu-view-intro{display:block}
+body[data-cockpit-intro=true] #cockpitViewChoice .cthu-view-intro>div:first-child{display:none}
+body[data-cockpit-intro=true] .cthu-view-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px;width:100%}
+body[data-cockpit-intro=true] .cthu-view-actions button{min-height:56px;padding:9px 10px;line-height:1.3;white-space:normal;border-radius:12px;font-weight:750}
+body[data-cockpit-intro=true] #cockpitViewLocal{background:#d4eefc;color:#09273d;border:2px solid #e8f7ff}
+body[data-cockpit-intro=true] #cockpitViewFull{background:#19384e;color:#eef8ff;border-color:#7899ae}
+body[data-cockpit-intro=true] .cthu-view-help{margin-top:12px}
+body[data-cockpit-intro=true] .cthu-view-help summary{min-height:44px}
+body[data-cockpit-intro=true] #cockpitViewStatus{margin-top:10px}
+.cthu-intro-copy .cthu-intro-kicker{display:flex;align-items:center;gap:8px;margin:0 0 11px;color:#c6e7ff;font-size:.73rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
+.cthu-intro-copy h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(29px,5.2vw,55px);line-height:1.08;letter-spacing:-.03em;color:#f6fafc;margin:0 0 10px;max-width:710px}
+.cthu-intro-copy>p{color:#d8e6ef;font-size:.94rem;line-height:1.55;margin:0;max-width:650px}
+.cthu-intro-usages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0}
+.cthu-intro-usages>div{display:grid;align-content:center;gap:4px;min-height:82px;padding:12px;border:1px solid #668ba7;border-radius:12px;background:#102b40}
+.cthu-intro-usages strong{font-size:.92rem;color:#f0f8ff}.cthu-intro-usages span{color:#c3d9e8;font-size:.77rem;line-height:1.35}
+.cthu-intro-choice-label{display:block;margin:4px 0 5px;color:#e3eff7;font-weight:800;font-size:.9rem}
+.cthu-intro-detail .cthu-intro-boundary{font-size:.78rem;color:#c2d6e5;line-height:1.45;margin:12px 0 0}
+@media(max-width:600px){body[data-cockpit-intro=true] #cockpitViewChoice{margin-top:12px}.cthu-intro-usages{grid-template-columns:1fr;margin:14px 0;gap:6px}.cthu-intro-usages>div{min-height:0;padding:9px 10px;display:flex;flex-direction:column;justify-content:center;gap:2px}.cthu-intro-usages strong{font-size:.87rem}.cthu-intro-usages span{font-size:.75rem}.cthu-intro-copy>p{font-size:.86rem}.cthu-intro-copy h1{font-size:clamp(28px,8vw,38px)}body[data-cockpit-intro=true] .cthu-view-actions{grid-template-columns:1fr;gap:7px}body[data-cockpit-intro=true] .cthu-view-actions button{min-height:48px}}
 </style></head>
 <body data-cthu-skin-live>
 <div class="page">
@@ -910,7 +937,7 @@ body[data-cockpit-view=local] .cthu-local-welcome{padding:12px 16px}.cthu-local-
   <div class="topinner">
    <a class="brand" href="#haut" aria-label="Cockpit Big Cthu"><span class="brandmark"><span aria-hidden="true">🐙</span></span><span><strong>BIG CTHU</strong><small id="cthuCinemaThemeName">COMMAND CENTER PREMIUM</small></span></a>
    <nav class="nav" aria-label="Navigation principale"><a class="current" href="#haut">⌂ Cockpit</a><a href="#activePulse">À reprendre</a><a href="#priorities">Mes priorités</a><a href="./maison.html">Maison</a><a href="https://big-cthu-todo.quentin-dumont70.chatgpt.site" rel="noreferrer">To-do</a></nav>
-   <div class="header-right"><div class="cthu-theme-wrap"><button class="pill" id="cthuThemeToggle" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="cthuThemeMenu">🎨 <span class="cthu-theme-label">Apparences</span></button><div id="cthuThemeMenu" role="group" aria-label="Choix du thème Big Cthu" hidden><div class="cthu-theme-title">Apparences · un seul cockpit</div><button class="cthu-theme-choice" type="button" data-cthu-choice="premium" data-theme="premium" aria-pressed="false"><span class="cthu-theme-swatch" aria-hidden="true"></span><span><strong>Cockpit classique</strong><small>Retrouver l’accueil d’origine</small></span></button><button class="cthu-theme-choice" type="button" data-cthu-choice="organic" data-theme="organic" aria-pressed="true"><span class="cthu-theme-swatch" aria-hidden="true"></span><span><strong>Les Abysses</strong><small>Carte orbitale · mer obscure</small></span></button><button class="cthu-theme-choice" type="button" data-cthu-choice="medical" data-theme="medical" aria-pressed="false"><span class="cthu-theme-swatch" aria-hidden="true"></span><span><strong>Poste 07</strong><small>Console médicale · Alpes enneigées</small></span></button><button class="cthu-theme-choice" type="button" data-cthu-choice="garden" data-theme="garden" aria-pressed="false"><span class="cthu-theme-swatch" aria-hidden="true"></span><span><strong>Le Jardin</strong><small>Fil de la journée · lac paisible</small></span></button><button class="cthu-theme-choice" type="button" data-cthu-choice="tidecrypt" data-theme="tidecrypt" aria-pressed="false"><span class="cthu-theme-swatch" aria-hidden="true"></span><span><strong>La Crypte des marées</strong><small>Port englouti · carnet de bord · chiptune</small></span></button><span id="cthuThemeStatus" role="status">Mémorisé uniquement sur cet appareil.</span></div></div><button class="pill" id="profile" type="button" aria-label="Changer le profil">👤 Bobinch</button></div>
+   <nav class="nav cthu-local-topnav" id="cockpitLocalTopnav" hidden aria-label="Navigation quotidienne sur ordinateur"><a class="current" href="#haut">Accueil</a><a href="#activePulse">À reprendre</a><a href="#priorities">Priorités</a><a href="./capture.html">Capture</a><a href="#catalogue">Outils</a></nav><div class="header-right"><div class="cthu-theme-wrap"><button class="pill" id="cthuThemeToggle" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="cthuThemeMenu">🎨 <span class="cthu-theme-label">Apparences</span></button><div id="cthuThemeMenu" role="group" aria-label="Choix du thème Big Cthu" hidden><div class="cthu-theme-title">Apparences · un seul cockpit</div><button class="cthu-theme-choice" type="button" data-cthu-choice="premium" data-theme="premium" aria-pressed="false"><span class="cthu-theme-swatch" aria-hidden="true"></span><span><strong>Cockpit classique</strong><small>Retrouver l’accueil d’origine</small></span></button><button class="cthu-theme-choice" type="button" data-cthu-choice="organic" data-theme="organic" aria-pressed="true"><span class="cthu-theme-swatch" aria-hidden="true"></span><span><strong>Les Abysses</strong><small>Carte orbitale · mer obscure</small></span></button><button class="cthu-theme-choice" type="button" data-cthu-choice="medical" data-theme="medical" aria-pressed="false"><span class="cthu-theme-swatch" aria-hidden="true"></span><span><strong>Poste 07</strong><small>Console médicale · Alpes enneigées</small></span></button><button class="cthu-theme-choice" type="button" data-cthu-choice="garden" data-theme="garden" aria-pressed="false"><span class="cthu-theme-swatch" aria-hidden="true"></span><span><strong>Le Jardin</strong><small>Fil de la journée · lac paisible</small></span></button><button class="cthu-theme-choice" type="button" data-cthu-choice="tidecrypt" data-theme="tidecrypt" aria-pressed="false"><span class="cthu-theme-swatch" aria-hidden="true"></span><span><strong>La Crypte des marées</strong><small>Port englouti · carnet de bord · chiptune</small></span></button><span id="cthuThemeStatus" role="status">Mémorisé uniquement sur cet appareil.</span></div></div><button class="pill" id="profile" type="button" aria-label="Changer le profil">👤 Bobinch</button></div>
   </div>
  </header>
  <main class="container" id="haut">
@@ -968,11 +995,25 @@ body[data-cockpit-view=local] .cthu-local-welcome{padding:12px 16px}.cthu-local-
  </div>
 </section>
 
+<section class="panel cthu-local-welcome" id="cockpitLocalWelcome" hidden aria-labelledby="cockpitLocalTitle"><h1 id="cockpitLocalTitle" tabindex="-1">Mon quotidien</h1><p>Un rendez-vous, une idée, une action à reprendre. Commence où tu en as besoin.</p><div class="cthu-local-first"><a href="./agenda.html"><strong>Mon agenda</strong><small>Ajouter un rendez-vous</small></a><a href="#priorities"><strong>Mes priorités</strong><small>Noter une action ici</small></a><a href="#activePulse"><strong>À reprendre</strong><small>Retrouver mes actions</small></a><a href="./capture.html" id="localCaptureStart"><strong>Capture rapide</strong><small>Noter une idée à classer</small></a></div><p class="muted">Données sur cet appareil uniquement, sans compte ni synchronisation. <a href="./sauvegardes.html">Sauvegarder ou restaurer</a>.</p><a id="localTentaclesStart" class="tag" href="#localTentacles" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none">Choisir mes tentacules →</a></section>
 <section class="panel cthu-view-choice" id="cockpitViewChoice" aria-label="Organiser mon accueil">
+<div class="cthu-intro-copy" id="cockpitIntro" hidden aria-labelledby="cockpitIntroTitle">
+<p class="cthu-intro-kicker">🐙 Big Cthu · Bienvenue</p>
+<h1 id="cockpitIntroTitle">Ton quotidien, à ton rythme.</h1>
+<p>Rassemble les petits outils qui te facilitent la vie. Choisis ce qui te sert, sur cet appareil et sans compte.</p>
+
+<span class="cthu-intro-choice-label">Par où veux-tu commencer ?</span>
+
+</div>
 <div class="cthu-view-intro"><div><h2>Mon accueil</h2><p id="cockpitViewDescription">Choisis les outils visibles selon ton usage.</p></div><div class="cthu-view-actions" role="group" aria-label="Vue du cockpit"><button type="button" class="tag" id="cockpitViewLocal" aria-pressed="false">Quotidien local</button><button type="button" class="tag" id="cockpitViewFull" aria-pressed="true">Cockpit complet</button></div></div>
+<div class="cthu-intro-detail" id="cockpitIntroDetail" hidden><p class="cthu-intro-boundary">Quotidien local : les outils personnels, sans compte ni synchronisation. Cockpit complet : l’interface historique, avec les accès spécialisés existants. Ce choix est réversible et ne crée aucune donnée.</p><div class="cthu-intro-usages" aria-label="Trois exemples d’usages">
+<div><strong>📅 Organiser</strong><span>Rendez-vous et priorités à retrouver.</span></div>
+<div><strong>🛒 Préparer</strong><span>Courses, recettes et projets de maison.</span></div>
+<div><strong>⚡ Reprendre</strong><span>Sport, loisirs et actions laissées en cours.</span></div>
+</div></div>
 <p id="cockpitViewStatus" role="status" class="muted"></p><details class="cthu-view-help"><summary>Qu’est-ce qui change ?</summary><p>Le quotidien local privilégie les outils de cet appareil et masque les accès professionnels et les liens privés historiques du cockpit. Le catalogue local reste disponible, même sans raccourci. Retrouve la vue complète d’un geste. Aucun outil, raccourci enregistré ou contenu n’est effacé. Ce réglage organise l’affichage : ce n’est ni une connexion, ni un contrôle d’accès.</p></details>
 </section>
-<section class="panel cthu-local-welcome" id="cockpitLocalWelcome" hidden aria-labelledby="cockpitLocalTitle"><h1 id="cockpitLocalTitle">Mon quotidien</h1><p>Un rendez-vous, une idée, une action à reprendre. Commence où tu en as besoin.</p><div class="cthu-local-first"><a href="./agenda.html"><strong>Mon agenda</strong><small>Ajouter un rendez-vous</small></a><a href="#priorities"><strong>Mes priorités</strong><small>Noter une action ici</small></a><a href="#activePulse"><strong>À reprendre</strong><small>Retrouver mes actions</small></a><a href="./capture.html" id="localCaptureStart"><strong>Capture rapide</strong><small>Noter une idée à classer</small></a></div><p class="muted">Données sur cet appareil uniquement, sans compte ni synchronisation. <a href="./sauvegardes.html">Sauvegarder ou restaurer</a>.</p><a id="localTentaclesStart" class="tag" href="#localTentacles" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none">Choisir mes tentacules →</a></section>
+
 <section class="panel cthu-first-guide" id="localFirstGuide" hidden aria-labelledby="localFirstGuideTitle">
 <div class="first-guide-header"><div><h2 id="localFirstGuideTitle">Premiers pas</h2><p class="muted">Un parcours facultatif, sans compte ni données de démonstration.</p></div><button type="button" class="tag" id="firstGuideToggle" aria-expanded="false" aria-controls="firstGuideSteps">Afficher le guide</button></div>
 <div id="firstGuideSteps" hidden>
@@ -1110,33 +1151,39 @@ const $=s=>document.querySelector(s);
 const favoriteKey='big-cthu-v2-favorites-v1';
 const cockpitViewKey='big-cthu-cockpit-view-v1';
 const privateToolIds=new Set(['tour','ordos-direct','remp-direct','abs-direct','todo-prive','suivi-prive','academy','ugap','cerveau','couple','musique']);
-function readCockpitView(){try{const raw=localStorage.getItem(cockpitViewKey);if(raw===null)return{raw,mode:'full',known:true};const mode=JSON.parse(raw);return{raw,mode:mode==='local'?'local':'full',known:mode==='local'||mode==='full'}}catch{return{raw:null,mode:'full',known:false}}}
+function readCockpitView(){try{const raw=localStorage.getItem(cockpitViewKey);if(raw===null){
+ // Only an exactly empty origin is known to be new. No inspection of stored values.
+ // A historic or deep-linked visit keeps the previous full-view behavior.
+ const intro=localStorage.length===0&&(!location.hash||location.hash==='#haut');
+ return{raw,mode:'full',known:true,intro};
+ }const mode=JSON.parse(raw);return{raw,mode:mode==='local'?'local':'full',known:mode==='local'||mode==='full',intro:false}}catch{return{raw:null,mode:'full',known:false,intro:false}}}
 let cockpitView=readCockpitView();
 function localMode(){return cockpitView.mode==='local'}
 function localToolAllowed(id){return !localMode()||!privateToolIds.has(id)}
 function visibleFavorites(ids){return ids.filter(id=>localToolAllowed(id)&&tentacleVisible(id))}
 function showCockpitView(){
  document.body.dataset.cockpitView=cockpitView.mode;
+ const intro=cockpitView.intro===true;document.body.dataset.cockpitIntro=String(intro);$('#cockpitIntro').hidden=!intro;$('#cockpitIntroDetail').hidden=!intro;$('#cockpitLocalTopnav').hidden=!localMode()||intro;
  let configured=false;try{configured=['manual','official'].includes(JSON.parse(localStorage.getItem('big-cthu-v2-collectes-reglage-v1'))?.mode)}catch{}
  const collectes=$('[data-cthu-collectes]');if(collectes)collectes.dataset.cockpitCollectesHidden=String(!configured);
  $('#cockpitLocalWelcome').hidden=!localMode();$('#cockpitLocalDock').hidden=!localMode();tentacleMasks();renderFirstGuide();
  $('#cockpitViewDescription').textContent=localMode()?'Les outils locaux au premier plan.':'Vue historique, avec les accès spécialisés et privés existants.';
- $('#cockpitViewLocal').setAttribute('aria-pressed',String(localMode()));$('#cockpitViewFull').setAttribute('aria-pressed',String(!localMode()));
+ $('#cockpitViewLocal').setAttribute('aria-pressed',String(!intro&&localMode()));$('#cockpitViewFull').setAttribute('aria-pressed',String(!intro&&!localMode()));
  $('#cockpitViewLocal').disabled=!cockpitView.known;$('#cockpitViewFull').disabled=!cockpitView.known;
  $('#tentacleSearch').placeholder=localMode()?'Agenda, courses, budget…':'Topaze, courses, BSI…';
  if(!cockpitView.known)$('#cockpitViewStatus').textContent='Réglage illisible : vue complète conservée, aucun remplacement.';
 }
 function chooseCockpitView(mode){
- const current=readCockpitView();if(!current.known||current.raw!==cockpitView.raw){cockpitView=current;showCockpitView();renderProfile();renderFavorites();$('#cockpitViewStatus').textContent='Le réglage a changé ailleurs. Vérifie le nouvel affichage avant de choisir de nouveau.';return}
+ const current=readCockpitView();const wasIntro=cockpitView.intro===true;if(!current.known||current.raw!==cockpitView.raw||(wasIntro&&!current.intro)){cockpitView=current;showCockpitView();renderProfile();renderFavorites();$('#cockpitViewStatus').textContent='Le réglage a changé ailleurs. Vérifie le nouvel affichage avant de choisir de nouveau.';return}
  // Un choix explicite ne modifie ni les données ni la liste des favoris.
  if(tentacleDraft!==null&&JSON.stringify(tentacleDraft)!==JSON.stringify(activeTentacles.ids)&&!confirm('Changer de vue et abandonner les tentacules non enregistrées ?'))return;
  if(favoriteDraft!==null&&favoriteDraftRaw===favoriteSnapshot.raw&&JSON.stringify(favoriteDraft)!==JSON.stringify(favoriteIds)&&!confirm('Changer de vue et abandonner le choix de raccourcis non enregistré ?'))return;
- try{const raw=JSON.stringify(mode);localStorage.setItem(cockpitViewKey,raw);if(localStorage.getItem(cockpitViewKey)!==raw)throw Error('Écriture non confirmée.');cockpitView={raw,mode,known:true};favoriteDraft=null;firstGuideChoosing=false;closeTentacles();$('#favoriteSettings').open=false;$('#tentacleSearch').value='';catalogExpanded=false;catalogFamily='';showCockpitView();renderProfile();renderFavorites();$('#cockpitViewStatus').textContent='Vue enregistrée. Données et raccourcis conservés.'}
+ try{const raw=JSON.stringify(mode);localStorage.setItem(cockpitViewKey,raw);if(localStorage.getItem(cockpitViewKey)!==raw)throw Error('Écriture non confirmée.');cockpitView={raw,mode,known:true,intro:false};favoriteDraft=null;firstGuideChoosing=false;closeTentacles();$('#favoriteSettings').open=false;$('#tentacleSearch').value='';catalogExpanded=false;catalogFamily='';showCockpitView();renderProfile();renderFavorites();$('#cockpitViewStatus').textContent='Vue enregistrée. Données et raccourcis conservés.';if(wasIntro&&mode==='local')$('#cockpitLocalTitle').focus({preventScroll:true})}
  catch(e){cockpitView=readCockpitView();showCockpitView();$('#cockpitViewStatus').textContent='Enregistrement impossible. Vérifie le stockage de ce navigateur.'}
 }
 $('#cockpitViewLocal').addEventListener('click',()=>chooseCockpitView('local'));$('#cockpitViewFull').addEventListener('click',()=>chooseCockpitView('full'));
 function refreshCockpitView(){
- const next=readCockpitView();if(next.raw===cockpitView.raw&&next.known===cockpitView.known){showCockpitView();return}
+ const next=readCockpitView();if(next.raw===cockpitView.raw&&next.known===cockpitView.known){cockpitView=next;showCockpitView();return}
  cockpitView=next;showCockpitView();renderProfile();renderFavorites();
  if(favoriteDraft!==null){drawFavoriteGuide();$('#favoriteGuideStatus').textContent='La vue a changé sur un autre écran. Ton brouillon de raccourcis reste conservé.'}
  $('#cockpitViewStatus').textContent=next.known?'Vue mise à jour depuis un autre écran.':'Réglage illisible : vue complète conservée, aucun remplacement.';
