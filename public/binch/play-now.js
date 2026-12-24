@@ -25,6 +25,9 @@ function paintRoute(){
  const brief=window.BinchRouteResume?.summary();
  const link=$('binch-play-return');
  link.textContent='Depuis ma dernière session'+(brief?.gaps?' · '+brief.gaps+' écart(s)':'')+(brief?.old?' · capture ancienne':'');
+ const remises=$('binch-play-turnins');
+ const report=brief?.remises;
+ remises.textContent='Remises à vérifier'+(report?.known?' · '+report.ready+' prête(s)'+(report.conflicts?' · '+report.conflicts+' contradiction(s)':'')+(!report.flagsKnown?' · validations non vérifiables':''):' · relevé non confirmé')+(report?.old?' · capture ancienne':'');
  const label=$('binch-play-route-progress'),next=$('binch-play-route-next'),action=$('binch-play-route-open');
  if(!brief){
    label.textContent='Route non disponible';next.textContent='Vérifie la file locale dans ton carnet.';
@@ -63,11 +66,12 @@ function paint(){
 function mount(){
  const hub=$('page-hub');if(!hub||$('binch-play-today'))return;
  const panel=document.createElement('section');panel.id='binch-play-today';panel.className='panel section';panel.setAttribute('aria-label','Mode jeu');
- panel.innerHTML='<div class="eyebrow">MODE JEU · SANS CONFIGURATION SUPPLÉMENTAIRE</div><h2 id="binch-play-title">Prêt pour ton prochain niveau ?</h2><p id="binch-play-character"></p><p id="binch-play-status" role="status"></p><div class="binch-play-actions"><button id="binch-play-command" type="button">✦ Poste de commandement — 2e écran</button><button id="binch-play-route" type="button">▶ Jouer : ouvrir mon carnet de route</button><button id="binch-play-sync" type="button">↻ Actualiser après /reload</button></div><section id="binch-play-route-resume" aria-label="Ma route locale"><div class="eyebrow">MA ROUTE LOCALE</div><strong id="binch-play-route-progress"></strong><p id="binch-play-route-next"></p><button id="binch-play-route-open" type="button">Ouvrir Ma route</button><a id="binch-play-return" href="#bq-return">Depuis ma dernière session</a><small>Étapes choisies sur cet appareil · pas un suivi en jeu.</small></section><details><summary>Ma checklist de session (facultative)</summary><div id="binch-play-steps"></div><p class="muted">La checklist est enregistrée localement pour ce personnage et ce niveau.</p></details>';
+ panel.innerHTML='<div class="eyebrow">MODE JEU · SANS CONFIGURATION SUPPLÉMENTAIRE</div><h2 id="binch-play-title">Prêt pour ton prochain niveau ?</h2><p id="binch-play-character"></p><p id="binch-play-status" role="status"></p><div class="binch-play-actions"><button id="binch-play-command" type="button">✦ Poste de commandement — 2e écran</button><button id="binch-play-route" type="button">▶ Jouer : ouvrir mon carnet de route</button><button id="binch-play-sync" type="button">↻ Actualiser après /reload</button></div><section id="binch-play-route-resume" aria-label="Ma route locale"><div class="eyebrow">MA ROUTE LOCALE</div><strong id="binch-play-route-progress"></strong><p id="binch-play-route-next"></p><button id="binch-play-route-open" type="button">Ouvrir Ma route</button><a id="binch-play-return" href="#bq-return">Depuis ma dernière session</a><a id="binch-play-turnins" href="#bq-turn-ins">Remises à vérifier</a><small>Étapes choisies sur cet appareil · pas un suivi en jeu.</small></section><details><summary>Ma checklist de session (facultative)</summary><div id="binch-play-steps"></div><p class="muted">La checklist est enregistrée localement pour ce personnage et ce niveau.</p></details>';
  const hero=hub.querySelector('#binch-front')||hub.firstElementChild;
  if(hero)hero.before(panel);else hub.append(panel);
  $('binch-play-command').addEventListener('click',()=>go('command'));
  $('binch-play-route').addEventListener('click',()=>go('progression'));
+ $('binch-play-turnins').addEventListener('click',e=>{e.preventDefault();document.dispatchEvent(new Event('binch:turn-ins'))});
  $('binch-play-return').addEventListener('click',e=>{e.preventDefault();document.dispatchEvent(new Event('binch:return-review'))});
  $('binch-play-route-open').addEventListener('click',()=>{
    // Already in the hub. Opening the planner resets its selector to the
