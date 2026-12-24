@@ -41,3 +41,9 @@ test('interrupted write rolls back previously applied keys',()=>{
  assert.equal(K.restoreBackup(target,file,before,B,F).status,'rolled-back');
  assert.equal(JSON.stringify(K.snapshot(target)),JSON.stringify(before));
 });
+
+test('Nouveaux groupes et anciens commerces survivent au backup/restauration sans migration',()=>{
+ const rows=[{id:'a',name:'Poires fictives',group:'Sans préférence',done:false},{id:'b',name:'Légumes fictifs',group:'Marché',done:true},{id:'c',name:'Œufs fictifs',group:'La Vie Claire · frais',done:true}];
+ const raw=JSON.stringify(rows),source=store({[shopping]:raw}),file=K.backupFile(source),target=store();
+ assert.ok(K.validateBackup(file,B,F).ok);assert.equal(K.restoreBackup(target,file,K.snapshot(target),B,F).status,'ok');assert.equal(target.getItem(shopping),raw);
+});

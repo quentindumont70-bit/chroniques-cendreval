@@ -1,6 +1,9 @@
 /* V187 — navigation directe Maison, Agenda et Capture sans données dupliquées. */
 (function(){
 'use strict';
+const SHOP_KEY='big-cthu-kitchen-shopping-v1';
+const SHOP_GROUPS=new Set(['Sans préférence','Supermarché','Marché','Produits frais','Épicerie','Boucher','Fromager','La Vie Claire · frais','La Vie Claire · épicerie','Poissonnerie']);
+function shoppingDigest(){const {rows,bad}=read(SHOP_KEY);if(bad||rows.length>500||!rows.every(x=>x&&typeof x.id==='string'&&x.id.length<=100&&typeof x.name==='string'&&x.name.trim()&&x.name.length<=120&&SHOP_GROUPS.has(x.group)&&typeof x.done==='boolean')||new Set(rows.map(x=>x.id)).size!==rows.length)return {bad:true};const remaining=rows.filter(x=>!x.done).length;return {bad:false,total:rows.length,remaining,checked:rows.length-remaining}}
 const SOURCES=[
  {key:'big-cthu-v2-pantry-v1',kind:'Stock',url:'./garde-manger.html',limit:2},
  {key:'big-cthu-v2-agenda-v1',kind:'Agenda',url:'./agenda.html#events',limit:2},
@@ -116,6 +119,7 @@ function collect(expanded=false,limit=8,kind='all',term='',pinned=[],scope=null)
  }
  counts.Urgentes=urgentTotal;
  counts['Aujourd’hui']=todayTotal;counts.Semaine=weekTotal;counts['Sans date']=undatedTotal;counts.Actifs=activeTotal;
+ if(scope?.kinds.has('Stock')){const shop=shoppingDigest();if(shop.bad)warnings++;else if(shop.remaining>0)dailyGroups.undated.unshift({kind:'Courses',title:'Reprendre mes courses',next:shop.remaining+' restant(s) · '+shop.checked+' / '+shop.total+' cochés',url:'./kitchen.html#courses',rank:4,timeGroup:'undated'})}
  for(const group of ['today','late','future'])dailyGroups[group].sort((a,b)=>Number(!!a.passed)-Number(!!b.passed)||String(a.date||a.due||'').localeCompare(String(b.date||b.due||''))||String(a.time||'99:99').localeCompare(String(b.time||'99:99'))||a.rank-b.rank);
  return {dailyGroups,summaryItems:summaryItems.sort((a,b)=>a.rank-b.rank).slice(0,2),items:results.sort((a,b)=>a.rank-b.rank),pinnedItems:pinnedItems.sort((a,b)=>(a.rank<=2?0:1)-(b.rank<=2?0:1)||a.rank-b.rank),warnings,total,compactVisible,counts,urgentCompact,matchCounts,matchedTotal,matchedCompact,matchedUrgent,matchedUrgentCompact,matchedToday,matchedWeek,matchedUndated,compactToday,compactWeek,compactUndated,matchedActive,compactActive};
 }
@@ -138,7 +142,7 @@ function renderLocalNow(scope,groups,priorityCount,warnings){
  const message=scope.unknown?'Choix des tentacules illisible : seules les priorités et les captures sont lues.':warnings?'Certaines données sont illisibles ; ce fil peut être incomplet.':count?'Dates, tâches et idées de tes outils actifs. Tes priorités restent dans leur liste ci-dessous.':priorityCount?'Aucun rendez-vous, échéance ou capture ici. '+(priorityCount===1?'Ta priorité est ci-dessous.':'Tes '+priorityCount+' priorités sont ci-dessous.'):'Aucune action enregistrée ici. Ajoute une priorité ou un rendez-vous quand tu en as besoin.';
  if(!DAY_GROUPS.some(([k])=>k===dayChoice&&groups[k].length)){dayChoice=DAY_GROUPS.find(([k])=>groups[k].length)?.[0]||'';dayLimit=2}
  const rows=groups[dayChoice]||[],limit=Math.min(rows.length,dayLimit);
- const cards=rows.slice(0,limit).map(item=>{const day=dateLabel(item.date||item.due),label=item.kind==='Agenda'?(item.time?(item.passed?'Heure passée · ':'')+item.time:'Sans heure')+(day?' · '+day:'')+' · Agenda':item.kind==='Captures'?'Capture à classer':(day?day+' · ':item.dateInvalid?'Date à vérifier · ':'')+item.kind;return{url:item.url,title:item.title,label,next:['Captures','Jeux','Stock'].includes(item.kind)?item.next:''}});
+ const cards=rows.slice(0,limit).map(item=>{const day=dateLabel(item.date||item.due),label=item.kind==='Agenda'?(item.time?(item.passed?'Heure passée · ':'')+item.time:'Sans heure')+(day?' · '+day:'')+' · Agenda':item.kind==='Captures'?'Capture à classer':(day?day+' · ':item.dateInvalid?'Date à vérifier · ':'')+item.kind;return{url:item.url,title:item.title,label,next:['Captures','Jeux','Stock','Courses'].includes(item.kind)?item.next:''}});
  const signature=JSON.stringify({message,cards,groupCounts:DAY_GROUPS.map(([k])=>groups[k].length),dayChoice,dayLimit});
  if(signature!==nowSignature){
   nowSignature=signature;status.textContent=message;list.replaceChildren();tabs.replaceChildren();tabs.hidden=!count;
@@ -229,5 +233,5 @@ window.addEventListener('pageshow',render);
 window.addEventListener('focus',render);
 document.addEventListener('bigcthu:changes',render);
 document.addEventListener('bigcthu:pulse-scope',render);
-window.addEventListener('storage',e=>{if(e.key===null||SOURCES.some(s=>s.key===e.key))render()});
+window.addEventListener('storage',e=>{if(e.key===null||e.key===SHOP_KEY||SOURCES.some(s=>s.key===e.key))render()});
 })();

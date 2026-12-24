@@ -32,3 +32,7 @@ test('Le guide n’annonce aucune coche fantôme : créneaux canoniques, clés c
  assert.deepEqual(guideRoutine({'3':{},'0':{'0':false}}),{known:true,count:0});
  assert.equal(guideRoutine({'0':{'0':true}},'calendar').count,0);
 });
+
+test('Les nouveaux rayons ne bloquent pas le résumé existant, ni les anciens commerces',()=>{
+ for(const group of ["Sans préférence","Supermarché","Marché","Produits frais","Épicerie","Boucher","Fromager","La Vie Claire · frais","La Vie Claire · épicerie","Poissonnerie"])assert.equal(cards(['kitchen'],{[K.shop]:JSON.stringify([{...row,group}])})[0].detail,'1 article à acheter');
+});

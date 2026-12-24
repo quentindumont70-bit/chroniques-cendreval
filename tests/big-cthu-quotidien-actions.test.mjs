@@ -60,3 +60,14 @@ test('Coque locale : quatre destinations exactes, état actif et préférence il
  assert.equal(shell.active('home','#catalogue'),'tools');assert.equal(shell.active('home','#priority-fictive'),'actions');assert.equal(shell.active('home','#haut'),'home');assert.equal(shell.active('maison','#job=fictive'),'tools');assert.equal(shell.active('capture','#capture=fictive'),'capture');
  for(const page of ['index','agenda','maison','capture']){const html=fs.readFileSync(new URL('../big-cthu-beta/'+page+'.html',import.meta.url),'utf8');assert.match(html,/local-shell\.js/);assert.match(html,/local-shell\.css/);assert.match(html,/data-cthu-shell-page=/)}const sw=fs.readFileSync(new URL('../big-cthu-beta/sw.js',import.meta.url),'utf8');assert.match(sw,/'\.\/local-shell\.js'/);assert.match(sw,/'\.\/local-shell\.css'/);
 });
+
+test('Ma journée: liste partiellement cochée agrégée, lecture uniquement si Cuisine active',()=>{
+ const key='big-cthu-kitchen-shopping-v1',rows=[{id:'a',group:'Sans préférence',name:'Poires fictives',done:false},{id:'b',group:'La Vie Claire · frais',name:'Œufs fictifs',done:true}];
+ const f=fixture('["nutrition"]','local',{[key]:rows}),d=f.collect();
+ const card=d.dailyGroups.undated.find(x=>x.kind==='Courses');
+ assert.equal(card.title,'Reprendre mes courses');assert.match(card.next,/1 restant.*1 \/ 2 cochés/);assert.equal(card.url,'./kitchen.html#courses');
+ assert.ok(f.queried.includes(key));assert.equal(d.items.some(x=>x.kind==='Courses'),false);assert.equal(f.writes(),0);
+ for(const [scope,view] of [['[]','local'],['broken','local'],['["nutrition"]','full']]){const n=fixture(scope,view,{[key]:rows});assert.equal(n.collect().dailyGroups.undated.some(x=>x.kind==='Courses'),false);assert.equal(n.queried.includes(key),false)}
+ const complete=fixture('["nutrition"]','local',{[key]:rows.map(x=>({...x,done:true}))});assert.equal(complete.collect().dailyGroups.undated.some(x=>x.kind==='Courses'),false);
+ const invalid=fixture('["nutrition"]','local',{[key]:[rows[0],rows[0]]});const bad=invalid.collect();assert.ok(bad.warnings);assert.equal(bad.dailyGroups.undated.some(x=>x.kind==='Courses'),false);
+});

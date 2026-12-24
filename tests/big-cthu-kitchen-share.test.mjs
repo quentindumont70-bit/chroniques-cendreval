@@ -42,3 +42,9 @@ test('remaining shopping items and planned menu remain separate',()=>{
  assert.match(report(data,'menu').text,/pas consommé/);
  assert.match(report({},'menu').text,/non enregistré/);
 });
+
+test('Partage courses conserve les nouveaux rayons et historiques, exclut les cochés',()=>{
+ const rows=[{id:'a',name:'Poires fictives',group:'Sans préférence',done:false},{id:'b',name:'Légumes fictifs',group:'Marché',done:true},{id:'c',name:'Œufs fictifs',group:'La Vie Claire · frais',done:false}];
+ const r=report({'big-cthu-kitchen-shopping-v1':JSON.stringify(rows)},'courses');
+ assert.ok(r.ok);assert.match(r.text,/Sans préférence/);assert.match(r.text,/Poires fictives/);assert.match(r.text,/Œufs fictifs/);assert.doesNotMatch(r.text,/Légumes fictifs/);
+});

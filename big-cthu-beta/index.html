@@ -1250,7 +1250,7 @@ function setFirstGuide(mode){const current=readFirstGuide();if(!current.known||c
 function firstGuideRows(key,max,valid){const r=dailyRead(key);if(r.status==='absent')return{known:true,count:0};if(r.status!=='ok'||!Array.isArray(r.value)||r.value.length>max||!r.value.every(valid)||new Set(r.value.map(x=>x.id)).size!==r.value.length)return{known:false,count:0};return{known:true,count:r.value.length}}
 function firstGuideDate(v){if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;const d=new Date(v+'T00:00:00Z');return Number.isFinite(+d)&&d.toISOString().slice(0,10)===v}
 function firstGuideAgenda(x){return x&&typeof x.id==='string'&&typeof x.title==='string'&&x.title.length>0&&x.title.length<=120&&firstGuideDate(x.date)&&(!x.time||/^([01]\d|2[0-3]):[0-5]\d$/.test(x.time))&&['perso','maison','musique','sport','travail','autre'].includes(x.category)&&(!x.notes||String(x.notes).length<=800)}
-const firstGuideGroups=new Set(['Boucher','Fromager','La Vie Claire · frais','La Vie Claire · épicerie','Poissonnerie']);
+const firstGuideGroups=new Set(['Sans préférence','Supermarché','Marché','Produits frais','Épicerie','Boucher','Fromager','La Vie Claire · frais','La Vie Claire · épicerie','Poissonnerie']);
 function firstGuideShop(x){return x&&typeof x.id==='string'&&x.id.length<=100&&typeof x.name==='string'&&x.name.trim()&&x.name.length<=120&&firstGuideGroups.has(x.group)&&typeof x.done==='boolean'}
 // Mirroir strict des clés de D[étape][4] et de checkId dans Spartiate ; vérifié par le test du parcours.
 const FIRST_GUIDE_SPARTIATE_IDS=[["0","1","2","3","4"],["0","1","2","3","4","5"],["0","1","2","3","4","wheel"],[],["0","1","2","3","4","5"],["0","1","2","3","wheel","5"],[]];
@@ -1427,7 +1427,7 @@ function dailyRead(key,storage=localStorage){try{const raw=storage.getItem(key);
 function dailyResumeCards(ids,storage=localStorage){
  const result=[];
  if(ids.includes('kitchen')){
-  const shop=dailyRead(dailyKeys.shop,storage),cook=dailyRead(dailyKeys.cook,storage),groups=new Set(['Boucher','Fromager','La Vie Claire · frais','La Vie Claire · épicerie','Poissonnerie']);
+  const shop=dailyRead(dailyKeys.shop,storage),cook=dailyRead(dailyKeys.cook,storage),groups=new Set(['Sans préférence','Supermarché','Marché','Produits frais','Épicerie','Boucher','Fromager','La Vie Claire · frais','La Vie Claire · épicerie','Poissonnerie']);
   const valid=shop.status==='ok'&&Array.isArray(shop.value)&&shop.value.length<=500&&shop.value.every(x=>x&&typeof x.id==='string'&&x.id.length<=100&&typeof x.name==='string'&&x.name.trim()&&x.name.length<=120&&groups.has(x.group)&&typeof x.done==='boolean')&&new Set(shop.value.map(x=>x.id)).size===shop.value.length;
   const remaining=valid?shop.value.filter(x=>!x.done).length:0;
   result.push({title:'Mes courses',detail:shop.status==='absent'?'Créer ma vraie liste':!valid?'Liste à vérifier dans Kitchen':remaining?remaining+' article'+(remaining===1?'':'s')+' à acheter':shop.value.length?'Tous les articles sont cochés':'Liste vide · ajouter un article',cta:shop.status==='absent'?'Commencer':remaining?'Reprendre mes courses':'Ouvrir les courses',href:'./kitchen.html#courses'});

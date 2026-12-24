@@ -29,3 +29,7 @@ test('invalid dates, duplicate slots and unknown recipes are refused',()=>{
  assert.equal(B.commandPlan(B.parseCommand('Menu : 2026-12-06 | Dîner | BK-001\nMenu : 2026-12-06 | Dîner | BK-002'),null).ok,false);
  assert.equal(B.commandPlan(B.parseCommand('Menu : 2026-12-06 | Dîner | UNKNOWN'),null).ok,false);
 });
+
+test('Les catégories génériques et historiques restent des commandes explicites',()=>{
+ for(const g of ["Sans préférence","Supermarché","Marché","Produits frais","Épicerie","Boucher","Fromager","La Vie Claire · frais","La Vie Claire · épicerie","Poissonnerie"])assert.equal(B.parseCommand('Courses : '+g+' | produit fictif').items[0].group,g);
+});
