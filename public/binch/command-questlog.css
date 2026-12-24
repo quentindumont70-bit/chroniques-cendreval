@@ -27,3 +27,12 @@
 #page-command #binch-command-quest-copy-status{color:#b8cfce;font-size:.81rem;line-height:1.5;margin:8px 0}
 #page-command #binch-command-quest-export{display:block;width:100%;min-height:120px;padding:12px;border:1px solid #806f52;border-radius:7px;background:#17282a;color:#f3e5c9;font:inherit;resize:vertical;margin:0 0 12px}
 #page-command #binch-command-quest-export[hidden]{display:none}
+
+/* Quest evidence and local route remain distinct, including on a phone. */
+#page-command .binch-command-quest-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+#page-command .binch-command-quest-actions button{flex:1 1 144px;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+#page-command .binch-command-quest-entry.is-conflict{border-color:#e4b676;background:#392a26}
+#page-command .binch-command-quest-entry.is-conflict .binch-command-quest-mark{color:#ffd892}
+#page-command .binch-command-quest-entry button{min-width:44px;min-height:44px}
+#page-command .binch-command-quest-controls :is(input,select){min-height:44px;min-width:0;max-width:100%}
+#page-command .binch-command-quest-controls select{flex:1 1 150px}
