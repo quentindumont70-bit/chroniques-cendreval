@@ -76,3 +76,7 @@
 #bq-route .bq-follow,#bq-route [data-route-item],#bq-turn-ins [data-remise]{scroll-margin-top:32px}
 #bq-route .bq-follow .bq-journal-link{width:100%;margin-bottom:5px}
 #bq-route [data-route-item]:focus-visible,#bq-turn-ins [data-remise]:focus-visible{outline:2px solid #e6ca8f;outline-offset:3px}
+
+#binch-queue #bq-route .bq-journal-prep{padding:12px;margin:12px 0;border:1px solid #86baa5;background:#122b2b!important;border-radius:10px;scroll-margin-block:82px;min-width:0}#binch-queue #bq-route .bq-journal-selection{padding:8px 0;color:#e1f3eb!important;font-weight:650;overflow-wrap:anywhere}#binch-queue #bq-route .bq-journal-prep :is(button,select){background:#193b37!important;color:#f1fff8!important;min-height:44px;white-space:normal;overflow-wrap:anywhere}#binch-queue #bq-route .bq-journal-prep button[hidden]{display:none!important}#binch-queue #bq-route .bq-journal-prep button{min-width:0;max-width:100%}#binch-queue #bq-route .bq-journal-prep div>button{flex:1;min-width:100px}@media(max-width:500px){#binch-queue #bq-route .bq-journal-prep div{display:grid;grid-template-columns:1fr}#binch-queue #bq-route .bq-journal-prep button{width:100%}}
+#binch-queue #bq-route .bq-journal-selection[hidden]{display:none}
+#binch-queue #bq-route [data-focus="picker"]{scroll-margin-block:82px;min-height:44px}

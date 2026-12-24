@@ -44,3 +44,33 @@ test('Copy preserves full identity, labels planned zone explicitly and never dec
  assert.match(copy,/\[\?\] #3 Contradiction non prête/);
  assert.doesNotMatch(copy,/Position non déduite|#6|\[x\]/);
 });
+
+const queueModule=runInThisContext('(module=>{'+readFileSync(new URL('../public/binch/session-queue.js',import.meta.url),'utf8')+';return module.exports})')({});
+const journalModule=runInThisContext('(module=>{'+readFileSync(new URL('../public/binch/command-questlog.js',import.meta.url),'utf8')+';return module.exports})')({});
+const profile={data:{pseudo:'Demo',realm:'Test'},race:'Humain',classe:'Mage'};
+const queueRaw=JSON.stringify({version:1,rows,route:plan});
+const stampOf=(p=profile,c=last,raw=queueRaw)=>JSON.stringify([p.data?.pseudo,p.data?.realm,p.race,p.classe,c,raw]);
+const sourceMap=new Map(last.questLog.map(q=>['q:'+q.id,'Quête · '+q.title]));
+const routeSources=queueModule.routeSources(last,[],sourceMap,rows,true,zones);
+test('Journal vers Ma route : même quête et identité exactes, seules intentions de navigation',()=>{
+ const report=journalModule.inspect(profile,last,queueRaw,now);
+ assert.equal(journalModule.journalRouteAction(report.quests.find(x=>x.id===4),report),'prepare');
+ assert.equal(journalModule.journalRouteAction(report.quests.find(x=>x.id===2),report),'existing');
+ assert.equal(journalModule.journalRouteAction(report.quests.find(x=>x.id===3),report),'existing');
+ for(const id of [1,5])assert.equal(journalModule.journalRouteAction(report.quests.find(x=>x.id===id),report),null);
+ const intent={id:'q:4',kind:'prepare',identity:parts,stamp:stampOf()},before=JSON.stringify([profile,last,queueRaw,plan,rows]);
+ assert.deepEqual(queueModule.journalPlanChoice(intent,parts,profile,last,queueRaw,plan,routeSources,rows,now),{id:'q:4',kind:'prepare',title:'En cours'});
+ assert.equal(JSON.stringify([profile,last,queueRaw,plan,rows]),before);
+ const existing={...intent,id:'q:2',kind:'existing'};assert.equal(queueModule.journalPlanChoice(existing,parts,profile,last,queueRaw,plan,routeSources,rows,now).kind,'existing');
+ for(const id of ['q:2','q:3','q:5','q:999','p:4'])assert.equal(queueModule.journalPlanChoice({...intent,id},parts,profile,last,queueRaw,plan,routeSources,rows,now),null);
+});
+test('Journal vers Ma route : homonyme autre royaume, snapshot frais différent, journal ambigu ou file illisible refusés',()=>{
+ const intent={id:'q:4',kind:'prepare',identity:parts,stamp:stampOf()};
+ for(const [p,c,raw,who] of [[profile,{...last,zone:'Autre zone'},queueRaw,parts],[{...profile,data:{...profile.data,realm:'Autre'}},last,queueRaw,['demo','autre','Humain','Mage']],[profile,last,JSON.stringify({...JSON.parse(queueRaw),rows:[]}),parts],[profile,last,queueRaw,['demo','test','Humain','Guerrier']]]){
+  assert.equal(queueModule.journalPlanChoice(intent,who,p,c,raw,plan,routeSources,rows,now),null)
+ }
+ for(const cap of [{...last,questLog:[...last.questLog,last.questLog[3]]},{...last,queueProfile:['Orc','Mage']},{...last,questLogAPI:'unavailable'}]){
+  const forged={...intent,stamp:stampOf(profile,cap)};assert.equal(queueModule.journalPlanChoice(forged,parts,profile,cap,queueRaw,plan,routeSources,rows,now),null)
+ }
+ assert.equal(journalModule.journalRouteAction({},journalModule.inspect(profile,last,'broken',now)),null);
+});

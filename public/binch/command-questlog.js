@@ -37,7 +37,12 @@ function inspect(profile,last,rawQueue,now=Date.now()){
  });
  return {known:true,identity,capturedAt:last.capturedAt,old:now-date>=86400000,flagsKnown,localKnown,quests};
 }
-if(typeof document==='undefined'){module.exports={inspect,questPinId};return;}
+function journalRouteAction(quest,report){
+ if(!report?.known||!report.localKnown||!quest)return null;
+ if(Number.isInteger(quest.rank)&&quest.rank>0)return 'existing';
+ return quest.complete===false&&!quest.conflict&&quest.state!==2?'prepare':null;
+}
+if(typeof document==='undefined'){module.exports={inspect,questPinId,journalRouteAction};return;}
 const fold=v=>String(v??'').toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/g,'oe').trim();
 function read(key){try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}}
 function snapshot(){
@@ -52,11 +57,17 @@ function localLabel(q,report){
  return (q.rank?'Route · étape '+q.rank:'Hors route')+' · '+(q.state===undefined?'Hors file':'File : '+['À faire','En cours','Fait'][q.state]);
 }
 const questStatus=q=>q.conflict?'Indicateurs contradictoires':q.complete?'Prête à rendre au relevé':'À poursuivre au relevé';
+function requestJournalRoute(quest,report,stamp,kind){
+ const check=snapshot();if(check.stamp!==stamp||journalRouteAction(quest,check.report)!==kind){render();$('binch-command-quest-status').textContent='Profil, relevé ou route modifiés. Vérifie la quête avant de préparer la route.';return}
+ const hub=document.querySelector('#app nav.nav [data-page="hub"]');if(!hub)return;
+ document.body.classList.remove('binch-command-focus');hub.click();
+ requestAnimationFrame(()=>document.dispatchEvent(new CustomEvent('binch:journal-plan-quest',{detail:{id:'q:'+quest.id,identity:report.identity,kind,stamp}})));
+}
 function render(){
  const list=$('binch-command-quest-list'),state=$('binch-command-quest-status');if(!list||!state)return;
  const {last,report,stamp}=snapshot();displayStamp=stamp;displayReport=report;
  const returnControl=$('binch-command-quest-back');if(returnControl)document.querySelector?.('.binch-command-quest-actions')?.prepend(returnControl);list.textContent='';visible=[];exportVersion++;const copy=$('binch-command-quest-copy'),fallback=$('binch-command-quest-export'),copyStatus=$('binch-command-quest-copy-status');if(copy)copy.disabled=true;if(fallback){fallback.hidden=true;fallback.value=''}if(copyStatus)copyStatus.textContent='';const pinStatus=$('binch-command-quest-pin-status');if(pinStatus)pinStatus.textContent='';
- const backButton=$('binch-command-quest-back');if(backButton){if(back&&(!report.known||JSON.stringify(back.identity)!==JSON.stringify(report.identity)))back=null;backButton.hidden=!back;if(back)backButton.textContent=back.source==='remises'?'Retour à cette remise':'Retour à cette étape';}
+ const backButton=$('binch-command-quest-back');if(backButton){if(back&&(!report.known||JSON.stringify(back.identity)!==JSON.stringify(report.identity)))back=null;backButton.hidden=!back;if(back)backButton.textContent=back.source==='remises'?'Retour à cette remise':back.source==='planning'?'Retour à cette préparation':'Retour à cette étape';}
  const card=document.querySelector?.('.binch-command-quests');if(card){card.querySelector('p').textContent=report.known?'Journal importé : quêtes et remises au dernier relevé, pas en direct.':'Journal non confirmé pour cette identité.';card.querySelector('.binch-command-warning').textContent=report.known?report.quests.length+' quête(s) · '+(report.old?'capture ancienne':'relevé daté'):'◈ Données non vérifiées';}
  if(!report.known){state.textContent=report.reason+' Importe GrimoireSync.lua pour récupérer les quêtes.';return}
  const {quests,identity}=report;
@@ -85,7 +96,10 @@ function render(){
    if(target)target.textContent=previous?'Quête retirée des épingles.':'Quête épinglée au parcours.';
    ($(btn.id)||$('binch-command-quest-filter'))?.focus?.();
   });
-  row.append(mark,content,btn);list.append(row);if(back?.id==='q:'+quest.id){row.classList.add('is-linked');row.append($('binch-command-quest-back'));}
+  row.append(mark,content,btn);
+  const routeAction=journalRouteAction(quest,report);
+  if(routeAction){const routeButton=document.createElement('button');routeButton.type='button';routeButton.className='binch-journal-route-action';routeButton.textContent=routeAction==='existing'?'Voir dans ma route':'Préparer cette quête';routeButton.setAttribute('aria-label',routeButton.textContent+' : '+quest.title);routeButton.addEventListener('click',()=>requestJournalRoute(quest,report,stamp,routeAction));row.className+=' has-route-action';row.append(routeButton)}
+  list.append(row);if(back?.id==='q:'+quest.id){row.classList.add('is-linked');row.append($('binch-command-quest-back'));}
  }
 }
 function mount(){
@@ -115,13 +129,17 @@ function mount(){
  if(cardLink){cardLink.removeAttribute('data-command-link');cardLink.textContent='Voir mon journal';cardLink.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();showJournal()},true);}
  document.addEventListener('binch:journal-quest',e=>{
    const d=e.detail,report=snapshot().report;
-   if(!d||!['route','remises'].includes(d.source)||!report.known||JSON.stringify(d.identity)!==JSON.stringify(report.identity)||!report.quests.some(q=>'q:'+q.id===d.id))return;
+   if(!d||!['route','remises','planning'].includes(d.source)||!report.known||JSON.stringify(d.identity)!==JSON.stringify(report.identity)||!report.quests.some(q=>'q:'+q.id===d.id))return;
    const nav=document.querySelector('#app nav.nav [data-page="command"]');if(!nav)return;
    back={id:d.id,source:d.source,identity:report.identity};filter='all';search='';
    $('binch-command-quest-search').value='';$('binch-command-quest-filter').value='all';
    nav.click();render();const item=$('binch-journal-entry-'+d.id.slice(2));if(item)reveal(item);
  });
- $('binch-command-quest-back')?.addEventListener('click',()=>{if(!back)return;const d=back;back=null;open('binch:journal-return',d);});
+ $('binch-command-quest-back')?.addEventListener('click',()=>{
+  if(!back)return;const d=back;back=null;
+  if(d.source==='planning'){const {report,stamp}=snapshot();const quest=report.known&&JSON.stringify(d.identity)===JSON.stringify(report.identity)?report.quests.find(q=>'q:'+q.id===d.id):null;const action=journalRouteAction(quest,report);if(action){requestJournalRoute(quest,report,stamp,action);return}render();$('binch-command-quest-status').textContent='Cette préparation n’est plus disponible. Vérifie le relevé et la route.';return}
+  open('binch:journal-return',d);
+ });
  $('binch-command-quest-route')?.addEventListener('click',()=>open('binch:plan-route'));
  $('binch-command-quest-turnins')?.addEventListener('click',()=>open('binch:turn-ins'));
  document.addEventListener('binch:profile-updated',render);document.addEventListener('binch:route-changed',()=>{if(snapshot().stamp!==displayStamp)render()});
