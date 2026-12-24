@@ -6,6 +6,13 @@ from playwright.sync_api import sync_playwright
 ROOT=Path(os.environ.get('BASELINE_ROOT',str(Path(__file__).resolve().parents[1]/'big-cthu-beta'))).resolve()
 OUT=Path(os.environ.get('SHOT_DIR','/tmp'))
 URL='http://127.0.0.1:8127/big-cthu-beta/index.html'
+# The preview's recognized exercise keys must stay aligned with the actual Spartiate render rule.
+if os.getenv('BASELINE')!='1':
+ src=(ROOT/'spartiate.html').read_text();start=src.index('D=[',src.index('const E={'));days=json.JSONDecoder().raw_decode(src[start+2:])[0]
+ expected=[['wheel' if row[0]=='wheel' else str(i) for i,row in enumerate(day[4])] for day in days]
+ cockpit=(ROOT/'index.html').read_text();start=cockpit.index('const FIRST_GUIDE_SPARTIATE_IDS=')+len('const FIRST_GUIDE_SPARTIATE_IDS=')
+ actual=json.JSONDecoder().raw_decode(cockpit[start:])[0]
+ assert "e[0]==='wheel'?'wheel':i" in src and actual==expected and len(actual)==7
 V='big-cthu-cockpit-view-v1';F='big-cthu-v2-favorites-v1';K='big-cthu-cockpit-active-v1';G='big-cthu-cockpit-guide-v1';A='big-cthu-v2-agenda-v1';T='big-cthu-v2-demo-tasks';S='big-cthu-kitchen-shopping-v1';R='big-cthu-spartiate-rythme-v1'
 def serve(route):
  u=urlsplit(route.request.url)
@@ -50,11 +57,21 @@ with sync_playwright() as pw:
   print(w,'premier produit réel en 4 gestes; secondes scriptées',round(time.monotonic()-start,2),flush=True)
   action('agenda').click();p.wait_for_url('**/agenda.html#form');p.locator('#title').fill('Bibliothèque fictive');p.locator('#date').fill('2026-12-29');p.locator('#form button[type="submit"]').click();event=read(A);assert len(event)==1
   p.goto(URL,wait_until='domcontentloaded');assert '1 événement(s)' in evidence('agenda').inner_text()
+  # Counterexample from independent review: no matching checkbox in the real program.
+  bad={'mode':'manual','position':0,'checks':{'00':{'fake':True}}};write(R,bad);p.reload();assert 'illisibles' in evidence('sport').inner_text() and read(R)==bad
+  action('sport').click();p.wait_for_url('**/spartiate.html#sp-entry');p.locator('#sp-entry-combat').click();assert p.locator('#list input[type=checkbox]:checked').count()==0;p.locator('#sp-combat-dialog').press('Escape')
+  p.goto(URL,wait_until='domcontentloaded')
+  for checks in [{'0':{'fake':True}},{'0':{'wheel':True}},{'2':{'5':True}},{'3':{'0':True}},{'84':{'0':True}},{'00':{'0':True}},{'0':{'0':1}}]:
+   bad={'mode':'manual','position':0,'checks':checks};write(R,bad);p.reload();assert 'illisibles' in evidence('sport').inner_text() and read(R)==bad
+  p.evaluate('k=>localStorage.removeItem(k)',R);p.reload();assert 'aucun enregistrement' in evidence('sport').inner_text()
   # A real routine exercise through the existing game-style flow; count only persisted checks.
   action('sport').click();p.wait_for_url('**/spartiate.html#sp-entry');p.locator('#sp-entry-combat').click();assert p.locator('#sp-combat-dialog').is_visible();p.locator('#list input[type=checkbox]').first.check();rhythm=read(R);assert any(rhythm['checks']['0'].values());p.locator('#sp-combat-dialog').press('Escape')
   p.goto(URL,wait_until='domcontentloaded');assert '1 case(s) cochée(s)' in evidence('sport').inner_text()
   action('priority').click();p.locator('#newtask').fill('Appel fictif');p.locator('#prioritySave').click();assert len(read(T))==1 and '1 priorité(s)' in evidence('priority').inner_text()
   p.locator('#firstGuideEvidence').evaluate('e=>e.scrollIntoView({block:"center",behavior:"instant"})');p.wait_for_timeout(120);p.screenshot(path=str(OUT/f'guide-evidence-{w}.png'))
+  # Other counters count validated unique rows, never arbitrary keys or malformed entries.
+  tasks=read(T);invalidtasks=[tasks[0],dict(tasks[0],unknown=True)];write(T,invalidtasks);p.reload();assert 'illisibles' in evidence('priority').inner_text() and read(T)==invalidtasks
+  write(T,tasks);invalidshop=[dict(shop[0],group='Groupe fictif inconnu')];write(S,invalidshop);p.reload();assert 'illisibles' in evidence('nutrition').inner_text() and read(S)==invalidshop;invalidshop=[dict(shop[0],id='x'*101)];write(S,invalidshop);p.reload();assert 'illisibles' in evidence('nutrition').inner_text() and read(S)==invalidshop;write(S,shop);p.reload()
   # Existing invalid data is never counted or overwritten; a date invalid in calendar is rejected.
   malformed=[dict(event[0],date='2026-02-31')];write(A,malformed);p.reload();assert 'illisibles' in evidence('agenda').inner_text() and read(A)==malformed
   write(A,event);p.reload();assert '1 événement(s)' in evidence('agenda').inner_text()

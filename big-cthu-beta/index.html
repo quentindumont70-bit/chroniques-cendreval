@@ -1187,8 +1187,22 @@ function firstGuideRows(key,max,valid){const r=dailyRead(key);if(r.status==='abs
 function firstGuideDate(v){if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;const d=new Date(v+'T00:00:00Z');return Number.isFinite(+d)&&d.toISOString().slice(0,10)===v}
 function firstGuideAgenda(x){return x&&typeof x.id==='string'&&typeof x.title==='string'&&x.title.length>0&&x.title.length<=120&&firstGuideDate(x.date)&&(!x.time||/^([01]\d|2[0-3]):[0-5]\d$/.test(x.time))&&['perso','maison','musique','sport','travail','autre'].includes(x.category)&&(!x.notes||String(x.notes).length<=800)}
 const firstGuideGroups=new Set(['Boucher','Fromager','La Vie Claire · frais','La Vie Claire · épicerie','Poissonnerie']);
-function firstGuideShop(x){return x&&typeof x.id==='string'&&typeof x.name==='string'&&x.name.trim()&&x.name.length<=120&&firstGuideGroups.has(x.group)&&typeof x.done==='boolean'}
-function firstGuideRoutine(){const r=dailyRead(dailyKeys.rhythm);if(r.status==='absent')return{known:true,count:0};const v=r.value;if(r.status!=='ok'||!v||!['manual','calendar'].includes(v.mode)||!Number.isInteger(v.position)||v.position<0||v.position>84||!v.checks||typeof v.checks!=='object'||Array.isArray(v.checks))return{known:false,count:0};if(v.mode==='calendar')return{known:true,count:0,detail:'Mode calendrier enregistré ; les coches de ce mode se consultent dans Spartiate.'};const slots=Object.entries(v.checks);if(slots.length>84||slots.some(([k,checks])=>!/^\d{1,2}$/.test(k)||Number(k)>=84||!checks||typeof checks!=='object'||Array.isArray(checks)||Object.values(checks).some(x=>typeof x!=='boolean')||Object.keys(checks).length>100))return{known:false,count:0};return{known:true,count:slots.reduce((n,[,checks])=>n+Object.values(checks).filter(v=>v===true).length,0)}}
+function firstGuideShop(x){return x&&typeof x.id==='string'&&x.id.length<=100&&typeof x.name==='string'&&x.name.trim()&&x.name.length<=120&&firstGuideGroups.has(x.group)&&typeof x.done==='boolean'}
+// Mirroir strict des clés de D[étape][4] et de checkId dans Spartiate ; vérifié par le test du parcours.
+const FIRST_GUIDE_SPARTIATE_IDS=[["0","1","2","3","4"],["0","1","2","3","4","5"],["0","1","2","3","4","wheel"],[],["0","1","2","3","4","5"],["0","1","2","3","wheel","5"],[]];
+function firstGuideRoutine(){
+ const r=dailyRead(dailyKeys.rhythm);if(r.status==='absent')return{known:true,count:0};
+ const v=r.value,period=FIRST_GUIDE_SPARTIATE_IDS.length,total=period*12;
+ if(r.status!=='ok'||!v||!['manual','calendar'].includes(v.mode)||!Number.isInteger(v.position)||v.position<0||v.position>total||!v.checks||typeof v.checks!=='object'||Array.isArray(v.checks))return{known:false,count:0};
+ if(v.mode==='calendar')return{known:true,count:0,detail:'Mode calendrier enregistré ; les coches de ce mode se consultent dans Spartiate.'};
+ const slots=Object.entries(v.checks);
+ if(slots.length>total||slots.some(([k,checks])=>{
+  const slot=Number(k);if(!Number.isInteger(slot)||String(slot)!==k||slot<0||slot>=total||!checks||typeof checks!=='object'||Array.isArray(checks))return true;
+  const allowed=FIRST_GUIDE_SPARTIATE_IDS[slot%period];
+  return Object.entries(checks).some(([id,value])=>!allowed.includes(id)||typeof value!=='boolean');
+ }))return{known:false,count:0};
+ return{known:true,count:slots.reduce((n,[,checks])=>n+Object.values(checks).filter(v=>v===true).length,0)};
+}
 function firstGuideSources(){
  const arr=[{id:'priority',label:'Priorités',action:'Noter une priorité',hint:'Une action concrète à ne pas oublier',href:'#priorities',unit:'priorité(s)',read:()=>firstGuideRows('big-cthu-v2-demo-tasks',500,x=>taskValid(x)&&x.text.trim().length>0)}];
  if(activeTentacles.known&&activeTentacles.ids.includes('agenda'))arr.push({id:'agenda',label:'Agenda',action:'Ajouter un rendez-vous',hint:'Une date réelle de ton choix',href:'./agenda.html#form',unit:'événement(s)',read:()=>firstGuideRows('big-cthu-v2-agenda-v1',1000,firstGuideAgenda)});
