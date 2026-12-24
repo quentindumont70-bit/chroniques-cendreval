@@ -13,7 +13,7 @@ async function boot(page, initial = {}) {
   const nodes = new Map();
   const memory = new Map(Object.entries(initial));
   const alerts = [];
-  let full = false, failedKey = null, seq = 0;
+  let full = false, failedKey = null, failNextReadback = null, failedReadback = null, seq = 0;
   const windowEvents = {}, navigator = { onLine: true };
   const node = (id) => ({
     id, children: [], value: '', checked: false, hidden: false, textContent: '',
@@ -43,8 +43,8 @@ async function boot(page, initial = {}) {
   };
   get('filter').value = 'all';
   const localStorage = {
-    getItem: (k) => memory.get(k) ?? null,
-    setItem(k, v) { if (full || failedKey === k) throw new Error('QuotaExceededError'); memory.set(k, String(v)); },
+    getItem(k) { if(failedReadback===k){failedReadback=null;throw new Error('Readback unavailable')} return memory.get(k) ?? null; },
+    setItem(k, v) { if (full || failedKey === k) throw new Error('QuotaExceededError'); memory.set(k, String(v)); if(failNextReadback===k){failedReadback=k;failNextReadback=null} },
     removeItem: (k) => memory.delete(k),
   };
   runInNewContext(source, {
@@ -55,7 +55,7 @@ async function boot(page, initial = {}) {
     URL: { createObjectURL: () => 'blob:mock', revokeObjectURL() {} },
     Blob: class {}, setTimeout() {},
   }, { filename: page, timeout: 1500 });
-  return { get, memory, alerts, setFull: (value) => { full = value; }, setFailedKey: (value) => { failedKey = value; },
+  return { get, memory, alerts, setFull: (value) => { full = value; }, setFailedKey: (value) => { failedKey = value; }, setUncertainKey: (key) => { failNextReadback=key; },
     setNetwork: (online) => { navigator.onLine = online; for (const fn of windowEvents[online ? 'online' : 'offline'] ?? []) fn(); } };
 }
 
@@ -739,4 +739,44 @@ test('Capture : une référence liée dans une autre destination ne crée pas un
  const box=await boot('capture.html',{[key]:JSON.stringify([source]),[agenda]:JSON.stringify([linked])});
  await box.get('list').children[0].children[1].children[0].fire('click');
  assert.deepEqual(JSON.parse(box.memory.get(key)),[source]);assert.deepEqual(JSON.parse(box.memory.get(agenda)),[linked]);assert.equal(box.memory.has(tasks),false);
+});
+
+test('Local: first quick priority uses the same list, confirmed only after actual write, old form remains available',async()=>{
+ const view='big-cthu-cockpit-view-v1',key='big-cthu-v2-demo-tasks';const h=await boot('index.html',{[view]:'"local"'});
+ h.get('quickPriorityText').value='Appeler le garage fictif';await h.get('quickPriorityForm').fire('submit');
+ const first=JSON.parse(h.memory.get(key));assert.equal(first.length,1);assert.equal(first[0].text,'Appeler le garage fictif');
+ assert.equal(h.get('quickPriorityText').value,'');assert.equal(h.get('quickPriorityResult').hidden,false);assert.equal(h.get('quickPriorityResult').href,'#priority-'+first[0].id);
+ assert.match(h.get('quickPriorityStatus').textContent,/enregistrée/);assert.equal(h.memory.has('big-cthu-cockpit-active-v1'),false);
+ h.get('newtask').value='Autre priorité fictive';await h.get('taskform').fire('submit');assert.equal(JSON.parse(h.memory.get(key)).length,2);
+});
+test('Local: stale quick draft is not discarded, no overwrite and no write on retry before refresh',async()=>{
+ const key='big-cthu-v2-demo-tasks',h=await boot('index.html',{'big-cthu-cockpit-view-v1':'"local"'});
+ const other=[{id:'other',text:'Fictive ailleurs',done:false}];h.memory.set(key,JSON.stringify(other));
+ h.get('quickPriorityText').value='Fictive ici';await h.get('quickPriorityForm').fire('submit');assert.equal(h.get('quickPriorityText').value,'Fictive ici');assert.deepEqual(JSON.parse(h.memory.get(key)),other);assert.equal(h.get('quickPrioritySubmit').disabled,true);
+ await h.get('quickPriorityForm').fire('submit');assert.deepEqual(JSON.parse(h.memory.get(key)),other);
+ await h.get('quickPriorityReload').fire('click');assert.equal(h.get('quickPriorityText').value,'Fictive ici');assert.equal(h.get('quickPrioritySubmit').disabled,false);
+ await h.get('quickPriorityForm').fire('submit');assert.equal(JSON.parse(h.memory.get(key)).length,2);
+});
+test('Local: unconfirmed readback is reconciled by exact ID, no second addition, new draft kept',async()=>{
+ const key='big-cthu-v2-demo-tasks',h=await boot('index.html',{'big-cthu-cockpit-view-v1':'"local"'});
+ h.get('quickPriorityText').value='Première fictive';h.setUncertainKey(key);await h.get('quickPriorityForm').fire('submit');
+ const stored=JSON.parse(h.memory.get(key));assert.equal(stored.length,1);assert.equal(h.get('quickPriorityText').value,'Première fictive');assert.equal(h.get('quickPriorityResult').hidden,true);assert.equal(h.get('quickPrioritySubmit').disabled,true);
+ assert.equal(h.alerts.length,0);assert.match(h.get('quickPriorityStatus').textContent,/Actualiser les priorités ici/);assert.equal(h.get('priorityReload').hidden,false);
+ await h.get('quickPriorityForm').fire('submit');assert.deepEqual(JSON.parse(h.memory.get(key)),stored);
+ h.get('quickPriorityText').value='Nouvelle saisie fictive';await h.get('quickPriorityReload').fire('click');
+ assert.deepEqual(JSON.parse(h.memory.get(key)),stored);assert.equal(h.get('quickPriorityText').value,'Nouvelle saisie fictive');assert.equal(h.get('quickPriorityResult').href,'#priority-'+stored[0].id);assert.equal(h.get('quickPrioritySubmit').disabled,false);
+});
+test('Local: write denied keeps draft and cannot create phantom; complete view cannot invoke quick submit',async()=>{
+ const key='big-cthu-v2-demo-tasks',h=await boot('index.html',{'big-cthu-cockpit-view-v1':'"local"'});
+ h.get('quickPriorityText').value='Action refusée';h.setFull(true);await h.get('quickPriorityForm').fire('submit');assert.equal(h.memory.has(key),false);assert.equal(h.get('quickPriorityText').value,'Action refusée');assert.equal(h.get('quickPrioritySubmit').disabled,true);
+ h.setFull(false);await h.get('quickPriorityReload').fire('click');assert.equal(h.get('quickPriorityText').value,'Action refusée');assert.equal(h.get('quickPrioritySubmit').disabled,false);
+ const full=await boot('index.html',{'big-cthu-cockpit-view-v1':'"full"'});full.get('quickPriorityText').value='Pas automatique';await full.get('quickPriorityForm').fire('submit');assert.equal(full.memory.has(key),false);
+});
+
+test('Local: unconfirmed quick result can be reconciled in the historic detailed view without a reload alert',async()=>{
+ const key='big-cthu-v2-demo-tasks',h=await boot('index.html',{'big-cthu-cockpit-view-v1':'"local"'});
+ h.get('quickPriorityText').value='Action incertaine fictive';h.setUncertainKey(key);await h.get('quickPriorityForm').fire('submit');
+ const stored=JSON.parse(h.memory.get(key));assert.equal(h.alerts.length,0);assert.equal(h.get('quickPrioritySubmit').disabled,true);
+ await h.get('cockpitViewFull').fire('click');await h.get('priorityReload').fire('click');assert.deepEqual(JSON.parse(h.memory.get(key)),stored);assert.equal(h.get('quickPriorityText').value,'');
+ await h.get('cockpitViewLocal').fire('click');assert.equal(h.get('quickPriorityResult').href,'#priority-'+stored[0].id);assert.equal(h.get('quickPrioritySubmit').disabled,false);
 });
