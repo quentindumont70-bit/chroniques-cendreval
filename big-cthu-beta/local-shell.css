@@ -1,0 +1,27 @@
+/* Local shell is opt-in. Legacy/private markup remains untouched in full mode. */
+.cthu-shared-nav[hidden]{display:none!important}
+body[data-cthu-shell-mode=local] .cthu-shared-nav{box-sizing:border-box;gap:6px;min-width:0;background:#0d2438;color:#e8f4fd}
+body[data-cthu-shell-mode=local] .cthu-shared-nav a{box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-height:44px;min-width:0;padding:7px 8px;text-align:center;border:1px solid #6d8fa8;border-radius:8px;color:#e8f4fd;text-decoration:none;font:750 .85rem/1.2 system-ui,sans-serif;white-space:nowrap;scroll-margin-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+body[data-cthu-shell-mode=local] .cthu-shared-nav a[aria-current]{background:#c9e6f4;color:#10273a;border:2px solid #eff8ff}
+body[data-cthu-shell-mode=local] .cthu-shared-nav a:focus-visible{outline:2px solid #e4f7ff;outline-offset:2px}
+body[data-cthu-shell-mode=local] #cthuModuleNav{position:sticky;top:0;z-index:75;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:1100px;margin:0 auto;padding:7px 16px;border-bottom:1px solid #6d8fa8;border-radius:0 0 12px 12px}
+body[data-cthu-shell-mode=local]:not([data-cthu-shell-page=home]) .wrap>header>a{display:none!important}
+body[data-cthu-shell-mode=local]:not([data-cthu-shell-page=home]) .cthu-daily-flow>a:not([href="./sauvegardes.html"]){display:none!important}
+body[data-cthu-shell-mode=local]:not([data-cthu-shell-page=home]) .cthu-daily-flow{display:flex;justify-content:flex-end;margin:2px 0 6px;padding:0;min-height:0;background:none;border:0}
+body[data-cthu-shell-mode=local]:not([data-cthu-shell-page=home]) .cthu-daily-flow>a{min-height:44px;display:inline-flex;align-items:center;padding:5px 10px}
+body[data-cthu-shell-mode=local]:not([data-cthu-shell-page=home]) .wrap>h1,body[data-cthu-shell-mode=local][data-cthu-shell-page=maison] .maison-start h1{font-size:clamp(1.7rem,3vw,2.4rem);line-height:1.15;margin:7px 0}
+body[data-cthu-shell-mode=local][data-cthu-shell-page=agenda] .wrap>.tag{margin-top:5px!important}
+body[data-cthu-shell-mode=local][data-cthu-shell-page=maison] .maison-start{padding:10px 12px;margin:8px 0;min-height:0}
+body[data-cthu-shell-mode=local][data-cthu-shell-page=maison] .maison-start-links a{min-height:44px;padding:7px 10px}
+.local-shell-collectes-hint{display:none}
+body[data-cthu-shell-mode=local][data-cthu-shell-page=maison] #collectes:has([data-collectes-activate]:not([hidden])) :is([data-collectes-next],[data-collectes-source],[data-collectes-activate],[data-collectes-official-details]){display:none!important}
+body[data-cthu-shell-mode=local][data-cthu-shell-page=maison] #collectes:has([data-collectes-activate]:not([hidden])) .local-shell-collectes-hint{display:block!important;color:inherit}
+#localShellChoose{display:none}body[data-cthu-shell-mode=local] #localShellChoose:not([hidden]){display:inline-flex;align-items:center;min-height:44px;padding:6px 12px;border:1px solid #82a6b8;color:#d9ecf4;background:#123247;border-radius:9px;text-decoration:none;font-weight:750;margin:4px 0 8px}
+@media(max-width:1150px){body[data-cthu-shell-mode=local] :is(#cockpitLocalDock,#cthuModuleNav):not([hidden]){position:fixed;inset:auto 0 0;z-index:75;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:6px max(6px,env(safe-area-inset-right,0px)) max(6px,env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px));border:0;border-top:1px solid #6d8fa8;border-radius:0;max-width:none;margin:0}body[data-cthu-shell-mode=local] #cockpitLocalTopnav{display:none!important}body[data-cthu-shell-mode=local] :is(main,.wrap){padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))!important}}
+@media(min-width:1151px){body[data-cthu-shell-mode=local] #cockpitLocalDock{display:none!important}body[data-cthu-shell-mode=local] #cockpitLocalTopnav:not([hidden]){display:flex!important;gap:6px;padding:5px;border-radius:10px}}
+/* Native date/time fields must not enlarge the layout viewport at 320 px. */
+body[data-cthu-shell-mode=local]:not([data-cthu-shell-page=home]) .wrap :is(section,.panel,.card,form,.field,input,select,textarea){min-width:0;max-width:100%}
+body[data-cthu-shell-mode=local]:not([data-cthu-shell-page=home]) .wrap :is(p,label,summary){overflow-wrap:anywhere}
+@media(max-width:600px){body[data-cthu-shell-mode=local]:not([data-cthu-shell-page=home]) .wrap :is(.grid,.two,.split){grid-template-columns:minmax(0,1fr)!important}}
+
+@media(min-width:701px){body[data-cthu-shell-mode=local][data-cthu-shell-page=maison] .maison-start-links{grid-template-columns:repeat(4,minmax(0,1fr))}}

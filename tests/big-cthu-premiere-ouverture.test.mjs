@@ -19,7 +19,7 @@ test('first choice remains explicit, opt-in and separate from account/security; 
  assert.match(html,/id="cockpitIntro" hidden/);
  assert.match(html,/wasIntro&&!current\.intro/);
  assert.match(html,/body\[data-cockpit-intro=true\].*main\.container>:not\(#cockpitViewChoice\)/);
- const nav=html.match(/<nav class="nav cthu-local-topnav"[\s\S]*?<\/nav>/)[0];
+ const nav=html.match(/<nav class="nav cthu-local-topnav cthu-shared-nav"[\s\S]*?<\/nav>/)[0];
  assert.match(nav,/href="#catalogue"/);
  assert.doesNotMatch(nav,/chatgpt\.site|tournee|idel-echeances/);
  const worker=fs.readFileSync(new URL('../big-cthu-beta/sw.js',import.meta.url),'utf8');
