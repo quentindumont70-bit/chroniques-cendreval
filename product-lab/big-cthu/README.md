@@ -50,14 +50,14 @@ Voici les contrats, **sans accès à une session réelle** :
 | Cocher/rouvrir | `{op:"mutate",expectedRevision:4,change:{kind:"toggle",id:<ID d'élément du propre espace>}}` |
 | Retirer un élément | `{op:"mutate",expectedRevision:5,change:{kind:"remove",id:<ID d'élément du propre espace>}}` |
 | Exporter | `{op:"export"}` |
-| Importer/Restaurer | `{op:"import",expectedRevision:6,backup:<JSON V1/V2>,replaceExisting:false}` |
+| Importer/Restaurer | `{op:"import",expectedRevision:6,backup:<JSON V1/V2/V3>,replaceExisting:false}` |
 | Supprimer le contenu de l'espace | `{op:"delete",expectedRevision:7,confirmation:"DELETE_WORKSPACE"}` |
 
 Les révisions dessinées sont des exemples : utiliser celle renvoyée
 par la dernière lecture/écriture. La lecture retourne
 `{revision,exists,state}`, sans identifiant d'espace. L'export retourne
-`{revision,backup}` ; le fichier portable ne contient que
-`{version:1,active,items}`. Les nouveaux IDs d'éléments sont générés
+`{revision,backup}` ; le fichier portable contient
+`{version:1,active,items}` ou `{version:2,active,items,followups}`. Les nouveaux IDs d'éléments sont générés
 par le service. Un ID d'élément importé peut être identique dans deux
 espaces : toute recherche reste dans la partition de la session.
 Un ID d'une autre partition ne révèle rien de plus qu'un ID absent.
@@ -169,8 +169,9 @@ Aucune confiance dans les en-têtes proxy fournis par le client ;
 aucune réponse CORS permissive ni préflight accepté. Les réponses
 JSON sont privées, non mises en cache, sans reniflage MIME ni
 détails d'exception. Les requêtes exigent du JSON UTF-8 strict,
-sans compression, enveloppe bornée à 550 000 octets et sauvegarde
-à 250 000 octets. Les corps trop grands ou invalides n'atteignent
+sans compression, enveloppe bornée à 804 096 octets (2 × 400 000 + 4 096 pour
+la représentation JSON échappée) et sauvegarde à 400 000 octets,
+comme la preview V3. Les corps trop grands ou invalides n'atteignent
 pas la mutation. Le serveur réel devra encore appliquer ses délais
 de connexion/requête, limites de débit et journalisation expurgée.
 
@@ -215,3 +216,66 @@ sans y placer d'ID de tenant ni jeton de fournisseur, et tester
 sur deux appareils le conflit visible et le retour à l'espace.
 Aucune de ces intégrations, la preview propriétaire ou un site de
 paiement n'est modifiée par ce lot.
+
+
+## Reprise V3 des démarches : preuve de portabilité, pas synchronisation
+
+La preview propriétaire V3 reste intégralement locale et inchangée.
+Le banc sait désormais restaurer son export version 2 sans perdre
+les actions et réponses indépendantes, y compris les outils masqués.
+Les exports version 1 (V1/V2 et V3 sans suivi) restent identiques ;
+aucune migration des anciens espaces tant qu'un suivi n'est pas
+explicitement créé. Les IDs de réponse importés sont préservés,
+les nouveaux sont générés côté serveur. Les commandes de suivi
+utilisent la même révision que les autres opérations :
+
+| Kind | Champs supplémentaires | Effet |
+|---|---|---|
+| track | id, actionTitle, replyLabels (1–2 libellés) | Crée un suivi de tâche Maison ouverte ; aucune réponse ou relance présumée. |
+| follow-action | id, done (booléen) | Note explicitement l'action faite ou à faire. |
+| follow-remind | id, replyId, date | Note la relance locale, sans message envoyé. |
+| follow-receive | id, replyId, date | Note cette réponse reçue, sans modifier l'autre. |
+| follow-reopen | id, replyId | Rouvre l'attente de cette réponse uniquement. |
+| untrack | id, confirmation:UNTRACK_FOLLOWUP | Retire le suivi volontairement, tâche conservée. |
+| remove (tâche suivie) | id, confirmation:REMOVE_TRACKED_TASK | Retire la tâche et son suivi ensemble, pas d'orphelin. |
+
+Les dates civiles sont explicites, sans déduction de fuseau.
+La clôture reste interdite tant que l'action et toutes les réponses
+ne sont pas terminées ; il faut rouvrir une démarche clôturée
+avant de modifier son suivi. Une identité différente ne peut pas
+accéder aux IDs d'une autre ; les IDs égaux restent légitimes dans
+des espaces distincts, exactement comme les éléments V1. La
+désactivation de Maison conserve toutes les données et bloque
+les mutations de ses éléments jusqu'à réactivation. Le rollback
+du banc vers le code antérieur au format 2 ne peut pas lire une
+démarche : conserver l'export complet ; l'export de compatibilité
+V1/V2 volontaire de la preview ignore seulement les suivis.
+
+Recettes locales exclusivement fictives :
+
+```sh
+node --test tests/big-cthu-v3-service.test.mjs tests/big-cthu-workspaces.test.mjs tests/big-cthu-http.test.mjs
+python tests/big-cthu-v3-reprise-browser.py
+```
+
+La recette Chromium utilise la véritable interface V3 dans trois
+contextes vierges de tailles 375 × 812, 844 × 375 et 1280 × 800.
+Elle crée un suivi via les champs réels, télécharge le JSON,
+le transmet au banc par une commande explicite du test, le
+récupère puis le restaure via le sélecteur de fichier de la
+preview dans le second contexte. Deux actions divergentes issues
+de la même révision produisent un vrai conflit HTTP 409 ; le
+second contexte restaure la copie récente puis réapplique son
+geste et conserve la relance A et la réponse B. Une seconde
+identité fictive, avec IDs identiques, reste inchangée. Aucun
+code du site ne se connecte au banc, et aucun transfert n'est
+une fonction offerte au joueur : ces commandes sont un banc
+de démonstration, pas une interface de synchronisation réelle.
+
+Avant le pilote connecté, il reste notamment une interface
+client de conflit (afficher les modifications, choisir les
+actions à conserver sans écraser automatiquement), la connexion
+à un véritable fournisseur et des essais sur vrais appareils
+avec des comptes de test consentants, jamais des données
+personnelles ou médicales. Aucune publication Pages ni compte
+réel n'est demandé par ce chantier.

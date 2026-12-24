@@ -144,7 +144,7 @@ test('Malformed or foreign backups, extra fields, sparse arrays, invalid date an
    JSON.stringify({...backupA,active:['tournee']}),
    JSON.stringify({...backupA,items:Array.from({length:301},(_,i)=>item(String(i),'courses','Fictif'))}),
    JSON.stringify({version:2,active:[],items:[]}),
-   ' '.repeat(250001),
+   ' '.repeat(400001),
    '{"version":1,"active":[],"items":[],"__proto__":{"tenant":"bravo"}}'
   ];
   for(const backup of malformed)
