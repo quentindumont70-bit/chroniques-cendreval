@@ -20,3 +20,5 @@
 @media(max-width:480px){#page-command .binch-progress-selects{grid-template-columns:1fr}}
 #page-command .binch-progress-dates summary::before{content:'▸';display:inline-block;margin-right:8px;color:#d4b989}
 #page-command .binch-progress-dates[open] summary::before{content:'▾'}
+
+#page-command #binch-command-progress-legacy{font-size:.76rem;line-height:1.45;color:#c4c6bb;margin:6px 0}#page-command #binch-command-progress-copy-status{font-size:.76rem;color:#d4e4da}#page-command #binch-command-progress-copy-status:empty{display:none}
