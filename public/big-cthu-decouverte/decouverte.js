@@ -54,12 +54,34 @@ function update(s,op){
 function overview(s){
  return s.active.map(tool=>({tool,open:s.items.filter(x=>x.tool===tool&&!x.done),done:s.items.filter(x=>x.tool===tool&&x.done).length}));
 }
+// Calendar keys follow the device's civil date, not UTC or elapsed hours.
+// Stored date strings remain unchanged across DST and time-zone moves.
+function localDate(date=new Date()){
+ return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+}
+function nextDate(date){
+ if(!validDate(date))throw Error('Date invalide.');
+ const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+1);return d.toISOString().slice(0,10);
+}
+function dailyDigest(s,today){
+ if(!validState(s)||!validDate(today))throw Error('Données quotidiennes invalides.');
+ const result={today:[],late:[],future:[],courses:[],undated:[]};
+ for(const item of s.items){
+  if(item.done||!s.active.includes(item.tool))continue;
+  const bucket=item.tool==='courses'?'courses':!item.date?'undated':item.date<today?'late':item.date===today?'today':'future';
+  result[bucket].push(item);
+ }
+ const compare=(a,b)=>a.date.localeCompare(b.date)||a.title.localeCompare(b.title,'fr');
+ for(const k of ['today','late','future'])result[k].sort(compare);
+ return result;
+}
 function upcoming(s){
  return s.items.filter(x=>s.active.includes(x.tool)&&!x.done&&x.date).slice().sort((a,b)=>a.date.localeCompare(b.date)||a.title.localeCompare(b.title,'fr')).slice(0,12);
 }
-if(typeof document==='undefined'){module.exports={KEY,empty,validDate,validState,decode,update,overview,upcoming};return;}
+if(typeof document==='undefined'){module.exports={KEY,empty,validDate,validState,decode,update,overview,upcoming,localDate,nextDate,dailyDigest};return;}
 const $=id=>document.getElementById(id);
-let raw=null,state=empty(),blocked=false,current='',editing=null,pendingImport=null,filter='open';
+let raw=null,state=empty(),blocked=false,current='',editing=null,pendingImport=null,filter='open',dailyDate='',undo=null,quickInitialized=false;
+const shownCounts={};
 function status(message){$('status').textContent=message}
 function reload(){
  try{raw=localStorage.getItem(KEY);state=decode(raw);blocked=false;}
@@ -75,7 +97,7 @@ function commit(next){
  }catch(e){status(e.message||'Impossible d’enregistrer. Aucune modification confirmée.');return false;}
 }
 function act(op,message){
- try{if(!commit(update(state,op)))return false;render(false);status(message);return true;}
+ try{if(!commit(update(state,op)))return false;undo=null;render(false);status(message);return true;}
  catch(e){status(e.message);return false;}
 }
 function el(tag,text,cls){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;}
@@ -108,21 +130,101 @@ function renderCatalogue(){
  const refresh=()=>{$('activate').disabled=blocked||!choices.querySelector('input:checked')};
  choices.onchange=refresh;refresh();
 }
+function quickFields(id,resetDate=false){
+ if(!validTool(id)){$('quick-label').textContent='Titre';$('quick-date-field').hidden=true;$('quick-date').required=false;return;}
+ const tool=tools[id];
+ $('quick-label').textContent=tool.label;$('quick-title').placeholder=tool.example;
+ $('quick-date-field').hidden=id==='courses';$('quick-date').required=id==='agenda';
+ $('quick-date-label').textContent=id==='agenda'?'Date':'Date (facultative)';
+ if(resetDate)$('quick-date').value=id==='agenda'?localDate():'';
+}
+function renderQuick(){
+ const select=$('quick-tool'),previous=select.value;
+ if([...select.options].map(e=>e.value).filter(Boolean).join('|')!==state.active.join('|')){
+  select.replaceChildren(...state.active.map(id=>new Option(tools[id].name,id)));
+  if(state.active.includes(previous))select.value=previous;
+  else if(previous&&$('quick-title').value.trim()){const placeholder=new Option('Choisir un outil','',true,true);placeholder.disabled=true;select.prepend(placeholder);select.value='';dailyFeedback('L’ancien outil est masqué. Choisis l’outil auquel associer ta saisie.');}
+  quickFields(select.value,select.value!==previous);
+ }
+ if(!quickInitialized){
+  $('quick-card').open=!state.items.some(x=>state.active.includes(x.tool)&&!x.done);
+  quickInitialized=true;quickFields(select.value,true);
+ }
+ $('quick-add').disabled=blocked||!state.active.includes(select.value);
+}
+function dailyFeedback(message){
+ const box=$('daily-feedback');$('daily-message').textContent=message;
+ box.hidden=!message;$('daily-undo').hidden=!undo;$('daily-undo').disabled=blocked;
+ status('');
+}
+function completeFromCockpit(item,keyboard){
+ const live=state.items.find(x=>x.id===item.id);
+ if(!live||live.done||!state.active.includes(live.tool)){dailyFeedback('Cet élément n’est plus disponible. Recharge si nécessaire.');return;}
+ try{
+  if(!commit(update(state,{kind:'toggle',id:item.id}))){dailyFeedback('Enregistrement non confirmé. '+$('status').textContent);return;}
+  undo={id:item.id,title:item.title,raw};render(false);dailyFeedback('Terminé : '+item.title);
+  if(keyboard)$('daily-undo').focus();
+ }catch(e){dailyFeedback(e.message);}
+}
+function renderDaily(){
+ const today=localDate();dailyDate=today;
+ $('daily-date').textContent=new Date(today+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).toLocaleUpperCase('fr-FR');
+ const d=dailyDigest(state,today);
+ const groups=[
+  ['today','Aujourd’hui','Rien de daté aujourd’hui.'],
+  ['late','À rattraper',''],
+  ['courses','Courses à acheter',''],
+  ['future','À venir',''],
+  ['undated','Maison · sans date','']
+ ];
+ const digest=$('daily-groups');digest.replaceChildren();
+ for(const [key,label,emptyText] of groups){
+  const entries=d[key];if(!entries.length&&!emptyText)continue;
+  const section=el('section',undefined,'daily-group daily-'+key);section.dataset.bucket=key;
+  const heading=el('h3',label);heading.id='daily-'+key;section.setAttribute('aria-labelledby',heading.id);
+  const title=el('div',undefined,'daily-group-heading');title.append(heading,el('span',String(entries.length),'count-pill'));section.append(title);
+  if(!entries.length)section.append(el('p',emptyText,'caption'));
+  else{
+   const list=el('ul',undefined,'daily-list'),limit=shownCounts[key]||3;
+   for(const item of entries.slice(0,limit)){
+    const row=el('li',undefined,'daily-row');row.dataset.item=item.id;
+    const complete=button('○',null,'Terminer '+item.title);complete.className='check';complete.title='Terminer';complete.disabled=blocked;
+    complete.onclick=e=>completeFromCockpit(item,e.detail===0);
+    const copy=el('div',undefined,'daily-label');copy.append(el('strong',item.title));
+    let date='';
+    if(item.date)date=item.date===today?'Aujourd’hui':item.date===nextDate(today)?'Demain · '+formatDate(item.date):formatDate(item.date);
+    copy.append(el('small',tools[item.tool].name+(date?' · '+date:'')));
+    const detail=link(item.tool,'Voir','daily-detail');detail.setAttribute('aria-label','Ouvrir '+tools[item.tool].name+' pour '+item.title);
+    row.append(complete,copy,detail);list.append(row);
+   }
+   section.append(list);
+   if(entries.length>limit){
+    const more=button('Voir '+plural(entries.length-limit,'autre élément','autres éléments'),()=>{
+     shownCounts[key]=limit+5;renderDaily();
+     const expanded=digest.querySelector('[data-bucket="'+key+'"] .daily-list')?.children[limit];
+     expanded?.querySelector('button')?.focus();
+    });more.className='secondary daily-more';section.append(more);
+   }
+  }
+  digest.append(section);
+ }
+ const total=d.today.length+d.late.length+d.courses.length+d.future.length+d.undated.length;
+ $('daily-intro').textContent=total?plural(d.today.length,'élément aujourd’hui','éléments aujourd’hui')+' · '+d.late.length+' à rattraper':'Une chose à la fois : ajoute ce que tu veux retrouver.';
+}
 function renderCockpit(){
  const modules=$('modules');modules.replaceChildren();
  const summary=overview(state);$('summary').textContent=plural(state.active.length,'outil actif','outils actifs')+' · '+plural(summary.reduce((n,x)=>n+x.open.length,0),'élément à faire','éléments à faire');
+ // The first task title remains a preview, but the actionable daily list
+ // above it means a user need not leave the cockpit to complete an item.
  for(const item of summary){
   const info=tools[item.tool],card=el('article',undefined,'module-card');
-  card.append(el('span',info.icon,'tool-icon'),el('h2',info.name),el('p',info.intro),el('strong',item.open.length+' à faire · '+plural(item.done,'terminé','terminés')));
+  card.append(el('span',info.icon,'tool-icon'),el('h3',info.name),el('strong',item.open.length+' à faire · '+plural(item.done,'terminé','terminés')));
   if(item.open.length)card.append(el('small',item.open[0].title));
-  card.append(link(item.tool,item.open.length?'Ouvrir '+info.name:'Commencer · '+info.name,'primary'));modules.append(card);
+  card.append(link(item.tool,'Ouvrir '+info.name,'secondary'));modules.append(card);
  }
- const next=$('next-list');next.replaceChildren();
- const entries=upcoming(state);
- $('next-description').textContent=entries.length?'Dates des outils actifs, échéances passées incluses · aucun rappel automatique.':'Ajoute un événement ou une échéance dans tes outils pour les voir ici.';
- for(const item of entries){
-  const li=el('li'),text=el('div',undefined,'item-label');text.append(el('strong',item.title),el('small',formatDate(item.date)+' · '+tools[item.tool].name));li.append(text,link(item.tool,'Ouvrir'));next.append(li);
- }
+ if(undo&&undo.raw!==raw)undo=null;
+ $('daily-undo').hidden=!undo;$('daily-undo').disabled=blocked;
+ renderQuick();renderDaily();
 }
 function resetForm(id){
  editing=null;$('item-title').value='';$('item-date').value='';$('form-heading').textContent=tools[id].action;$('save-item').textContent='Ajouter';$('cancel-edit').hidden=true;
@@ -160,6 +262,27 @@ function render(focus){
  $('data-link').hidden=view==='data';$('export').disabled=blocked;$('restore').disabled=blocked||!pendingImport;
  if(focus){const title=$(validTool(view)?'tool-title':view+'-title');title?.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}
 }
+$('quick-tool').onchange=e=>{quickFields(e.target.value,true);$('quick-add').disabled=blocked||!state.active.includes(e.target.value);};
+$('quick-form').onsubmit=e=>{
+ e.preventDefault();const tool=$('quick-tool').value;
+ if(!state.active.includes(tool))return;
+ const title=$('quick-title').value.trim(),date=tool==='courses'?'':$('quick-date').value;
+ const id=globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
+ try{
+  if(!commit(update(state,{kind:'add',item:{id,tool,title,date,done:false}}))){
+   dailyFeedback('Enregistrement non confirmé. '+$('status').textContent);return;
+  }
+  undo=null;$('quick-title').value='';render(false);dailyFeedback('Ajouté : '+title);$('quick-title').focus();
+ }catch(e){dailyFeedback(e.message);}
+};
+$('daily-undo').onclick=()=>{
+ const entry=undo;
+ if(!entry||entry.raw!==raw||blocked||!state.items.some(x=>x.id===entry.id&&x.done&&state.active.includes(x.tool)))return;
+ try{
+  if(!commit(update(state,{kind:'toggle',id:entry.id}))){dailyFeedback('Réouverture non confirmée. '+$('status').textContent);return;}
+  undo=null;render(false);dailyFeedback('Rouvert : '+entry.title);
+ }catch(e){dailyFeedback(e.message);}
+};
 $('discover').onclick=()=>safeGo('catalogue');
 $('selection').onsubmit=e=>{
  e.preventDefault();const active=[...$('choices').querySelectorAll('input:checked')].map(e=>e.value);
@@ -185,9 +308,12 @@ $('import-file').onchange=async e=>{
 };
 $('restore').onclick=()=>{
  if(!pendingImport||blocked||!confirm('Remplacer uniquement le contenu de cet espace d’essai local ?'))return;
- if(commit(pendingImport)){pendingImport=null;$('import-file').value='';$('import-info').textContent='Sauvegarde restaurée.';render(false);status('Sauvegarde restaurée.');}
+ if(commit(pendingImport)){undo=null;quickInitialized=false;pendingImport=null;$('import-file').value='';$('import-info').textContent='Sauvegarde restaurée.';render(false);status('Sauvegarde restaurée.');}
 };
-window.addEventListener('hashchange',()=>{status('');render(true)});
+window.addEventListener('hashchange',()=>{status('');$('daily-feedback').hidden=true;render(true)});
 window.addEventListener('storage',e=>{if(e.key!==KEY&&e.key!==null)return;status('Ton espace a été modifié dans un autre onglet. Recharge la page avant de modifier.');blocked=true;render(false);});
+function refreshDaily(){if(current==='cockpit'&&dailyDate!==localDate()){if($('quick-tool').value==='agenda'&&!$('quick-title').value.trim()&&$('quick-date').value===dailyDate)$('quick-date').value=localDate();renderDaily();}}
+window.addEventListener('focus',refreshDaily);window.addEventListener('pageshow',refreshDaily);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDaily()});
+setInterval(()=>{if(!document.hidden)refreshDaily()},60000);
 reload();render(false);
 })();

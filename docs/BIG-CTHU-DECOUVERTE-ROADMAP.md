@@ -89,3 +89,50 @@ ni informations de santé, ni mots de passe, ni autres données sensibles.
 Le vrai client Safari/iOS, les interactions d'utilisateurs humains,
 le contrôle d'accès serveur, la conformité réglementaire et la
 facturation ne sont pas validés par ce lot.
+
+## V2 candidate · le cockpit du matin
+
+Une deuxième recette V1, sur un espace neuf et des données fictives,
+a ajouté un rendez-vous du jour, un rendez-vous du lendemain, un
+chantier Maison en retard et un achat. V1 les conserve, mais le bloc
+des dates commence à environ 1 028 px dans le portrait 375 × 812,
+après les trois cartes promotionnelles. Cocher ou ajouter oblige à
+entrer dans chaque outil.
+
+La V2 fait remonter les vrais éléments ouverts des outils actifs dans
+**Aujourd’hui**, **À rattraper**, **Courses à acheter**, **À venir** et
+**Maison · sans date**. Les dates sont civiles et locales au navigateur.
+Un rendez-vous du lendemain ne devient pas aujourd'hui en raison d'un
+passage à minuit UTC. Le calcul se réactualise à la reprise de l'onglet
+et à chaque minute visible, sans écrire dans le stockage. La vue
+paysage courte place le dock à droite pour libérer la surface de jeu.
+
+Le formulaire direct permet d'ajouter un élément depuis le cockpit
+sans navigation, avec aujourd'hui comme date initiale pour Agenda.
+La coche rapide confirme une action locale, avec annulation immédiate
+si l'état n'a pas changé entre-temps. Les groupes limitent leur
+affichage initial à trois éléments, extensibles sur demande.
+La sélection des outils, leurs éléments et la sauvegarde restent
+strictement au schéma V1 : changer un outil actif n'efface rien et
+n'attribue pas silencieusement un brouillon au mauvais outil.
+Aucun rappel, synchronisation ou compte n'est introduit.
+
+Recettes automatisées : `node --test tests/big-cthu-decouverte.test.mjs`,
+`python tests/big-cthu-decouverte.py` et
+`python tests/big-cthu-quotidien.py` (Chrome simulé 375 × 812,
+844 × 375, 1280 × 800, clavier et tactile, fuseau Europe/Paris).
+Les dates de passage DST printemps/automne sont aussi vérifiées en
+UTC et New York. Le test initialise un navigateur neuf, ajoute des
+éléments directement au cockpit, les coche puis annule, vérifie les
+masquages, les listes longues, une chaîne HTML visible littéralement,
+importe et réexporte un fichier V1 exact et laisse un autre espace
+local fictif intact. Une seconde recette franchit minuit à Paris
+sans recharger ni réécrire les éléments ; une modification de la
+même clé dans un autre onglet interdit une écriture périmée.
+Le délai du scénario scripté ne constitue pas un temps mesuré auprès
+d'un débutant réel. Les critères humains du palier 1 et les limites
+de sécurité de l'aperçu local continuent de s'appliquer.
+
+Cette V2 doit rester candidate en PR brouillon au-dessus de la V1,
+sans fusion vers la publication Pages ; elle peut être prévisualisée
+dans l'espace propriétaire distinct déjà utilisé pour la V1.
