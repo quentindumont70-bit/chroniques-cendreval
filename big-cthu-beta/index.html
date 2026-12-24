@@ -879,7 +879,7 @@ html[data-cthu-theme] .module:hover{border-color:var(--cyan)}
 #fastAccess [hidden]{display:none!important}
 @media(max-width:600px){.favorite-guide-cards{grid-template-columns:1fr}.favorite-guide-tabs button{flex:1 1 90px}.favorite-guide-actions{top:0}}
 @media(max-height:460px){.favorite-guide-actions{position:static}}
-</style>
+.daily-resume:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:7px;margin:12px 0}.daily-resume-card{display:grid;gap:4px;padding:10px 12px;border:1px solid var(--line,#53476f);border-radius:11px;color:inherit;text-decoration:none;background:rgba(255,255,255,.06);min-height:76px}.daily-resume-card small{font-size:.77rem;line-height:1.35;overflow-wrap:anywhere}.daily-resume-card span{font-size:.8rem;color:var(--gold,#efcf8e);font-weight:650}.daily-resume-card:focus-visible{outline:2px solid currentColor;outline-offset:2px}</style>
 <link rel="stylesheet" href="./cinema-upgrade.css">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><script src="./cockpit-themes.js"></script><script src="./tidecrypt-player.js" defer></script><script src="./next-session.js" defer></script><script src="./action-favorites.js" defer></script><script src="./active-pulse.js" defer></script><script src="./anniversaires.js" defer></script><link rel="stylesheet" href="./maison-collectes.css"><script src="./maison-collectes.js" defer></script><style>.cthu-birthday{display:grid;gap:3px;margin-top:8px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:11px;color:inherit;text-decoration:none;background:rgba(127,153,180,.12);overflow-wrap:anywhere}.cthu-birthday[hidden],body[data-profile="steph"] .cthu-birthday{display:none!important}.cthu-birthday:focus-visible{outline:2px solid currentColor;outline-offset:2px}.cthu-start{margin:12px 0 16px;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--surface,#142332)}.cthu-start-heading{font-size:clamp(17px,4vw,23px);font-weight:800;margin:0 0 9px}.cthu-start-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.cthu-start-links a{min-width:0;min-height:48px;display:grid;align-content:center;gap:3px;padding:9px 10px;border:1px solid var(--line);border-radius:11px;color:inherit;text-decoration:none;background:rgba(127,153,180,.12);overflow-wrap:anywhere;line-height:1.2}.cthu-start-links a:focus-visible{outline:2px solid currentColor;outline-offset:2px}.cthu-start-links .cthu-start-primary{background:#c9e6ff;color:#09213c}.cthu-start-links small{font-size:.77rem;line-height:1.25}.cthu-start-links strong{font-size:.94rem}@media(max-width:375px){.cthu-start-links{grid-template-columns:repeat(2,minmax(0,1fr))}.cthu-start-links .cthu-start-primary{grid-column:span 2}}.cthu-tool-finder{margin:0 0 14px;scroll-margin-top:80px}.cthu-tool-finder .searchTentacules{margin:0}.cthu-tool-finder .searchTentacules label{font-size:.96rem;color:inherit}.cthu-tool-finder .cthu-catalog-toolbar{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:8px}.cthu-tool-finder .cthu-catalog-toolbar button,.cthu-explore summary{min-height:44px}.cthu-tool-finder .searchTentacules input{min-width:0;font-size:16px}.cthu-tool-finder [hidden]{display:none!important}.cthu-tool-finder #tentacleCount{margin:0}.cthu-explore summary{display:flex;align-items:center;cursor:pointer;font-weight:700}.cthu-explore summary::before{content:"▸";margin-right:8px}.cthu-explore[open] summary::before{content:"▾"}</style><style>body[data-cthu-skin-live] .skin-stage{display:none}</style><link rel="stylesheet" href="./cockpit-skins.css?v=333"></head>
 <body data-cthu-skin-live>
@@ -955,7 +955,7 @@ html[data-cthu-theme] .module:hover{border-color:var(--cyan)}
 <button class="cinema-update" id="refreshUpdate" type="button" hidden aria-live="polite">Nouvelle version prête · Actualiser Big Cthu</button>
 <section class="panel" style="margin-bottom:18px" aria-label="Accès rapides" id="fastAccess">
 <div class="panelhead"><h2>📌 Mes outils choisis</h2></div>
-<p id="favoriteSummary" class="muted" role="status"></p><div class="quick" id="favoriteLinks"></div><p id="favoriteEmpty" class="muted" hidden>Aucun raccourci choisi. Choisis un premier outil ci-dessous ; le catalogue complet reste disponible.</p>
+<p id="favoriteSummary" class="muted" role="status"></p><div class="quick" id="favoriteLinks"></div><div id="dailyResume" class="daily-resume" aria-label="Actions à reprendre dans mes outils choisis" hidden></div><p id="favoriteEmpty" class="muted" hidden>Aucun raccourci choisi. Choisis un premier outil ci-dessous ; le catalogue complet reste disponible.</p>
  <div class="quick" id="academyQuick" style="margin-top:8px"><small class="muted" style="align-self:center;font-size:.73rem">Accès fixe :</small><a class="tag" href="https://bobinch-academy.quentin-dumont70.chatgpt.site" rel="noreferrer" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none">🎹 Bobinch Academy · Mes cours</a></div>
 <details id="favoriteSettings">
 <summary class="favorite-guide-toggle">Choisir les outils de mon cockpit</summary>
@@ -1167,6 +1167,30 @@ $('#favoriteGuideSave').addEventListener('click',()=>{
 });
 window.addEventListener('storage',e=>{if(e.key===favoriteKey||e.key===null)refreshFavoriteStorage()});
 window.addEventListener('pageshow',refreshFavoriteStorage);
+// Local continuation only: no workout or recipe is generated in the cockpit.
+const dailyKeys={shop:'big-cthu-kitchen-shopping-v1',cook:'big-cthu-kitchen-cook-v1',rhythm:'big-cthu-spartiate-rythme-v1'};
+function dailyRead(key,storage=localStorage){try{const raw=storage.getItem(key);return raw===null?{status:'absent'}:{status:'ok',value:JSON.parse(raw)}}catch{return {status:'blocked'}}}
+function dailyResumeCards(ids,storage=localStorage){
+ const result=[];
+ if(ids.includes('kitchen')){
+  const shop=dailyRead(dailyKeys.shop,storage),cook=dailyRead(dailyKeys.cook,storage),groups=new Set(['Boucher','Fromager','La Vie Claire · frais','La Vie Claire · épicerie','Poissonnerie']);
+  const valid=shop.status==='ok'&&Array.isArray(shop.value)&&shop.value.length<=500&&shop.value.every(x=>x&&typeof x.id==='string'&&x.id.length<=100&&typeof x.name==='string'&&x.name.trim()&&x.name.length<=120&&groups.has(x.group)&&typeof x.done==='boolean')&&new Set(shop.value.map(x=>x.id)).size===shop.value.length;
+  const remaining=valid?shop.value.filter(x=>!x.done).length:0;
+  result.push({title:'Mes courses',detail:shop.status==='absent'?'Créer ma vraie liste':!valid?'Liste à vérifier dans Kitchen':remaining?remaining+' article'+(remaining===1?'':'s')+' à acheter':shop.value.length?'Tous les articles sont cochés':'Liste vide · ajouter un article',cta:shop.status==='absent'?'Commencer':remaining?'Reprendre mes courses':'Ouvrir les courses',href:'./kitchen.html#courses'});
+  if(cook.status==='blocked'||cook.status==='ok'&&cook.value!==null){
+   const v=cook.value,shape=cook.status==='ok'&&v&&typeof v.id==='string'&&v.id.length<=120&&Number.isInteger(v.step)&&v.step>=0&&v.step<=100&&Number.isInteger(v.portions)&&v.portions>=1&&v.portions<=6&&Array.isArray(v.checked)&&v.checked.length<=100&&v.checked.every(x=>typeof x==='boolean');
+   result.push({title:'Cuisine',detail:shape?'Une session locale à retrouver · étape '+(v.step+1):'Session à vérifier dans Kitchen',cta:'Ouvrir la session',href:'./kitchen.html#cook'});
+  }
+ }
+ if(ids.includes('spartiate')){
+  const r=dailyRead(dailyKeys.rhythm,storage),v=r.value,shape=r.status==='ok'&&v&&['manual','calendar'].includes(v.mode)&&Number.isInteger(v.position)&&v.position>=0&&v.position<=84&&v.checks&&typeof v.checks==='object'&&!Array.isArray(v.checks);
+  const detail=r.status==='absent'?'Commencer à mon rythme':!shape?'Rythme à vérifier dans Spartiate':v.mode==='calendar'?'Mode spartiate · séance du jour':v.position===84?'Cycle de 12 semaines validé':'Repos du guerrier · semaine '+(Math.floor(v.position/7)+1)+' · étape '+(v.position%7+1)+'/7';
+  result.push({title:'Spartiate',detail,cta:r.status==='absent'?'Voir ma première séance':'Retrouver ma séance',href:'./spartiate.html#sp-entry'});
+ }
+ return result;
+}
+function renderDailyResume(){const host=$('#dailyResume');if(!host)return;host.replaceChildren();const cards=favoriteSnapshot.known?dailyResumeCards(favoriteIds):[];host.hidden=!cards.length;for(const item of cards){const card=document.createElement('a');card.href=item.href;card.className='daily-resume-card';const title=document.createElement('strong');title.textContent=item.title;const detail=document.createElement('small');detail.textContent=item.detail;const cta=document.createElement('span');cta.textContent=item.cta+' →';card.append(title,detail,cta);host.append(card)}}
+window.addEventListener('storage',e=>{if(e.key===null||Object.values(dailyKeys).includes(e.key))renderDailyResume()});
 function renderFavorites(){
  const root=$('#favoriteLinks'), removals=$('#favoriteRemovals');
  root.replaceChildren();removals.replaceChildren();$('#favoriteSummary').textContent=favoriteSnapshot.known?(favoriteIds.length+' raccourci(s) · '+(favoriteSnapshot.raw===null?'choix proposé, modifiable.':'choix conservé sur cet appareil.')):'Raccourcis non lisibles ; affichage proposé sans remplacer les préférences.';$('#favoriteEmpty').hidden=favoriteIds.length!==0;const academyQuick=$('#academyQuick');if(academyQuick){academyQuick.hidden=favoriteIds.includes('academy');academyQuick.style.display=academyQuick.hidden?'none':'';}
@@ -1180,7 +1204,7 @@ function renderFavorites(){
  const select=$('#favoriteSelect');select.replaceChildren();
  for(const item of favoriteCatalog.filter(x=>!favoriteIds.includes(x[0]))){const option=document.createElement('option');option.value=item[0];option.textContent=item[1];select.append(option)}
  select.disabled=!favoriteSnapshot.known||select.children.length===0;
- $('#favoriteAdd').disabled=select.disabled;if(favoriteDraft!==null)guideSummary();
+ $('#favoriteAdd').disabled=select.disabled;if(favoriteDraft!==null)guideSummary();renderDailyResume();
 }
 $('#favoriteAdd').addEventListener('click',()=>{
  const id=$('#favoriteSelect').value;
