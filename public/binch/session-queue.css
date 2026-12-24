@@ -71,3 +71,8 @@
 #binch-queue #bq-turn-ins button,#binch-queue #bq-route .bq-turnins-link{width:100%;margin:3px 0;font-size:.9rem;overflow-wrap:anywhere;white-space:normal}
 #binch-queue #bq-turn-ins textarea{width:100%;min-width:0;max-width:100%;box-sizing:border-box;font:inherit;background:#101b22;color:#eef6e9}
 @media(min-width:740px){#bq-turn-ins .bq-remises-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#bq-turn-ins h3{grid-column:1/-1}}
+
+/* Contextual navigation: the target stays below the mobile header. */
+#bq-route .bq-follow,#bq-route [data-route-item],#bq-turn-ins [data-remise]{scroll-margin-top:32px}
+#bq-route .bq-follow .bq-journal-link{width:100%;margin-bottom:5px}
+#bq-route [data-route-item]:focus-visible,#bq-turn-ins [data-remise]:focus-visible{outline:2px solid #e6ca8f;outline-offset:3px}

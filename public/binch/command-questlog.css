@@ -36,3 +36,7 @@
 #page-command .binch-command-quest-entry button{min-width:44px;min-height:44px}
 #page-command .binch-command-quest-controls :is(input,select){min-height:44px;min-width:0;max-width:100%}
 #page-command .binch-command-quest-controls select{flex:1 1 150px}
+
+#page-command .binch-command-quest-entry.is-linked{flex-wrap:wrap;border:2px solid #d5c08e;scroll-margin-top:12px}
+#page-command .binch-command-quest-entry.is-linked #binch-command-quest-back{flex:1 0 100%;min-height:44px}
+#binch-command-quest-back[hidden]{display:none!important}

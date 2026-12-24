@@ -397,7 +397,7 @@
    }catch{return null;}
  }
  window.BinchRouteResume=Object.freeze({summary:activeRouteBrief});
- function routeView(panel,plan,context,save,feedback,updateState,openTurnIns){
+ function routeView(panel,plan,context,save,feedback,updateState,openTurnIns,openQuest){
    const {sources,last,readable,zones,rows,room}=context;
    const {lines,used,transfer}=itinerary(plan,sources,zones);
    const el=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n};
@@ -435,7 +435,7 @@
    const remisesButton=button('Voir les remises à vérifier',openTurnIns);remisesButton.className='bq-turnins-link';panel.append(remisesButton);
    const progress=routeProgress(plan,sources,rows,zones);
    if(progress.entries.length){
-     const follow=el('section');follow.className='bq-follow';
+     const follow=el('section');follow.className='bq-follow';follow.tabIndex=-1;
      const completed=el('progress');completed.max=progress.entries.length;completed.value=progress.done;
      completed.setAttribute('aria-label','Étapes cochées dans la file locale');
      follow.append(el('h3','Jouer ma route'),el('b',progress.done+' / '+progress.entries.length+' étape(s) cochée(s) localement'),completed,
@@ -443,6 +443,7 @@
      const next=progress.next;
      if(next){
        follow.append(el('h4',next.kind==='running'?'Reprendre':'Prochaine étape'),el('p',next.src.title+' · '+next.step.minutes+' min prévues'));
+       if(openQuest&&next.step.id.startsWith('q:')&&context.remises.known){const journal=button('Voir cette quête dans le journal',()=>openQuest(next.step.id,'route'));journal.className='bq-journal-link';follow.append(journal);}
        if(next.local===undefined){
          const action=button('Ajouter et commencer',()=>updateState(next.step.id,1,'follow-next',true),room<=0);
          action.dataset.focus='follow-next';action.className='bq-follow-primary';
@@ -523,14 +524,15 @@
        b.setAttribute('aria-label',label+' · '+title);
        tools.append(b);
      }
-     card.append(place,tools);ordered.append(card);
+     if(openQuest&&step.id.startsWith('q:')&&context.remises.known&&last.questLog.some(q=>'q:'+q.id===step.id))card.append(button('Voir cette quête dans le journal',()=>openQuest(step.id,'route')));
+     card.dataset.routeItem=step.id;card.append(place,tools);ordered.append(card);
    });
    panel.append(ordered);
    const send=button('Vers la file · '+transfer.length+' ajout(s)',()=>save(plan,'file',transfer),!transfer.length||transfer.length>room);
    send.className='bq-transfer';
    panel.append(send,el('p',transfer.length>room?'File pleine. Libère des places avant le transfert.':'Seules les étapes retenues absentes de la file seront ajoutées, dans cet ordre. Les lignes existantes ne bougent pas.'));
  }
- function turnInsView(host,report,parts,stillCurrent,openAtlas){
+ function turnInsView(host,report,parts,stillCurrent,openAtlas,openQuest){
    const el=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n};
    const button=(label,fn)=>{const b=el('button',label);b.type='button';b.onclick=fn;return b};
    const summary=el('summary','Remises à vérifier'+(report.known?' · '+report.ready.length+' prête(s)':''));
@@ -567,7 +569,7 @@
        link.href='https://www.wowhead.com/forever/fr/quest='+item.id.slice(2);
        link.target='_blank';link.rel='noopener noreferrer';
        link.onclick=e=>{if(!stillCurrent()){e.preventDefault();feedback.textContent='Capture ou sélection modifiée. Rouvre les remises.';}};
-       card.append(link);
+       card.append(link);if(openQuest)card.append(button('Voir cette quête dans le journal',guard(()=>openQuest(item.id,'remises'))));
        if(item.zone)card.append(button('Voir l’Atlas · '+item.zoneLabel,guard(()=>openAtlas(item.zone))));
        group.append(card);
      }
@@ -683,12 +685,12 @@
    };
    document.addEventListener('binch:turn-ins',()=>openTurnIns(true));
    document.addEventListener('binch:turn-ins-return',()=>openTurnIns(false));
+   const reveal=(target)=>{if(!target)return;target.focus({preventScroll:true});requestAnimationFrame(()=>requestAnimationFrame(()=>target.scrollIntoView({block:'start',behavior:'instant'})));};
    const jump=()=>{
      auditPanel.open=false;remisesPanel.open=false;
      route.open=true;
-     const target=route.querySelector('[data-focus="follow-next"]:enabled')||route.querySelector('summary');
-     target?.focus();
-     target?.scrollIntoView({block:'center'});
+     const target=route.querySelector('.bq-follow')||route.querySelector('summary');
+     reveal(target);
    };
    document.addEventListener('binch:return-review',()=>{
      current=null;
@@ -700,13 +702,21 @@
      const focus=auditPanel.querySelector('summary')||box.querySelector('summary');
      focus.focus();focus.scrollIntoView({block:'start'});
    });
-   document.addEventListener('binch:plan-route',()=>{
+   document.addEventListener('binch:journal-return',e=>{
+     const d=e.detail;if(!d||!['route','remises'].includes(d.source))return;
+     try{if(JSON.stringify(identity(active()))!==JSON.stringify(d.identity))return;}catch{return;}
+     current=null;box.open=true;render();
+     if(d.source==='remises'){openTurnIns(false);const item=[...remisesPanel.querySelectorAll('[data-remise]')].find(x=>x.dataset.remise===d.id);if(item){item.tabIndex=-1;reveal(item);}}
+     else{auditPanel.open=false;remisesPanel.open=false;route.open=true;const item=[...route.querySelectorAll('[data-route-item]')].find(x=>x.dataset.routeItem===d.id);if(item){item.tabIndex=-1;reveal(item);}else jump();}
+   });
+   document.addEventListener('binch:plan-route',e=>{
      auditPanel.open=false;remisesPanel.open=false;
      current=null;
      box.open=true;
      route.open=true;
      render();
      if(host.firstElementChild)host.firstElementChild.open=false;
+     if(e.resume){jump();return;}
      route.querySelector('summary')?.focus();
      route.scrollIntoView({block:'start'});
    });
@@ -788,14 +798,18 @@
        returnView(auditPanel,context,plan,JSON.parse(raw)||{rows},(id,action)=>edit(id,'decision',[],{decision:action}),jump,message);
        const stillCurrent=()=>{try{return selected===key&&active()===profile&&localStorage.getItem(key)===raw&&
          JSON.stringify(turnIns(identity(key),capture(key),plan,rows,context.zones))===JSON.stringify(context.remises);}catch{return false;}};
+       const openQuest=(id,source)=>{
+         if(!stillCurrent()||key!==active()||!context.remises.known||!last.questLog.some(q=>'q:'+q.id===id)){status.textContent='Quête ou identité modifiée. Actualise le relevé actif.';return;}
+         document.dispatchEvent(new CustomEvent('binch:journal-quest',{detail:{id,source,identity:identity(key)}}));
+       };
        turnInsView(remisesPanel,context.remises,identity(key),stillCurrent,zone=>{
          const nav=document.querySelector('#app nav.nav button[data-page="progression"]');
          if(!nav)return;
          nav.click();
          document.dispatchEvent(new CustomEvent('binch:atlas-remise',{detail:{zone}}));
-       });
+       },key===profile?openQuest:null);
        routeView(route,plan,context,(next,focus,ids=[])=>edit(ids[0],'route',ids,{next,focus}),message,
-         (id,target,focus,insert=false)=>edit(id,'route-state',[],{next:plan,focus,transition:{id,target,insert}}),()=>openTurnIns(false));
+         (id,target,focus,insert=false)=>edit(id,'route-state',[],{next:plan,focus,transition:{id,target,insert}}),()=>openTurnIns(false),key===profile?openQuest:null);
        async function edit(id,action,ids=[],draft=null) {
          const commit = () => {
            if (selected !== key || active() !== profile || localStorage.getItem(key) !== raw ||

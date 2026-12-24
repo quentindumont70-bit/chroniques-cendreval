@@ -1,7 +1,7 @@
 /* La Binch / Journal de quêtes issu des SavedVariables (aucune quête inventée). */
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
-let filter='all',search='';let visible=[],exportVersion=0,pinInFlight=false,displayStamp='',displayReport=null;
+let filter='all',search='',back=null;let visible=[],exportVersion=0,pinInFlight=false,displayStamp='',displayReport=null;
 const clean=v=>typeof v==='string'?v.trim():'';
 const identityValue=v=>clean(v).normalize('NFC').toLowerCase();
 const questPinId=(q,identity)=>'quest:'+q.id+':'+encodeURIComponent(JSON.stringify(identity));
@@ -55,7 +55,9 @@ const questStatus=q=>q.conflict?'Indicateurs contradictoires':q.complete?'Prête
 function render(){
  const list=$('binch-command-quest-list'),state=$('binch-command-quest-status');if(!list||!state)return;
  const {last,report,stamp}=snapshot();displayStamp=stamp;displayReport=report;
- list.textContent='';visible=[];exportVersion++;const copy=$('binch-command-quest-copy'),fallback=$('binch-command-quest-export'),copyStatus=$('binch-command-quest-copy-status');if(copy)copy.disabled=true;if(fallback){fallback.hidden=true;fallback.value=''}if(copyStatus)copyStatus.textContent='';const pinStatus=$('binch-command-quest-pin-status');if(pinStatus)pinStatus.textContent='';
+ const returnControl=$('binch-command-quest-back');if(returnControl)document.querySelector?.('.binch-command-quest-actions')?.prepend(returnControl);list.textContent='';visible=[];exportVersion++;const copy=$('binch-command-quest-copy'),fallback=$('binch-command-quest-export'),copyStatus=$('binch-command-quest-copy-status');if(copy)copy.disabled=true;if(fallback){fallback.hidden=true;fallback.value=''}if(copyStatus)copyStatus.textContent='';const pinStatus=$('binch-command-quest-pin-status');if(pinStatus)pinStatus.textContent='';
+ const backButton=$('binch-command-quest-back');if(backButton){if(back&&(!report.known||JSON.stringify(back.identity)!==JSON.stringify(report.identity)))back=null;backButton.hidden=!back;if(back)backButton.textContent=back.source==='remises'?'Retour à cette remise':'Retour à cette étape';}
+ const card=document.querySelector?.('.binch-command-quests');if(card){card.querySelector('p').textContent=report.known?'Journal importé : quêtes et remises au dernier relevé, pas en direct.':'Journal non confirmé pour cette identité.';card.querySelector('.binch-command-warning').textContent=report.known?report.quests.length+' quête(s) · '+(report.old?'capture ancienne':'relevé daté'):'◈ Données non vérifiées';}
  if(!report.known){state.textContent=report.reason+' Importe GrimoireSync.lua pour récupérer les quêtes.';return}
  const {quests,identity}=report;
  const ready=quests.filter(q=>q.complete&&!q.conflict).length,conflicts=quests.filter(q=>q.conflict).length,unplanned=quests.filter(q=>!q.complete&&!q.conflict&&q.rank===undefined&&q.state===undefined).length;
@@ -65,7 +67,7 @@ function render(){
  if(!shown.length){const empty=document.createElement('p');empty.className='binch-command-quest-empty';empty.textContent='Aucune quête correspondant au filtre actuel.';list.append(empty);return}
  visible=shown;if(copy)copy.disabled=false;
  for(const quest of shown){
-  const row=document.createElement('div');row.className='binch-command-quest-entry';
+  const row=document.createElement('div');row.className='binch-command-quest-entry';row.id='binch-journal-entry-'+quest.id;row.tabIndex=-1;
   const mark=document.createElement('span');mark.className='binch-command-quest-mark';mark.textContent=quest.conflict?'!':quest.complete?'✓':'◇';if(quest.conflict)row.className+=' is-conflict';
   const content=document.createElement('div');const title=document.createElement('strong');title.textContent=quest.title;const meta=document.createElement('small');meta.textContent='#'+quest.id+' · '+questStatus(quest)+' · '+localLabel(quest,report);
   content.append(title,meta);
@@ -83,14 +85,14 @@ function render(){
    if(target)target.textContent=previous?'Quête retirée des épingles.':'Quête épinglée au parcours.';
    ($(btn.id)||$('binch-command-quest-filter'))?.focus?.();
   });
-  row.append(mark,content,btn);list.append(row);
+  row.append(mark,content,btn);list.append(row);if(back?.id==='q:'+quest.id){row.classList.add('is-linked');row.append($('binch-command-quest-back'));}
  }
 }
 function mount(){
  const host=$('page-command')?.querySelector('.binch-command'),discovery=$('binch-command-discoveries'),stats=host?.querySelector('.binch-command-stats');
  if(!host||$('binch-command-questlog'))return;
  const section=document.createElement('section');section.id='binch-command-questlog';section.className='binch-command-questlog';
- section.innerHTML='<div class="binch-command-label"><span>JOURNAL DE QUÊTES</span><span>GRIMOIRESYNC · SAUVEGARDE LOCALE</span></div><div class="binch-command-quest-heading"><h3>Mes quêtes <em>en cours</em></h3><button type="button" id="binch-command-quest-import">↻ Actualiser via GrimoireSync</button></div><div class="binch-command-quest-controls"><input type="search" id="binch-command-quest-search" placeholder="Rechercher une quête ou son ID" aria-label="Rechercher dans mes quêtes"><select id="binch-command-quest-filter" aria-label="Filtrer les quêtes"><option value="all">Toutes</option><option value="ready">Prêtes à rendre</option><option value="pinned">Épinglées</option><option value="pending">À poursuivre</option><option value="unplanned">À poursuivre · hors route et file</option><option value="conflicts">Contradictions</option></select></div><p id="binch-command-quest-status"></p><div class="binch-command-quest-actions"><button type="button" id="binch-command-quest-route">Préparer ma route</button><button type="button" id="binch-command-quest-turnins">Remises à vérifier</button></div><small>Les épingles de quête sont désormais séparées par identité complète. Les anciennes épingles non attribuées restent stockées, mais ne sont pas reprises automatiquement.</small><p id="binch-command-quest-pin-status" role="status"></p><button type="button" id="binch-command-quest-copy" disabled>Copier les quêtes de cette vue</button><p id="binch-command-quest-copy-status" role="status"></p><textarea id="binch-command-quest-export" aria-label="Liste des quêtes à copier manuellement" readonly hidden rows="5"></textarea><div id="binch-command-quest-list"></div>';
+ section.innerHTML='<div class="binch-command-label"><span>JOURNAL DE QUÊTES</span><span>GRIMOIRESYNC · SAUVEGARDE LOCALE</span></div><div class="binch-command-quest-heading"><h3>Mes quêtes <em>en cours</em></h3><button type="button" id="binch-command-quest-import">↻ Actualiser via GrimoireSync</button></div><div class="binch-command-quest-controls"><input type="search" id="binch-command-quest-search" placeholder="Rechercher une quête ou son ID" aria-label="Rechercher dans mes quêtes"><select id="binch-command-quest-filter" aria-label="Filtrer les quêtes"><option value="all">Toutes</option><option value="ready">Prêtes à rendre</option><option value="pinned">Épinglées</option><option value="pending">À poursuivre</option><option value="unplanned">À poursuivre · hors route et file</option><option value="conflicts">Contradictions</option></select></div><p id="binch-command-quest-status"></p><div class="binch-command-quest-actions"><button type="button" hidden id="binch-command-quest-back">Retour à mon étape</button><button type="button" id="binch-command-quest-route">Préparer ma route</button><button type="button" id="binch-command-quest-turnins">Remises à vérifier</button></div><small>Les épingles de quête sont désormais séparées par identité complète. Les anciennes épingles non attribuées restent stockées, mais ne sont pas reprises automatiquement.</small><p id="binch-command-quest-pin-status" role="status"></p><button type="button" id="binch-command-quest-copy" disabled>Copier les quêtes de cette vue</button><p id="binch-command-quest-copy-status" role="status"></p><textarea id="binch-command-quest-export" aria-label="Liste des quêtes à copier manuellement" readonly hidden rows="5"></textarea><div id="binch-command-quest-list"></div>';
  (discovery||stats)?.after(section);
  $('binch-command-quest-search').addEventListener('input',e=>{search=fold(e.target.value);render()});
  $('binch-command-quest-filter').addEventListener('change',e=>{filter=e.target.value;render()});
@@ -106,7 +108,20 @@ function mount(){
 });
  $('binch-command-quest-import').addEventListener('click',()=>{document.body.classList.remove('binch-command-focus');document.querySelector('#app nav.nav [data-page="sync"]')?.click()});
  document.addEventListener('binch:pins-changed',()=>{if(!pinInFlight)render()});
- const open=event=>{const hub=document.querySelector('#app nav.nav [data-page="hub"]');if(!hub)return;hub.click();requestAnimationFrame(()=>document.dispatchEvent(new Event(event)))};
+ const open=(event,detail)=>{const hub=document.querySelector('#app nav.nav [data-page="hub"]');if(!hub)return;document.body.classList.remove('binch-command-focus');hub.click();requestAnimationFrame(()=>document.dispatchEvent(new CustomEvent(event,{detail})))};
+ const reveal=target=>{if(!target)return;target.focus({preventScroll:true});requestAnimationFrame(()=>requestAnimationFrame(()=>target.scrollIntoView({block:'start',behavior:'instant'})));};
+ const showJournal=()=>{section.tabIndex=-1;reveal(section);};
+ const cardLink=document.querySelector?.('.binch-command-quests [data-command-link]');
+ if(cardLink){cardLink.removeAttribute('data-command-link');cardLink.textContent='Voir mon journal';cardLink.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();showJournal()},true);}
+ document.addEventListener('binch:journal-quest',e=>{
+   const d=e.detail,report=snapshot().report;
+   if(!d||!['route','remises'].includes(d.source)||!report.known||JSON.stringify(d.identity)!==JSON.stringify(report.identity)||!report.quests.some(q=>'q:'+q.id===d.id))return;
+   const nav=document.querySelector('#app nav.nav [data-page="command"]');if(!nav)return;
+   back={id:d.id,source:d.source,identity:report.identity};filter='all';search='';
+   $('binch-command-quest-search').value='';$('binch-command-quest-filter').value='all';
+   nav.click();render();const item=$('binch-journal-entry-'+d.id.slice(2));if(item)reveal(item);
+ });
+ $('binch-command-quest-back')?.addEventListener('click',()=>{if(!back)return;const d=back;back=null;open('binch:journal-return',d);});
  $('binch-command-quest-route')?.addEventListener('click',()=>open('binch:plan-route'));
  $('binch-command-quest-turnins')?.addEventListener('click',()=>open('binch:turn-ins'));
  document.addEventListener('binch:profile-updated',render);document.addEventListener('binch:route-changed',()=>{if(snapshot().stamp!==displayStamp)render()});
