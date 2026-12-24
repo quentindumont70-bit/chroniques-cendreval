@@ -47,12 +47,30 @@ with sync_playwright() as pw:
   submit('Appel fictif','task','2026-12-29',page=p,notes='Détail fictif conservé');assert 'Seul le titre' in p.locator('#capture-form-status').inner_text() and read(C)[0]['notes']=='Détail fictif conservé';task=read(T);assert len(task)==1 and read(C)[0]['status']=='sent'
   p.locator('#capture-form-status a').get_by_text('Ouvrir la priorité').click();p.wait_for_url('**/index.html#priority-*');assert p.locator('#priority-'+task[0]['id']).is_visible() and task[0]['text'] in p.locator('#priority-'+task[0]['id']).inner_text()
   p.goto(BASE+'capture.html');pending=read(C);pending[0]['status']='new';write(C,pending);p.reload();find('Appel fictif').get_by_role('button',name='Envoyer aux priorités').click();assert read(T)==task and read(C)[0]['status']=='sent'
+  # Independent review reproduction: date A written to Agenda, capture-status write fails.
+  submit('Date partielle fictive','agenda',page=p);partial=read(C)[0];assert partial['due']=='' and partial['status']=='new'
+  p.evaluate('''([key,id])=>{const original=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k===key&&JSON.parse(v).some(r=>r.id===id&&r.status==="sent")){Storage.prototype.setItem=original;throw new DOMException("Test fictif de quota","QuotaExceededError")}return original.call(this,k,v)}}''',[C,partial['id']])
+  item=find('Date partielle fictive');item.locator('input[type=date]').fill('2026-12-27');item.get_by_role('button',name='Ajouter à Agenda').click()
+  linked=[row for row in read(A) if row.get('captureId')==partial['id']];assert len(linked)==1 and linked[0]['date']=='2026-12-27' and read(C)[0]['status']=='new' and read(C)[0]['due']==''
+  item=find('Date partielle fictive');item.locator('input[type=date]').fill('2026-12-28');item.get_by_role('button',name='Ajouter à Agenda').click()
+  assert read(C)[0]['status']=='new' and read(C)[0]['due']=='' and [row for row in read(A) if row.get('captureId')==partial['id']]==linked
+  assert 'ancien contenu différent' in p.locator('#capture-form-status').inner_text() and linked[0]['id'] in p.locator('#capture-form-status a').get_by_text('Voir le rendez-vous déjà lié',exact=False).get_attribute('href')
+  p.screenshot(path=str(OUT/f'capture-divergence-{w}.png'));p.reload();item=find('Date partielle fictive');assert item.locator('input[type=date]').input_value()=='2026-12-27';item.get_by_role('button',name='Ajouter à Agenda').click()
+  assert read(C)[0]['status']=='sent' and read(C)[0]['due']=='2026-12-27' and [row for row in read(A) if row.get('captureId')==partial['id']]==linked
+  # Restore an old partial capture with different destination; do not make a new linked priority.
+  originalC=read(C);changed=[dict(x,target='task',title='Titre divergent fictif',status='new') if x['id']==partial['id'] else x for x in originalC];write(C,changed);p.reload();find('Titre divergent fictif').get_by_role('button',name='Envoyer aux priorités').click()
+  assert read(T)==task and read(C)==changed and 'autre destination' in p.locator('#capture-form-status').inner_text()
+  assert linked[0]['id'] in p.locator('#capture-form-status a').get_by_text('Voir le rendez-vous déjà lié',exact=False).get_attribute('href')
+  # Different notes in the same Agenda capture are a conflict; existing row must not be changed.
+  changed=[dict(x,notes='Notes divergentes fictives',status='new') if x['id']==partial['id'] else x for x in originalC];write(C,changed);p.reload();find('Date partielle fictive').get_by_role('button',name='Ajouter à Agenda').click()
+  assert read(C)==changed and [row for row in read(A) if row.get('captureId')==partial['id']]==linked and 'ancien contenu différent' in p.locator('#capture-form-status').inner_text()
+  write(C,originalC);p.reload()
   # Captured legacy malformed date is editable; never transferred until a real date is entered.
   pending=read(C);pending.insert(0,dict(id='legacy-date-fictive',title='Ancien rendez-vous fictif',target='agenda',due='2026-02-31',notes='',status='new',createdAt='2026-12-24T09:00:00Z'));write(C,pending);p.reload()
-  item=find('Ancien rendez-vous fictif');assert 'Échéance à vérifier' in item.inner_text();item.locator('input[type=date]').fill('2026-12-30');item.get_by_role('button',name='Ajouter à Agenda').click();assert len(read(A))==2 and read(A)[0]['date']=='2026-12-30'
+  item=find('Ancien rendez-vous fictif');assert 'Échéance à vérifier' in item.inner_text();item.locator('input[type=date]').fill('2026-12-30');item.get_by_role('button',name='Ajouter à Agenda').click();assert len(read(A))==3 and read(A)[0]['date']=='2026-12-30'
   # Invalid destination is not overwritten; capture retained. Repair fixture then explicit retry.
   good=read(A);invalid=[dict(good[0],title='x'*121)];write(A,invalid);submit('Réservation fictive','agenda','2026-12-31',p);assert read(A)==invalid and read(C)[0]['status']=='new' and 'reste à traiter' in p.locator('#capture-form-status').inner_text()
-  write(A,good);find('Réservation fictive').get_by_role('button',name='Ajouter à Agenda').click();assert len(read(A))==3 and read(C)[0]['status']=='sent'
+  write(A,good);find('Réservation fictive').get_by_role('button',name='Ajouter à Agenda').click();assert len(read(A))==4 and read(C)[0]['status']=='sent'
   # Long notes do not get silently truncated to the destination limit.
   previous=read(A);longnote='n'*801;submit('Notes longues fictives','agenda','2026-12-31',p,notes=longnote);assert read(A)==previous and read(C)[0]['notes']==longnote and read(C)[0]['status']=='new' and '800 caractères' in p.locator('#capture-form-status').inner_text()
   # A category without a transfer does not claim a new module record.

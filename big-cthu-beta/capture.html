@@ -16,19 +16,46 @@ function element(tag,text,cls){const el=document.createElement(tag);el.textConte
 const taskValid=t=>t&&typeof t.id==='string'&&t.id.length<=120&&typeof t.text==='string'&&t.text.length<=160&&(t.done===undefined||typeof t.done==='boolean');
 const agendaValid=x=>x&&typeof x.id==='string'&&typeof x.title==='string'&&x.title.length>0&&x.title.length<=120&&realDate(x.date)&&(!x.time||/^([01]\d|2[0-3]):[0-5]\d$/.test(x.time))&&['perso','maison','musique','sport','travail','autre'].includes(x.category)&&(!x.notes||String(x.notes).length<=800);
 function destinationRead(target){const key=target==='task'?TASK:AGENDA,max=target==='task'?500:1000,check=target==='task'?taskValid:agendaValid;try{const raw=localStorage.getItem(key),rows=raw===null?[]:JSON.parse(raw);if(!Array.isArray(rows)||rows.length>max||!rows.every(check)||new Set(rows.map(x=>x.id)).size!==rows.length)return null;return{key,max,check,raw,rows}}catch{return null}}
-function destinationRecord(x){if(x.target!=='task'&&x.target!=='agenda')return null;const t=destinationRead(x.target);if(!t)return null;const rows=t.rows.filter(v=>v.captureId===x.id);return rows.length===1&&rows[0].id?rows[0]:null}
-function destinationLink(x){const row=destinationRecord(x);if(!row)return null;const a=element('a',x.target==='task'?'Ouvrir la priorité':'Ouvrir le rendez-vous');a.href=x.target==='task'?'./index.html#priority-'+encodeURIComponent(row.id):'./agenda.html#event='+encodeURIComponent(row.id);return a}
-function destinationReason(x){if(x.target==='agenda'&&x.title.length>120)return 'Le titre Agenda dépasse 120 caractères. Modifie la capture avant l’envoi.';if(x.target==='agenda'&&(x.notes||'').length>800)return 'Les notes Agenda dépassent 800 caractères. La capture complète reste à traiter.';if(x.target==='agenda'&&!realDate(x.due))return 'Une date réelle est requise pour Agenda.';return 'La destination n’a pas confirmé l’enregistrement. La capture reste à traiter.'}
+function payloadMatches(x,row,target=x.target){
+ if(!row)return false;
+ if(target==='task')return row.text===x.title;
+ if(target==='agenda')return row.title===x.title&&row.date===x.due&&(row.notes||'')===(x.notes||'');
+ if(target==='musique')return row.mode==='musique'&&row.title===x.title.trim()&&row.note===String(x.notes||'');
+ return false;
+}
+function destinationRecord(x,target=x.target){if(target!=='task'&&target!=='agenda')return null;const t=destinationRead(target);if(!t)return null;const rows=t.rows.filter(v=>v.captureId===x.id);return rows.length===1&&rows[0].id?rows[0]:null}
+function linkedStudioRecord(x){try{const rows=JSON.parse(localStorage.getItem(STUDIO)??'[]');if(!Array.isArray(rows))return null;const found=rows.filter(v=>v&&v.id===studioId(x));return found.length===1&&found[0].mode==='musique'&&typeof found[0].title==='string'&&typeof found[0].note==='string'?found[0]:null}catch{return null}}
+function otherDestination(x){try{for(const [target,key] of [['task',TASK],['agenda',AGENDA],['musique',STUDIO]]){if(target===x.target)continue;const rows=JSON.parse(localStorage.getItem(key)??'[]');if(!Array.isArray(rows))return 'unknown';if(rows.some(v=>v&&(target==='musique'?v.id===studioId(x):v.captureId===x.id)))return target}return null}catch{return 'unknown'}}
+function destinationLink(x){
+ const candidates=[x.target,...['task','agenda','musique'].filter(t=>t!==x.target)];
+ for(const target of candidates){const row=target==='musique'?linkedStudioRecord(x):destinationRecord(x,target);if(!row)continue;
+  const exact=target===x.target&&payloadMatches(x,row,target),label=target==='task'?(exact?'Ouvrir la priorité':'Voir la priorité déjà liée (ancien contenu)'):target==='agenda'?(exact?'Ouvrir le rendez-vous':'Voir le rendez-vous déjà lié (ancien contenu)'):(exact?'Ouvrir dans le Studio':'Voir le projet Studio déjà lié (ancien contenu)');
+  const a=element('a',label);a.href=target==='task'?'./index.html#priority-'+encodeURIComponent(row.id):target==='agenda'?'./agenda.html#event='+encodeURIComponent(row.id):'./musique.html#studio='+encodeURIComponent(row.id);return a;
+ }
+ return null;
+}
+function destinationReason(x){
+ const other=otherDestination(x);
+ if(other&&other!=='unknown')return 'Conflit : cette capture possède déjà une autre destination liée. Aucun envoi ni changement effectué ; vérifie l’ancien enregistrement.';
+ if(other==='unknown')return 'Une autre destination est illisible. Impossible de vérifier les anciens liens ; la capture reste à traiter.';
+ const row=x.target==='musique'?linkedStudioRecord(x):destinationRecord(x);
+ if(row&&!payloadMatches(x,row))return 'Conflit : la destination liée contient un ancien contenu différent. Aucun remplacement ni nouvel envoi ; la capture reste à traiter.';
+ if(x.target==='agenda'&&x.title.length>120)return 'Le titre Agenda dépasse 120 caractères. Modifie la capture avant l’envoi.';
+ if(x.target==='agenda'&&(x.notes||'').length>800)return 'Les notes Agenda dépassent 800 caractères. La capture complète reste à traiter.';
+ if(x.target==='agenda'&&!realDate(x.due))return 'Une date réelle est requise pour Agenda.';
+ return 'La destination n’a pas confirmé l’enregistrement. La capture reste à traiter.';
+}
+
 function destinationSuccess(x){return 'Destination confirmée. Capture transférée.'+(x.target==='task'&&(x.notes||x.due)?' Seul le titre est envoyé aux priorités ; date et notes restent dans cette capture.':'')}
 function destination(x){
- if(x.target!=='task'&&x.target!=='agenda'||!captureFresh())return false;
+ if(x.target!=='task'&&x.target!=='agenda'||!captureFresh()||otherDestination(x)!==null)return false;
  const t=destinationRead(x.target);if(!t)return false;const a=t.rows,found=a.filter(v=>v.captureId===x.id);
- if(found.length)return found.length===1&&!!found[0].id;
+ if(found.length)return found.length===1&&!!found[0].id&&payloadMatches(x,found[0]);
  if(x.target==='agenda'&&(!realDate(x.due)||x.title.length>120||(x.notes||'').length>800))return false;
  if(a.length>=t.max)return false;
  const id=crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random();const data=x.target==='task'?{id,text:x.title,done:false,captureId:x.id}:{id,title:x.title,date:x.due,time:'',category:'perso',notes:x.notes||'',captureId:x.id};
  if(!t.check(data)||a.some(v=>v.id===id))return false;
- try{const raw=JSON.stringify([data,...a]);if(localStorage.getItem(t.key)!==t.raw)return false;localStorage.setItem(t.key,raw);return localStorage.getItem(t.key)===raw&&destinationRecord(x)?.id===id}catch{return false}
+ try{const raw=JSON.stringify([data,...a]);if(localStorage.getItem(t.key)!==t.raw)return false;localStorage.setItem(t.key,raw);const confirmed=destinationRecord(x);return localStorage.getItem(t.key)===raw&&confirmed?.id===id&&payloadMatches(x,confirmed)&&otherDestination(x)===null}catch{return false}
 }
 
 const STUDIO='big-cthu-v2-passions-v1';
@@ -39,7 +66,7 @@ function studioLink(x){
  return a
 }
 function sendToStudio(x){
- if(!captureFresh()||x.target!=='musique'||x.status!=='new'||typeof x.id!=='string'||!/^[A-Za-z0-9._-]{1,112}$/.test(x.id))return false;
+ if(!captureFresh()||otherDestination(x)!==null||x.target!=='musique'||x.status!=='new'||typeof x.id!=='string'||!/^[A-Za-z0-9._-]{1,112}$/.test(x.id))return false;
  try{
   const raw=localStorage.getItem(STUDIO),a=JSON.parse(raw??'[]');
   const studioValid=y=>y&&typeof y.id==='string'&&y.id.length>0&&y.id.length<=120&&
@@ -50,7 +77,7 @@ function sendToStudio(x){
    ['planned','active','done'].includes(y.status);
   if(!Array.isArray(a)||a.length>1500||!a.every(studioValid)||new Set(a.map(y=>y.id)).size!==a.length)return false;
   const id=studioId(x), existing=a.find(y=>y.id===id);
-  if(existing)return existing.mode==='musique';
+  if(existing)return payloadMatches(x,existing,'musique');
   if(a.length>=1500)return false;
   const now=new Date();
   const date=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
@@ -58,7 +85,7 @@ function sendToStudio(x){
   if(!studioValid(row))return false;
   const saved=JSON.stringify([...a,row]);
   if(localStorage.getItem(STUDIO)!==raw)return false;localStorage.setItem(STUDIO,saved);
-  return localStorage.getItem(STUDIO)===saved
+  return localStorage.getItem(STUDIO)===saved&&payloadMatches(x,linkedStudioRecord(x),'musique')&&otherDestination(x)===null
  }catch(e){return false}
 }
 let editingId=null, parkedDraft=null;
@@ -85,7 +112,7 @@ function alreadyCopied(x){
 }
 function editCapture(x){
  if(editingId){$('title').focus();return}
- if(alreadyCopied(x)){formStatus('Modification indisponible : vérifie si la capture a déjà été envoyée.');return}
+ if(alreadyCopied(x)){formStatus('Modification indisponible : vérifie l’ancien enregistrement lié. Rien ne sera remplacé.',x,true);return}
  parkedDraft={};for(const id of ['title','target','due','notes'])parkedDraft[id]=$(id).value;parkedDraft.open=$('captureMore').open;
  editingId=x.id;
  for(const id of ['title','target','due','notes'])$(id).value=x[id]||'';
@@ -102,10 +129,10 @@ function finishEdit(){
  $('capture-submit').textContent='Capturer';
  $('clear').textContent='Effacer la saisie';
 }
-function render(){const host=$('list');host.replaceChildren();if(captureBlocked){host.append(element('p','Captures non affichées : stockage illisible, aucune suppression effectuée.','muted'));return}const filter=$('filter').value;const selected=items.filter(i=>filter==='inbox'?i.status==='new':filter==='all'||i.target===filter);if(!selected.length){host.append(element('p','Aucune capture ici pour le moment.','muted'));return}selected.forEach(x=>{const focused=!!focusedId&&x.id===focusedId;const item=element('div','','item'+(focused?' is-focused':'')),content=element('div');if(focused){item.tabIndex=-1;item.setAttribute('aria-label','Capture sélectionnée : '+x.title)}content.append(element('strong',x.title),element('small',' · '+targetLabels[x.target]+' · '+(x.status==='sent'?'envoi historique':x.status==='done'?'archivée':'à traiter')));if(x.notes)content.append(element('p',x.notes));if(x.due)content.append(element('small',realDate(x.due)?'Échéance : '+x.due:'Échéance à vérifier'));const actions=element('div','','buttons');if(x.status==='new'&&(x.target==='task'||x.target==='agenda')){const send=element('button',x.target==='agenda'?'Ajouter à Agenda':'Envoyer aux priorités','outline');send.type='button';let dueInput=null;if(x.target==='agenda'&&!realDate(x.due)){const label=element('label','Date de l’événement (obligatoire)','capture-send-date');dueInput=element('input');dueInput.type='date';dueInput.required=true;dueInput.setAttribute('aria-label','Date pour '+x.title);label.append(dueInput);actions.append(label)}send.addEventListener('click',()=>{const date=dueInput?dueInput.value:x.due;const selected=dueInput?{...x,due:date}:x;if(x.target==='agenda'&&!realDate(date)){if(dueInput){dueInput.focus();dueInput.reportValidity()}formStatus('Une date réelle est requise pour Agenda.',x,true);return}if(destination(selected)){if(save(items.map(v=>v.id===x.id?{...v,due:selected.due,status:'sent'}:v))){render();formStatus(destinationSuccess(selected),selected,true)}else formStatus('Destination confirmée, statut de capture non confirmé. Un nouvel essai ne créera pas de doublon.',selected,true)}else formStatus(destinationReason(selected),selected,true)});actions.append(send)}if(x.target==='musique'&&x.status==='new'){
+function render(){const host=$('list');host.replaceChildren();if(captureBlocked){host.append(element('p','Captures non affichées : stockage illisible, aucune suppression effectuée.','muted'));return}const filter=$('filter').value;const selected=items.filter(i=>filter==='inbox'?i.status==='new':filter==='all'||i.target===filter);if(!selected.length){host.append(element('p','Aucune capture ici pour le moment.','muted'));return}selected.forEach(x=>{const focused=!!focusedId&&x.id===focusedId;const item=element('div','','item'+(focused?' is-focused':'')),content=element('div');if(focused){item.tabIndex=-1;item.setAttribute('aria-label','Capture sélectionnée : '+x.title)}content.append(element('strong',x.title),element('small',' · '+targetLabels[x.target]+' · '+(x.status==='sent'?'envoi historique':x.status==='done'?'archivée':'à traiter')));if(x.notes)content.append(element('p',x.notes));if(x.due)content.append(element('small',realDate(x.due)?'Échéance : '+x.due:'Échéance à vérifier'));const actions=element('div','','buttons');if(x.status==='new'&&(x.target==='task'||x.target==='agenda')){const send=element('button',x.target==='agenda'?'Ajouter à Agenda':'Envoyer aux priorités','outline');send.type='button';let dueInput=null;if(x.target==='agenda'&&!realDate(x.due)){const label=element('label','Date de l’événement (obligatoire)','capture-send-date');dueInput=element('input');dueInput.type='date';dueInput.required=true;dueInput.setAttribute('aria-label','Date pour '+x.title);const prior=destinationRecord(x,'agenda');if(prior&&realDate(prior.date)){dueInput.value=prior.date;label.textContent='Date de l’événement (déjà liée : '+prior.date+')';}label.append(dueInput);actions.append(label)}send.addEventListener('click',()=>{const date=dueInput?dueInput.value:x.due;const selected=dueInput?{...x,due:date}:x;if(x.target==='agenda'&&!realDate(date)){if(dueInput){dueInput.focus();dueInput.reportValidity()}formStatus('Une date réelle est requise pour Agenda.',x,true);return}if(destination(selected)){if(save(items.map(v=>v.id===x.id?{...v,due:selected.due,status:'sent'}:v))){render();formStatus(destinationSuccess(selected),selected,true)}else formStatus('Destination confirmée, statut de capture non confirmé. Un nouvel essai ne créera pas de doublon.',selected,true)}else formStatus(destinationReason(selected),selected,true)});actions.append(send)}if(x.target==='musique'&&x.status==='new'){
  const send=element('button','Envoyer au Studio','outline');send.type='button';
  send.addEventListener('click',()=>{
-  if(!sendToStudio(x)){alert('Le Studio n’a pas confirmé la sauvegarde. La capture reste à traiter.');return}
+  if(!sendToStudio(x)){formStatus(destinationReason(x),x,true);return}
   if(!save(items.map(v=>v.id===x.id?{...v,status:'sent'}:v)))return;
   render();
   const result=$('studio-transfer-result');
@@ -114,12 +141,12 @@ function render(){const host=$('list');host.replaceChildren();if(captureBlocked)
   result.querySelector('a')?.focus()
  });actions.append(send)
 }
-if(x.status==='sent'&&['task','agenda'].includes(x.target)){const link=destinationLink(x);if(link)actions.append(link);else content.append(element('small','Destination non retrouvée ou illisible. Aucun nouvel envoi automatique.','muted'))}if(x.target==='musique'&&x.status==='sent')actions.append(studioLink(x));
+if(x.status==='sent'&&['task','agenda'].includes(x.target)){const link=destinationLink(x);if(link)actions.append(link);else content.append(element('small','Destination non retrouvée ou illisible. Aucun nouvel envoi automatique.','muted'))}if(x.target==='musique'&&x.status==='sent'){const link=destinationLink(x);if(link)actions.append(link);else content.append(element('small','Destination non retrouvée ou illisible. Aucun nouvel envoi automatique.','muted'))}
 if(x.status==='new'&&!['inbox','task','agenda','musique'].includes(x.target))content.append(element('small','Capture classée ici ; aucun transfert automatique.','muted'));if(x.status==='new'){const edit=element('button','Modifier','outline');edit.type='button';edit.addEventListener('click',()=>editCapture(x));actions.append(edit)}
 if(x.status!=='done'){const archive=element('button','Archiver','outline');archive.type='button';archive.addEventListener('click',()=>{if(save(items.map(v=>v.id===x.id?{...v,status:'done'}:v)))render()});actions.append(archive)}const remove=element('button','Supprimer','danger');remove.type='button';remove.addEventListener('click',()=>{if(!confirm('Supprimer cette capture de la boîte ? Les éléments déjà envoyés ne seront pas supprimés.'))return;if(save(items.filter(v=>v.id!==x.id)))render()});actions.append(remove);item.append(content,actions);host.append(item)})}
 $('form').addEventListener('submit',e=>{e.preventDefault();if(editingId){
  const previous=items.find(v=>v.id===editingId&&v.status==='new');
- if(!previous||alreadyCopied(previous)){finishEdit();formStatus('Cette capture n’est plus modifiable ici.');return}
+ if(!previous||alreadyCopied(previous)){formStatus('Cette capture n’est plus modifiable ici. Ta saisie reste présente : copie-la ou annule la modification.',previous,true);return}
  const updated={...previous,title:$('title').value.trim(),target:$('target').value,due:$('due').value,notes:$('notes').value.trim()};
  if(!valid(updated))return;
  if(save(items.map(v=>v.id===editingId?updated:v))){finishEdit();render();formStatus('Capture mise à jour. ',updated);$('title').focus()}

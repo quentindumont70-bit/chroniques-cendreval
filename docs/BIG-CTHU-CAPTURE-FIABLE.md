@@ -9,3 +9,5 @@ Le stockage de captures ne filtre ou ne tronque plus silencieusement les enregis
 ## Vérification
 - `npm run test:big-cthu`, `npm run build:pages`, `node scripts/stage-big-cthu-beta.mjs`.
 - `CHROMIUM_PATH=/chemin/chromium python tests/big-cthu-capture-fiable.py` : vrai parcours trois formats, uniquement fixtures locales, médias et trafic externe bloqués.
+
+La reprise d'un transfert partiel confirme seulement le contenu réellement projeté : titre pour Priorités ; titre, date et notes pour Agenda. Les modifications indépendantes du module de destination ne sont pas écrasées. Si un autre transfert existe, ou si date/titre/notes diffèrent du record lié, la capture reste à traiter et propose l'ancien lien sans refaire l'envoi. La reprise d'un Agenda sans date propose la date déjà liée.
