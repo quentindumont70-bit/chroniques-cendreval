@@ -5,7 +5,7 @@
  * browser-side secret here. Simulated sessions live exclusively in tests.
  */
 import {createHash,randomUUID} from 'node:crypto';
-import {exact,validTool,validTitle,validId,validItemDate,validActive,MAX_ITEMS,emptyWorkspace,readPortable,encodePortable,fail} from './schema.mjs';
+import {exact,validTool,validTitle,validId,validItemDate,validActive,validDate,validReplyLabel,validFollowup,followupReady,MAX_ITEMS,MAX_FOLLOWUPS,emptyWorkspace,readPortable,encodePortable,fail} from './schema.mjs';
 import {validRevision} from './sqlite-store.mjs';
 
 const limits={issuer:256,subject:256};
@@ -53,16 +53,67 @@ function applyMutation(state,change){
   do{id=randomUUID();}while(state.items.some(item=>item.id===id));
   return {...state,items:[...state.items,{id,tool:change.tool,title:change.title,date:change.date,done:false}]};
  }
- if(change.kind==='remove'||change.kind==='toggle')requireShape(change,['kind','id']);
+ if(change.kind==='remove')requireShape(change,Object.hasOwn(change,'confirmation')?['kind','id','confirmation']:['kind','id']);
+ else if(change.kind==='toggle')requireShape(change,['kind','id']);
  else if(change.kind==='edit')requireShape(change,['kind','id','title','date']);
+ else if(change.kind==='track')requireShape(change,['kind','id','actionTitle','replyLabels']);
+ else if(change.kind==='untrack')requireShape(change,['kind','id','confirmation']);
+ else if(change.kind==='follow-action')requireShape(change,['kind','id','done']);
+ else if(change.kind==='follow-reopen')requireShape(change,['kind','id','replyId']);
+ else if(['follow-remind','follow-receive'].includes(change.kind))requireShape(change,['kind','id','replyId','date']);
  else fail('INVALID_REQUEST','Commande non reconnue.');
  if(!validId(change.id))fail('INVALID_REQUEST','Identifiant d’élément invalide.');
  // This search is only inside a single trusted tenant's workspace.
  // The response for another tenant's ID is identical to a missing ID.
  const current=state.items.find(item=>item.id===change.id&&state.active.includes(item.tool));
  if(!current)fail('NOT_FOUND','Élément indisponible.');
- if(change.kind==='remove')return {...state,items:state.items.filter(item=>item.id!==change.id)};
- if(change.kind==='toggle')return {...state,items:state.items.map(item=>item.id===change.id?{...item,done:!item.done}:item)};
+ const f=state.version===2?state.followups.find(x=>x.taskId===current.id):null;
+ if(change.kind==='track'){
+  if(current.tool!=='maison'||current.done||f||(state.followups||[]).length>=MAX_FOLLOWUPS||!validTitle(change.actionTitle)||
+   !Array.isArray(change.replyLabels)||change.replyLabels.length<1||change.replyLabels.length>2||![...change.replyLabels].every(validReplyLabel))
+   fail('INVALID_REQUEST','Action ou réponses à suivre invalides.');
+  const followup={taskId:current.id,action:{title:change.actionTitle,done:false},replies:change.replyLabels.map(label=>({id:randomUUID(),label,receivedAt:'',remindedAt:''}))};
+  if(!validFollowup(followup))fail('INVALID_REQUEST','Les réponses doivent être distinctes.');
+  return {...state,version:2,followups:[...(state.followups||[]),followup]};
+ }
+ if(change.kind==='untrack'){
+  if(!f)fail('NOT_FOUND','Suivi indisponible.');
+  if(change.confirmation!=='UNTRACK_FOLLOWUP')fail('CONFIRM_REQUIRED','Confirme le retrait du suivi.');
+  return {...state,followups:state.followups.filter(x=>x.taskId!==current.id)};
+ }
+ if(['follow-action','follow-remind','follow-receive','follow-reopen'].includes(change.kind)){
+  if(!f)fail('NOT_FOUND','Suivi indisponible.');
+  if(current.done)fail('INVALID_REQUEST','Rouvre la démarche avant de la modifier.');
+  let updated;
+  if(change.kind==='follow-action'){
+   if(typeof change.done!=='boolean')fail('INVALID_REQUEST','État de l’action invalide.');
+   updated={...f,action:{...f.action,done:change.done}};
+  }else{
+   if(!validId(change.replyId))fail('INVALID_REQUEST','Identifiant de réponse invalide.');
+   const reply=f.replies.find(r=>r.id===change.replyId);
+   if(!reply)fail('NOT_FOUND','Réponse indisponible.');
+   if(change.kind==='follow-reopen'){
+    if(!reply.receivedAt)fail('INVALID_REQUEST','Réponse déjà en attente.');
+    updated={...f,replies:f.replies.map(r=>r.id===reply.id?{...r,receivedAt:''}:r)};
+   }else{
+    if(reply.receivedAt||!validDate(change.date))fail('INVALID_REQUEST','Réponse déjà reçue ou date invalide.');
+    const field=change.kind==='follow-remind'?'remindedAt':'receivedAt';
+    updated={...f,replies:f.replies.map(r=>r.id===reply.id?{...r,[field]:change.date}:r)};
+   }
+  }
+  return {...state,followups:state.followups.map(x=>x.taskId===current.id?updated:x)};
+ }
+ if(change.kind==='remove'){
+  if(f&&change.confirmation!=='REMOVE_TRACKED_TASK')fail('CONFIRM_REQUIRED','Confirme le retrait de la démarche et de son suivi.');
+  if(!f&&Object.hasOwn(change,'confirmation'))fail('INVALID_REQUEST','Confirmation inattendue.');
+  const next={...state,items:state.items.filter(item=>item.id!==change.id)};
+  if(state.version===2)next.followups=state.followups.filter(x=>x.taskId!==current.id);
+  return next;
+ }
+ if(change.kind==='toggle'){
+  if(!current.done&&f&&!followupReady(f))fail('INVALID_REQUEST','Termine l’action et reçois les réponses avant de clôturer.');
+  return {...state,items:state.items.map(item=>item.id===change.id?{...item,done:!item.done}:item)};
+ }
  if(!validTitle(change.title)||!validItemDate(current.tool,change.date))fail('INVALID_REQUEST','Titre ou date invalide.');
  return {...state,items:state.items.map(item=>item.id===change.id?{...item,title:change.title,date:change.date}:item)};
 }

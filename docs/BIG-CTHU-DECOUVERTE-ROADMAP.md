@@ -225,9 +225,9 @@ pas l'espace actuel. Une restauration V1/V2 qui remplacerait une
 copie V3 demande une confirmation spécifique. Les anciennes UI
 V1/V2 ne savent pas lire le format 2 : pour un retour arrière,
 sauvegarder d'abord la V3 intégrale, puis utiliser seulement si
-nécessaire l'export de compatibilité. Le banc serveur #493 reste
-au format 1 et **n'est pas connecté** à cette preview ; une migration
-serveur V3 serait un chantier distinct. Aucun compte réel, paiement,
+nécessaire l'export de compatibilité. Le banc serveur #493 restait
+au format 1 ; le chantier suivant ajoute le format 2 (voir ci-dessous).
+Le banc **n'est pas connecté** à cette preview. Aucun compte réel, paiement,
 synchronisation, mail ou donnée personnelle.
 
 ### Recette comparable, gestes effectivement exécutés
@@ -268,3 +268,25 @@ du balisage HTML.
 
 Ne pas fusionner cette pile de preview vers Pages sans décision
 explicite. Prévisualisation propriétaire séparée uniquement.
+
+
+## Socle commercial : reprendre un dossier V3 sur deux appareils (banc uniquement)
+
+Validation locale de la portabilité complète V3 : le service
+isolé comprend la nouvelle structure de démarches, applique les
+règles de fermeture/réouverture et contrôle la révision sur chaque
+écriture. La preuve Chromium transfère volontairement la
+sauvegarde JSON issue de l'interface actuelle dans la fixture
+HTTP puis la restaure sur un deuxième navigateur. Un conflit
+sur deux modifications concurrentes est refusé avec HTTP 409,
+avant restauration explicite de la dernière copie et réapplication
+du seul geste attendu. Le dossier retrouve action faite, relance
+A et réponse B sans écraser de donnée ; un autre espace fictif
+reste inchangé. Le frontend statique propriétaire n'a pas
+changé et n'est relié à aucun service.
+
+Ce palier est une preuve technique reproductible, pas une
+fonction commercialisable ni un essai d'authentification.
+Voir `product-lab/big-cthu/README.md`. Étape suivante :
+client de reprise et conflit visible, avec fournisseurs et
+vrais comptes de test uniquement après décision explicite.

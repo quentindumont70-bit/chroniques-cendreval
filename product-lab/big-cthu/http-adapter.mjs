@@ -4,10 +4,12 @@
  * route or preview connection. A test owns the loopback HTTP server.
  */
 import {TextDecoder} from 'node:util';
-import {plain,WorkspaceError} from './schema.mjs';
+import {plain,WorkspaceError,MAX_BACKUP_BYTES} from './schema.mjs';
 
 export const SESSION_COOKIE='__Host-big-cthu-session';
-export const MAX_BODY_BYTES=550_000;
+// JSON.stringify escapes a portable JSON string by at most 2x; leave
+// room for the command envelope. The inner portable limit is independent.
+export const MAX_BODY_BYTES=MAX_BACKUP_BYTES*2+4096;
 const WORKSPACE='/api/me/workspace',EXPORT=WORKSPACE+'/export';
 const MUTATIONS=new Set(['create','mutate','import','delete']);
 const STATUS={
