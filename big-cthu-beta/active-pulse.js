@@ -122,7 +122,8 @@ function render(){
  const compact=selectedKind==='all'?matchedCompact:selectedKind==='Urgentes'?matchedUrgentCompact:selectedKind==='Aujourd’hui'?compactToday:selectedKind==='Semaine'?compactWeek:selectedKind==='Sans date'?compactUndated:selectedKind==='Actifs'?compactActive:Math.min(available,2);
  root.replaceChildren();
  const count=$('activePulseCount');if(count)count.textContent=available===visible.length?available+' action'+(available>1?'s':'')+' retrouvée'+(available>1?'s':''):available+' actions · '+visible.length+' affichées';
- const heroCount=$('cinemaPulseCount');if(heroCount)heroCount.textContent=total===0?(warnings?'Certaines actions indisponibles':'Aucune action en attente'):total+' action'+(total>1?'s':'')+' à reprendre';
+ const heroCount=$('cinemaPulseCount');const localCount=$('cockpitLocalCount');if(localCount)localCount.textContent=total?total+' action'+(total===1?'':'s')+' à reprendre':warnings?'Actions à vérifier':'Aucune action en attente';
+ if(heroCount)heroCount.textContent=total===0?(warnings?'Certaines actions indisponibles':'Aucune action en attente'):total+' action'+(total>1?'s':'')+' à reprendre';
  if(!visible.length)root.append(node('p',warnings?'Certaines données sont illisibles : impossible de garantir que tout est à jour.':searchTerm?'Aucune action ne correspond à la recherche. Efface le filtre pour revenir aux rappels.':selectedKind==='all'?'Aucune action en attente dans tes modules locaux. Tu peux simplement continuer ta journée.':'Aucune action en attente dans cette catégorie.','muted'));
  const pinAction=(reference)=>{if(!pins||!reference)return;const outcome=pins.toggle(reference);pinMessage=outcome.message;if(outcome.ok)render();else{const status=$('activePulsePinStatus');if(status)status.textContent=pinMessage}};
  const pinnedHost=$('activePulsePinned'),pinnedWrap=$('activePulsePinnedWrap');
