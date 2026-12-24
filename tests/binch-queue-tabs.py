@@ -56,6 +56,26 @@ with sync_playwright() as pw:
     b.wait_for_function("document.querySelector('#bq-route .bq-follow').textContent.includes('1 en cours')")
     b.evaluate("key=>navigator.locks.request(key,()=>true)",key)
     assert b.evaluate("key=>JSON.parse(localStorage[key]).rows[0].state",key)==1
+    # A newer queue snapshot wins over a pending decision, with no phantom undo.
+    b.locator('#bq-return > summary').click()
+    a.evaluate("key=>{navigator.locks.request(key,()=>new Promise(resolve=>window.releaseDecision=resolve))}",key)
+    a.wait_for_function('!!window.releaseDecision')
+    b.locator('[data-decision="p:a"]').click()
+    a.evaluate('''key=>{
+       const data=JSON.parse(localStorage[key])
+       data.rows[0].state=0
+       localStorage[key]=JSON.stringify(data)
+       releaseDecision()
+    }''',key)
+    b.evaluate("key=>navigator.locks.request(key,()=>true)",key)
+    assert b.evaluate("key=>JSON.parse(localStorage[key]).rows[0].state",key)==0
+    assert b.evaluate("key=>!JSON.parse(localStorage[key]).decisions",key)
+    b.locator('[data-decision="p:a"]').click()
+    b.get_by_role('button',name='Annuler ma dernière décision').wait_for()
+    a.wait_for_function("document.querySelector('li select').selectedIndex===2")
+    a.locator('li select').select_option(index=0)
+    b.wait_for_function("document.querySelector('li select').selectedIndex===0")
+    assert b.evaluate("key=>JSON.parse(localStorage[key]).decisions.length",key)==0
     # Hold a queued edit while another writer replaces the original snapshot.
     a.evaluate("""key => {navigator.locks.request(key,()=>new Promise(resolve=>window.release=resolve))}""",key)
     a.wait_for_function('!!window.release')

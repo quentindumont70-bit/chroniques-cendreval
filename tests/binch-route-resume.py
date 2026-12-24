@@ -86,6 +86,8 @@ with sync_playwright() as pw:
   press(card.get_by_role('button',name='Reprendre ma route',exact=True))
   assert 'Reprendre' in route.locator('.bq-follow').inner_text()
   hit('Terminer l’étape en cours')
+  # Queue writes complete asynchronously after the Web Lock is granted.
+  p.wait_for_function("k=>JSON.parse(localStorage[k]).rows[0]?.state===2",arg=key)
   assert data()['rows']==[{'id':'q:43','state':2}]
   assert '1 / 3 étapes cochées' in card.inner_text() and 'Delta' in card.inner_text()
   assert data()['route']==plan_before
