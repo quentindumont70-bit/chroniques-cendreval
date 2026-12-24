@@ -46,7 +46,7 @@ function collect(expanded=false,limit=8,kind='all',term='',pinned=[],scope=null)
  const stop=[end.getFullYear(),String(end.getMonth()+1).padStart(2,'0'),String(end.getDate()).padStart(2,'0')].join('-');
  const nearDate=new Date(now);nearDate.setDate(nearDate.getDate()+2);
  const near=[nearDate.getFullYear(),String(nearDate.getMonth()+1).padStart(2,'0'),String(nearDate.getDate()).padStart(2,'0')].join('-');
- const results=[],pinnedItems=[],summaryItems=[];
+ const results=[],pinnedItems=[],summaryItems=[],dailyGroups={today:[],late:[],future:[],undated:[],captures:[]};
  let warnings=0,total=0,compactVisible=0,urgentCompact=0,urgentTotal=0;
  const counts={},matchCounts={};
  const isActive=(source,item)=>(source.kind==='Maison'||source.kind==='Musique')&&item.status==='doing'||source.kind==='Musique'&&item.status==='active';
@@ -68,13 +68,13 @@ function collect(expanded=false,limit=8,kind='all',term='',pinned=[],scope=null)
   let selected=[];
   if(source.kind==='Stock')selected=rows.filter(x=>x&&typeof x.name==='string'&&x.name.trim()&&x.name.length<=90&&validDate(x.date)&&x.date<=stop&&['DLC','DDM'].includes(x.kind)&&(x.kind==='DLC'||x.date>=oldestDDM)).sort((a,b)=>(a.kind==='DLC'?0:1)-(b.kind==='DLC'?0:1)||a.date.localeCompare(b.date)).map(x=>({id:typeof x.id==='string'&&x.id.length>0&&x.id.length<=120?x.id:'',title:x.name,date:x.date,rank:x.kind==='DLC'?(x.date<=today?0:x.date<=near?1:5):8,next:x.kind+' · '+(x.date<today?(x.kind==='DLC'?'Date limite dépassée : ':'DDM dépassée, qualité à vérifier : '):'Échéance : ')+x.date}));
   if(source.kind==='Agenda')selected=rows.filter(x=>x&&typeof x.title==='string'&&x.title.trim()&&x.title.length<=120&&validDate(x.date)&&x.date>=today&&x.date<=stop&&(!x.time||/^([01]\d|2[0-3]):[0-5]\d$/.test(x.time))&&(x.date>today||!x.time||x.time>=clock)).sort((a,b)=>(a.date+' '+(a.time||'00:00')).localeCompare(b.date+' '+(b.time||'00:00'))).map(x=>({id:typeof x.id==='string'&&x.id.length>0&&x.id.length<=120?x.id:'',title:x.title,date:x.date,rank:x.date===today?1:4,next:'Le '+x.date+(x.time?' · '+x.time:'')}));
-  if(source.kind==='Captures')selected=rows.filter(x=>x&&x.status==='new'&&typeof x.title==='string'&&x.title.trim()&&x.title.length<=140).map(x=>({id:typeof x.id==='string'&&x.id.length>0&&x.id.length<=120?x.id:'',title:x.title,rank:4,next:x.target==='agenda'?'À envoyer vers Agenda':x.target==='task'?'À envoyer vers Priorités':'À traiter dans Capture'}));
+  if(source.kind==='Captures')selected=rows.filter(x=>x&&x.status==='new'&&typeof x.title==='string'&&x.title.trim()&&x.title.length<=140).map(x=>({id:typeof x.id==='string'&&x.id.length>0&&x.id.length<=120?x.id:'',title:x.title,rank:4,next:x.target==='agenda'?'À envoyer vers Agenda':x.target==='task'?'À envoyer vers Priorités':x.target==='maison'?'À envoyer vers Maison':'À traiter dans Capture'}));
   if(source.kind==='Priorités')selected=rows.filter(x=>x&&typeof x.text==='string'&&x.text.trim()&&x.text.length<=160&&!x.done).map(x=>({id:typeof x.id==='string'&&x.id.length>0&&x.id.length<=120?x.id:'',title:x.text,rank:2,next:''}));
   if(source.kind==='Maison')selected=rows.filter(x=>x&&typeof x.name==='string'&&x.name.trim()&&x.name.length<=120&&['todo','doing'].includes(x.status)).map(x=>{
    const due=validDate(x.due)?x.due:'';
    const notes=typeof x.notes==='string'?x.notes.slice(0,180):'';
    const rank=due&&due<=today?1:due&&due<=near?1.5:x.priority==='haute'?2:x.status==='doing'?3:6;
-   return {id:typeof x.id==='string'&&x.id.length>0&&x.id.length<=120?x.id:'',title:x.name,rank,due,status:x.status,next:(due?'Date cible : '+due+(notes?' · ':''):'')+notes};
+   return {id:typeof x.id==='string'&&x.id.length>0&&x.id.length<=120?x.id:'',title:x.name,rank,due,dateInvalid:!!x.due&&!due,status:x.status,next:(due?'Date cible : '+due+(notes?' · ':''):'')+notes};
   }).sort((a,b)=>a.rank-b.rank||(a.due||'9999').localeCompare(b.due||'9999')||(a.status==='doing'?0:1)-(b.status==='doing'?0:1));
   if(source.kind==='Musique')selected=rows.filter(x=>x&&x.mode==='musique'&&['active','planned'].includes(x.status)&&typeof x.title==='string'&&x.title.trim()&&x.title.length<=140) .sort((a,b)=>(a.status==='active'?0:1)-(b.status==='active'?0:1)||String(b.date||'').localeCompare(String(a.date||''))).map(x=>({id:typeof x.id==='string'&&x.id.length>0&&x.id.length<=120?x.id:'',title:x.title,status:x.status,rank:x.status==='active'?5:7,next:typeof x.note==='string'?x.note.slice(0,180):''}));
   if(source.kind==='Jeux')selected=rows.filter(x=>x&&x.done===false&&typeof x.game==='string'&&x.game.length<=60&&typeof x.text==='string'&&x.text.trim()&&x.text.length<=180).map(x=>({id:typeof x.id==='string'&&x.id.length>0&&x.id.length<=80?x.id:'',title:x.game,rank:9,next:x.text}));
@@ -105,13 +105,19 @@ function collect(expanded=false,limit=8,kind='all',term='',pinned=[],scope=null)
   matchedUrgentCompact+=shown.slice(0,source.limit).filter(item=>item.rank<=2).length;
   const toCard=item=>({...item,timeGroup:period(source,item),kind:source.kind,favoriteKey:favoriteKey(source,item),favorite:pinnedItem(source,item),url:source.kind==='Maison'&&item.id?'./maison.html#job='+encodeURIComponent(item.id):source.kind==='Agenda'&&item.id?'./agenda.html#event='+encodeURIComponent(item.id):source.kind==='Captures'&&item.id?'./capture.html#capture='+encodeURIComponent(item.id):source.kind==='Priorités'&&item.id?'#priority-'+encodeURIComponent(item.id):source.kind==='Musique'&&item.id?'./musique.html#studio='+encodeURIComponent(item.id):source.kind==='Stock'&&item.id?'./garde-manger.html#food='+encodeURIComponent(item.id):source.kind==='Jeux'&&item.id?'#session='+encodeURIComponent(item.id):source.url});
   pinnedItems.push(...selected.filter(item=>pinnedItem(source,item)).map(toCard));
-  if(scope)summaryItems.push(...selected.slice().sort((a,b)=>a.rank-b.rank).slice(0,2).map(toCard));
+  if(scope){
+   summaryItems.push(...selected.slice().sort((a,b)=>a.rank-b.rank).slice(0,2).map(toCard));
+   // Local calendar projection only. Keep the existing detailed action list and its ranking unchanged.
+   const daily=source.kind==='Agenda'?rows.filter(x=>x&&typeof x.title==='string'&&x.title.trim()&&x.title.length<=120&&validDate(x.date)&&x.date>=today&&x.date<=stop&&(!x.time||/^([01]\d|2[0-3]):[0-5]\d$/.test(x.time))).map(x=>({id:typeof x.id==='string'&&x.id.length>0&&x.id.length<=120?x.id:'',title:x.title,date:x.date,time:x.time||'',passed:x.date===today&&!!x.time&&x.time<clock,rank:0})):selected;
+   if(source.kind!=='Priorités')for(const item of daily){const card=toCard(item),group=source.kind==='Captures'?'captures':card.timeGroup==='week'||card.timeGroup==='later'?'future':card.timeGroup;dailyGroups[group]?.push(card)}
+  }
   const ordered=shown.slice().sort((a,b)=>(a.rank<=2?0:1)-(b.rank<=2?0:1)||(a.rank<=2&&b.rank<=2?a.rank-b.rank:0)||Number(pinnedItem(source,b))-Number(pinnedItem(source,a))||a.rank-b.rank);
   for(const item of ordered.slice(0,expanded?limit:source.limit))results.push(toCard(item));
  }
  counts.Urgentes=urgentTotal;
  counts['Aujourd’hui']=todayTotal;counts.Semaine=weekTotal;counts['Sans date']=undatedTotal;counts.Actifs=activeTotal;
- return {summaryItems:summaryItems.sort((a,b)=>a.rank-b.rank).slice(0,2),items:results.sort((a,b)=>a.rank-b.rank),pinnedItems:pinnedItems.sort((a,b)=>(a.rank<=2?0:1)-(b.rank<=2?0:1)||a.rank-b.rank),warnings,total,compactVisible,counts,urgentCompact,matchCounts,matchedTotal,matchedCompact,matchedUrgent,matchedUrgentCompact,matchedToday,matchedWeek,matchedUndated,compactToday,compactWeek,compactUndated,matchedActive,compactActive};
+ for(const group of ['today','late','future'])dailyGroups[group].sort((a,b)=>Number(!!a.passed)-Number(!!b.passed)||String(a.date||a.due||'').localeCompare(String(b.date||b.due||''))||String(a.time||'99:99').localeCompare(String(b.time||'99:99'))||a.rank-b.rank);
+ return {dailyGroups,summaryItems:summaryItems.sort((a,b)=>a.rank-b.rank).slice(0,2),items:results.sort((a,b)=>a.rank-b.rank),pinnedItems:pinnedItems.sort((a,b)=>(a.rank<=2?0:1)-(b.rank<=2?0:1)||a.rank-b.rank),warnings,total,compactVisible,counts,urgentCompact,matchCounts,matchedTotal,matchedCompact,matchedUrgent,matchedUrgentCompact,matchedToday,matchedWeek,matchedUndated,compactToday,compactWeek,compactUndated,matchedActive,compactActive};
 }
 function node(tag,text,className){
  const x=document.createElement(tag);
@@ -120,17 +126,25 @@ function node(tag,text,className){
  return x;
 }
 let expanded=false,selectedKind='all',pageSize=8,searchTerm='',pinMessage='',searchFrame=false,nowSignature='';
-function renderLocalNow(scope,items,total,warnings){
- const panel=$('dailyNow'),list=$('dailyNowList'),status=$('dailyNowStatus'),all=$('dailyNowAll');
- if(!panel||!list||!status||!all)return;
+const DAY_GROUPS=[['today','Aujourd’hui'],['late','Retards'],['future','À venir'],['undated','Sans date'],['captures','À classer']];
+let dayChoice='',dayLimit=2;
+function dateLabel(date){return validDate(date)?date.split('-').reverse().join('/'):''}
+function renderLocalNow(scope,groups,priorityCount,warnings){
+ const panel=$('dailyNow'),list=$('dailyNowList'),status=$('dailyNowStatus'),all=$('dailyNowAll'),tabs=$('dailyNowTabs'),more=$('dailyNowMore');
+ if(!panel||!list||!status||!all||!tabs||!more)return;
  panel.hidden=!scope;
- if(!scope){if(nowSignature){list.replaceChildren();status.textContent='';nowSignature=''}return}
- const message=scope.unknown?'Choix des tentacules illisible : seules les priorités et les captures sont lues.':warnings?'Certaines données sont illisibles ; ce fil peut être incomplet.':total?(total===1?'Une action à reprendre.':items.length+' prochaines actions sur '+total+' · tentacules actives et outils transversaux.'):'Aucune action enregistrée à reprendre ici. Commence où tu en as besoin.';
- const cards=items.map(item=>({url:item.url,title:item.title,label:(item.timeGroup==='late'?'En retard · ':item.timeGroup==='today'&&item.kind!=='Priorités'?'Aujourd’hui · ':item.timeGroup==='week'?'Cette semaine · ':'')+item.kind}));
- const signature=JSON.stringify({message,cards});
+ if(!scope){if(nowSignature){list.replaceChildren();tabs.replaceChildren();status.textContent='';nowSignature=''}dayChoice='';dayLimit=2;return}
+ const count=DAY_GROUPS.reduce((n,[k])=>n+groups[k].length,0);
+ const message=scope.unknown?'Choix des tentacules illisible : seules les priorités et les captures sont lues.':warnings?'Certaines données sont illisibles ; ce fil peut être incomplet.':count?'Dates, tâches et idées de tes outils actifs. Tes priorités restent dans leur liste ci-dessous.':priorityCount?'Aucun rendez-vous, échéance ou capture ici. '+(priorityCount===1?'Ta priorité est ci-dessous.':'Tes '+priorityCount+' priorités sont ci-dessous.'):'Aucune action enregistrée ici. Ajoute une priorité ou un rendez-vous quand tu en as besoin.';
+ if(!DAY_GROUPS.some(([k])=>k===dayChoice&&groups[k].length)){dayChoice=DAY_GROUPS.find(([k])=>groups[k].length)?.[0]||'';dayLimit=2}
+ const rows=groups[dayChoice]||[],limit=Math.min(rows.length,dayLimit);
+ const cards=rows.slice(0,limit).map(item=>{const day=dateLabel(item.date||item.due),label=item.kind==='Agenda'?(item.time?(item.passed?'Heure passée · ':'')+item.time:'Sans heure')+(day?' · '+day:'')+' · Agenda':item.kind==='Captures'?'Capture à classer':(day?day+' · ':item.dateInvalid?'Date à vérifier · ':'')+item.kind;return{url:item.url,title:item.title,label,next:['Captures','Jeux','Stock'].includes(item.kind)?item.next:''}});
+ const signature=JSON.stringify({message,cards,groupCounts:DAY_GROUPS.map(([k])=>groups[k].length),dayChoice,dayLimit});
  if(signature!==nowSignature){
-  nowSignature=signature;status.textContent=message;list.replaceChildren();
-  for(const item of cards){const link=node('a','');link.href=item.url;link.append(node('small',item.label),node('strong',item.title));list.append(link)}
+  nowSignature=signature;status.textContent=message;list.replaceChildren();tabs.replaceChildren();tabs.hidden=!count;
+  for(const [k,label] of DAY_GROUPS){const button=node('button',label+' · '+groups[k].length);button.type='button';button.setAttribute('aria-pressed',String(dayChoice===k));button.disabled=!groups[k].length;button.onclick=()=>{dayChoice=k;dayLimit=2;render();tabs.children[DAY_GROUPS.findIndex(([id])=>id===k)]?.focus?.({preventScroll:true})};tabs.append(button)}
+  for(const item of cards){const link=node('a','');link.href=item.url;link.append(node('small',item.label),node('strong',item.title));if(item.next)link.append(node('small',item.next));list.append(link)}
+  more.hidden=limit===rows.length&&dayLimit===2;more.textContent=limit<rows.length?'Afficher '+Math.min(8,rows.length-limit)+' de plus ('+limit+' / '+rows.length+')':'Replier la liste ('+rows.length+')';more.setAttribute('aria-expanded',String(dayLimit>2));more.onclick=()=>{dayLimit=limit<rows.length?Math.min(rows.length,dayLimit+8):2;render();more.focus?.({preventScroll:true})};
  }
  all.onclick=()=>{selectedKind='all';searchTerm='';expanded=false;pageSize=8;render()};
 }
@@ -147,8 +161,8 @@ function render(){
  const scope=scopedKinds();
  if(scope&&SOURCES.some(source=>source.kind===selectedKind)&&!scope.kinds.has(selectedKind)){selectedKind='all';expanded=false;pageSize=8}
  const pinState=scope?{...allPins,ids:allPins.ids.filter(reference=>scope.kinds.has(String(reference).split(':')[0]))}:allPins;
- const {summaryItems,items,pinnedItems,warnings,total,compactVisible,counts,urgentCompact,matchCounts,matchedTotal,matchedCompact,matchedUrgent,matchedUrgentCompact,matchedToday,matchedWeek,matchedUndated,compactToday,compactWeek,compactUndated,matchedActive,compactActive}=collect(expanded,pageSize,selectedKind,searchTerm,pinState.ids,scope);
- renderLocalNow(scope,summaryItems,total,warnings);
+ const {dailyGroups,items,pinnedItems,warnings,total,compactVisible,counts,urgentCompact,matchCounts,matchedTotal,matchedCompact,matchedUrgent,matchedUrgentCompact,matchedToday,matchedWeek,matchedUndated,compactToday,compactWeek,compactUndated,matchedActive,compactActive}=collect(expanded,pageSize,selectedKind,searchTerm,pinState.ids,scope);
+ renderLocalNow(scope,dailyGroups,counts.Priorités||0,warnings);
  const visible=(selectedKind==='all'?items:selectedKind==='Urgentes'?items.filter(item=>item.rank<=2):selectedKind==='Aujourd’hui'?items.filter(item=>['late','today'].includes(item.timeGroup)):selectedKind==='Semaine'?items.filter(item=>['late','today','week'].includes(item.timeGroup)):selectedKind==='Sans date'?items.filter(item=>item.timeGroup==='undated'):selectedKind==='Actifs'?items.filter(item=>['Maison','Musique'].includes(item.kind)&&['doing','active'].includes(item.status)):items.filter(item=>item.kind===selectedKind)).slice().sort((a,b)=>(a.rank<=2?0:1)-(b.rank<=2?0:1)||(a.rank<=2&&b.rank<=2?a.rank-b.rank:0)||Number(b.favorite)-Number(a.favorite)||a.rank-b.rank);
  const available=selectedKind==='all'?matchedTotal:selectedKind==='Urgentes'?matchedUrgent:selectedKind==='Aujourd’hui'?matchedToday:selectedKind==='Semaine'?matchedWeek:selectedKind==='Sans date'?matchedUndated:selectedKind==='Actifs'?matchedActive:(matchCounts[selectedKind]||0);
  const compact=selectedKind==='all'?matchedCompact:selectedKind==='Urgentes'?matchedUrgentCompact:selectedKind==='Aujourd’hui'?compactToday:selectedKind==='Semaine'?compactWeek:selectedKind==='Sans date'?compactUndated:selectedKind==='Actifs'?compactActive:Math.min(available,2);

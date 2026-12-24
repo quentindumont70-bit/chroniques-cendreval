@@ -55,7 +55,7 @@ async function boot(page, initial = {}) {
     URL: { createObjectURL: () => 'blob:mock', revokeObjectURL() {} },
     Blob: class {}, setTimeout() {},
   }, { filename: page, timeout: 1500 });
-  return { get, memory, alerts, setFull: (value) => { full = value; }, setFailedKey: (value) => { failedKey = value; }, setUncertainKey: (key) => { failNextReadback=key; },
+  return { get, memory, alerts, enableLocks: (locked=false) => {navigator.locks={request:(_name,_options,fn)=>Promise.resolve(fn(locked?null:{}))}}, setFull: (value) => { full = value; }, setFailedKey: (value) => { failedKey = value; }, setUncertainKey: (key) => { failNextReadback=key; },
     setNetwork: (online) => { navigator.onLine = online; for (const fn of windowEvents[online ? 'online' : 'offline'] ?? []) fn(); } };
 }
 
@@ -797,4 +797,18 @@ test('Local: uncertain completion reconciles exact state, without alerts or seco
  h.setUncertainKey(key);await h.get('localCycleTodo').children[0].children[1].fire('click');assert.equal(JSON.parse(h.memory.get(key))[0].done,true);assert.equal(h.get('localCycleTodo').children.length,0);assert.equal(h.alerts.length,0);
  h.get('newtask').value='Saisie détaillée fictive';await h.get('cockpitViewFull').fire('click');await h.get('taskform').fire('submit');assert.equal(JSON.parse(h.memory.get(key)).length,1);assert.equal(h.get('newtask').value,'Saisie détaillée fictive');
  await h.get('priorityReload').fire('click');await h.get('cockpitViewLocal').fire('click');assert.equal(h.get('localCycleDone').children[0].children[0].textContent,'Fictive');assert.match(h.get('localCycleStatus').textContent,/sauvegarde confirmée/);assert.equal(h.alerts.length,0);
+});
+
+test('Capture→Maison : action explicite, absence de verrou et verrou occupé refusent, transfert exact unique',async()=>{
+ const cap='big-cthu-v2-inbox-v1',maison='big-cthu-v2-maison-v1';const h=await boot('capture.html');h.get('title').value='Filtre fictif';h.get('target').value='maison';h.get('due').value='2026-12-25';h.get('notes').value='Note fictive';await h.get('form').fire('submit');
+ const pending=JSON.parse(h.memory.get(cap))[0];assert.equal(pending.status,'new');assert.equal(h.memory.has(maison),false);
+ const button=()=>h.get('list').children[0].children[1].children[0];await button().fire('click');assert.equal(h.memory.has(maison),false);assert.match(h.get('capture-storage-status').textContent,/ne permet pas de sécuriser/);
+ h.enableLocks(true);await button().fire('click');assert.equal(h.memory.has(maison),false);assert.equal(JSON.parse(h.memory.get(cap))[0].status,'new');
+ await h.get('capture-reload').fire('click');h.enableLocks();await button().fire('click');const row=JSON.parse(h.memory.get(maison))[0];assert.equal(row.id,'capture-maison-'+pending.id);assert.equal(row.due,'2026-12-25');assert.equal(row.notes,'Note fictive');assert.equal(JSON.parse(h.memory.get(cap))[0].status,'sent');
+ const recovered=await boot('capture.html',{[cap]:h.memory.get(cap),[maison]:h.memory.get(maison)});assert.equal(recovered.get('list').children[0].children[1].children.some(x=>x.textContent==='Créer le chantier Maison'),false);assert.equal(JSON.parse(recovered.memory.get(maison)).length,1);
+});
+test('Capture→Maison : statut source non confirmé, relecture puis reprise du même chantier sans doublon',async()=>{
+ const cap='big-cthu-v2-inbox-v1',maison='big-cthu-v2-maison-v1',h=await boot('capture.html');h.enableLocks();h.get('title').value='Chantier fictif';h.get('target').value='maison';h.get('due').value='';h.get('notes').value='Note fictive';await h.get('form').fire('submit');
+ h.setFailedKey(cap);const button=()=>h.get('list').children[0].children[1].children[0];await button().fire('click');const stored=h.memory.get(maison);assert.equal(JSON.parse(stored).length,1);assert.equal(JSON.parse(h.memory.get(cap))[0].status,'new');
+ h.setFailedKey(null);await h.get('capture-reload').fire('click');await button().fire('click');assert.equal(h.memory.get(maison),stored);assert.equal(JSON.parse(h.memory.get(cap))[0].status,'sent');
 });

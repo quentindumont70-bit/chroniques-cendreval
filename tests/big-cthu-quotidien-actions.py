@@ -37,17 +37,17 @@ with sync_playwright() as pw:
    c.close();continue
   # The actual rank and direct target are reused; the summary is independent of detailed filter state.
   assert p.locator('#dailyNow').is_visible()
-  now=p.locator('#dailyNowList');assert now.locator('a').count()==2
-  assert 'Rendez-vous fictif' in now.inner_text() and 'Envoyer un devis fictif' in now.inner_text()
+  now=p.locator('#dailyNowList');assert now.locator('a').count()==1
+  assert 'Rendez-vous fictif' in now.inner_text() and 'Envoyer un devis fictif' not in now.inner_text() and 'Envoyer un devis fictif' in p.locator('#localCycleTodo').inner_text()
   assert 'Yaourt fictif' not in now.text_content() and 'Projet studio fictif' not in now.text_content()
   assert now.locator('a').first.get_attribute('href')=='./agenda.html#event=rdv1'
   assert p.locator('#dailyNowAll').is_visible()
   assert p.locator('#cockpitLocalWelcome .cthu-local-first a[href="#activePulse"]').is_hidden()
   # A real action from the first screen opens and focuses the exact priority.
-  now.get_by_text('Envoyer un devis fictif').click();assert p.locator('#priority-p1').is_visible()
+  p.locator('#localCycleTodo').get_by_text('Envoyer un devis fictif').click();assert p.locator('#priority-p1').is_visible()
   p.once('dialog',lambda dialog: dialog.accept() if dialog.message=='Marquer cette priorité comme terminée ?' else dialog.dismiss())
   p.locator('#priority-p1 input[type=checkbox]').check();assert p.evaluate('k=>JSON.parse(localStorage.getItem(k))[0].done',TASK)
-  assert 'Envoyer un devis fictif' not in now.inner_text() and 'Capture fictive' in now.inner_text()
+  assert 'Envoyer un devis fictif' not in now.inner_text() and '0 à faire' in p.locator('#localCycleCount').inner_text();p.locator('#dailyNowTabs').get_by_role('button',name='À classer · 1',exact=True).click();assert 'Capture fictive' in now.inner_text();p.locator('#dailyNowTabs').get_by_role('button',name='Aujourd’hui · 1',exact=True).click()
   p.locator('#dailyNowAll').click();assert p.locator('#activePulseList').is_visible()
   detail=p.locator('#activePulseList')
   assert 'Projet studio fictif' not in detail.inner_text() and 'Repeindre le mur fictif' not in detail.inner_text() and 'Yaourt fictif' not in detail.inner_text()

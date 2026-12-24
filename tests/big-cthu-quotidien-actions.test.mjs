@@ -8,7 +8,7 @@ function fixture(scope,view='local',overrides={}){
  const today=new Date(),date=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
  const records={[K.tasks]:[{id:'t',text:'Fictive',done:false}],[K.agenda]:[{id:'a',title:'RDV fictif',date}], [K.captures]:[{id:'c',title:'Capture fictive',status:'new'}], [K.maison]:[{id:'m',name:'Maison fictive',status:'doing',due:date}],[K.music]:[{id:'x',title:'Studio fictif',mode:'musique',status:'active'}],[K.pantry]:[{name:'Stock fictif',kind:'DLC',date}],[K.games]:[{game:'Jeu fictif',text:'Session fictive',done:false}]};
  Object.assign(records,overrides);const queried=[];let writes=0;
- const els=new Map();const node=()=>({children:[],textContent:'',hidden:false,append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x},setAttribute(){}});for(const id of ['activePulseList','dailyNow','dailyNowList','dailyNowStatus','dailyNowAll','activePulseCategory','activePulsePinPick','activePulsePinButton'])els.set(id,node());
+ const els=new Map();const node=()=>({children:[],textContent:'',hidden:false,append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x},setAttribute(){}});for(const id of ['activePulseList','dailyNow','dailyNowList','dailyNowStatus','dailyNowAll','dailyNowTabs','dailyNowMore','activePulseCategory','activePulsePinPick','activePulsePinButton'])els.set(id,node());
  const document={body:{dataset:{cockpitView:view,localPulseScope:scope}},getElementById:id=>els.get(id),createElement:node,readyState:'loading',addEventListener(){}};
  const box={document,window:{addEventListener(){},BigCthuActionFavorites:{read:()=>({ids:['Maison:m','Musique:x','Priorités:t'],blocked:false})}},localStorage:{getItem(k){queried.push(k);return JSON.stringify(records[k]??null)},setItem(){writes++}},Date};
  vm.runInNewContext(script.slice(0,script.lastIndexOf('})();'))+'globalThis.collectScoped=(kind="all",term="")=>collect(false,8,kind,term,[],scopedKinds());globalThis.render=render;})();',box);
@@ -20,7 +20,7 @@ test('local scope only reads selected families and transverse actions; top diges
  assert.deepEqual(new Set(f.queried),new Set([K.agenda,K.tasks,K.captures]));
  assert.equal(f.writes(),0);
  f.box.render();const pick=f.els.get('activePulsePinPick');assert.ok(pick.children.every(x=>!String(x.value).startsWith('Maison:')&&!String(x.value).startsWith('Musique:')));
- assert.equal(f.els.get('dailyNowList').children.length,2);
+ assert.equal(f.els.get('dailyNowList').children.length,1);assert.deepEqual(d.dailyGroups.today.map(x=>x.kind),['Agenda']);assert.deepEqual(d.dailyGroups.captures.map(x=>x.kind),['Captures']);assert.equal(f.els.get('dailyNowTabs').children.length,5);
 });
 test('unreadable family selection fails closed to transverse scope, no stored preference rewritten',()=>{
  for(const bad of ['broken','null','["maison","maison"]','["musique"]']){
@@ -38,4 +38,16 @@ test('inactive families cannot populate empty local summary, detailed list, coun
  const f=fixture('[]','local',{[K.tasks]:[],[K.captures]:[]}),d=f.collect();assert.equal(d.total,0);assert.deepEqual(d.summaryItems,[]);
  f.box.render();assert.equal(f.els.get('dailyNowList').children.length,0);assert.match(f.els.get('dailyNowStatus').textContent,/Aucune action/);
  assert.deepEqual(new Set(f.queried),new Set([K.tasks,K.captures]));assert.ok(f.els.get('activePulsePinPick').children.every(x=>!String(x.value).startsWith('Maison:')&&!String(x.value).startsWith('Musique:')));
+});
+
+test('Ma journée: heures, dates, catégories et compteurs distincts sans dupliquer les priorités',()=>{
+ const now=new Date(),date=n=>{const d=new Date(now);d.setDate(d.getDate()+n);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+ const f=fixture('["agenda","maison","nutrition","gaming"]','local',{[K.agenda]:[{id:'late',title:'Rdv hier',date:date(-1),time:'12:00'},{id:'early',title:'Rdv matin',date:date(0),time:'00:00'},{id:'lateToday',title:'Rdv soir',date:date(0),time:'23:59'},{id:'future',title:'Rdv demain',date:date(1),time:'08:30'}],[K.maison]:[{id:'late',name:'Maison en retard',status:'todo',due:date(-2)},{id:'future',name:'Maison plus tard',status:'todo',due:date(30)},{id:'none',name:'Sans date',status:'doing'},{id:'invalid',name:'Date inconnue',status:'doing',due:'invalid'}]});
+ const d=f.collect('all','introuvable');assert.equal(d.items.length,0);assert.deepEqual(new Set(d.dailyGroups.today.map(x=>x.title)),new Set(['Rdv soir','Stock fictif','Rdv matin']));assert.ok(d.dailyGroups.today.some(x=>x.time==='23:59'));if(d.dailyGroups.today.find(x=>x.title==='Rdv matin').passed)assert.equal(d.dailyGroups.today.at(-1).title,'Rdv matin');
+ assert.deepEqual(d.dailyGroups.late.map(x=>x.title),['Maison en retard']);assert.deepEqual(d.dailyGroups.future.map(x=>x.title),['Rdv demain','Maison plus tard']);assert.ok(d.dailyGroups.undated.some(x=>x.dateInvalid===true&&x.title==='Date inconnue'));assert.ok(d.dailyGroups.undated.some(x=>x.kind==='Jeux'));assert.deepEqual(d.dailyGroups.captures.map(x=>x.title),['Capture fictive']);assert.ok(Object.values(d.dailyGroups).flat().every(x=>x.kind!=='Priorités'&&x.title!=='Rdv hier'&&x.kind!=='Musique'));
+ f.box.render();const tabs=f.els.get('dailyNowTabs');tabs.children[1].onclick();assert.equal(f.els.get('dailyNowList').children[0].href,'./maison.html#job=late');tabs.children[4].onclick();assert.equal(f.els.get('dailyNowList').children[0].href,'./capture.html#capture=c');assert.equal(f.writes(),0);
+});
+
+test('Ma journée: groupe volumineux paginé et sans utilisation du détail filtré',()=>{
+ const now=new Date(),date=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');const agenda=Array.from({length:12},(_,i)=>({id:String(i),title:'Exemple '+i,date}));const f=fixture('["agenda"]','local',{[K.agenda]:agenda});f.box.render();assert.equal(f.els.get('dailyNowList').children.length,2);const more=f.els.get('dailyNowMore');assert.match(more.textContent,/2 \/ 12/);more.onclick();assert.equal(f.els.get('dailyNowList').children.length,10);more.onclick();assert.equal(f.els.get('dailyNowList').children.length,12);more.onclick();assert.equal(f.els.get('dailyNowList').children.length,2);assert.equal(f.writes(),0);
 });
