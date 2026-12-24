@@ -61,3 +61,30 @@ test('Le point d’entrée conserve le filtre et les signatures et déploie le c
  assert.match(html,/id="shopReload" type="button" hidden/);
  assert.equal(read('sw.js').match(/const CACHE='([^']+)'/)[1],read('tournee-controle-iphone.html').match(/const CACHE_NAME='([^']+)'/)[1]);
 });
+
+const pantryHtml=read('garde-manger.html');
+const bridgeCore=pantryHtml.slice(pantryHtml.indexOf("const SHOP_KEY="),pantryHtml.indexOf("/* End read-only bridge helpers. */"));
+function bridgeFixture(rows){
+ const values=new Map([['big-cthu-kitchen-shopping-v1',JSON.stringify(rows)]]),writes=[];
+ const storage={getItem:k=>values.get(k)??null,setItem(k,v){writes.push([k,v]);throw Error('Bridge read only')}};
+ const box={storage,norm:s=>String(s).trim().toLowerCase()};
+ vm.runInNewContext(bridgeCore+'globalThis.api={readCheckedCourses,courseHash,courseDraft,courseStillCurrent,courseMatches};',box);
+ return {api:box.api,storage,writes,values};
+}
+test('Rangement assisté : références locales seules, articles cochés stricts, aucune quantité ni date déduite',()=>{
+ const A={id:'a',name:'500 g pommes fictives',group:'Marché',done:true},B={id:'b',name:'Riz fictif',group:'Épicerie',done:false},f=bridgeFixture([A,B]);
+ assert.deepEqual(JSON.parse(JSON.stringify(f.api.readCheckedCourses(f.storage))),{ok:true,rows:[A]});
+ assert.deepEqual(JSON.parse(JSON.stringify(f.api.courseDraft(A))),{name:A.name,quantity:'',place:'',kind:'inconnue',date:''});
+ assert.deepEqual(JSON.parse(JSON.stringify(f.api.courseHash('#course=a'))),{open:true,id:'a'});
+ assert.equal(f.api.courseHash('#food=a').open,false);assert.equal(f.api.courseHash('#course=%ZZ').id,'');
+ assert.equal(f.api.courseStillCurrent(f.storage,{id:'a',expected:JSON.stringify(A)}),true);
+ f.values.set('big-cthu-kitchen-shopping-v1',JSON.stringify([{...A,done:false},B]));assert.equal(f.api.courseStillCurrent(f.storage,{id:'a',expected:JSON.stringify(A)}),false);assert.deepEqual(f.writes,[]);
+});
+test('Rangement assisté : liste corrompue, doublons ID, groupe inconnu et noms proches sans fusion de lots',()=>{
+ const A={id:'a',name:'Pommes',group:'Marché',done:true},f=bridgeFixture([A,A]);assert.equal(f.api.readCheckedCourses(f.storage).ok,false);
+ f.values.set('big-cthu-kitchen-shopping-v1','broken');assert.equal(f.api.readCheckedCourses(f.storage).ok,false);
+ f.values.set('big-cthu-kitchen-shopping-v1',JSON.stringify([{...A,group:'Inconnu'}]));assert.equal(f.api.readCheckedCourses(f.storage).ok,false);
+ const lots=[{id:'p1',name:'Pommes',quantity:'200 g'},{id:'p2',name:'pommes',quantity:'300 g'},{id:'r',name:'Riz',quantity:'1 kg'}];
+ assert.equal(f.api.courseMatches('Pommes',lots).length,2);assert.equal(f.api.courseMatches('',lots).length,0);assert.deepEqual(f.writes,[]);
+ assert.match(html,/link\.href='\.\/garde-manger\.html#course='\+encodeURIComponent\(x\.id\)/);
+});
