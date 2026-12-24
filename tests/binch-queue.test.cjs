@@ -209,6 +209,7 @@ test('Intégration des scripts navigateur (DOM minimal) : reprise active, transf
   localStorage:{getItem:key=>storage.get(key)??null,setItem:()=>{throw Error('Écriture inattendue du tableau')}},
   queueMicrotask});
  vm.runInContext(source,context);
+ vm.runInContext(require('node:fs').readFileSync(require.resolve('../public/binch/play-identity.js'),'utf8'),context);
  vm.runInContext(require('node:fs').readFileSync(require.resolve('../public/binch/play-now.js'),'utf8'),context);
  const text=id=>registry.get(id).textContent,call=id=>registry.get(id).dispatchEvent(new Event('click'));
  assert.match(text('binch-play-route-progress'),/demo · test · 0 \/ 1/);

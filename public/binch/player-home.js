@@ -4,7 +4,7 @@ const PROFILE='grimoire.hub.v3',DONE='binch.route.done.v1.',PIN='binch.route.pin
 const glyph={Guerrier:'⚔',Paladin:'✧',Chasseur:'➶',Voleur:'✦','Prêtre':'✢',Chaman:'ϟ',Mage:'✣','Démoniste':'⬡',Druide:'❧',Humain:'⚜',Nain:'◆',Elfe:'☾',Gnome:'⚙',Orc:'✦',MortVivant:'☠',Tauren:'◉',Troll:'⟡'};
 const milestones={Guerrier:[[10,'Posture défensive'],[30,'Posture berserker']],Paladin:[[12,'Rédemption'],[20,'Arme de classe']],Chasseur:[[10,'Apprivoiser ton familier']],Voleur:[[10,'Arme du maître voleur'],[20,'Poisons et thé de chardon']],Prêtre:[[10,'Sort racial du prêtre'],[20,'Pouvoir de protection']],Chaman:[[4,'Totem de Terre'],[10,'Totem de Feu'],[30,'Totem d’Air']],Mage:[[30,'Baguette de Tabetha']],Démoniste:[[2,'Invocation du diablotin'],[10,'Marcheur du Vide']],Druide:[[10,'Forme d’ours'],[16,'Forme aquatique'],[20,'Forme de félin']]};
 function read(k,f={}){try{return JSON.parse(localStorage.getItem(k))||f}catch{return f}}
-function profile(){const p=read(PROFILE),d=p.data||{},last=read('grimoire.bridge.last'),name=d.pseudo||'Aventurier',same=String(last.name||'').trim().toLocaleLowerCase('fr')===String(name).trim().toLocaleLowerCase('fr');return {...p,name,level:Math.max(1,Math.min(60,+d.level||1)),zone:(same?last.zone:null)||d.zone||'Zone non synchronisée'}}
+function profile(){const p=read(PROFILE),d=p.data||{},last=read('grimoire.bridge.last'),resolved=window.BinchPlayIdentity?.resolve(p,last);return {...p,name:resolved?.name||d.pseudo||'Aventurier',level:resolved?.level||Math.max(1,Math.min(60,+d.level||1)),zone:resolved?.zone||d.zone||'Zone non synchronisée',imported:resolved?.imported||null,unassigned:resolved?.unassigned||false}}
 function key(p){return (p.name+'-'+p.race+'-'+p.classe).toLowerCase().replace(/[^a-z0-9]+/g,'-')}
 function cabestanReminder(p){
  const q=window.BinchDiscoveries?.guideReminder?.('bag-ratchet');
@@ -42,7 +42,7 @@ function enhanceProfile(){
  const title=document.createElement('summary');title.innerHTML='<span>✎ Modifier mon personnage</span><small>Informations manuelles et corrections du profil synchronisé</small>';
  wrap.append(title);form.replaceWith(wrap);wrap.append(form);
  const last=read('grimoire.bridge.last',{});
- const p=profile();wrap.open=!(last.name&&String(last.name).toLowerCase()===p.name.toLowerCase());
+ const p=profile();wrap.open=!p.imported;
 }
 function showGuard(p,all,done,activePins,resumeId){
  const target=$('binch-priority-guard');if(!target)return;
@@ -259,7 +259,7 @@ function renderRoute(){
  list.querySelectorAll('[data-route-pin]').forEach(b=>b.onclick=()=>{const i=all.find(i=>i.id===b.dataset.routePin);if(i)pinItem(i,p)});
  const resumeId=renderResume(p,all,done,stored);showGuard(p,all,done,stored,resumeId);syncExternalButtons();
 }
-function render(){mount();if(!$('binch-adventure-home'))return;const p=profile(),imported=read('grimoire.bridge.last'),matches=String(imported.name||'').trim().toLocaleLowerCase('fr')===String(p.name).trim().toLocaleLowerCase('fr'),last=matches?imported:{},capture=matches?window.BinchCapture?.state(last):null;$('binch-home-name').textContent=p.name;$('binch-home-level').textContent=p.level;$('binch-home-zone').textContent=p.zone;$('binch-home-meta').textContent=[p.race,p.classe,p.data?.role].filter(Boolean).join(' · ');$('binch-race-glyph').textContent=glyph[p.race]||'◆';$('binch-class-glyph').textContent=glyph[p.classe]||'✦';const badge=$('binch-fresh');const marker=document.createElement('span');marker.textContent='● '+(capture?window.BinchCapture.label(capture):matches?'Capture non datée':'Profil manuel');marker.classList.toggle('fresh',capture?.kind==='recent');badge.replaceChildren(marker);$('binch-home-xp').innerHTML=xp(last);updateLevelRing(last,p);renderRoute()}
+function render(){mount();if(!$('binch-adventure-home'))return;const p=profile(),last=p.imported||{},matches=!!p.imported,capture=matches?window.BinchCapture?.state(last):null;$('binch-home-name').textContent=p.name;$('binch-home-level').textContent=p.level;$('binch-home-zone').textContent=p.zone;$('binch-home-meta').textContent=[p.data?.realm,p.race,p.classe,p.data?.role].filter(Boolean).join(' · ');$('binch-race-glyph').textContent=glyph[p.race]||'◆';$('binch-class-glyph').textContent=glyph[p.classe]||'✦';const badge=$('binch-fresh');const marker=document.createElement('span');marker.textContent='● '+(capture?window.BinchCapture.label(capture):matches?'Capture non datée':p.unassigned?'Capture non attribuée · profil manuel':'Profil manuel');marker.classList.toggle('fresh',capture?.kind==='recent');badge.replaceChildren(marker);$('binch-home-xp').innerHTML=xp(last);updateLevelRing(last,p);renderRoute()}
 const start=()=>setTimeout(render,0);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();document.addEventListener('grimoire:sync',render);
 document.addEventListener('binch:profile-updated',render);
 document.addEventListener('binch:pins-changed',()=>{if($('binch-route-list'))renderRoute()});
