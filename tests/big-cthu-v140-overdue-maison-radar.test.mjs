@@ -44,7 +44,7 @@ test('V140: aucune mutation de Tournée, dates Maison lisibles et état vide exp
  assert.match(html,/Échéances Maison en retard et événements des sept prochains jours/);
  assert.match(html,/Aucune échéance Maison en retard ni événement prévu/);
  assert.match(html,/En retard depuis le/);
- assert.match(sw,/big-cthu-public-v2-v140/);
+ assert.ok(Number(sw.match(/const CACHE='big-cthu-public-v2-v(\d+)'/)?.[1])>=140);
  assert.doesNotMatch(tour,/En retard depuis le/);
 });
 

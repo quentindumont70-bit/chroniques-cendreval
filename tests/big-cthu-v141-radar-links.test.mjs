@@ -41,6 +41,13 @@ test('V141: liens lisibles sur iPhone, destinations locales et Tournée isolée'
  assert.match(css,/#radar \.cthu-radar-link/);
  assert.match(css,/min-height:48px/);
  assert.match(css,/#radar \.cthu-radar-link:focus-visible/);
- assert.match(sw,/big-cthu-public-v2-v141/);
+ assert.ok(Number(sw.match(/const CACHE='big-cthu-public-v2-v(\d+)'/)?.[1])>=141);
  assert.doesNotMatch(tour,/cthu-radar-link/);
+});
+
+
+test('Radar : même jour passé exclu, horaire et lien exact via identifiant sans écriture',async()=>{
+ const html=await read('index.html');const start=html.indexOf('function renderRadar()');const end=html.indexOf('function renderNetwork()',start);
+ class Clock extends Date{constructor(...a){super(...(a.length?a:['2026-12-24T10:00:00']))}}
+ const values={'big-cthu-v2-agenda-v1':[{id:'old',title:'Passé',date:'2026-12-24',time:'09:00'},{id:'rendez-vous é',title:'Futur',date:'2026-12-24',time:'11:15'}],'big-cthu-v2-maison-v1':[{id:'job/',name:'Chantier',due:'2026-12-23',status:'todo'}]};const nodes=[];const el=tag=>({tag,href:'',textContent:'',className:'',children:[],append(...args){this.children.push(...args)}});runInNewContext(html.slice(start,end)+'renderRadar()',{Date:Clock,$:()=>({replaceChildren(){nodes.length=0},append(x){nodes.push(x)}}),document:{createElement:el},localStorage:{getItem:k=>JSON.stringify(values[k]||[]),setItem(){throw Error('lecture seule')}}});assert.deepEqual(nodes.map(n=>n.href),['./maison.html#job=job%2F','./agenda.html#event=rendez-vous%20%C3%A9']);assert.match(nodes[1].children[1].textContent,/11:15/);assert.doesNotMatch(nodes.map(n=>n.children[0].textContent).join(' '),/Passé/);
 });
