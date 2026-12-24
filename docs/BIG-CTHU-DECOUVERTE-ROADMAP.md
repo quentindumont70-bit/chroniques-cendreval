@@ -158,3 +158,26 @@ gérée, une origine produit dédiée, un stockage contrôlé côté serveur
 et une recette sur deux vrais comptes restent à choisir et à tester.
 Pas de nouvelle infrastructure, de transfert de données, de secret
 ou de dépense dans ce chantier.
+
+
+## Palier 2, frontière HTTP locale éprouvée (hors publication)
+
+Le lot HTTP suivant adapte le service du banc, sans modifier la
+preview V2 : `GET /api/me/workspace`, `GET /api/me/workspace/export`
+et `POST /api/me/workspace` sur HTTP(S) loopback seulement,
+cookie de session opaque obligatoire, origine et hôte contrôlés,
+préflight/inter-origine refusés, corps JSON UTF-8 borné, réponses
+privées non mises en cache, erreurs expurgées. Le serveur et le faux
+vérificateur résident exclusivement dans une fixture de tests.
+Aucune connexion réelle ni nouveau fournisseur n'est disponible.
+
+La recette TCP et Chromium HTTPS locale (certificat jetable de
+développement) éprouve deux identités distinctes, deuxième session
+du même sujet, accès croisés et requêtes falsifiées refusées,
+révision en conflit, restauration et export, suppression ciblée et
+révocation d'une session. Un vrai fournisseur, TLS de confiance,
+émission/renouvellement/révocation de cookies, protections CSRF,
+contrôle du proxy, limitation de débit et intégration du client sont
+encore à réaliser. Voir le contrat et les recettes reproductibles
+dans `product-lab/big-cthu/README.md`. Aucune publication Pages,
+donnée réelle, facturation ou dépense.
