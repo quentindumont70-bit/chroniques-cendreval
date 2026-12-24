@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101f2a"><meta name="robots" content="noindex,nofollow">
+<title>Big Cthu · Un quotidien plus clair</title>
+<link rel="stylesheet" href="./decouverte.css">
+<script src="./decouverte.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Aller au contenu</a>
+<header class="top">
+  <a class="brand" href="#cockpit" aria-label="Big Cthu, accueil"><span aria-hidden="true">🐙</span><span><b>BIG CTHU</b><small>MON ESPACE</small></span></a>
+  <span class="badge">Aperçu local</span>
+</header>
+<main id="main">
+  <section id="welcome" aria-labelledby="welcome-title">
+    <div class="hero">
+      <p class="eyebrow">UN ESPACE POUR TON QUOTIDIEN</p>
+      <h1 id="welcome-title" tabindex="-1">Tout ce qui compte,<br><em>au même endroit.</em></h1>
+      <p>Un rendez-vous à ne pas oublier, les courses de demain, les choses à faire à la maison. Choisis tes outils, retrouve tes priorités et avance à ton rythme.</p>
+      <button id="discover" class="primary">Configurer mon espace <span aria-hidden="true">→</span></button>
+      <p class="caption">Sans inscription, sans carte bancaire. Tu peux modifier tes choix ensuite.</p>
+    </div>
+    <div class="preview-strip" aria-label="Les trois outils disponibles">
+      <div><span aria-hidden="true">◷</span><strong>Agenda</strong><small>Une vue sur les dates</small></div>
+      <div><span aria-hidden="true">☑</span><strong>Courses</strong><small>Une liste à cocher</small></div>
+      <div><span aria-hidden="true">⌂</span><strong>Maison</strong><small>Les choses à faire</small></div>
+    </div>
+  </section>
+  <section id="catalogue" hidden aria-labelledby="catalogue-title">
+    <div class="heading"><p class="eyebrow">PERSONNALISATION</p><h1 id="catalogue-title" tabindex="-1">Choisis tes outils.</h1><p>Active ceux dont tu as besoin aujourd’hui. Les autres pourront être ajoutés au fil du temps.</p></div>
+    <form id="selection" class="card">
+      <div id="choices" class="choices"></div>
+      <p class="caption">Désactiver un outil le masque seulement. Son contenu reste dans ton espace local.</p>
+      <button class="primary" id="activate" type="submit" disabled>Ouvrir mon cockpit</button>
+      <a id="cancel-selection" class="secondary" href="#cockpit">Annuler</a>
+    </form>
+  </section>
+  <section id="cockpit" hidden aria-labelledby="cockpit-title">
+    <div class="heading"><p class="eyebrow">MON COCKPIT</p><h1 id="cockpit-title" tabindex="-1">Bonjour, on s’organise ?</h1><p>Retrouve uniquement les outils que tu as choisis. Le reste attend.</p></div>
+    <div class="summary-bar"><strong id="summary"></strong><a class="secondary" href="#catalogue">Gérer mes outils</a></div>
+    <div id="modules" class="module-grid"></div>
+    <section class="card" aria-labelledby="next-title"><h2 id="next-title">Dates à suivre</h2><p id="next-description">Les éléments datés de tes outils actifs apparaissent ici.</p><ul id="next-list" class="items"></ul></section>
+  </section>
+  <section id="tool" hidden aria-labelledby="tool-title">
+    <a class="back" href="#cockpit">← Mon cockpit</a>
+    <div class="heading"><p class="eyebrow" id="tool-eyebrow"></p><h1 id="tool-title" tabindex="-1"></h1><p id="tool-intro"></p></div>
+    <form id="item-form" class="card">
+      <h2 id="form-heading">Ajouter</h2>
+      <label id="title-label" for="item-title">Titre</label>
+      <input id="item-title" maxlength="160" required autocomplete="off">
+      <div id="date-field"><label for="item-date">Date</label><input id="item-date" type="date"></div>
+      <button id="save-item" class="primary" type="submit">Ajouter</button>
+      <button id="cancel-edit" class="secondary" type="button" hidden>Annuler la modification</button>
+    </form>
+    <section class="card" aria-labelledby="list-title">
+      <div class="list-head"><h2 id="list-title">Ma liste</h2><label>Afficher <select id="filter"><option value="open">À faire</option><option value="all">Tout</option><option value="done">Terminé</option></select></label></div>
+      <p id="list-count" class="caption"></p><ul id="items" class="items"></ul>
+    </section>
+  </section>
+  <section id="data" hidden aria-labelledby="data-title">
+    <a class="back" href="#cockpit">← Mon cockpit</a>
+    <div class="heading"><p class="eyebrow">MES DONNÉES</p><h1 id="data-title" tabindex="-1">Mon espace m’appartient.</h1><p>Cette version d’essai utilise un espace de stockage séparé des autres outils Big Cthu, dans ce navigateur uniquement.</p></div>
+    <div class="card"><h2>Sauvegarder mon espace</h2><p>Le fichier JSON contient seulement les outils sélectionnés et leurs éléments. Il n’est pas chiffré. Conserve-le dans un endroit privé.</p><button id="export" class="primary" type="button">Télécharger ma sauvegarde</button></div>
+    <div class="card"><h2>Restaurer mon espace</h2><p>Un fichier provenant de cette version d’essai peut remplacer son contenu local. Aucune autre donnée du navigateur n’est modifiée.</p><label for="import-file">Choisir une sauvegarde JSON</label><input id="import-file" type="file" accept=".json,application/json"><p id="import-info" aria-live="polite"></p><button id="restore" class="secondary" type="button" disabled>Restaurer cette sauvegarde</button></div>
+  </section>
+  <p id="status" role="status" aria-live="polite" class="status"></p>
+  <aside class="privacy"><strong>🔒 Aperçu sans compte</strong><p>Les données restent sur ce navigateur. Pas de synchronisation entre appareils, de notifications push ni de paiement. Ce premier essai n’est pas destiné aux informations de santé, mots de passe ou autres données confidentielles.</p><a href="#data" id="data-link">Sauvegarde et restauration locales →</a></aside>
+</main>
+<nav id="dock" class="dock" aria-label="Navigation principale" hidden></nav>
+<noscript><p>Active JavaScript pour utiliser les outils locaux.</p></noscript>
+</body>
+</html>

@@ -1,0 +1,91 @@
+# Big Cthu · chemin vers un produit
+
+## Ce que révèle un premier usage
+
+Le 24 décembre, test de l'entrée réelle `big-cthu-beta/index.html` dans
+Chromium, contexte navigateur neuf (375/390 px et bureau 1280 px),
+réseau externe bloqué. La première vue montre un profil propriétaire,
+des références aux outils IDEL et des collectes d'une commune
+prédéfinie, avant toute configuration. Le catalogue regroupe 14 outils
+essentiels et 11 autres. Le nouvel utilisateur ne choisit pas ce qu'il
+voit sur le cockpit. Kitchen présente 35 articles prédéfinis et des
+commerces particuliers dès l'ouverture.
+
+Le test est allé au-delà d'une visite : ajout d'une capture, d'un
+rendez-vous et d'une tâche Maison fictifs avec les formulaires existants.
+Les trois éléments sont enregistrés ; de retour au cockpit, ils ne sont
+pas visibles dans la première vue, leurs espaces de reprise restent à
+chercher. Les outils Agenda et Capture sont utilisables dès l'ouverture ;
+Maison propose initialement un titre seul, ses autres champs ne sont
+visibles qu'une fois les options ouvertes. Cela montre la valeur des
+outils, mais expose une arrivée conçue pour un propriétaire, pas un
+produit à découvrir.
+
+## Lot candidat : un premier espace à choisir
+
+Le candidat `public/big-cthu-decouverte/` propose un parcours distinct
+du cockpit historique. Il n'utilise ni ses clés de stockage, ni ses
+services, ni son service worker ; il ne possède aucun accès aux
+informations professionnelles ou de santé. La page n'est pas ajoutée
+à la navigation du cockpit historique. Le build Pages l'inclurait
+néanmoins dans les fichiers publics : **ne pas fusionner ni publier
+sur une audience publique sans décision explicite**. Une preview
+owner-only servie séparément peut être utilisée pour la validation.
+
+Dans l'espace d'essai, trois outils utiles, Agenda, Courses et Maison,
+peuvent être activés, masqués et réactivés à volonté. Il n'y a pas
+d'inscription et aucun exemple ou article prérempli. Chaque outil
+permet d'ajouter, modifier, cocher, rouvrir, supprimer et retrouver des
+éléments réellement enregistrés dans le navigateur. Les dates ouvertes
+remontent au cockpit ; les éléments masqués ne sont jamais effacés.
+Le fichier JSON de sauvegarde ne contient que la sélection et les
+éléments de cet espace. Il n'est pas chiffré. L'import vérifie le
+schéma et exige une confirmation de remplacement de l'espace d'essai.
+Aucun serveur de compte, paiement, télémétrie, synchronisation ou
+notification n'est présenté comme actif.
+
+Les changements d'un autre onglet bloquent les écritures jusqu'au
+rechargement ; le contrôle local avant écriture réduit les collisions
+mais ne garantit pas une transaction atomique simultanée. Le stockage
+dédié n'est pas une isolation de sécurité entre applications partageant
+la même origine : avant diffusion commerciale, origine dédiée et
+véritable séparation des comptes sont nécessaires. Il ne faut y saisir
+ni informations de santé, ni mots de passe, ni autres données sensibles.
+
+### Trois paliers mesurables
+
+1. **Découverte locale (ce candidat).** Comprendre la promesse, choisir
+   ses outils, enregistrer un premier élément et le retrouver au cockpit
+   en moins de deux minutes sans aide. Cinq débutants volontaires sur
+   de vrais appareils : au moins 4/5 y parviennent, aucune perte au
+   rechargement, aucun détail personnel prérempli. Les tests Chromium
+   couvrent les trois modules et la sauvegarde, mais ne remplacent pas
+   ces cinq essais humains.
+2. **Bêta privée multiutilisateur.** Définir une identité et une origine
+   dédiées, contrôle d'accès et réinitialisation de compte, stockage
+   séparé par tenant, export/restauration/suppression, reprise sur deux
+   appareils et gestion des conflits. Migrer les fonctions complètes
+   des tentacules utiles avec les mêmes composants et règles métier,
+   sans recopier les données du cockpit historique. Dix pilotes durant
+   sept jours : au moins 8/10 réalisent trois usages seuls, test
+   d'isolation entre deux comptes réussi, restauration rejouée, zéro
+   perte ou accès croisé connu. Tournée hors de ce périmètre.
+3. **Préparation au lancement.** Clarifier la valeur et les limites,
+   accessibilité et performance sur iPhone Android/bureau réels,
+   politique de confidentialité, conditions d'utilisation, droits
+   d'export/suppression, support, journal d'incidents, maîtrise du coût
+   et mode de paiement à valider séparément. Audit de sécurité externe,
+   zéro défaut critique ouvert, 90 % de succès sur une batterie de
+   tâches clés avec 20 testeurs. Beta commerciale limitée : prix et
+   facturation seulement après une décision explicite du propriétaire.
+
+## Reproduire les tests
+
+`node --test tests/big-cthu-decouverte.test.mjs`
+
+`python tests/big-cthu-decouverte.py` (Chromium, données fictives,
+375 × 812, 844 × 375, 1280 × 800 ; aucun compte réel ou réseau externe).
+
+Le vrai client Safari/iOS, les interactions d'utilisateurs humains,
+le contrôle d'accès serveur, la conformité réglementaire et la
+facturation ne sont pas validés par ce lot.
