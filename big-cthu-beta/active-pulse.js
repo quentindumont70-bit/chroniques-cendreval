@@ -4,6 +4,22 @@
 const SHOP_KEY='big-cthu-kitchen-shopping-v1';
 const SHOP_GROUPS=new Set(['Sans préférence','Supermarché','Marché','Produits frais','Épicerie','Boucher','Fromager','La Vie Claire · frais','La Vie Claire · épicerie','Poissonnerie']);
 function shoppingDigest(){const {rows,bad}=read(SHOP_KEY);if(bad||rows.length>500||!rows.every(x=>x&&typeof x.id==='string'&&x.id.length<=100&&typeof x.name==='string'&&x.name.trim()&&x.name.length<=120&&SHOP_GROUPS.has(x.group)&&typeof x.done==='boolean')||new Set(rows.map(x=>x.id)).size!==rows.length)return {bad:true};const remaining=rows.filter(x=>!x.done).length;return {bad:false,total:rows.length,remaining,checked:rows.length-remaining}}
+
+const SPORT_KEY='big-cthu-spartiate-rythme-v1';
+// Mirroir de D dans Spartiate : test de parité du plan, jamais une séance générée.
+const SPORT_STEPS=[['Le Bouclier',['0','1','2','3','4']],['La Lance',['0','1','2','3','4','5']],['Les Piliers',['0','1','2','3','4','wheel']],['Le Souffle',[]],['L’Armure',['0','1','2','3','4','5']],['L’Endurance du guerrier',['0','1','2','3','wheel','5']],['Le Temple',[]]];
+function sportDigest(){
+ try{const raw=localStorage.getItem(SPORT_KEY);if(raw===null)return {bad:false,card:null};const v=JSON.parse(raw),period=SPORT_STEPS.length,total=period*12;
+ if(!v||!['manual','calendar'].includes(v.mode)||!Number.isInteger(v.position)||v.position<0||v.position>total||!v.checks||typeof v.checks!=='object'||Array.isArray(v.checks))return {bad:true};
+ if(v.mode==='calendar')return {bad:false,card:null};
+ const slots=Object.entries(v.checks);
+ if(slots.length>total||slots.some(([k,checks])=>{const slot=Number(k);if(!Number.isInteger(slot)||String(slot)!==k||slot<0||slot>=total||!checks||typeof checks!=='object'||Array.isArray(checks))return true;const keys=SPORT_STEPS[slot%period][1];return Object.entries(checks).some(([id,value])=>!keys.includes(id)||typeof value!=='boolean')}))return {bad:true};
+ if(v.position===total)return {bad:false,card:null};
+ const index=v.position%period,[name,keys]=SPORT_STEPS[index],checks=v.checks[v.position]||{},done=keys.filter(k=>checks[k]===true).length;
+ return {bad:false,card:{kind:'Sport',title:'Reprendre Spartiate · '+name,next:'Semaine '+(Math.floor(v.position/period)+1)+'/12 · Étape '+(index+1)+'/7 · '+(keys.length?done+' / '+keys.length+' exercices cochés':index===6?'Repos à valider':'Cardio à valider'),url:'./spartiate.html#sp-entry',rank:4,timeGroup:'undated'}};
+ }catch{return {bad:true}}
+}
+
 const SOURCES=[
  {key:'big-cthu-v2-pantry-v1',kind:'Stock',url:'./garde-manger.html',limit:2},
  {key:'big-cthu-v2-agenda-v1',kind:'Agenda',url:'./agenda.html#events',limit:2},
@@ -34,7 +50,7 @@ function scopedKinds(){
  const supported=['agenda','maison','nutrition','sport','collection','budget','voyages','learning','gaming','tools'];
  const known=Array.isArray(ids)&&ids.length<=supported.length&&new Set(ids).size===ids.length&&ids.every(id=>typeof id==='string'&&supported.includes(id));
  if(known)for(const id of ids){if(mapping[id])kinds.add(mapping[id])}
- return {kinds,unknown:!known};
+ return {kinds,unknown:!known,sport:known&&ids.includes('sport')};
 }
 function collect(expanded=false,limit=8,kind='all',term='',pinned=[],scope=null){
  const favorites=new Set(pinned);
@@ -120,6 +136,7 @@ function collect(expanded=false,limit=8,kind='all',term='',pinned=[],scope=null)
  counts.Urgentes=urgentTotal;
  counts['Aujourd’hui']=todayTotal;counts.Semaine=weekTotal;counts['Sans date']=undatedTotal;counts.Actifs=activeTotal;
  if(scope?.kinds.has('Stock')){const shop=shoppingDigest();if(shop.bad)warnings++;else if(shop.remaining>0)dailyGroups.undated.unshift({kind:'Courses',title:'Reprendre mes courses',next:shop.remaining+' restant(s) · '+shop.checked+' / '+shop.total+' cochés',url:'./kitchen.html#courses',rank:4,timeGroup:'undated'})}
+ if(scope?.sport){const sport=sportDigest();if(sport.bad)warnings++;else if(sport.card)dailyGroups.undated.unshift(sport.card)}
  for(const group of ['today','late','future'])dailyGroups[group].sort((a,b)=>Number(!!a.passed)-Number(!!b.passed)||String(a.date||a.due||'').localeCompare(String(b.date||b.due||''))||String(a.time||'99:99').localeCompare(String(b.time||'99:99'))||a.rank-b.rank);
  return {dailyGroups,summaryItems:summaryItems.sort((a,b)=>a.rank-b.rank).slice(0,2),items:results.sort((a,b)=>a.rank-b.rank),pinnedItems:pinnedItems.sort((a,b)=>(a.rank<=2?0:1)-(b.rank<=2?0:1)||a.rank-b.rank),warnings,total,compactVisible,counts,urgentCompact,matchCounts,matchedTotal,matchedCompact,matchedUrgent,matchedUrgentCompact,matchedToday,matchedWeek,matchedUndated,compactToday,compactWeek,compactUndated,matchedActive,compactActive};
 }
@@ -142,7 +159,7 @@ function renderLocalNow(scope,groups,priorityCount,warnings){
  const message=scope.unknown?'Choix des tentacules illisible : seules les priorités et les captures sont lues.':warnings?'Certaines données sont illisibles ; ce fil peut être incomplet.':count?'Dates, tâches et idées de tes outils actifs. Tes priorités restent dans leur liste ci-dessous.':priorityCount?'Aucun rendez-vous, échéance ou capture ici. '+(priorityCount===1?'Ta priorité est ci-dessous.':'Tes '+priorityCount+' priorités sont ci-dessous.'):'Aucune action enregistrée ici. Ajoute une priorité ou un rendez-vous quand tu en as besoin.';
  if(!DAY_GROUPS.some(([k])=>k===dayChoice&&groups[k].length)){dayChoice=DAY_GROUPS.find(([k])=>groups[k].length)?.[0]||'';dayLimit=2}
  const rows=groups[dayChoice]||[],limit=Math.min(rows.length,dayLimit);
- const cards=rows.slice(0,limit).map(item=>{const day=dateLabel(item.date||item.due),label=item.kind==='Agenda'?(item.time?(item.passed?'Heure passée · ':'')+item.time:'Sans heure')+(day?' · '+day:'')+' · Agenda':item.kind==='Captures'?'Capture à classer':(day?day+' · ':item.dateInvalid?'Date à vérifier · ':'')+item.kind;return{url:item.url,title:item.title,label,next:['Captures','Jeux','Stock','Courses'].includes(item.kind)?item.next:''}});
+ const cards=rows.slice(0,limit).map(item=>{const day=dateLabel(item.date||item.due),label=item.kind==='Agenda'?(item.time?(item.passed?'Heure passée · ':'')+item.time:'Sans heure')+(day?' · '+day:'')+' · Agenda':item.kind==='Captures'?'Capture à classer':(day?day+' · ':item.dateInvalid?'Date à vérifier · ':'')+item.kind;return{url:item.url,title:item.title,label,next:['Captures','Jeux','Stock','Courses','Sport'].includes(item.kind)?item.next:''}});
  const signature=JSON.stringify({message,cards,groupCounts:DAY_GROUPS.map(([k])=>groups[k].length),dayChoice,dayLimit});
  if(signature!==nowSignature){
   nowSignature=signature;status.textContent=message;list.replaceChildren();tabs.replaceChildren();tabs.hidden=!count;
@@ -233,5 +250,5 @@ window.addEventListener('pageshow',render);
 window.addEventListener('focus',render);
 document.addEventListener('bigcthu:changes',render);
 document.addEventListener('bigcthu:pulse-scope',render);
-window.addEventListener('storage',e=>{if(e.key===null||e.key===SHOP_KEY||SOURCES.some(s=>s.key===e.key))render()});
+window.addEventListener('storage',e=>{if(e.key===null||e.key===SHOP_KEY||e.key===SPORT_KEY||SOURCES.some(s=>s.key===e.key))render()});
 })();

@@ -71,3 +71,28 @@ test('Ma journée: liste partiellement cochée agrégée, lecture uniquement si 
  const complete=fixture('["nutrition"]','local',{[key]:rows.map(x=>({...x,done:true}))});assert.equal(complete.collect().dailyGroups.undated.some(x=>x.kind==='Courses'),false);
  const invalid=fixture('["nutrition"]','local',{[key]:[rows[0],rows[0]]});const bad=invalid.collect();assert.ok(bad.warnings);assert.equal(bad.dailyGroups.undated.some(x=>x.kind==='Courses'),false);
 });
+
+const spHtml=fs.readFileSync(new URL('../big-cthu-beta/spartiate.html',import.meta.url),'utf8');
+const dStart=spHtml.indexOf('D=[',spHtml.indexOf('const E={'))+2,dEnd=spHtml.indexOf(';\nconst $=',dStart),spDays=JSON.parse(spHtml.slice(dStart,dEnd));
+const manualSource=spHtml.slice(spHtml.indexOf('function spManualStep('),spHtml.indexOf('function spRenderManualEntry('));
+function manualState(state,selected,custom=false,unavailable=false){return JSON.parse(JSON.stringify(vm.runInNewContext(manualSource+'spManualEntryState(days,state,selected,custom,unavailable)',{days:spDays,state,selected,custom,unavailable})))}
+const sportKey='big-cthu-spartiate-rythme-v1';
+test('Spartiate à son rythme : prochaine étape distincte historique, libre et calendrier ; validation volontaire',()=>{
+ const state={mode:'manual',position:1,checks:{'0':{'0':true},'1':{'0':true,'1':true}}};
+ const current=manualState(state,1);assert.equal(current.title,'Étape en cours');assert.match(current.detail,/2 \/ 6/);assert.equal(current.validate,false);
+ const history=manualState(state,0);assert.match(history.title,/La Lance/);assert.equal(history.resume,true);assert.equal(history.validate,false);
+ const free=manualState(state,1,true);assert.equal(free.resume,true);assert.equal(free.validate,false);
+ const rest=manualState({...state,position:6},6);assert.match(rest.detail,/Repos à valider/);assert.equal(rest.validate,true);
+ const complete=manualState({...state,position:84},6);assert.equal(complete.title,'Cycle de 12 semaines validé');assert.equal(complete.validate,false);
+ assert.equal(manualState({...state,mode:'calendar'},1),null);assert.match(manualState(state,1,false,true).title,/vérifier/);
+ const prompt=vm.runInNewContext(manualSource+'spValidationPrompt(spManualStep(days,state))',{days:spDays,state});assert.match(prompt,/2 \/ 6.*partielle/);
+ const full={...state,checks:{'1':Object.fromEntries(spDays[1][4].map((e,i)=>[String(i),true]))}};assert.equal(manualState(full,1).validate,true);
+ assert.match(spHtml,/JSON\.stringify\(s\.checks\[expected\]\?\?\{\}\)===expectedChecks/);
+});
+test('Ma journée: reprise Sport strictement limitée à une famille active, plan exact et aucun compteur historique modifié',()=>{
+ const state={mode:'manual',position:2,checks:{'2':{'wheel':true,'0':true}}},f=fixture('["sport"]','local',{[sportKey]:state}),d=f.collect();
+ const card=d.dailyGroups.undated.find(x=>x.kind==='Sport');assert.match(card.title,/Les Piliers/);assert.match(card.next,/2 \/ 6/);assert.equal(card.url,'./spartiate.html#sp-entry');assert.equal(d.items.some(x=>x.kind==='Sport'),false);assert.equal(f.writes(),0);
+ const mirror=vm.runInNewContext(script.slice(script.indexOf('const SPORT_STEPS='),script.indexOf('function sportDigest('))+'SPORT_STEPS');assert.deepEqual(JSON.parse(JSON.stringify(mirror)),spDays.map(d=>[d[1],d[4].map((e,i)=>e[0]==='wheel'?'wheel':String(i))]));
+ for(const [scope,view] of [['[]','local'],['broken','local'],['["sport"]','full']]){const n=fixture(scope,view,{[sportKey]:state});assert.equal(n.collect().dailyGroups.undated.some(x=>x.kind==='Sport'),false);assert.equal(n.queried.includes(sportKey),false)}
+ for(const value of [{...state,mode:'calendar'},{...state,position:84},{...state,checks:{'2':{'bogus':true}}}]){const n=fixture('["sport"]','local',{[sportKey]:value});assert.equal(n.collect().dailyGroups.undated.some(x=>x.kind==='Sport'),false)}
+});
