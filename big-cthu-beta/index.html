@@ -849,7 +849,37 @@ html[data-cthu-theme] .module:hover{border-color:var(--cyan)}
 .cinema-live-pulse:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
 .cinema-live-dot{width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 11px var(--cyan);flex:none}
 @media(max-width:760px){.cinema-live-pulse{margin-bottom:14px;font-size:11px}}
-.cinema-update{display:inline-flex;align-items:center;justify-content:center;min-height:48px;margin:4px 0 14px;padding:11px 17px;border-radius:14px;border:1px solid var(--cyan);background:rgba(4,42,57,.94);color:var(--text);font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 0 25px rgba(83,198,232,.2)}.cinema-update[hidden]{display:none!important}.cinema-update:focus-visible{outline:3px solid var(--cyan);outline-offset:4px}@media(max-width:760px){.cinema-update{width:100%;min-height:52px}}</style>
+.cinema-update{display:inline-flex;align-items:center;justify-content:center;min-height:48px;margin:4px 0 14px;padding:11px 17px;border-radius:14px;border:1px solid var(--cyan);background:rgba(4,42,57,.94);color:var(--text);font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 0 25px rgba(83,198,232,.2)}.cinema-update[hidden]{display:none!important}.cinema-update:focus-visible{outline:3px solid var(--cyan);outline-offset:4px}@media(max-width:760px){.cinema-update{width:100%;min-height:52px}}
+#fastAccess{margin:12px 0 16px!important;padding:clamp(12px,2.4vw,20px)}
+#fastAccess .panelhead h2{margin-bottom:0}
+#favoriteSummary,#favoriteEmpty{font-size:.84rem;margin:5px 0 9px;line-height:1.45}
+#favoriteLinks{margin:8px 0}
+#favoriteSettings{margin-top:10px;border-top:1px solid #72829563}
+#favoriteSettings .favorite-guide-toggle{font-weight:750;color:#c5f5e9;min-height:44px;padding:11px 0;cursor:pointer}
+.favorite-guide-intro{font-size:.83rem;margin:5px 0 10px}
+.favorite-guide-actions{padding:10px;border:1px solid #517e82;border-radius:12px;background:#102e36;margin-bottom:12px;position:sticky;top:8px;z-index:4}
+#favoriteGuideSummary{font-size:.86rem;color:#c9f8ee;font-weight:750;margin:0 0 7px;line-height:1.4}
+#favoriteGuideStatus{font-size:.8rem;margin:5px 0;line-height:1.4;overflow-wrap:anywhere}
+#favoriteGuideStatus:empty{display:none}
+.favorite-guide-controls,.favorite-guide-tabs{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.favorite-guide-controls button,.favorite-guide-tabs button,#favoriteGuideReset{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+#favoriteGuideSave{color:#102d32;background:#b9eadb;border-color:#b9eadb;font-weight:800;flex:1}
+#favoriteGuideSave:disabled{opacity:.5}
+.favorite-guide-tabs{margin:8px 0}
+.favorite-guide-tabs button[aria-pressed="true"]{background:#b9eadb;color:#102d32;font-weight:760;border-color:#b9eadb}
+.favorite-guide-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.favorite-guide-card{display:flex;gap:10px;align-items:flex-start;min-width:0;padding:12px;border:1px solid #597782;border-radius:11px;background:#102a35;cursor:pointer}
+.favorite-guide-card:has(input:checked){border-color:#b9eadb;background:#173d3d}
+.favorite-guide-card input{appearance:auto;width:20px;height:20px;min-width:20px;margin-top:3px;accent-color:#b9eadb}
+.favorite-guide-card div{min-width:0}
+.favorite-guide-card strong{display:block;color:#e3f7f1;font:700 .88rem/1.35 system-ui,sans-serif}
+.favorite-guide-card small{display:block;color:#bdd1d4;font:.79rem/1.45 system-ui,sans-serif;margin-top:3px;overflow-wrap:anywhere}
+#favoriteAdvanced{margin-top:14px}
+#favoriteAdvanced summary{min-height:44px;padding:10px 0;cursor:pointer}
+#fastAccess [hidden]{display:none!important}
+@media(max-width:600px){.favorite-guide-cards{grid-template-columns:1fr}.favorite-guide-tabs button{flex:1 1 90px}.favorite-guide-actions{top:0}}
+@media(max-height:460px){.favorite-guide-actions{position:static}}
+</style>
 <link rel="stylesheet" href="./cinema-upgrade.css">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><script src="./cockpit-themes.js"></script><script src="./tidecrypt-player.js" defer></script><script src="./next-session.js" defer></script><script src="./action-favorites.js" defer></script><script src="./active-pulse.js" defer></script><script src="./anniversaires.js" defer></script><link rel="stylesheet" href="./maison-collectes.css"><script src="./maison-collectes.js" defer></script><style>.cthu-birthday{display:grid;gap:3px;margin-top:8px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:11px;color:inherit;text-decoration:none;background:rgba(127,153,180,.12);overflow-wrap:anywhere}.cthu-birthday[hidden],body[data-profile="steph"] .cthu-birthday{display:none!important}.cthu-birthday:focus-visible{outline:2px solid currentColor;outline-offset:2px}.cthu-start{margin:12px 0 16px;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--surface,#142332)}.cthu-start-heading{font-size:clamp(17px,4vw,23px);font-weight:800;margin:0 0 9px}.cthu-start-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.cthu-start-links a{min-width:0;min-height:48px;display:grid;align-content:center;gap:3px;padding:9px 10px;border:1px solid var(--line);border-radius:11px;color:inherit;text-decoration:none;background:rgba(127,153,180,.12);overflow-wrap:anywhere;line-height:1.2}.cthu-start-links a:focus-visible{outline:2px solid currentColor;outline-offset:2px}.cthu-start-links .cthu-start-primary{background:#c9e6ff;color:#09213c}.cthu-start-links small{font-size:.77rem;line-height:1.25}.cthu-start-links strong{font-size:.94rem}@media(max-width:375px){.cthu-start-links{grid-template-columns:repeat(2,minmax(0,1fr))}.cthu-start-links .cthu-start-primary{grid-column:span 2}}.cthu-tool-finder{margin:0 0 14px;scroll-margin-top:80px}.cthu-tool-finder .searchTentacules{margin:0}.cthu-tool-finder .searchTentacules label{font-size:.96rem;color:inherit}.cthu-tool-finder .cthu-catalog-toolbar{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:8px}.cthu-tool-finder .cthu-catalog-toolbar button,.cthu-explore summary{min-height:44px}.cthu-tool-finder .searchTentacules input{min-width:0;font-size:16px}.cthu-tool-finder [hidden]{display:none!important}.cthu-tool-finder #tentacleCount{margin:0}.cthu-explore summary{display:flex;align-items:center;cursor:pointer;font-weight:700}.cthu-explore summary::before{content:"▸";margin-right:8px}.cthu-explore[open] summary::before{content:"▾"}</style><style>body[data-cthu-skin-live] .skin-stage{display:none}</style><link rel="stylesheet" href="./cockpit-skins.css?v=333"></head>
 <body data-cthu-skin-live>
@@ -923,6 +953,26 @@ html[data-cthu-theme] .module:hover{border-color:var(--cyan)}
 </div><a class="cthu-birthday" id="cockpit-birthdays" href="./anniversaires.html" hidden><strong>🎂 Anniversaires du jour</strong><span id="cockpit-birthday-names"></span></a></section>
 <span class="sr-only" id="welcome" aria-live="polite"></span>
 <button class="cinema-update" id="refreshUpdate" type="button" hidden aria-live="polite">Nouvelle version prête · Actualiser Big Cthu</button>
+<section class="panel" style="margin-bottom:18px" aria-label="Accès rapides" id="fastAccess">
+<div class="panelhead"><h2>📌 Mes outils choisis</h2></div>
+<p id="favoriteSummary" class="muted" role="status"></p><div class="quick" id="favoriteLinks"></div><p id="favoriteEmpty" class="muted" hidden>Aucun raccourci choisi. Choisis un premier outil ci-dessous ; le catalogue complet reste disponible.</p>
+ <div class="quick" id="academyQuick" style="margin-top:8px"><small class="muted" style="align-self:center;font-size:.73rem">Accès fixe :</small><a class="tag" href="https://bobinch-academy.quentin-dumont70.chatgpt.site" rel="noreferrer" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none">🎹 Bobinch Academy · Mes cours</a></div>
+<details id="favoriteSettings">
+<summary class="favorite-guide-toggle">Choisir les outils de mon cockpit</summary>
+<p class="muted favorite-guide-intro">Choisis les outils à retrouver en premier, selon ton quotidien. Retirer un raccourci ne désactive pas l’outil et n’efface aucune donnée.</p>
+<div class="favorite-guide-actions"><p id="favoriteGuideSummary" role="status"></p><div class="favorite-guide-controls"><button class="tag" id="favoriteGuideSave" type="button" disabled>Enregistrer mon choix</button><button class="tag" id="favoriteGuideCancel" type="button">Annuler</button></div><p id="favoriteGuideStatus" class="muted" role="status"></p><button id="favoriteGuideReset" class="tag" type="button" hidden>Recharger les raccourcis enregistrés</button></div>
+<div class="favorite-guide-tabs" id="favoriteGuideTabs" role="group" aria-label="Choisir une famille d’outils"></div>
+<div id="favoriteGuideCards" class="favorite-guide-cards"></div>
+<details id="favoriteAdvanced"><summary class="muted">Réglage individuel des raccourcis</summary>
+<p class="muted" style="font-size:13px">Les accès rapides sont enregistrés sur cet appareil.</p>
+<div class="quick" style="margin-top:8px">
+<label for="favoriteSelect" class="muted" style="font-size:12px;align-self:center">Ajouter :</label>
+<select id="favoriteSelect" style="max-width:100%;min-height:44px;color:#fff;background:#19172d;border:1px solid #655282;border-radius:12px;padding:8px"></select>
+<button class="tag" id="favoriteAdd" type="button" style="min-height:44px">Épingler</button></div>
+<div class="quick" id="favoriteRemovals" style="margin-top:8px"></div>
+<p id="favoriteStatus" class="muted" role="status" aria-live="polite" style="font-size:12px"></p></details>
+</details>
+</section>
 <section class="panel cthu-tool-finder" aria-label="Trouver un outil"><div id="catalogue" class="searchTentacules"><label for="tentacleSearch">Trouver un outil</label><input id="tentacleSearch" type="search" placeholder="Topaze, courses, BSI…" maxlength="60" autocomplete="off" aria-controls="tiles"><button id="tentacleReset" class="pill" type="button">Effacer</button></div><div class="cthu-catalog-toolbar"><p id="tentacleCount" class="muted" role="status" aria-live="polite"></p><button id="cthuCatalogToggle" class="pill" type="button" aria-expanded="false" aria-controls="tiles">Tous les outils</button></div><section aria-label="Tentacules" class="tiles" id="tiles" hidden></section></section>
   <section class="cthu-collectes" data-cthu-collectes aria-label="Prochaines collectes de déchets"><h2>♻️ Prochaines collectes</h2><p>Saint-Denis-en-Bugey · calendriers officiels 2026–2027</p><div class="cthu-collecte-grid" data-collectes-next><p>Calcul des dates en cours…</p></div><a href="./maison.html#collectes">Calendrier et consignes de tri →</a></section>
   <section class="live-dashboard" aria-label="Cockpit personnel et informations réelles">
@@ -945,21 +995,7 @@ html[data-cthu-theme] .module:hover{border-color:var(--cyan)}
 <p class="muted">Les échéances ajoutées à ce coffre restent ici. Elles ne se synchronisent pas avec Tournée.</p>
 <a class="tag" href="./idel-echeances.html" id="openIdelDeadlines" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none">Ouvrir le coffre d’échéances</a></details>
 </section>
-<section class="panel" style="margin-bottom:18px" aria-label="Accès rapides" id="fastAccess">
-<div class="panelhead"><h2>📌 Mes accès rapides</h2></div>
-<div class="quick" id="favoriteLinks"></div>
- <div class="quick" id="academyQuick" style="margin-top:8px"><a class="tag" href="https://bobinch-academy.quentin-dumont70.chatgpt.site" rel="noreferrer" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none">🎹 Bobinch Academy · Mes cours</a></div>
-<details id="favoriteSettings">
-<summary class="muted" style="min-height:44px;padding:12px 0;cursor:pointer">Gérer mes raccourcis</summary>
-<p class="muted" style="font-size:13px">Les accès rapides sont enregistrés sur cet appareil.</p>
-<div class="quick" style="margin-top:8px">
-<label for="favoriteSelect" class="muted" style="font-size:12px;align-self:center">Ajouter :</label>
-<select id="favoriteSelect" style="max-width:100%;min-height:44px;color:#fff;background:#19172d;border:1px solid #655282;border-radius:12px;padding:8px"></select>
-<button class="tag" id="favoriteAdd" type="button" style="min-height:44px">Épingler</button></div>
-<div class="quick" id="favoriteRemovals" style="margin-top:8px"></div>
-<p id="favoriteStatus" class="muted" role="status" aria-live="polite" style="font-size:12px"></p>
-</details>
-</section>
+
 <details class="panel" id="cthu-local-tools"><summary style="cursor:pointer;font-weight:700;min-height:44px;padding:10px 0">Outils et projets sur cet appareil</summary><div class="quick" style="margin-bottom:10px"><span id="cinemaPulseCount" class="muted" aria-live="polite">Mes actions locales</span><button class="tag" id="focus" type="button">Aller aux priorités locales</button></div>
 <section class="panel active-pulse-panel" id="activePulse" aria-label="Mes projets et actions à reprendre"><div class="panelhead"><h2>⚡ À reprendre sur cet appareil</h2><span class="muted" id="activePulseCount" role="status" aria-live="polite">0 action</span></div><p class="muted">Ce panneau affiche les actions locales. Tes listes générales et Topaze n’entrent pas dans ce compteur. <a href="https://big-cthu-todo.quentin-dumont70.chatgpt.site" rel="noreferrer">Ouvrir la To-do privée</a>.</p><div class="active-pulse-fast" aria-label="Vues rapides des échéances"><button type="button" class="tag" id="activePulseToday" aria-pressed="false">Aujourd’hui</button><button type="button" class="tag" id="activePulseWeek" aria-pressed="false">Cette semaine</button><button type="button" class="tag" id="activePulseActive" aria-pressed="false">Projets en cours</button></div><label for="activePulseCategory" class="muted">Filtrer les actions <select id="activePulseCategory" aria-controls="activePulseList"><option value="all">Toutes les catégories</option><option value="Urgentes">Urgences et priorités</option><option value="Aujourd’hui">Aujourd’hui</option><option value="Semaine">Cette semaine</option><option value="Sans date">Sans échéance</option><option value="Actifs">Projets en cours</option><option value="Stock">Stock</option><option value="Agenda">Agenda</option><option value="Captures">Captures</option><option value="Priorités">Priorités</option><option value="Maison">Maison</option><option value="Musique">Musique</option><option value="Jeux">Jeux</option></select></label><div class="active-pulse-search"><label for="activePulseSearch" class="muted">Rechercher dans les actions locales</label><input type="search" id="activePulseSearch" maxlength="100" autocomplete="off" aria-controls="activePulseList" placeholder="Projet, tâche, jeu, échéance…"><button type="button" class="tag" id="activePulseClear" hidden>Effacer la recherche</button></div><details class="active-pulse-pinned" id="activePulsePinnedWrap" hidden><summary>★ Mes actions épinglées</summary><div class="active-pulse-pinned-links" id="activePulsePinned" aria-label="Raccourcis de mes actions épinglées"></div></details><div class="active-pulse-list" id="activePulseList" aria-live="polite"></div><div class="active-pulse-pin"><label for="activePulsePinPick" class="muted">Action à épingler</label><select id="activePulsePinPick" aria-label="Choisir une action visible à épingler"></select><button type="button" class="tag" id="activePulsePinButton">Épingler cette action</button></div><p id="activePulsePinStatus" class="muted" role="status" aria-live="polite"></p><button type="button" class="tag" id="activePulseToggle" hidden aria-controls="activePulseList" aria-expanded="false">Afficher plus d’actions</button><p class="muted" id="activePulseStatus" role="status"></p></section>
 <section class="panel ns-panel" id="nextSession" aria-label="À ma prochaine session de jeu"><div class="panelhead"><h2>🎮 À ma prochaine session</h2><span class="muted" id="ns-count">0 à retrouver</span></div><p class="muted">Ne prévois pas quand jouer. Note seulement ce que tu voudras retrouver en lançant un jeu.</p><form id="ns-form" class="ns-form"><label for="ns-game">Jeu<input id="ns-game" type="text" list="ns-games" value="WoW" maxlength="60" required autocomplete="off" aria-label="Jeu pour la prochaine session"></label><datalist id="ns-games"><option value="WoW"></option><option value="Elden Ring"></option><option value="Project Zomboid"></option><option value="Autre"></option></datalist><label for="ns-text">À ne pas oublier<input id="ns-text" type="text" placeholder="Ex. récupérer la récompense de quête" maxlength="180" required autocomplete="off"></label><button type="submit" class="primary">＋ Mémoriser</button></form><p class="muted" id="ns-status" aria-live="polite">Rappels locaux, sans agenda ni notification intempestive.</p><div id="ns-list" aria-live="polite"></div></section>
@@ -1032,27 +1068,119 @@ const favoriteCatalog=[
  ['capture','Capture','capture.html'],['passions','Passions','passions.html'],['coffre','Coffre','sauvegardes.html'],
  ['outils','Outils','outils.html'],['garde','Garde-manger','garde-manger.html'],['wow-companion','La Binch · WoW Forever','../binch/'],['wow-librevent','WoW · Mille pointes','../binch/#page-mille-pointes'],['wow-cuir-moyen','WoW · Cuir moyen','../binch/#tdc-mat-moyen']];
 let favoriteIds=['tour','agenda','budget'];
-try{const saved=JSON.parse(localStorage.getItem(favoriteKey)||'null');
- if(Array.isArray(saved)&&saved.length<=favoriteCatalog.length)favoriteIds=[...new Set(saved.map(id=>id==='tourfull'?'tour':id).filter(id=>favoriteCatalog.some(x=>x[0]===id)))];
-}catch(e){}
-function saveFavorites(next){
- try{localStorage.setItem(favoriteKey,JSON.stringify(next));favoriteIds=next;return true}
- catch(e){$('#favoriteStatus').textContent='Épinglage impossible : le stockage local est indisponible.';return false}
+const defaultFavorites=[...favoriteIds];
+function readFavorites(){
+ try{
+  const raw=localStorage.getItem(favoriteKey);
+  if(raw===null)return {raw,ids:[...defaultFavorites],known:true};
+  const saved=JSON.parse(raw);
+  if(!Array.isArray(saved)||saved.length>favoriteCatalog.length||saved.some(id=>typeof id!=='string'||!favoriteCatalog.some(x=>x[0]===(id==='tourfull'?'tour':id))))return {raw,ids:[...defaultFavorites],known:false};
+  return {raw,ids:[...new Set(saved.map(id=>id==='tourfull'?'tour':id))],known:true};
+ }catch{return {raw:null,ids:[...defaultFavorites],known:false};}
 }
+let favoriteSnapshot=readFavorites();favoriteIds=favoriteSnapshot.ids;
+function saveFavorites(next,expected=favoriteSnapshot.raw){
+ try{
+  const current=readFavorites();
+  if(!current.known)throw Error('Raccourcis non lisibles : aucun remplacement.');
+  if(current.raw!==expected){favoriteSnapshot=current;favoriteIds=current.ids;renderFavorites();throw Error('Les raccourcis ont changé sur un autre écran. Recharge le choix avant de réessayer.');}
+  if(!Array.isArray(next)||next.length>favoriteCatalog.length||new Set(next).size!==next.length||next.some(id=>!favoriteCatalog.some(x=>x[0]===id)))throw Error('Choix invalide.');
+  const raw=JSON.stringify(next);
+  if(localStorage.getItem(favoriteKey)!==expected)throw Error('Les raccourcis ont changé. Recharge avant de réessayer.');
+  localStorage.setItem(favoriteKey,raw);
+  if(localStorage.getItem(favoriteKey)!==raw)throw Error('Écriture non confirmée.');
+  favoriteSnapshot={raw,ids:[...next],known:true};favoriteIds=[...next];return true;
+ }catch(e){$('#favoriteStatus').textContent='Épinglage impossible : '+e.message;return false}
+}
+const favoriteGuideGroups=[
+ {id:'quotidien',label:'Quotidien',tools:[
+  ['agenda','Note une date importante ou retrouve tes échéances.'],
+  ['maison','Ajoute un petit chantier et retrouve ce qu’il reste à faire.'],
+  ['kitchen','Prépare tes courses, tes menus ou découvre les recettes.'],
+  ['garde','Vérifie ce qu’il reste dans ton garde-manger.'],
+  ['capture','Note une idée ou une tâche avant de l’oublier.'],
+  ['budget','Note une dépense ou consulte tes postes de budget.'],
+  ['voyages','Prépare les choses à faire et à emporter pour un voyage.'],
+  ['anniversaires','Retrouve les dates à ne pas oublier.'],
+  ['cantine','Retrouve les repas prévus dans ton outil Cantine.'],
+  ['repas','Prépare ou consulte tes idées de repas.']
+ ]},
+ {id:'passions',label:'Loisirs et passions',tools:[
+  ['spartiate','Retrouve ta prochaine séance et ta progression.'],
+  ['discobinch','Ajoute un disque, retrouve un album ou prépare une pile d’écoute.'],
+  ['academy','Retrouve tes cours de musique dans leur espace distinct.'],
+  ['passions','Retrouve les activités et projets à suivre.'],
+  ['wow-companion','Consulte le carnet et les objectifs de La Binch.'],
+  ['wow-librevent','Ouvre directement le guide de Mille pointes.'],
+  ['wow-cuir-moyen','Ouvre le repère du cuir moyen dans La Binch.']
+ ]},
+ {id:'outils',label:'Outils spécialisés',tools:[
+  ['tour','Accès à Tournée chiffrée, pour les professionnels concernés uniquement.'],
+  ['coffre','Retrouve les options de sauvegarde sur cet appareil.'],
+  ['outils','Ouvre les outils pratiques déjà disponibles.']
+ ]}
+];
+let favoriteDraft=null,favoriteGuideGroup='quotidien',favoriteDraftRaw=null;
+function guideSummary(){
+ const valid=favoriteSnapshot.known,stale=favoriteDraft!==null&&favoriteDraftRaw!==favoriteSnapshot.raw;
+ $('#favoriteGuideSummary').textContent=favoriteDraft===null?'Aucun choix en cours.':favoriteDraft.length+' raccourci'+(favoriteDraft.length===1?'':'s')+' choisi'+(favoriteDraft.length===1?'':'s')+' · '+(favoriteDraft.length?'les autres restent dans le catalogue.':'cockpit sans raccourci choisi.');
+ $('#favoriteGuideSave').disabled=favoriteDraft===null||!valid||stale;
+ $('#favoriteGuideReset').hidden=valid&&!stale;
+ if(!valid)$('#favoriteGuideStatus').textContent='Préférences non lisibles. Aucun remplacement : conserve la sauvegarde et vérifie ton navigateur.';
+ else if(stale)$('#favoriteGuideStatus').textContent='Les raccourcis ont changé sur un autre écran. Ton brouillon n’a rien écrasé. Recharge le choix enregistré avant de recommencer.';
+}
+function drawFavoriteGuide(){
+ const tabs=$('#favoriteGuideTabs'),cards=$('#favoriteGuideCards');tabs.replaceChildren();cards.replaceChildren();
+ if(favoriteDraft===null){guideSummary();return;}
+ for(const group of favoriteGuideGroups){
+  const button=document.createElement('button');button.type='button';button.className='tag';button.textContent=group.label+' · '+group.tools.filter(([id])=>favoriteDraft.includes(id)).length;
+  button.setAttribute('aria-pressed',String(group.id===favoriteGuideGroup));button.addEventListener('click',()=>{favoriteGuideGroup=group.id;drawFavoriteGuide();tabs.children[favoriteGuideGroups.indexOf(group)]?.focus();});tabs.append(button);
+ }
+ const group=favoriteGuideGroups.find(g=>g.id===favoriteGuideGroup);
+ for(const [id,help] of group.tools){
+  const entry=favoriteCatalog.find(x=>x[0]===id);if(!entry)continue;
+  const label=document.createElement('label');label.className='favorite-guide-card';label.dataset.favorite=id;
+  const check=document.createElement('input');check.type='checkbox';check.checked=favoriteDraft.includes(id);check.disabled=!favoriteSnapshot.known;
+  check.setAttribute('aria-label',entry[1]);check.addEventListener('change',()=>{
+   if(!favoriteDraft)return;favoriteDraft=check.checked?[...favoriteDraft.filter(x=>x!==id),id]:favoriteDraft.filter(x=>x!==id);
+   [...tabs.children].forEach((tab,i)=>{const g=favoriteGuideGroups[i];tab.textContent=g.label+' · '+g.tools.filter(([key])=>favoriteDraft.includes(key)).length});
+   $('#favoriteGuideStatus').textContent='';guideSummary();
+  });
+  const body=document.createElement('div'),title=document.createElement('strong'),text=document.createElement('small');title.textContent=entry[1];text.textContent=help;body.append(title,text);label.append(check,body);cards.append(label);
+ }
+ guideSummary();
+}
+function refreshFavoriteStorage(){
+ favoriteSnapshot=readFavorites();favoriteIds=favoriteSnapshot.ids;renderFavorites();if(favoriteDraft!==null)guideSummary();
+}
+function beginFavoriteGuide(){
+ refreshFavoriteStorage();favoriteDraft=[...favoriteIds];favoriteDraftRaw=favoriteSnapshot.raw;favoriteGuideGroup='quotidien';$('#favoriteGuideStatus').textContent='';drawFavoriteGuide();
+}
+$('#favoriteSettings').addEventListener('toggle',()=>{if($('#favoriteSettings').open){if(favoriteDraft===null)beginFavoriteGuide();}else favoriteDraft=null;});
+$('#favoriteGuideCancel').addEventListener('click',()=>{favoriteDraft=null;$('#favoriteSettings').open=false;$('#favoriteSettings summary').focus();});
+$('#favoriteGuideReset').addEventListener('click',beginFavoriteGuide);
+$('#favoriteGuideSave').addEventListener('click',()=>{
+ if(favoriteDraft===null)return;
+ if(saveFavorites(favoriteDraft,favoriteDraftRaw)){
+  favoriteDraft=null;renderFavorites();$('#favoriteSummary').textContent=favoriteIds.length+' raccourci(s) enregistré(s) sur cet appareil. Les autres outils restent accessibles.';$('#favoriteSettings').open=false;$('#favoriteSettings summary').focus();
+ }else{$('#favoriteGuideStatus').textContent=$('#favoriteStatus').textContent;guideSummary();}
+});
+window.addEventListener('storage',e=>{if(e.key===favoriteKey||e.key===null)refreshFavoriteStorage()});
+window.addEventListener('pageshow',refreshFavoriteStorage);
 function renderFavorites(){
  const root=$('#favoriteLinks'), removals=$('#favoriteRemovals');
- root.replaceChildren();removals.replaceChildren();const academyQuick=$('#academyQuick');if(academyQuick){academyQuick.hidden=favoriteIds.includes('academy');academyQuick.style.display=academyQuick.hidden?'none':'';}
+ root.replaceChildren();removals.replaceChildren();$('#favoriteSummary').textContent=favoriteSnapshot.known?(favoriteIds.length+' raccourci(s) · '+(favoriteSnapshot.raw===null?'choix proposé, modifiable.':'choix conservé sur cet appareil.')):'Raccourcis non lisibles ; affichage proposé sans remplacer les préférences.';$('#favoriteEmpty').hidden=favoriteIds.length!==0;const academyQuick=$('#academyQuick');if(academyQuick){academyQuick.hidden=favoriteIds.includes('academy');academyQuick.style.display=academyQuick.hidden?'none':'';}
  for(const id of favoriteIds){
   const entry=favoriteCatalog.find(x=>x[0]===id);if(!entry)continue;
   const link=document.createElement('a');link.className='tag';link.href=id==='academy'?entry[2]:'./'+entry[2];if(id==='academy')link.rel='noreferrer';link.textContent=entry[1];link.style.cssText='display:inline-flex;align-items:center;min-height:44px;text-decoration:none';root.append(link);
-  const remove=document.createElement('button');remove.type='button';remove.className='tag';remove.style.minHeight='44px';remove.textContent='Retirer '+entry[1];
+  const remove=document.createElement('button');remove.type='button';remove.className='tag';remove.style.minHeight='44px';remove.textContent='Retirer '+entry[1];remove.disabled=!favoriteSnapshot.known;
   remove.addEventListener('click',()=>{if(saveFavorites(favoriteIds.filter(x=>x!==id))){renderFavorites();$('#favoriteSelect').focus();$('#favoriteStatus').textContent='Raccourci retiré : '+entry[1]+'.'}});
   removals.append(remove);
  }
  const select=$('#favoriteSelect');select.replaceChildren();
  for(const item of favoriteCatalog.filter(x=>!favoriteIds.includes(x[0]))){const option=document.createElement('option');option.value=item[0];option.textContent=item[1];select.append(option)}
- select.disabled=select.children.length===0;
- $('#favoriteAdd').disabled=select.disabled;
+ select.disabled=!favoriteSnapshot.known||select.children.length===0;
+ $('#favoriteAdd').disabled=select.disabled;if(favoriteDraft!==null)guideSummary();
 }
 $('#favoriteAdd').addEventListener('click',()=>{
  const id=$('#favoriteSelect').value;
