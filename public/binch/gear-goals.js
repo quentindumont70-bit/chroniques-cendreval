@@ -4,9 +4,13 @@ const KEY='binch.gear.goals.v1',MAX=100,MAX_TOTAL=400,ROLES=['Ours / Tank','Fél
 const norm=x=>String(x??'').trim().normalize('NFC').toLocaleLowerCase('fr');
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k)?o[k]:undefined;
 function identity(profile){
- const name=norm(profile?.data?.pseudo),realm=norm(profile?.data?.realm);
- if(!name||!realm||name.length>80||realm.length>80)return null;
- try{return encodeURIComponent(JSON.stringify([name,realm]))}catch{return null}
+ const parts=globalThis.BINCH_GEAR_TRANSITION.identity(profile);
+ return parts?encodeURIComponent(JSON.stringify(parts)):null;
+}
+function validKey(parts,k){
+ if(!Array.isArray(parts)||![2,4].includes(parts.length)||!parts.every(x=>typeof x==='string'&&x.trim()))return false;
+ if(parts.length===2)return parts.every(x=>norm(x)===x&&x.length<=80)&&encodeURIComponent(JSON.stringify(parts))===k;
+ return identity({data:{pseudo:parts[0],realm:parts[1]},race:parts[2],classe:parts[3]})===k;
 }
 function validEntry(x){
  return !!x&&typeof x.id==='string'&&/^[a-z0-9-]{1,60}$/.test(x.id)&&typeof x.name==='string'&&x.name.trim()&&x.name.length<=100&&(x.itemId===null||Number.isSafeInteger(x.itemId)&&x.itemId>0&&x.itemId<=999999999)&&ROLES.includes(x.role)&&STATES.includes(x.state)&&PRIORITIES.includes(x.priority)&&typeof x.source==='string'&&x.source.length<=220;
@@ -18,7 +22,7 @@ function parse(raw){
  if(!s||s.version!==1||!s.characters||typeof s.characters!=='object'||Array.isArray(s.characters))throw Error('Liste illisible');
  const groups=Object.entries(s.characters);let total=0;
  for(const [k,rows] of groups){let pair;try{pair=JSON.parse(decodeURIComponent(k))}catch{throw Error('Identité invalide')}
-  if(!Array.isArray(pair)||pair.length!==2||identity({data:{pseudo:pair[0],realm:pair[1]}})!==k||!Array.isArray(rows)||rows.length>MAX||!rows.every(validEntry)||new Set(rows.map(x=>x.id)).size!==rows.length)throw Error('Liste illisible');
+  if(!validKey(pair,k)||!Array.isArray(rows)||rows.length>MAX||!rows.every(validEntry)||new Set(rows.map(x=>x.id)).size!==rows.length)throw Error('Liste illisible');
   total+=rows.length;
  }
  if(total>MAX_TOTAL)throw Error('Liste trop volumineuse');
@@ -62,19 +66,21 @@ function mount(){
  '<div class="gg-fields"><label>Rôle affiché<select id="gg-filter-role"></select></label><label>Statut affiché<select id="gg-filter-state"></select></label><label>Rechercher<input id="gg-query" type="search" maxlength="100"></label><label class="gg-check"><input id="gg-observed" type="checkbox"> Seulement les ID observés dans le relevé</label></div><p id="gg-capture" class="muted"></p><p id="gg-summary"></p><div id="gg-list"></div>'+
  '<div class="gg-actions"><button type="button" id="gg-copy">Préparer la liste de chasse affichée</button></div><label id="gg-copybox" hidden>Résumé à copier<textarea id="gg-copytext" readonly rows="6"></textarea></label><p class="muted">« Observé » ne signifie pas encore obtenu dans ton suivi : confirme toi-même le statut. Un import incomplet ou ancien n’est jamais une preuve d’absence. Aucune action dans WoW.</p>';
  host.after(el);
- const profile=()=>read('grimoire.hub.v3',{}),capture=()=>globalThis.BINCH_GEAR_TRANSITION?.getCapture(profile(),read('grimoire.bridge.last',{}))||{ok:false};
- let state=parse(null),raw=null,bad=false,editing=null,dirty=false,stale=false,formChar=null;
+ const profile=()=>read('grimoire.hub.v3',{}),capture=()=>globalThis.BINCH_GEAR_TRANSITION?.observed(profile(),localStorage)||{ok:false};
+ let state=parse(null),raw=null,bad=false,editing=null,dirty=false,stale=false,formChar=null,renderedChar=null,renderedCapture=null;
  const status=t=>{$('gg-status').textContent=t};
  function node(tag,text){const n=document.createElement(tag);n.textContent=text;return n}
  function options(id,values,empty){const e=$(id);if(empty){const o=node('option',empty);o.value='';e.append(o)}for(const v of values){const o=node('option',v);o.value=v;e.append(o)}}
  options('gg-role',ROLES);options('gg-state',STATES);options('gg-priority',PRIORITIES);options('gg-filter-role',ROLES,'Tous les rôles');options('gg-filter-state',STATES,'Tous les statuts');$('gg-filter-state').value='À viser';
- function load(){try{const next=localStorage.getItem(KEY);state=parse(next);raw=next;bad=false;return true}catch{bad=true;status('Liste illisible : aucune écriture autorisée.');return false}}
+ function load(){try{const next=localStorage.getItem(KEY);state=parse(next);raw=next;bad=false;return true}catch{state=parse(null);bad=true;status('Liste illisible : aucune écriture autorisée.');return false}}
  function clear(){editing=null;dirty=false;stale=false;formChar=identity(profile());for(const k of ['name','item','source'])$('gg-'+k).value='';$('gg-role').value=ROLES[0];$('gg-state').value=STATES[0];$('gg-priority').value='Normale'}
  function view(){const char=identity(profile()),rows=char?own(state.characters,char)||[]:[],c=capture();return {char,rows,c,visible:filter(rows,$('gg-filter-role').value,$('gg-filter-state').value,$('gg-query').value,$('gg-observed').checked,c)}}
  function render(){
-  const {char,rows,c,visible}=view(),p=profile();const mismatched=formChar!==char;
-  $('gg-character').textContent=char?'Personnage : '+p.data.pseudo+' · '+p.data.realm:'Renseigne ton personnage et son royaume pour utiliser cette liste.';
-  $('gg-capture').textContent=c.ok?'Dernier relevé validé : '+new Date(c.date).toLocaleString('fr-FR')+(c.bag?' · sacs exploitables':' · sac non confirmé'):'Dernier relevé indisponible ou identité non confirmée.';
+  const {char,rows,c,visible}=view(),p=profile();renderedChar=char;renderedCapture=JSON.stringify(c.last||null);const mismatched=formChar!==char;
+  $('gg-character').textContent=char?'Personnage : '+p.data.pseudo+' · '+p.data.realm+' · '+p.race+' · '+p.classe:'Renseigne le nom, le royaume, la race et la classe.';
+  if(char&&own(state.characters,encodeURIComponent(JSON.stringify([norm(p.data.pseudo),norm(p.data.realm)]))))
+   $('gg-character').textContent+=' · Anciennes cibles conservées à part, race et classe inconnues.';
+  $('gg-capture').textContent=c.ok?(c.parked?'Archive locale · ':'')+window.BinchCapture.label(window.BinchCapture.state(c.last))+(c.bag?' · sacs exploitables':' · sac non confirmé'):'Dernier relevé indisponible ou identité non confirmée.';
   $('gg-summary').textContent=rows.filter(r=>r.state==='À viser').length+' cible(s) à viser · '+rows.filter(r=>r.state==='Obtenu').length+' obtenue(s) notée(s) · '+visible.length+' affichée(s).';
   $('gg-save').disabled=bad||!char||stale||mismatched;$('gg-save').textContent=editing?'Enregistrer la modification':'Ajouter la cible';$('gg-cancel').disabled=!dirty&&!editing&&!stale;
   $('gg-copy').disabled=bad||!char||!visible.some(r=>r.state==='À viser');$('gg-copybox').hidden=true;$('gg-copytext').value='';
@@ -82,7 +88,7 @@ function mount(){
   if(!visible.length)list.append(node('p','Aucune cible dans ce filtre.'));
   for(const x of visible){const card=node('article','');card.className='gg-card';card.append(node('h3',x.name),node('p',x.role+' · '+x.priority+' · '+x.state),node('p',labels[observation(x,c)]+(x.itemId?' · ID '+x.itemId:'')));if(x.source)card.append(node('p',x.source));
    const row=node('div','');row.className='gg-actions';const button=(txt,fn)=>{const b=node('button',txt);b.type='button';b.disabled=bad||dirty||stale;b.onclick=fn;row.append(b)};
-   button('Modifier',()=>{if(dirty||bad)return;if(localStorage.getItem(KEY)!==raw){load();render();status('Liste actualisée, recommence.');return}editing=x.id;dirty=true;formChar=char;$('gg-name').value=x.name;$('gg-item').value=x.itemId??'';$('gg-role').value=x.role;$('gg-state').value=x.state;$('gg-priority').value=x.priority;$('gg-source').value=x.source;render();$('gg-name').focus()});
+   button('Modifier',()=>{if(dirty||bad||identity(profile())!==char)return;if(localStorage.getItem(KEY)!==raw){load();render();status('Liste actualisée, recommence.');return}editing=x.id;dirty=true;formChar=char;$('gg-name').value=x.name;$('gg-item').value=x.itemId??'';$('gg-role').value=x.role;$('gg-state').value=x.state;$('gg-priority').value=x.priority;$('gg-source').value=x.source;render();$('gg-name').focus()});
    if(x.state==='À viser')button('Marquer obtenu',()=>{try{if(identity(profile())!==char)throw Error('Personnage changé');raw=persist(localStorage,raw,char,'edit',{...x,state:'Obtenu'});state=parse(raw);render();status('Cible marquée obtenue manuellement.')}catch(e){load();render();status(e.message)}});
    button('Retirer',()=>{if(!confirm('Retirer cette cible personnelle ?'))return;try{if(identity(profile())!==char)throw Error('Personnage changé');raw=persist(localStorage,raw,char,'delete',x.id);state=parse(raw);render();status('Cible retirée.')}catch(e){load();render();status(e.message)}});
    card.append(row);list.append(card);
@@ -98,10 +104,10 @@ function mount(){
   raw=persist(localStorage,raw,char,editing?'edit':'add',x);state=parse(raw);clear();render();status('Cible enregistrée sur cet appareil.');
  }catch(e){status(e.message||'Sauvegarde non confirmée. Brouillon conservé.')}};
  $('gg-cancel').onclick=()=>{load();clear();render();status(bad?'Liste illisible : aucune écriture.':'Brouillon annulé.')};
- $('gg-copy').onclick=()=>{try{if(localStorage.getItem(KEY)!==raw){if(!dirty){load();render()}status('Liste actualisée : recommence avant de copier.');return}const {visible}=view(),t=['LA BINCH — CIBLES À VISER',...visible.filter(x=>x.state==='À viser').map(x=>'- [ ] '+x.name+(x.itemId?' (ID '+x.itemId+')':'')+' · '+x.role+' · '+x.priority+(x.source?' · '+x.source:'')),'Liste personnelle ; provenance et disponibilité à vérifier en jeu.'].join('\n');$('gg-copytext').value=t;$('gg-copybox').hidden=false;$('gg-copytext').focus();$('gg-copytext').select();status('Liste sélectionnable. Aucun envoi automatique.')}catch{status('Copie indisponible.')}};
+ $('gg-copy').onclick=()=>{try{if(localStorage.getItem(KEY)!==raw){if(!dirty){load();render()}status('Liste actualisée : recommence avant de copier.');return}const latest=view();if(latest.char!==renderedChar||JSON.stringify(latest.c.last||null)!==renderedCapture){render();status('Profil ou relevé modifiés : vérifie la liste avant de copier.');return}const {visible}=latest,t=['LA BINCH — CIBLES À VISER',...visible.filter(x=>x.state==='À viser').map(x=>'- [ ] '+x.name+(x.itemId?' (ID '+x.itemId+')':'')+' · '+x.role+' · '+x.priority+(x.source?' · '+x.source:'')),'Liste personnelle ; provenance et disponibilité à vérifier en jeu.'].join('\n');$('gg-copytext').value=t;$('gg-copybox').hidden=false;$('gg-copytext').focus();$('gg-copytext').select();status('Liste sélectionnable. Aucun envoi automatique.')}catch{status('Copie indisponible.')}};
  function profileChanged(){if(!dirty)clear();render()}
- for(const evt of ['grimoire:sync','binch:profile-changed'])document.addEventListener(evt,profileChanged);
- window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null){if(dirty){stale=true;render();status('Liste modifiée ailleurs : brouillon conservé. Annule après avoir copié tes notes.');return}load();clear();render()}else if(['grimoire.hub.v3','grimoire.bridge.last'].includes(e.key))profileChanged()});
+ for(const evt of ['grimoire:sync','binch:profile-changed','binch:profile-updated'])document.addEventListener(evt,profileChanged);
+ window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null){if(dirty){stale=true;render();status('Liste modifiée ailleurs : brouillon conservé. Annule après avoir copié tes notes.');return}load();clear();render()}else if(e.key.startsWith('grimoire.bridge.parked.')||['grimoire.hub.v3','grimoire.bridge.last'].includes(e.key))profileChanged()});
  window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 }
 function start(){mount();if($('binch-gear-goals'))return;const page=$('app');if(page){const ob=new MutationObserver(()=>{mount();if($('binch-gear-goals'))ob.disconnect()});ob.observe(page,{childList:true,subtree:true});setTimeout(()=>ob.disconnect(),15000)}}

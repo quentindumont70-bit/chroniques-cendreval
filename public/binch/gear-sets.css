@@ -23,3 +23,12 @@
 #binch-gear-portability-status[role=alert]{color:#ffc9a1}
 .binch-gear-portability button:focus-visible{outline:2px solid #f5d38e;outline-offset:3px}
 @media(max-width:720px){.binch-gear-portability{grid-template-columns:1fr}.binch-gear-portability-actions button{flex:1}}
+
+#page-equipment :is(#binch-gear-sets,#binch-gear-transition,#binch-equipment-summary){overflow-wrap:anywhere}
+#page-equipment :is(#binch-gear-sets,#binch-gear-transition) :is(button,select,input:not([type=checkbox])){min-height:44px;min-width:0;max-width:100%}
+#page-equipment :is(button,input,select):focus-visible{outline:3px solid #ffd687;outline-offset:3px}
+#page-equipment #binch-gear-resume:enabled{border-color:#d6aa59;color:#ffe5ad;background:#43321e}
+@media(max-width:600px){
+ #page-equipment :is(#binch-gear-sets,#binch-gear-transition) :is(select,input){font-size:16px}
+ #page-equipment .binch-gear-set-controls{display:grid;grid-template-columns:minmax(0,1fr)}
+}
