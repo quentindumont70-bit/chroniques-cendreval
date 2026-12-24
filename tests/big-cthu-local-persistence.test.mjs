@@ -780,3 +780,21 @@ test('Local: unconfirmed quick result can be reconciled in the historic detailed
  await h.get('cockpitViewFull').fire('click');await h.get('priorityReload').fire('click');assert.deepEqual(JSON.parse(h.memory.get(key)),stored);assert.equal(h.get('quickPriorityText').value,'');
  await h.get('cockpitViewLocal').fire('click');assert.equal(h.get('quickPriorityResult').href,'#priority-'+stored[0].id);assert.equal(h.get('quickPrioritySubmit').disabled,false);
 });
+
+test('Local: complete and reopen a priority in short view, retaining fields and drafts without extra storage',async()=>{
+ const key='big-cthu-v2-demo-tasks';const original=[{id:'one',text:'Fictive',done:false,extra:'keep'},{id:'two',text:'Autre',done:true}];const h=await boot('index.html',{'big-cthu-cockpit-view-v1':'"local"',[key]:JSON.stringify(original)});
+ h.get('quickPriorityText').value='Brouillon fictif';await h.get('localCycleTodo').children[0].children[1].fire('click');
+ assert.equal(JSON.parse(h.memory.get(key))[0].done,true);assert.equal(JSON.parse(h.memory.get(key))[0].extra,'keep');assert.equal(h.get('quickPriorityText').value,'Brouillon fictif');assert.ok(h.get('localCycleCount').textContent.includes('0 à faire'));assert.equal(h.get('localCycleDoneWrap').open,true);
+ await h.get('localCycleDone').children[0].children[1].fire('click');assert.deepEqual(JSON.parse(h.memory.get(key)),original);assert.equal(h.alerts.length,0);
+});
+test('Local: stale completion cannot overwrite a concurrent change; refresh does not pretend success',async()=>{
+ const key='big-cthu-v2-demo-tasks',old=[{id:'one',text:'Fictive',done:false}],external=[{id:'one',text:'Modifiée ailleurs',done:false},{id:'two',text:'Autre',done:false}];const h=await boot('index.html',{'big-cthu-cockpit-view-v1':'"local"',[key]:JSON.stringify(old)});
+ h.memory.set(key,JSON.stringify(external));await h.get('localCycleTodo').children[0].children[1].fire('click');assert.deepEqual(JSON.parse(h.memory.get(key)),external);assert.equal(h.get('quickPriorityReload').hidden,false);assert.equal(h.get('localCycleTodo').children.length,0);
+ await h.get('quickPriorityReload').fire('click');assert.deepEqual(JSON.parse(h.memory.get(key)),external);assert.match(h.get('localCycleStatus').textContent,/n’est pas confirmée/);
+});
+test('Local: uncertain completion reconciles exact state, without alerts or second write from full view',async()=>{
+ const key='big-cthu-v2-demo-tasks',old=[{id:'one',text:'Fictive',done:false}];const h=await boot('index.html',{'big-cthu-cockpit-view-v1':'"local"',[key]:JSON.stringify(old)});
+ h.setUncertainKey(key);await h.get('localCycleTodo').children[0].children[1].fire('click');assert.equal(JSON.parse(h.memory.get(key))[0].done,true);assert.equal(h.get('localCycleTodo').children.length,0);assert.equal(h.alerts.length,0);
+ h.get('newtask').value='Saisie détaillée fictive';await h.get('cockpitViewFull').fire('click');await h.get('taskform').fire('submit');assert.equal(JSON.parse(h.memory.get(key)).length,1);assert.equal(h.get('newtask').value,'Saisie détaillée fictive');
+ await h.get('priorityReload').fire('click');await h.get('cockpitViewLocal').fire('click');assert.equal(h.get('localCycleDone').children[0].children[0].textContent,'Fictive');assert.match(h.get('localCycleStatus').textContent,/sauvegarde confirmée/);assert.equal(h.alerts.length,0);
+});
