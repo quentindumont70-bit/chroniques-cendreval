@@ -273,8 +273,26 @@
    const after=row.state===2?0:2;
    return {...data,rows:change(data.rows,id,after),decisions:[...log,{id,before:row.state,after,at}].slice(-32)};
  }
+
+ // An explicit journal shortcut is bound to the exact active profile, journal and local queue.
+ // It only selects an existing UI control; it does not create a route or queue row.
+ function journalPlanChoice(detail,parts,profile,last,raw,plan,sources,rows,now=Date.now()){
+   if(!profile||typeof profile!=='object'||!detail||!['prepare','existing'].includes(detail.kind)||!valid(detail.id)||!detail.id.startsWith('q:')||
+      !Array.isArray(parts)||parts.length!==4||!parts.every(Boolean)||JSON.stringify(parts)!==JSON.stringify(detail.identity))return null;
+   const stamp=JSON.stringify([profile.data?.pseudo,profile.data?.realm,profile.race,profile.classe,last,raw]);
+   if(stamp!==detail.stamp)return null;try{if(JSON.stringify(routePlan(raw))!==JSON.stringify(plan)||JSON.stringify(decode(raw))!==JSON.stringify(rows))return null}catch{return null}
+   if(!turnIns(parts,last,plan,rows,new Map(),now).known)return null;
+   const quest=last.questLog.find(q=>'q:'+q.id===detail.id);
+   if(!quest)return null;
+   const existing=plan.steps.some(s=>s.id===detail.id),source=sources.get(detail.id);
+   if(detail.kind==='existing'&&existing)return {id:detail.id,kind:'existing',title:clean(quest.title).slice(0,160)};
+   if(detail.kind!=='prepare'||existing||plan.steps.length>=maxSteps||!source||source.reason||quest.complete!==false||
+      (Array.isArray(last.questIdList)&&last.questIdList.some(id=>String(id)===String(quest.id)))||rows.some(row=>row.id===detail.id&&row.state===2))return null;
+   return {id:detail.id,kind:'prepare',title:clean(quest.title).slice(0,160)};
+ }
+
  if (typeof document === 'undefined') {
-   module.exports = {turnIns,turnInsText,inspectReturn,decisions,decide,decode,change,journal,routePlan,routeSources,itinerary,grouped,fillPlan,routeProgress,routeStateChange,startPlannedRoute,routeBrief};
+   module.exports = {turnIns,turnInsText,inspectReturn,decisions,decide,decode,change,journal,routePlan,routeSources,itinerary,grouped,fillPlan,routeProgress,routeStateChange,startPlannedRoute,routeBrief,journalPlanChoice};
    return;
  }
  const read = key => {
@@ -397,7 +415,7 @@
    }catch{return null;}
  }
  window.BinchRouteResume=Object.freeze({summary:activeRouteBrief});
- function routeView(panel,plan,context,save,feedback,updateState,openTurnIns,openQuest){
+ function routeView(panel,plan,context,save,feedback,updateState,openTurnIns,openQuest,journalChoice=null,journalDetail=null,requireChoice=false,onManualChoice=()=>{}){
    const {sources,last,readable,zones,rows,room}=context;
    const {lines,used,transfer}=itinerary(plan,sources,zones);
    const el=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n};
@@ -458,19 +476,25 @@
    }
    const pickable=[...sources].filter(([id,s])=>!s.reason&&!plan.steps.some(step=>step.id===id));
    if(pickable.length&&lines.length<maxSteps){
-     const picker=select('Étape à prévoir',pickable.map(([id,s])=>[id,s.title+' · '+zoneName(s.zone)]),pickable[0][0]);
+     const explicitChoice=requireChoice||journalChoice?.kind==='existing';
+     const picker=select('Étape à prévoir',[...(explicitChoice?[['','Choisir une étape']]:[]),...pickable.map(([id,s])=>[id,s.title+(id.startsWith('q:')?' · #'+id.slice(2):'')+' · '+zoneName(s.zone)])],journalChoice?.kind==='prepare'?journalChoice.id:explicitChoice?'':pickable[0][0]);
+     let boundJournal=journalChoice?.kind==='prepare'?journalDetail:null,backControl=null;
+     const contextNote=el('p',journalChoice?.kind==='prepare'?'Quête #'+journalChoice.id.slice(2)+' · '+journalChoice.title+'. Choisis ton créneau, puis Inclure. Aucun ajout automatique.':explicitChoice?(journalChoice?.kind==='existing'?'Étape déjà présente dans la route. Choisis explicitement pour en ajouter une autre.':'Sélection précédente indisponible. Choisis explicitement une étape. Aucun ajout automatique.') :'');
+     contextNote.className='bq-journal-selection';contextNote.hidden=!contextNote.textContent;
      picker.dataset.focus='picker';
      const duration=select('Créneau par étape',times,5);
      const line=el('div');
      const add=button('Inclure',()=>{
+       if(!picker.value)return;
        const step={id:picker.value,minutes:Number(duration.value),zone:''};
-       save({...plan,steps:[...plan.steps,step]},'time-'+lines.length);
-     });
+       save({...plan,steps:[...plan.steps,step]},'time-'+lines.length,[],boundJournal,true);
+     },!picker.value);
+     picker.onchange=()=>{add.disabled=!picker.value;boundJournal=null;onManualChoice();if(backControl)backControl.hidden=true;if(!contextNote.hidden)contextNote.textContent='Sélection manuelle. Choisis le créneau puis Inclure.'};
      const fill=button('Compléter',()=>save(fillPlan(plan,sources,Number(duration.value)),'group'));
      duration.onchange=()=>{fill.disabled=Number(duration.value)>plan.budget-used};
      duration.onchange();
-     line.append(duration,add,fill);
-     panel.append(picker,line,el('p','Compléter utilise le créneau choisi pour chaque étape, en privilégiant la file ouverte puis les autres objectifs.'));
+     line.append(duration,add,fill);fill.hidden=!!journalChoice||explicitChoice;
+     if(journalChoice||explicitChoice){const prep=el('section');prep.className='bq-journal-prep';prep.append(contextNote);if(journalChoice?.kind==='prepare'&&openQuest){backControl=button('Retour à cette quête dans le journal',()=>openQuest(journalChoice.id,'planning'));backControl.className='bq-journal-link';prep.append(backControl)}prep.append(picker,line);panel.append(prep)}else panel.append(picker,line,el('p','Compléter utilise le créneau choisi pour chaque étape, en privilégiant la file ouverte puis les autres objectifs.'));
    }else panel.append(el('p',lines.length>=maxSteps?'24 étapes maximum.':'Aucune autre étape disponible dans les sources locales.'));
    if(!lines.length)return;
    const group=button('Regrouper par zone',()=>save({...plan,steps:grouped(plan.steps,sources,zones)},'group'),lines.length<2);
@@ -709,7 +733,19 @@
      if(d.source==='remises'){openTurnIns(false);const item=[...remisesPanel.querySelectorAll('[data-remise]')].find(x=>x.dataset.remise===d.id);if(item){item.tabIndex=-1;reveal(item);}}
      else{auditPanel.open=false;remisesPanel.open=false;route.open=true;const item=[...route.querySelectorAll('[data-route-item]')].find(x=>x.dataset.routeItem===d.id);if(item){item.tabIndex=-1;reveal(item);}else jump();}
    });
+   document.addEventListener('binch:journal-plan-quest',e=>{
+     journalIntent=e.detail||{};journalInvalid=false;current=null;
+     box.open=true;auditPanel.open=false;remisesPanel.open=false;route.open=true;render();
+     if(host.firstElementChild)host.firstElementChild.open=false;
+     if(journalIntent){
+       const item=[...route.querySelectorAll('[data-route-item]')].find(x=>x.dataset.routeItem===journalIntent.id);
+       if(item){item.tabIndex=-1;reveal(item);return}
+       const picker=route.querySelector('[data-focus="picker"]');if(picker&&picker.value===journalIntent.id){picker.focus({preventScroll:true});const prep=picker.closest('.bq-journal-prep')||picker;requestAnimationFrame(()=>requestAnimationFrame(()=>prep.scrollIntoView({block:'start',behavior:'instant'})));return}
+     }
+     reveal(route.querySelector('summary'));
+   });
    document.addEventListener('binch:plan-route',e=>{
+     journalIntent=null;journalInvalid=false;
      auditPanel.open=false;remisesPanel.open=false;
      current=null;
      box.open=true;
@@ -750,7 +786,7 @@
    };
    connect();
    window.addEventListener('load',connect);
-   let current, selected;
+   let current, selected,journalIntent=null,journalInvalid=false;
    function render(message = '') {
      const previous = choice.value;
      const expanded=host.firstElementChild?.open;
@@ -795,10 +831,16 @@
        review(host,last,available,220-rows.length,ids=>edit(ids[0],'batch',ids));
        host.firstElementChild.open=!!expanded;
        const context=routeContext(key,last,titles,rows,plan);
+       let journalChoice=null;
+       if(journalIntent){
+         journalChoice=key===profile?journalPlanChoice(journalIntent,identity(key),read('grimoire.hub.v3')||{},read('grimoire.bridge.last')||{},raw,plan,context.sources,rows):null;
+         if(!journalChoice){journalIntent=null;journalInvalid=true;message=(message?message+' ':'')+'Sélection du journal périmée ou indisponible. Choisis de nouveau une étape.';status.textContent=message;}
+       }
        returnView(auditPanel,context,plan,JSON.parse(raw)||{rows},(id,action)=>edit(id,'decision',[],{decision:action}),jump,message);
        const stillCurrent=()=>{try{return selected===key&&active()===profile&&localStorage.getItem(key)===raw&&
          JSON.stringify(turnIns(identity(key),capture(key),plan,rows,context.zones))===JSON.stringify(context.remises);}catch{return false;}};
        const openQuest=(id,source)=>{
+         if(source==='planning'&&(!journalIntent||!journalPlanChoice(journalIntent,identity(key),read('grimoire.hub.v3')||{},read('grimoire.bridge.last')||{},localStorage.getItem(key),plan,context.sources,rows))){render('Sélection du journal modifiée. Rouvre le journal.');return}
          if(!stillCurrent()||key!==active()||!context.remises.known||!last.questLog.some(q=>'q:'+q.id===id)){status.textContent='Quête ou identité modifiée. Actualise le relevé actif.';return;}
          document.dispatchEvent(new CustomEvent('binch:journal-quest',{detail:{id,source,identity:identity(key)}}));
        };
@@ -808,8 +850,9 @@
          nav.click();
          document.dispatchEvent(new CustomEvent('binch:atlas-remise',{detail:{zone}}));
        },key===profile?openQuest:null);
-       routeView(route,plan,context,(next,focus,ids=[])=>edit(ids[0],'route',ids,{next,focus}),message,
-         (id,target,focus,insert=false)=>edit(id,'route-state',[],{next:plan,focus,transition:{id,target,insert}}),()=>openTurnIns(false),key===profile?openQuest:null);
+       routeView(route,plan,context,(next,focus,ids=[],journal=null,pickerAction=false)=>edit(ids[0],'route',ids,{next,focus,journal,pickerAction}),message,
+         (id,target,focus,insert=false)=>edit(id,'route-state',[],{next:plan,focus,transition:{id,target,insert}}),()=>openTurnIns(false),key===profile?openQuest:null,
+         journalChoice,journalIntent,journalInvalid,()=>{if(journalIntent||journalInvalid){journalIntent=null;journalInvalid=true}});
        async function edit(id,action,ids=[],draft=null) {
          const commit = () => {
            if (selected !== key || active() !== profile || localStorage.getItem(key) !== raw ||
@@ -819,6 +862,11 @@
            if(draft){
              const now=routeContext(key,capture(key),sources(key),rows,plan);
              if(now.signature!==context.signature)return render('Sources modifiées. Vérifie ta route.');
+             if(draft.journal){
+               const choice=journalPlanChoice(draft.journal,identity(key),read('grimoire.hub.v3')||{},read('grimoire.bridge.last')||{},raw,plan,now.sources,rows);
+               if(choice?.kind!=='prepare'||draft.next.budget!==plan.budget||draft.next.steps.length!==plan.steps.length+1||draft.next.steps.at(-1)?.id!==choice.id||
+                  JSON.stringify(draft.next.steps.slice(0,-1))!==JSON.stringify(plan.steps))return render('Quête du journal modifiée. Choisis de nouveau une étape.');
+             }
              if(draft.decision){
                const updated=decide(JSON.parse(raw),id,draft.decision);
                const serialized=JSON.stringify(updated);
@@ -854,6 +902,7 @@
            routePlan(value);
            decode(value);
            localStorage.setItem(key,value);
+           if(draft?.pickerAction){journalIntent=null;journalInvalid=false}
            if(draft){
              if(ids.length)route.open=false;
              render(draft.transition?'État local enregistré : '+states[draft.transition.target]+'.':ids.length?ids.length+' étape(s) ajoutée(s) à la file.':'Route enregistrée sur cet appareil.');

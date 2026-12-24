@@ -40,3 +40,7 @@
 #page-command .binch-command-quest-entry.is-linked{flex-wrap:wrap;border:2px solid #d5c08e;scroll-margin-top:12px}
 #page-command .binch-command-quest-entry.is-linked #binch-command-quest-back{flex:1 0 100%;min-height:44px}
 #binch-command-quest-back[hidden]{display:none!important}
+
+#page-command .binch-command-quest-entry.has-route-action{flex-wrap:wrap;background:#173034!important}
+#page-command .binch-command-quest-entry .binch-journal-route-action{flex:1 0 100%;min-height:44px;white-space:normal;overflow-wrap:anywhere;border-color:#94b4a1;background:#1a3b3d;color:#e3f4e9}
+#page-command .binch-journal-route-action:focus-visible{outline:2px solid #d5efdc;outline-offset:3px}
