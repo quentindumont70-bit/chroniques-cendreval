@@ -32,7 +32,7 @@ test('the expedition shortcuts and the mobile favorite use the supported routes'
  assert.match(binch,/ascenseur, vers 47 \/ 53 \(repère approximatif\)/);
  assert.match(binch,/href="#tdc-mat-moyen">Je veux seulement du cuir moyen/);
  assert.match(binch,/Nyse, maître de vol, à 45,1 \/ 49,1/);
- assert.match(binch,/ultimate-session\.js\?v=005/);
+ assert.match(binch,/ultimate-session\.js\?v=006/);
  assert.match(binch,/src="\.\/mobile-nav\.js\?v=006"/);
  assert.match(mobile,/\['mille-pointes','Mille pointes'/);
  assert.match(mobile,/defaults=ITEMS\.slice\(0,4\)/);

@@ -142,7 +142,7 @@ test('Donjon : import malformed bloqué, sauvegarde locale autorise seulement le
  assert.deepEqual(keys('EXACT').filter(k=>k.startsWith('binch.dungeon.')).sort(),['binch.dungeon.journal.v1','binch.dungeon.prep.v1']);
  assert.equal(keys('PREFIXES').some(p=>'binch.dungeon.unlisted.v1'.startsWith(p)||'binch.dungeon.prep.v1.extra'.startsWith(p)||'binch.dungeon.journal.v1.extra'.startsWith(p)),false);
  const index=readFileSync(new URL('../public/binch/index.html',import.meta.url),'utf8');
- assert.match(index,/dungeon-prep\.js\?v=005/);assert.match(index,/dungeon-prep\.css\?v=003/);assert.match(index,/local-backup\.js\?v=007/);assert.match(index,/dungeon-journal\.js\?v=001/);
+ assert.match(index,/dungeon-prep\.js\?v=005/);assert.match(index,/dungeon-prep\.css\?v=003/);assert.match(index,/local-backup\.js\?v=008/);assert.match(index,/dungeon-journal\.js\?v=001/);
 });
 
 const progressModule={exports:{}};runInNewContext(js,{module:progressModule});

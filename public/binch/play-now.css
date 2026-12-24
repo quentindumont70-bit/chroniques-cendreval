@@ -34,3 +34,5 @@
 
 #app main > #binch-play-first{display:none}
 #app main:has(> #page-hub.active) > #binch-play-first{display:block;margin:10px 0 14px}
+
+#binch-play-session-resume[hidden],#binch-play-session-legacy[hidden]{display:none!important}#binch-play-session-resume{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 12px;align-items:center;margin:14px 0;padding:14px;border:1px solid #aa9564;background:#242b24;border-radius:12px;overflow-wrap:anywhere;min-width:0}#binch-play-session-resume :is(.eyebrow,strong,p,small){grid-column:1;margin:0;min-width:0}#binch-play-session-identity{color:#f4dfb0}#binch-play-session-resume small{font-size:.77rem;color:#c1d6cf}#binch-play-session-open{grid-column:2;grid-row:1/5;min-height:44px;background:#edd4a1;color:#242418}#binch-play-session-open:disabled{opacity:.55}#binch-play-session-resume #binch-play-session-legacy{color:#f1d7ae;font-size:.8rem}@media(max-width:600px){#binch-play-session-resume{grid-template-columns:minmax(0,1fr)}#binch-play-session-open{grid-column:1;grid-row:auto;width:100%}}
