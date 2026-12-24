@@ -213,5 +213,5 @@ test('Discobinch : compléter seulement la pochette d’une fiche identifiable v
  for(const item of ['Édition différente : ignorée','Photo personnelle conservée','Pochette existante conservée','Édition à vérifier : ignorée','Éditions multiples : ignorées','Lien de pochette refusé'])
   assert.ok(result.entries.some(x=>x.status===item),item);
  assert.equal(plan(old,packet,new Set(),false).coverAdded,0);
- assert.match(src,/const privatePhoto=sleevePreview\(x\);if\(privatePhoto\)card.append\(privatePhoto\);if\(x.cover&&!privatePhoto\)/);
+ assert.match(src,/const privatePhoto=x.wish\?null:sleevePreview\(x\);if\(privatePhoto\)card.append\(privatePhoto\);if\(!x.wish&&x.cover&&!privatePhoto\)/);
 });

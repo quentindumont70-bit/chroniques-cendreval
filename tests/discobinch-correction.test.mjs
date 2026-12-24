@@ -45,5 +45,5 @@ test('Édition séparée de la saisie et garde-fou de stockage',()=>{
  assert.match(html,/navigator\.locks\.request\(KEY,apply\)/);
  assert.match(html,/localStorage\.getItem\(KEY\)!==raw/);
  assert.match(html,/window\.addEventListener\('storage'/);
- assert.match(html,/if\(store\(\)\)\$\('form'\)\.reset\(\)/);
+ assert.match(html,/if\(store\(\)\)\{\$\('form'\)\.reset\(\)/);
 });
