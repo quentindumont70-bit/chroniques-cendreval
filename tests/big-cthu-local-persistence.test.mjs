@@ -698,3 +698,45 @@ test('Agenda : modifier sans recréer, conflit sur événement cible garde broui
 test('Maison : actualiser après ajout distinct sans perdre un brouillon, refuser stockage illisible',async()=>{
  const key='big-cthu-v2-maison-v1',a={id:'a',name:'Fictive',status:'todo',amount:3,priority:'normale',extra:'keep'},other={id:'b',name:'Autre',status:'todo',amount:0};const h=await boot('maison.html',{[key]:JSON.stringify([a])});await h.get('jobs').children[0].children.at(-1).children[1].fire('click');h.get('name').value='Corrigée';h.memory.set(key,JSON.stringify([a,other]));await h.get('form').fire('submit');assert.deepEqual(JSON.parse(h.memory.get(key)),[a,other]);await h.get('jobReload').fire('click');await h.get('form').fire('submit');assert.equal(JSON.parse(h.memory.get(key))[0].extra,'keep');assert.equal(JSON.parse(h.memory.get(key))[0].name,'Corrigée');assert.deepEqual(JSON.parse(h.memory.get(key))[1],other);const broken=await boot('maison.html',{[key]:'broken'});broken.get('name').value='Nouvelle';await broken.get('form').fire('submit');assert.equal(broken.memory.get(key),'broken');assert.match(broken.get('jobConflict').textContent,/illisible/);
 });
+
+test('Capture : un onglet périmé ne réécrit pas les entrées ajoutées ailleurs', async()=>{
+ const key='big-cthu-v2-inbox-v1',box=await boot('capture.html');
+ const other={id:'other',title:'Autre capture fictive',target:'inbox',due:'',notes:'',status:'new'};
+ box.memory.set(key,JSON.stringify([other]));
+ box.get('title').value='Brouillon fictif';box.get('target').value='inbox';
+ await box.get('form').fire('submit');
+ assert.deepEqual(JSON.parse(box.memory.get(key)),[other]);
+ assert.equal(box.get('title').value,'Brouillon fictif');
+ await box.get('capture-reload').fire('click');
+ await box.get('form').fire('submit');
+ assert.equal(JSON.parse(box.memory.get(key)).length,2);
+});
+test('Capture : Agenda refuse un titre au-delà de sa capacité et une destination invalide', async()=>{
+ const key='big-cthu-v2-inbox-v1',agenda='big-cthu-v2-agenda-v1',box=await boot('capture.html');
+ box.get('target').value='agenda';box.get('title').value='x'.repeat(130);box.get('due').value='2026-12-29';
+ await box.get('form').fire('submit');
+ assert.equal(box.memory.has(agenda),false);
+ assert.equal(JSON.parse(box.memory.get(key))[0].status,'new');
+ const invalid=[{id:'bad',title:'x'.repeat(121),date:'2026-12-29',category:'perso'}];
+ box.memory.set(agenda,JSON.stringify(invalid));box.get('title').value='Capture valide fictive';
+ await box.get('form').fire('submit');
+ assert.deepEqual(JSON.parse(box.memory.get(agenda)),invalid);
+ assert.equal(JSON.parse(box.memory.get(key))[0].status,'new');
+});
+
+test('Capture : reprise Agenda refuse une date divergente après écriture partielle, confirme seulement le contenu lié exact',async()=>{
+ const key='big-cthu-v2-inbox-v1',agenda='big-cthu-v2-agenda-v1',source={id:'cap-fictive',title:'Rendez-vous fictif',target:'agenda',due:'2026-12-28',notes:'',status:'new'};
+ const linked={id:'evt-fictif',title:source.title,date:'2026-12-27',time:'',category:'perso',notes:'',captureId:source.id};
+ const box=await boot('capture.html',{[key]:JSON.stringify([source]),[agenda]:JSON.stringify([linked])});
+ let send=box.get('list').children[0].children[1].children[0];
+ await send.fire('click');assert.deepEqual(JSON.parse(box.memory.get(key)),[source]);assert.deepEqual(JSON.parse(box.memory.get(agenda)),[linked]);
+ const exact={...source,due:linked.date},retry=await boot('capture.html',{[key]:JSON.stringify([exact]),[agenda]:JSON.stringify([linked])});
+ send=retry.get('list').children[0].children[1].children[0];await send.fire('click');assert.equal(JSON.parse(retry.memory.get(key))[0].status,'sent');assert.deepEqual(JSON.parse(retry.memory.get(agenda)),[linked]);
+});
+test('Capture : une référence liée dans une autre destination ne crée pas une deuxième destination',async()=>{
+ const key='big-cthu-v2-inbox-v1',agenda='big-cthu-v2-agenda-v1',tasks='big-cthu-v2-demo-tasks',source={id:'cap-fictive2',title:'Titre modifié fictif',target:'task',due:'',notes:'',status:'new'};
+ const linked={id:'evt-fictif2',title:'Ancien titre fictif',date:'2026-12-27',time:'',category:'perso',notes:'',captureId:source.id};
+ const box=await boot('capture.html',{[key]:JSON.stringify([source]),[agenda]:JSON.stringify([linked])});
+ await box.get('list').children[0].children[1].children[0].fire('click');
+ assert.deepEqual(JSON.parse(box.memory.get(key)),[source]);assert.deepEqual(JSON.parse(box.memory.get(agenda)),[linked]);assert.equal(box.memory.has(tasks),false);
+});
