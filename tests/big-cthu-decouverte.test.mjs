@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 const mod={exports:{}};new Function('module',readFileSync('public/big-cthu-decouverte/decouverte.js','utf8'))(mod);
-const {KEY,empty,validDate,validState,decode,update,overview,upcoming,localDate,nextDate,dailyDigest}=mod.exports;
+const {KEY,empty,validDate,validState,decode,update,overview,upcoming,localDate,nextDate,dailyDigest,followupFor,followupReady,followupNext,legacyExport}=mod.exports;
 const item=(id,tool,title,date='',done=false)=>({id,tool,title,date,done});
 const start=()=>update(empty(),{kind:'activate',active:['agenda','courses','maison']});
 test('Découverte locale sans inscription, autre stockage, module ni exemple personnel',()=>{
@@ -72,7 +72,7 @@ test('Cockpit matinal : aujourd’hui, retard, courses, demain et sans date sans
  assert.equal(masked.items.length,s.items.length);
  const rollover=dailyDigest(s,'2026-03-30');
  assert.deepEqual(rollover.today.map(x=>x.id),['b']);
- assert.deepEqual(rollover.late.map(x=>x.id),['g','c','a']);
+ assert.deepEqual(rollover.late.map(x=>x.id),['g','c']);assert.deepEqual(rollover.history.map(x=>x.id),['a','f']);
  assert.equal(nextDate('2026-03-29'),'2026-03-30');
  assert.equal(nextDate('2026-10-25'),'2026-10-26');
  assert.equal(nextDate('2028-02-29'),'2028-03-01');
@@ -96,4 +96,64 @@ test('V1 export stays exact; markup is a text title, not a modified storage sche
  assert.deepEqual(Object.keys(next),Object.keys(v1));
  assert.equal(dailyDigest(next,'2026-03-29').courses.length,0);
  assert.equal(update(next,{kind:'toggle',id:'x'}).items[0].done,false);
+});
+
+test('Past appointments belong only to history (completed or not); overdue Maison stays actionable',()=>{
+ const s={version:1,active:['agenda','maison'],items:[
+  item('a','agenda','Passé','2026-03-28'),item('b','agenda','Passé terminé','2026-03-27',true),
+  item('c','agenda','Aujourd’hui','2026-03-29'),item('d','maison','En retard','2026-03-28')
+ ]};
+ const d=dailyDigest(s,'2026-03-29');
+ assert.deepEqual(d.history.map(x=>x.id),['a','b']);
+ assert.deepEqual(d.late.map(x=>x.id),['d']);
+ assert.deepEqual(d.today.map(x=>x.id),['c']);
+ assert.equal(dailyDigest(update(s,{kind:'activate',active:['maison']}),'2026-03-29').history.length,0);
+});
+test('V3 démarche: action and replies independent, closing is guarded; legacy data exact',()=>{
+ const base={version:1,active:['maison','agenda'],items:[item('d','maison','Dossier'),item('a','agenda','Rendez-vous','2026-03-29')]};
+ const f={taskId:'d',action:{title:'Préparer le dossier',done:false},replies:[
+  {id:'r1',label:'Organisme A',receivedAt:'',remindedAt:''},{id:'r2',label:'Organisme B',receivedAt:'',remindedAt:''}
+ ]};
+ let s=update(base,{kind:'track',id:'d',followup:f});
+ assert.equal(s.version,2);assert.deepEqual(s.items,base.items);assert.deepEqual(s.active,base.active);
+ assert.equal(followupNext(followupFor(s,'d')).kind,'action');
+ assert.equal(followupNext(followupFor(s,'d')).waiting.length,2);
+ assert.throws(()=>update(s,{kind:'toggle',id:'d'}));
+ s=update(s,{kind:'follow-remind',id:'d',replyId:'r1',date:'2026-03-29'});
+ s=update(s,{kind:'follow-receive',id:'d',replyId:'r2',date:'2026-03-29'});
+ assert.equal(followupFor(s,'d').action.done,false);
+ assert.equal(followupFor(s,'d').replies[0].remindedAt,'2026-03-29');
+ assert.equal(followupFor(s,'d').replies[0].receivedAt,'');
+ assert.equal(followupFor(s,'d').replies[1].remindedAt,'');
+ s=update(s,{kind:'follow-action',id:'d'});
+ assert.equal(followupNext(followupFor(s,'d')).kind,'waiting');
+ assert.equal(followupNext(followupFor(s,'d')).title,'Organisme A');
+ s=update(s,{kind:'follow-receive',id:'d',replyId:'r1',date:'2026-03-30'});
+ assert.equal(followupReady(followupFor(s,'d')),true);
+ s=update(s,{kind:'toggle',id:'d'});assert.equal(s.items[0].done,true);
+ assert.throws(()=>update(s,{kind:'follow-reopen',id:'d',replyId:'r1'}));
+ s=update(s,{kind:'toggle',id:'d'});s=update(s,{kind:'follow-reopen',id:'d',replyId:'r1'});
+ assert.equal(followupReady(followupFor(s,'d')),false);
+ assert.equal(followupFor(s,'d').replies[0].remindedAt,'2026-03-29');
+ assert.deepEqual(decode(JSON.stringify(s)),s);
+ assert.deepEqual(legacyExport(s),base);
+ const hidden=update(s,{kind:'activate',active:['agenda']});
+ assert.deepEqual(hidden.followups,s.followups);assert.throws(()=>update(hidden,{kind:'follow-action',id:'d'}));
+ const restored=update(hidden,{kind:'activate',active:['maison','agenda']});
+ assert.deepEqual(restored.followups,s.followups);
+ const detached=update(restored,{kind:'untrack',id:'d'});assert.equal(detached.followups.length,0);assert.deepEqual(detached.items,restored.items);
+ const removed=update(restored,{kind:'remove',id:'d'});
+ assert.equal(removed.followups.length,0);
+ assert.equal(removed.items.length,1);
+});
+test('V3 rejects orphan, duplicate response, foreign tool and dishonest closed dossier',()=>{
+ const base={version:1,active:['maison','courses'],items:[item('d','maison','Dossier'),item('c','courses','Courses')]};
+ const f={taskId:'d',action:{title:'Action',done:false},replies:[{id:'r',label:'Réponse',receivedAt:'',remindedAt:''}]};
+ const valid=update(base,{kind:'track',id:'d',followup:f});
+ assert.throws(()=>update(base,{kind:'track',id:'c',followup:{...f,taskId:'c'}}));
+ assert.throws(()=>update(base,{kind:'track',id:'d',followup:{...f,replies:[...f.replies,{...f.replies[0],id:'r2',label:'réponse'}]}}));
+ assert.throws(()=>decode(JSON.stringify({...valid,followups:[{...f,taskId:'not-there'}]})));
+ assert.throws(()=>decode(JSON.stringify({...valid,items:[{...base.items[0],done:true},base.items[1]]})));
+ assert.throws(()=>decode(JSON.stringify({...valid,followups:[{...f,replies:[{...f.replies[0],receivedAt:'2026-02-29'}]}]})));
+ assert.deepEqual(decode(JSON.stringify(base)),base);
 });

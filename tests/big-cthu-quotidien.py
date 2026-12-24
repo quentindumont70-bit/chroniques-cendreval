@@ -113,7 +113,8 @@ with sync_playwright() as pw:
  p.clock.fast_forward(120000)
  assert p.locator('#daily-date').inner_text()=='LUNDI 30 MARS'
  assert p.locator('[data-bucket="today"]').get_by_text('Rendez-vous demain',exact=True).count()==1
- assert p.locator('[data-bucket="late"]').get_by_text('Bibliothèque aujourd’hui',exact=True).count()==1
+ assert p.locator('[data-bucket="history"]').get_by_text('Bibliothèque aujourd’hui',exact=True).count()==1
+ assert p.locator('[data-bucket="late"]').get_by_text('Bibliothèque aujourd’hui',exact=True).count()==0
  assert p.evaluate("JSON.parse(localStorage['"+KEY+"'])")==v1
  c.close();print('DST rollover OK',flush=True)
  # Two tabs: external same-space change blocks writes instead of overwriting.
@@ -121,6 +122,6 @@ with sync_playwright() as pw:
  other=c.new_page();other.goto(URL);changed={**v1,'items':v1['items']+[item('extra','courses','Nouvelle ligne fictive')]}
  other.evaluate("(s)=>localStorage['"+KEY+"']=JSON.stringify(s)",changed)
  p.wait_for_function("document.querySelector('#quick-add').disabled")
- assert p.get_by_role('button',name='Terminer Bibliothèque aujourd’hui').is_disabled()
+ assert p.get_by_role('button',name='Terminer Pommes').is_disabled()
  assert p.evaluate("JSON.parse(localStorage['"+KEY+"'])")==changed
  c.close();b.close();print('Concurrence onglet OK',flush=True)

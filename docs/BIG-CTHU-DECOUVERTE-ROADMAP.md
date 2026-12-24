@@ -181,3 +181,90 @@ contrôle du proxy, limitation de débit et intégration du client sont
 encore à réaliser. Voir le contrat et les recettes reproductibles
 dans `product-lab/big-cthu/README.md`. Aucune publication Pages,
 donnée réelle, facturation ou dépense.
+
+## V3 candidate · retrouver et suivre une démarche sans s'y perdre
+
+Le chantier UX V3 part de la preview V2 et n'étend pas le banc HTTP
+précédent. Le scénario reproductible comporte huit entrées fictives :
+trois rendez-vous (passé, aujourd'hui, demain), quatre tâches Maison
+(dont un dossier de démarche) et un achat. V2 place le rendez-vous
+passé parmi les retards et son lien « Voir » ouvre le module entier.
+
+V3 distingue les rendez-vous passés (historique repliable, sans
+obligation de coche) des tâches Maison réellement en retard. Passé
+ne signifie pas effectué : le statut éventuel de l'ancien rendez-vous
+est conservé, jamais déduit de la date. Les liens **Voir** ouvrent le
+bon outil **et la bonne carte**, focalisée et soulignée, même au milieu
+d'une longue liste. Le retour contextuel rejoint cette carte dans le
+cockpit si elle est encore disponible, y compris dans l'historique.
+Une carte inaccessible parce que son outil est masqué ne peut pas
+être ouverte en forçant son fragment.
+
+Une tâche Maison peut devenir un dossier suivi sans créer une
+nouvelle tentacule. Elle porte une action immédiate et une ou deux
+réponses attendues distinctes. Les réponses et l'action sont
+indépendantes ; les boutons permettent de noter une relance datée,
+une réception ou de rouvrir l'attente de chaque réponse. Ils n'envoient
+ni e-mail ni notification et n'appellent aucune IA. Le cockpit précise
+la prochaine action ou les réponses encore attendues. La clôture est
+explicite et ne s'ouvre que lorsque l'action est faite et toutes les
+réponses reçues. Désactiver Maison masque le dossier sans le supprimer ;
+le suivi peut être retiré avec confirmation sans effacer la tâche.
+
+### Sauvegardes et périmètre
+
+Les fichiers V1/V2 de Découverte (schéma JSON version 1) restent
+importables et exacts, sans conversion à la lecture. Tant que le
+suivi de démarche n'est pas utilisé, le stockage et l'export restent
+au format 1. Le premier dossier explicitement suivi ajoute
+`followups` et crée le **schéma version 2 de l'UI V3**, dans la même
+clé locale dédiée, avec une seule écriture contrôlée. Les copies V3
+contiennent tout ; l'export de compatibilité V1/V2 est volontaire,
+indique clairement qu'il écarte les métadonnées de suivi et ne modifie
+pas l'espace actuel. Une restauration V1/V2 qui remplacerait une
+copie V3 demande une confirmation spécifique. Les anciennes UI
+V1/V2 ne savent pas lire le format 2 : pour un retour arrière,
+sauvegarder d'abord la V3 intégrale, puis utiliser seulement si
+nécessaire l'export de compatibilité. Le banc serveur #493 reste
+au format 1 et **n'est pas connecté** à cette preview ; une migration
+serveur V3 serait un chantier distinct. Aucun compte réel, paiement,
+synchronisation, mail ou donnée personnelle.
+
+### Recette comparable, gestes effectivement exécutés
+
+Chromium, données exclusivement fictives, même fixture portable de
+huit entrées importée par le sélecteur. Les gestes comptés pour
+retrouver le dossier sont le clic sur Voir et, s'il est hors écran,
+un défilement explicite. Pour le configurer : V2, trois nouvelles
+tâches manuelles (action, attente A, attente B) ; V3, action et deux
+attentes dans le dossier. Les durées ci-dessous sont **scriptées** :
+elles ne mesurent ni la recherche mentale ni la lecture d'un humain,
+et elles dépendent du moteur et de la charge de la machine.
+
+| Format | Voir V2 | Voir V3 | Setup V2 | Setup V3 |
+| --- | --- | --- | --- | --- |
+| 375 × 812 | 2 gestes ; 0,283 s ; y initial 1143 | 1 ; 0,105 s ; y 193 | 8 gestes ; 0,282 s | 6 gestes ; 1,279 s |
+| 844 × 375 | 2 gestes ; 0,120 s ; y 935 | 1 ; 0,082 s ; y 20 | 8 gestes ; 0,294 s | 6 gestes ; 1,439 s |
+| 1280 × 800 | 2 gestes ; 0,140 s ; y 999 | 1 ; 0,103 s ; y 316 | 8 gestes ; 0,274 s | 6 gestes ; 0,253 s |
+
+Le setup automatisé V3 n'est donc pas systématiquement plus rapide
+en secondes, surtout sur le tactile : son avantage est deux gestes
+de moins, aucune duplication de tâches et un suivi indépendant
+des échéances et réponses. Le premier lien exact et le retour
+focalisé retirent une recherche/défilement sur les trois formats.
+Il reste à faire tester la compréhension à de vrais débutants
+et sur de vrais Safari/iPhone.
+
+Reproduire : `node --test tests/big-cthu-decouverte.test.mjs`,
+`python tests/big-cthu-v3.py` (définir `V2_ROOT` vers les trois
+fichiers statiques du commit #493 pour la comparaison ; sinon seul
+V3 est exécuté), plus `python tests/big-cthu-decouverte.py` et
+`python tests/big-cthu-quotidien.py` pour les parcours antérieurs.
+Le scénario V3 vérifie les réponses A/B indépendantes, relance
+locale, clôture/réouverture, sauvegarde V3 et compatibilité V1/V2
+dans un navigateur neuf, masquage et autre espace fictif intact,
+avec rejet des anomalies et rendu littéral d'un titre contenant
+du balisage HTML.
+
+Ne pas fusionner cette pile de preview vers Pages sans décision
+explicite. Prévisualisation propriétaire séparée uniquement.
