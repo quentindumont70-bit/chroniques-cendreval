@@ -136,3 +136,25 @@ de sécurité de l'aperçu local continuent de s'appliquer.
 Cette V2 doit rester candidate en PR brouillon au-dessus de la V1,
 sans fusion vers la publication Pages ; elle peut être prévisualisée
 dans l'espace propriétaire distinct déjà utilisé pour la V1.
+
+
+## Palier 2, banc de séparation des espaces (hors publication)
+
+Le lot suivant ne rajoute pas de tentacule. Il introduit un banc
+serveur SQLite local, sous `product-lab/big-cthu/`, complètement hors
+de la preview V2. Une session opaque doit être vérifiée par un
+adaptateur serveur injecté ; la simulation de session reste dans les
+tests, aucun vrai login ou route HTTP n'est livré. La partition est
+déduite de l'identité vérifiée ; aucun ID de compte fourni par le
+client n'est accepté. Les révisions transactionnelles, import/export
+V1/V2, effacement logique du contenu, tombstone anti-résurrection et
+masquage des outils préservant les données sont éprouvés avec deux
+identités et deux connexions SQLite concurrentes. L'UI V2 publiée ne
+change pas.
+
+La documentation technique, le contrat vérifié et les limites sont
+dans `product-lab/big-cthu/README.md`. Une authentification réelle
+gérée, une origine produit dédiée, un stockage contrôlé côté serveur
+et une recette sur deux vrais comptes restent à choisir et à tester.
+Pas de nouvelle infrastructure, de transfert de données, de secret
+ou de dépense dans ce chantier.
