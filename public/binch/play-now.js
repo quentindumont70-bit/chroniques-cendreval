@@ -76,7 +76,7 @@ function mount(){
  $('binch-play-route-open').addEventListener('click',()=>{
    // Already in the hub. Opening the planner resets its selector to the
    // active character; no route or queue state changes until confirmation.
-   document.dispatchEvent(new Event('binch:plan-route'));
+   document.dispatchEvent(Object.assign(new Event('binch:plan-route'),{resume:!!window.BinchRouteResume?.summary()?.next}));
  });
  document.addEventListener('binch:route-changed',paintRoute);
  $('binch-play-sync').addEventListener('click',()=>go('sync'));
