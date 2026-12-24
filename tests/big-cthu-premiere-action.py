@@ -42,7 +42,7 @@ with sync_playwright() as pw:
   assert p.evaluate('document.activeElement.id')=='quickPriorityResult'
   result_box=p.locator('#quickPriorityResult').bounding_box();dock_top=p.locator('#cockpitLocalDock').bounding_box()['y'] if w<701 else h
   assert result_box['y']+result_box['height']<=dock_top+1,(w,result_box,dock_top)
-  assert 'Appeler le garage fictif' in p.locator('#dailyNowList').inner_text()
+  assert 'Appeler le garage fictif' in p.locator('#localCycleTodo').inner_text() and 'Appeler le garage fictif' not in p.locator('#dailyNowList').inner_text()
   p.screenshot(path=str(OUT/f'first-saved-{w}.png'))
   p.locator('#quickPriorityResult').click();assert p.locator('#priority-'+rows[0]['id']).is_visible()
   p.once('dialog',lambda dialog: dialog.accept() if dialog.message=='Marquer cette priorité comme terminée ?' else dialog.dismiss())
@@ -58,7 +58,7 @@ with sync_playwright() as pw:
   assert p.locator('#quickPriorityReload').is_visible() and p.locator('#quickPrioritySubmit').is_disabled()
   p.locator('#quickPriorityReload').click();assert p.locator('#quickPriorityText').input_value()=='Deuxième action fictive' and p.locator('#quickPrioritySubmit').is_enabled()
   p.locator('#quickPrioritySubmit').click();assert len(read(TASK))==3
-  p.reload(wait_until='domcontentloaded');assert 'Deuxième action fictive' in p.locator('#dailyNowList').inner_text()
+  p.reload(wait_until='domcontentloaded');assert 'Deuxième action fictive' in p.locator('#localCycleTodo').inner_text()
   assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1') and not errors,errors
   # Separate local profile: a real browser write succeeds but its immediate verifying read fails.
   c.close();c=b.new_context(viewport=dict(width=w,height=h),is_mobile=w<1000,has_touch=w<1000,service_workers='block',locale='fr-FR');c.route('**/*',serve)
@@ -76,7 +76,7 @@ with sync_playwright() as pw:
   p.locator('#priorityReload').click()
   assert read(TASK)==stored and 'Action incertaine fictive' in p.locator('#activePulseList').text_content()
   p.locator('#cockpitViewLocal').click()
-  assert 'Action incertaine fictive' in p.locator('#dailyNowList').inner_text()
+  assert 'Action incertaine fictive' in p.locator('#localCycleTodo').inner_text()
   assert p.locator('#quickPriorityResult').get_attribute('href')=='#priority-'+stored[0]['id'] and p.locator('#quickPriorityText').input_value()==''
   assert not alerts and read(TASK)==stored
   print(w,'premier geste réel, conflit, readback incertain sans alert/reload, relecture en complet et résumé local à jour, pas de doublon OK',flush=True)

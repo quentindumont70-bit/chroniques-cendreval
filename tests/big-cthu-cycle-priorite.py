@@ -30,7 +30,7 @@ with sync_playwright() as pw:
   assert p.locator('#localCycleDone button').is_visible() and p.locator('#quickPriorityText').input_value()=='Brouillon fictif à garder'
   assert p.locator('#localCycleDone button').bounding_box()['height']>=44
   p.screenshot(path=str(OUT/f'cycle-done-{w}.png'))
-  p.locator('#localCycleDone button').click();assert read(TASK)==[one] and 'Appeler le garage fictif' in p.locator('#dailyNowList').inner_text()
+  p.locator('#localCycleDone button').click();assert read(TASK)==[one] and 'Appeler le garage fictif' in p.locator('#localCycleTodo').inner_text() and 'Appeler le garage fictif' not in p.locator('#dailyNowList').inner_text()
   assert not alerts
   # Other tab updates same database while the first tab retains a draft.
   q=c.new_page();q.goto(URL);q.locator('#quickPriorityText').fill('Autre priorité fictive');q.locator('#quickPrioritySubmit').click();q.close()
@@ -42,7 +42,7 @@ with sync_playwright() as pw:
   Storage.prototype.getItem=function(k){if(fail&&k===key){fail=false;throw Error('readback unavailable')}return get.call(this,k)} }""",TASK)
   p.locator('#localCycleTodo button').first.click();stored=read(TASK);assert stored[0]['done'] and not stored[1]['done'];assert not p.locator('#localCycleTodo button').count() and p.locator('#quickPriorityReload').is_visible()
   p.locator('#cockpitViewFull').click();assert p.locator('#localPriorityCycle').is_hidden();p.locator('.cthu-local-entry a[href="#priorities"]').click();p.locator('#priorityReload').click();p.locator('#cockpitViewLocal').click()
-  assert p.locator('#localCycleDone button').is_visible() and read(TASK)==stored and 'Autre priorité fictive' not in p.locator('#dailyNowList').inner_text()
+  assert p.locator('#localCycleDone button').is_visible() and read(TASK)==stored and 'Autre priorité fictive' not in p.locator('#localCycleTodo').inner_text()
   assert p.locator('#quickPriorityText').input_value()=='Brouillon fictif à garder'
   p.reload(wait_until='domcontentloaded');assert read(TASK)==stored and p.locator('#localCycleTodo button').count()==1
   assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1') and not errors and not alerts,(w,errors,alerts)
