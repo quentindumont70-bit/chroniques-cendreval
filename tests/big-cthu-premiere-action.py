@@ -60,6 +60,25 @@ with sync_playwright() as pw:
   p.locator('#quickPrioritySubmit').click();assert len(read(TASK))==3
   p.reload(wait_until='domcontentloaded');assert 'Deuxième action fictive' in p.locator('#dailyNowList').inner_text()
   assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1') and not errors,errors
-  print(w,'premier geste direct, journal et vrai lien, confirmation, mode complet, conflit sans écrasement et retour après reload OK',flush=True)
+  # Separate local profile: a real browser write succeeds but its immediate verifying read fails.
+  c.close();c=b.new_context(viewport=dict(width=w,height=h),is_mobile=w<1000,has_touch=w<1000,service_workers='block',locale='fr-FR');c.route('**/*',serve)
+  p=c.new_page();alerts=[];p.on('dialog',lambda dialog:(alerts.append(dialog.message),dialog.dismiss()));p.goto(URL);p.locator('#cockpitViewLocal').click()
+  p.evaluate("""key=>{const set=Storage.prototype.setItem,get=Storage.prototype.getItem;let armed=true,fail=false;
+  Storage.prototype.setItem=function(k,v){const r=set.call(this,k,v);if(armed&&k===key){armed=false;fail=true}return r};
+  Storage.prototype.getItem=function(k){if(fail&&k===key){fail=false;throw Error('readback unavailable')}return get.call(this,k)} }""",TASK)
+  p.locator('#quickPriorityText').fill('Action incertaine fictive');p.locator('#quickPrioritySubmit').click()
+  stored=read(TASK);assert len(stored)==1 and stored[0]['text']=='Action incertaine fictive'
+  assert not alerts and p.locator('#quickPrioritySubmit').is_disabled() and p.locator('#quickPriorityResult').is_hidden()
+  assert 'Actualiser les priorités ici' in p.locator('#quickPriorityStatus').inner_text()
+  assert p.locator('#quickPriorityText').input_value()=='Action incertaine fictive'
+  p.locator('#cockpitViewFull').click();assert p.locator('#dailyNow').is_hidden()
+  p.locator('.cthu-local-entry a[href="#priorities"]').click()
+  p.locator('#priorityReload').click()
+  assert read(TASK)==stored and 'Action incertaine fictive' in p.locator('#activePulseList').text_content()
+  p.locator('#cockpitViewLocal').click()
+  assert 'Action incertaine fictive' in p.locator('#dailyNowList').inner_text()
+  assert p.locator('#quickPriorityResult').get_attribute('href')=='#priority-'+stored[0]['id'] and p.locator('#quickPriorityText').input_value()==''
+  assert not alerts and read(TASK)==stored
+  print(w,'premier geste réel, conflit, readback incertain sans alert/reload, relecture en complet et résumé local à jour, pas de doublon OK',flush=True)
   c.close()
  b.close()

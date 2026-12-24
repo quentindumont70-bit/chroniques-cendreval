@@ -761,6 +761,7 @@ test('Local: unconfirmed readback is reconciled by exact ID, no second addition,
  const key='big-cthu-v2-demo-tasks',h=await boot('index.html',{'big-cthu-cockpit-view-v1':'"local"'});
  h.get('quickPriorityText').value='Première fictive';h.setUncertainKey(key);await h.get('quickPriorityForm').fire('submit');
  const stored=JSON.parse(h.memory.get(key));assert.equal(stored.length,1);assert.equal(h.get('quickPriorityText').value,'Première fictive');assert.equal(h.get('quickPriorityResult').hidden,true);assert.equal(h.get('quickPrioritySubmit').disabled,true);
+ assert.equal(h.alerts.length,0);assert.match(h.get('quickPriorityStatus').textContent,/Actualiser les priorités ici/);assert.equal(h.get('priorityReload').hidden,false);
  await h.get('quickPriorityForm').fire('submit');assert.deepEqual(JSON.parse(h.memory.get(key)),stored);
  h.get('quickPriorityText').value='Nouvelle saisie fictive';await h.get('quickPriorityReload').fire('click');
  assert.deepEqual(JSON.parse(h.memory.get(key)),stored);assert.equal(h.get('quickPriorityText').value,'Nouvelle saisie fictive');assert.equal(h.get('quickPriorityResult').href,'#priority-'+stored[0].id);assert.equal(h.get('quickPrioritySubmit').disabled,false);
@@ -770,4 +771,12 @@ test('Local: write denied keeps draft and cannot create phantom; complete view c
  h.get('quickPriorityText').value='Action refusée';h.setFull(true);await h.get('quickPriorityForm').fire('submit');assert.equal(h.memory.has(key),false);assert.equal(h.get('quickPriorityText').value,'Action refusée');assert.equal(h.get('quickPrioritySubmit').disabled,true);
  h.setFull(false);await h.get('quickPriorityReload').fire('click');assert.equal(h.get('quickPriorityText').value,'Action refusée');assert.equal(h.get('quickPrioritySubmit').disabled,false);
  const full=await boot('index.html',{'big-cthu-cockpit-view-v1':'"full"'});full.get('quickPriorityText').value='Pas automatique';await full.get('quickPriorityForm').fire('submit');assert.equal(full.memory.has(key),false);
+});
+
+test('Local: unconfirmed quick result can be reconciled in the historic detailed view without a reload alert',async()=>{
+ const key='big-cthu-v2-demo-tasks',h=await boot('index.html',{'big-cthu-cockpit-view-v1':'"local"'});
+ h.get('quickPriorityText').value='Action incertaine fictive';h.setUncertainKey(key);await h.get('quickPriorityForm').fire('submit');
+ const stored=JSON.parse(h.memory.get(key));assert.equal(h.alerts.length,0);assert.equal(h.get('quickPrioritySubmit').disabled,true);
+ await h.get('cockpitViewFull').fire('click');await h.get('priorityReload').fire('click');assert.deepEqual(JSON.parse(h.memory.get(key)),stored);assert.equal(h.get('quickPriorityText').value,'');
+ await h.get('cockpitViewLocal').fire('click');assert.equal(h.get('quickPriorityResult').href,'#priority-'+stored[0].id);assert.equal(h.get('quickPrioritySubmit').disabled,false);
 });
