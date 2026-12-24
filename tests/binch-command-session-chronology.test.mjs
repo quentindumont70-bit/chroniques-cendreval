@@ -3,52 +3,52 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 const js=readFileSync(new URL('../public/binch/command-session.js',import.meta.url),'utf8');
-const KEY='binch.command.progress.v1';
-function open(raw){
- const data=new Map([['grimoire.hub.v3',JSON.stringify({data:{pseudo:'TaurenTest'}})]]);
- if(raw!==undefined)data.set(KEY,raw);
+const KEY='binch.command.progress.v2',LEGACY='binch.command.progress.v1';
+const pkey=(name='TaurenTest',realm='Fictif',race='Tauren',classe='Druide')=>JSON.stringify([name.toLowerCase(),realm.toLowerCase(),race,classe]);
+function open(raw,legacy){
+ const data=new Map([['grimoire.hub.v3',JSON.stringify({data:{pseudo:'TaurenTest',realm:'Fictif'},race:'Tauren',classe:'Druide'})]]);
+ if(raw!==undefined)data.set(KEY,raw);if(legacy!==undefined)data.set(LEGACY,legacy);
  const handlers={},nodes={'binch-command-progress-summary':{},'binch-command-progress-count':{},'page-command':{querySelector(){return {after(el){nodes[el.id]=el}}}}};
  let writes=0;
- const set=(day,xp,name='TaurenTest',realm='Fictif')=>data.set('grimoire.bridge.last',JSON.stringify({name,realm,level:21,xp,inventory:[],updated:day.includes('-')?day+'T12:00:00Z':'2026-11-'+day+'T12:00:00Z'}));
+ const set=(day,xp,name='TaurenTest',realm='Fictif',fields={})=>{const date=day.includes('-')?day+'T12:00:00Z':'2026-11-'+day+'T12:00:00Z';data.set('grimoire.bridge.last',JSON.stringify({name,realm,queueProfile:['Tauren','Druide'],level:21,xp,xpMax:2000,inventory:[],capturedAt:date,updated:'2026-12-01T12:00:00Z',...fields}))};
+ const profile=(name='TaurenTest',realm='Fictif',race='Tauren',classe='Druide')=>data.set('grimoire.hub.v3',JSON.stringify({data:{pseudo:name,realm},race,classe}));
  set('09',900);
  runInNewContext(js,{localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>{writes++;data.set(k,v)}},document:{getElementById:id=>nodes[id],createElement:()=>({}),readyState:'complete',addEventListener:(k,fn)=>handlers[k]=fn},window:{addEventListener(){}}});
- return {set,updated:()=>handlers['grimoire:sync'](),text:()=>nodes['binch-command-progress-summary'].textContent,count:()=>nodes['binch-command-progress-count'].textContent,data,writes:()=>writes};
+ return {set,profile,updated:()=>handlers['grimoire:sync'](),text:()=>nodes['binch-command-progress-summary'].textContent,count:()=>nodes['binch-command-progress-count'].textContent,data,writes:()=>writes};
 }
-test('comparaison au vrai point antérieur après import désordonné et dédoublonnage',()=>{
- const f=open();f.set('03',300);f.updated();assert.match(f.text(),/Import ancien : aucune sauvegarde antérieure/);
- f.set('06',600);f.updated();assert.match(f.text(),/Import ancien · \+300 XP/);
- f.set('09',900);f.updated();assert.match(f.text(),/^\+300 XP/);assert.equal(f.writes(),3);assert.match(f.count(),/^3 sauvegarde/);
+test('Comparaison au vrai point antérieur de capture et dédoublonnage des réimports',()=>{
+ const f=open();f.set('03',300);f.updated();assert.match(f.text(),/Capture ancienne : aucune capture antérieure/);
+ f.set('06',600);f.updated();assert.match(f.text(),/Capture ancienne · \+300 XP/);
+ f.set('09',900,'TaurenTest','Fictif',{updated:'2026-12-02T12:00:00Z'});f.updated();assert.match(f.text(),/^\+300 XP/);assert.equal(f.writes(),3);assert.match(f.count(),/^3 capture/);
 });
-test('historique illisible préservé à l’octet près',()=>{
- const f=open('{broken');f.updated();assert.equal(f.data.get(KEY),'{broken');assert.equal(f.writes(),0);assert.match(f.text(),/conservé sans modification/);
+test('Historique v2 illisible préservé à l’octet près, ancien v1 intact et non attribué',()=>{
+ const f=open('{broken','ancien-brut');f.updated();assert.equal(f.data.get(KEY),'{broken');assert.equal(f.data.get(LEGACY),'ancien-brut');assert.equal(f.writes(),0);assert.match(f.text(),/conservé sans modification/);
+ const g=open(undefined,'{"ancien":[{"opaque":true}]}');g.updated();assert.equal(g.data.get(LEGACY),'{"ancien":[{"opaque":true}]}');assert.equal(JSON.parse(g.data.get(KEY))[pkey()].records.length,1);
 });
-test('limite réelle de 60 relevés datés et isolation des royaumes et personnages',()=>{
+test('Limite de 60 captures et isolation des royaumes, noms et classes',()=>{
  const f=open();
  const date=i=>new Date(Date.UTC(2026,0,i+1)).toISOString().slice(0,10);
  for(let i=64;i>=0;i--){f.set(date(i),i);f.updated()}
- const first=JSON.parse(f.data.get(KEY))['taurentest-fictif'];
- assert.equal(first.length,60);
- assert.deepEqual(first.slice(0,2).map(x=>x.xp),[6,7]);
- assert.match(f.text(),/Import ancien : aucune sauvegarde antérieure/);
- f.set('08',800,'TaurenTest','Ailleurs');f.updated();
- assert.doesNotMatch(f.text(),/ XP /);
- const realm=JSON.parse(f.data.get(KEY))['taurentest-ailleurs'];
- assert.equal(realm.length,1);
- f.set('10',1000,'DruideTest','Fictif');f.updated();
- assert.match(f.text(),/Aucune sauvegarde/);
- assert.equal(JSON.parse(f.data.get(KEY))['druidetest-fictif'],undefined);
- f.data.set('grimoire.hub.v3',JSON.stringify({data:{pseudo:'DruideTest'}}));
- f.updated();
- const db=JSON.parse(f.data.get(KEY));
- assert.equal(db['druidetest-fictif'].length,1);
- assert.deepEqual(db['taurentest-fictif'],first);
+ const first=JSON.parse(f.data.get(KEY))[pkey()].records;
+ assert.equal(first.length,60);assert.deepEqual(first.slice(0,2).map(x=>x.xp),[6,7]);assert.match(f.text(),/trop ancienne/);
+ f.set('08',800,'TaurenTest','Ailleurs');f.updated();assert.doesNotMatch(f.text(),/ XP /);
+ assert.equal(JSON.parse(f.data.get(KEY))[pkey('TaurenTest','Ailleurs')],undefined);
+ f.profile('TaurenTest','Ailleurs');f.updated();assert.equal(JSON.parse(f.data.get(KEY))[pkey('TaurenTest','Ailleurs')].records.length,1);
+ f.set('10',1000,'DruideTest','Fictif');f.updated();assert.match(f.text(),/identité non confirmée/);
+ f.profile('DruideTest','Fictif');f.updated();assert.equal(JSON.parse(f.data.get(KEY))[pkey('DruideTest','Fictif')].records.length,1);
+ f.profile('DruideTest','Fictif','Tauren','Chaman');f.updated();assert.match(f.text(),/identité non confirmée/);assert.equal(JSON.parse(f.data.get(KEY))[pkey('DruideTest','Fictif','Tauren','Chaman')],undefined);
+ assert.deepEqual(JSON.parse(f.data.get(KEY))[pkey()].records,first);
 });
-test('un relevé malformé dans l’historique bloque toute mutation',()=>{
- const raw=JSON.stringify({'taurentest-fictif':[{ts:123,level:10,updated:'invalide',copper:1}],other:[]});
+test('Relevé sans date et conflit même date ne fabriquent aucun progrès; contradiction persistante',()=>{
+ const f=open();f.set('10',1000,'TaurenTest','Fictif',{capturedAt:null});f.updated();assert.match(f.text(),/non daté/);assert.equal(f.writes(),1);
+ f.set('09',999);f.updated();let bucket=JSON.parse(f.data.get(KEY))[pkey()];assert.equal(bucket.records[0].xp,900);assert.equal(bucket.conflicts.length,1);assert.match(f.text(),/contradictoires/);
+ f.set('10',1000);f.updated();assert.match(f.text(),/Première capture fiable/);bucket=JSON.parse(f.data.get(KEY))[pkey()];assert.equal(bucket.records.length,2);assert.equal(bucket.conflicts.length,1);
+ f.set('09',900);f.updated();assert.match(f.text(),/contradictoires/);
+});
+test('Un bucket malformé bloque toute mutation sans écraser ses bytes',()=>{
+ const raw=JSON.stringify({[pkey()]:{records:[{ts:123,level:10,updated:'invalide',copper:1}],conflicts:[]},other:[]});
  const f=open(raw);f.set('10',500);f.updated();
- assert.equal(f.writes(),0);
- assert.equal(f.data.get(KEY),raw);
- assert.match(f.text(),/conservé sans modification/);
+ assert.equal(f.writes(),0);assert.equal(f.data.get(KEY),raw);assert.match(f.text(),/conservé sans modification/);
 });
 
 test('La Binch : copier les quêtes de la vue sans écrire',async()=>{
@@ -147,26 +147,29 @@ test('Donjon : import malformed bloqué, sauvegarde locale autorise seulement le
 
 const progressModule={exports:{}};runInNewContext(js,{module:progressModule});
 const progress=progressModule.exports;
-const profile={data:{pseudo:'TaurenTest',realm:'Fictif'}};
-const snap=(day,fields={})=>progress.snapshot(profile,{name:'TaurenTest',realm:'Fictif',level:21,xp:450,xpMax:1000,zone:'Champ fictif',inventory:[{id:2770,count:3}],questLogAPI:'GetQuestLogTitle',questLog:[{id:10,complete:true},{id:11,complete:false}],updated:'2026-12-'+day+'T12:00:00Z',capturedAt:'2026-12-'+day+'T11:00:00Z',...fields});
-test('Chronique : nouvelles captures agrégées, pas de quêtes ou de sac bruts ni de zéro inventé',()=>{
+const profile={data:{pseudo:'TaurenTest',realm:'Fictif'},race:'Tauren',classe:'Druide'};
+const snap=(day,fields={})=>progress.snapshot(profile,{name:'TaurenTest',realm:'Fictif',queueProfile:['Tauren','Druide'],level:21,xp:450,xpMax:1000,zone:'Champ fictif',inventory:[{id:2770,count:3}],questLogAPI:'GetQuestLogTitle',questIdList:[],questLog:[{id:10,title:'Alpha',complete:true},{id:11,title:'Beta',complete:false}],updated:'2026-12-15T10:00:00Z',capturedAt:'2026-12-'+day+'T10:00:00Z',...fields});
+test('Chronique : captures exactes agrégées, pas de quêtes ou de sac bruts ni de quantité inventée',()=>{
  const s=snap('01');assert.equal(s.copper,3);assert.equal(s.questCount,2);assert.equal(s.questReady,1);assert.equal(s.inventoryKnown,true);assert.equal(s.xp,450);assert.equal(s.questLog,undefined);assert.equal(s.inventory,undefined);
  const unknown=snap('02',{xp:null,xpMax:null,inventory:[],questLogAPI:'unavailable'});assert.equal(unknown.xp,null);assert.equal(unknown.copper,null);assert.equal(unknown.questCount,null);assert.equal(unknown.questReady,null);assert.equal(unknown.inventoryKnown,false);
- assert.equal(snap('03',{realm:'Autre'}),null);assert.equal(snap('03',{questLog:[{id:10,complete:'false'}]}).questCount,null);
- assert.equal(snap('04',{questLog:[]}).questCount,0);
+ assert.equal(snap('03',{realm:'Autre'}),null);assert.equal(snap('03',{queueProfile:['Tauren','Chaman']}),null);assert.equal(snap('03',{capturedAt:'2026-02-31T10:00:00Z'}),null);
+ assert.equal(snap('03',{questLog:[{id:10,title:'Alpha',complete:'false'}]}).questCount,null);
+ assert.equal(snap('04',{questLog:[]}).questCount,0);assert.equal(snap('04',{inventory:[{id:2770}]}).copper,null);
+ assert.equal(snap('04',{questIdList:['10']}).questReady,null);assert.equal(snap('04',{questIdList:null}).questReady,null);
 });
-test('Chronique : comparaison entre deux imports, différences de niveau et soldes, captures inversées bloquées',()=>{
- const a=snap('01'),b=snap('02',{xp:800,zone:'Mont fictif',inventory:[{id:2770,count:6}],questLog:[{id:10,complete:false}]});
+test('Chronique : comparaison par date de capture et solde, aucune comparaison de relevé ancien non daté',()=>{
+ const a=snap('01'),b=snap('02',{xp:800,zone:'Mont fictif',inventory:[{id:2770,count:6}],questLog:[{id:10,title:'Alpha',complete:false}]});
  let d=progress.compare(a,b);assert.match(d.lines.join(' '),/\+350 XP/);assert.match(d.lines.join(' '),/\+3 minerai/);assert.match(d.lines.join(' '),/-1 quête\(s\) dans le journal/);assert.match(d.lines.join(' '),/Mont fictif/);assert.match(d.warning,/soldes/);
  const level=snap('03',{level:22,xp:100});d=progress.compare(b,level);assert.match(d.lines.join(' '),/\+1 niveau/);assert.doesNotMatch(d.lines.join(' '),/XP/);
- const stale=snap('03',{capturedAt:'2026-12-01T10:00:00Z'});assert.equal(progress.compare(b,stale).lines.length,0);assert.match(progress.compare(b,stale).warning,/antérieure/);
- const old={...a,capturedAt:undefined,inventoryKnown:undefined,questCount:undefined,questReady:undefined};d=progress.compare(old,b);assert.match(d.warning,/date de capture incomplète/);assert.doesNotMatch(d.lines.join(' '),/minerai|quête/);
+ const stale=snap('03',{capturedAt:'2026-12-01T10:00:00Z'});assert.equal(progress.compare(b,stale).lines.length,0);
+ const old={...a,capturedAt:undefined};d=progress.compare(old,b);assert.equal(d.lines.length,0);assert.match(d.warning,/captures distinctes/);
+ assert.equal(progress.compare(a,snap('02',{level:20})).lines.length,0);
 });
-test('Chronique : migration sans écraser historique v1 et stockage corrompu ou doublé',()=>{
- const a=snap('01'),b=snap('02');const old={id:a.id,name:a.name,level:20,copper:1,updated:a.updated,ts:a.ts};const db={[a.id]:[old],unrelated:[{opaque:true}]},next=progress.observeState(db,b);
- assert.deepEqual(plain(next[a.id][0]),old);assert.deepEqual(plain(next.unrelated),db.unrelated);assert.equal(db[a.id].length,1);assert.equal(progress.observeState(next,b),null);
- assert.equal(progress.recordsFor({[a.id]:[old,{...old}]},a.id),null);
- assert.equal(progress.observeState({[a.id]:[old,{...old}]},b),null);
+test('Chronique : conflit de même date conserve le premier record, et les buckets voisins restent intacts',()=>{
+ const a=snap('01'),b=snap('02');const db={[a.id]:{records:[a],conflicts:[]},unrelated:[{opaque:true}]},next=progress.observeState(db,b);
+ assert.deepEqual(plain(next[a.id].records[0]),plain(a));assert.deepEqual(plain(next.unrelated),db.unrelated);assert.equal(db[a.id].records.length,1);assert.equal(progress.observeState(next,b),null);
+ assert.equal(progress.bucketFor({[a.id]:{records:[a,a],conflicts:[]}},a.id),null);
+ const conflict=progress.observeState(next,{...a,xp:300});assert.deepEqual(plain(conflict[a.id].records),plain(next[a.id].records));assert.deepEqual(plain(conflict[a.id].conflicts),[a.ts]);assert.equal(progress.observeState(conflict,a),null);
  assert.equal(progress.readHistory('{broken'),null);
 });
 
