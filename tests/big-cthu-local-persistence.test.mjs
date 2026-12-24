@@ -681,3 +681,8 @@ test('Cockpit: choix guidé périmé ou inconnu ne remplace jamais les préfére
  broken.get('favoriteSettings').open=true;await broken.get('favoriteSettings').fire('toggle');
  assert.equal(broken.get('favoriteGuideSave').disabled,true);await broken.get('favoriteGuideSave').fire('click');assert.equal(broken.memory.get(key),'["future-unknown"]');
 });
+
+test('Coffre V27: accepte les vingt raccourcis réels dont Discobinch, Kitchen et WoW',async()=>{
+ const key='big-cthu-v2-favorites-v1';const c=await boot('sauvegardes.html',{[key]:JSON.stringify(['discobinch','kitchen','spartiate','academy','anniversaires','wow-companion','wow-librevent','wow-cuir-moyen'])});
+ assert.match(c.get('counts').textContent,/favoris : 8/);
+});

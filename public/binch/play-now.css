@@ -20,3 +20,17 @@
 #binch-play-today #binch-play-route-resume small{font-size:.77rem;color:#c1d6cf}
 #binch-play-today #binch-play-route-open{grid-column:2;grid-row:1/5;min-height:44px;background:#b1e5c9;color:#122821;border-color:#c3efdb}
 @media(max-width:600px){#binch-play-today #binch-play-route-resume{grid-template-columns:minmax(0,1fr)}#binch-play-today #binch-play-route-open{grid-column:1;grid-row:auto;width:100%}}
+
+#binch-play-first{margin:10px 0;padding:12px;border:1px solid #6c9e8e;border-radius:10px;background:#102527}
+#binch-play-first[hidden]{display:none!important}
+#binch-play-first strong{color:#b4e9d8;font-weight:800}#binch-play-first p{margin:6px 0;color:#d4e4db}
+#binch-play-first button{width:100%;min-height:44px;background:#a6e6ce;color:#102624;font-weight:750;border-radius:8px}
+#binch-play-first small{display:block;color:#b9ccbd;margin-top:6px;font-size:.78rem}
+#binch-personal-objectives,#pseudo{scroll-margin-top:12px}
+
+#binch-play-first button+button{margin-top:7px}#binch-play-first [hidden]{display:none!important}
+
+#binch-adventure-home #binch-play-first{grid-column:1/-1;margin:0 0 8px;min-width:0}
+
+#app main > #binch-play-first{display:none}
+#app main:has(> #page-hub.active) > #binch-play-first{display:block;margin:10px 0 14px}

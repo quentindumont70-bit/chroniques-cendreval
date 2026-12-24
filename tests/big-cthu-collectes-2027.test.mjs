@@ -13,7 +13,7 @@ function render(iso){
  }
  const roots=[false,true].map(detail=>{
   const next=new Element(),list=detail?new Element():null;
-  return {next,list,querySelector:s=>s==='[data-collectes-next]'?next:list};
+  return {next,list,querySelector:s=>s==='[data-collectes-next]'?next:s==='[data-collectes-list]'?list:null};
  });
  class FakeDate extends Date{constructor(...a){super(...(a.length?a:[iso]));}}
  runInNewContext(code,{Date:FakeDate,document:{readyState:'complete',createElement:()=>new Element(),
@@ -44,4 +44,23 @@ test('Once the last verified calendar runs out, no date is invented',()=>{
  const [index,home]=render('2028-01-01T10:00:00Z');
  assert.match(index.next.text,/date à confirmer/);
  assert.match(home.list.text,/Aucune date officielle/);
+});
+
+test('Manual cadence uses civil dates including DST and never applies to unconfigured bac',()=>{
+ const mod={exports:{}};runInNewContext(code,{module:mod});const {manualSchedule,upcoming,dayParis}=mod.exports;
+ const manual={ordures:{anchor:'2026-03-22',interval:7},tri:{anchor:'2026-03-23',interval:14}};
+ const got=upcoming(manualSchedule(manual,'2026-03-29'),'2026-03-29');
+ assert.equal(got.find(e=>e.kind==='ordures').date,'2026-03-29');
+ assert.equal(got.find(e=>e.kind==='ordures').evening,'2026-03-28');
+ assert.equal(got.find(e=>e.kind==='tri').date,'2026-04-06');
+ assert.equal(dayParis(new Date('2026-03-28T23:10:00Z')),'2026-03-29');
+ assert.ok(manualSchedule({ordures:null,tri:{anchor:'2026-12-29',interval:14}},'2026-12-24').every(x=>x.kind==='tri'));
+});
+test('Collectes: migration absent is an unconfigured historical example; modes keep manual settings',()=>{
+ const mod={exports:{}};runInNewContext(code,{module:mod});const {decode,validPref,makeSchedule}=mod.exports;
+ assert.equal(decode(null).mode,'unset');
+ const manual={ordures:{anchor:'2026-12-25',interval:7},tri:null};
+ for(const mode of ['manual','official','off'])assert.equal(JSON.stringify(decode(JSON.stringify({version:1,mode,manual})).manual),JSON.stringify(manual));
+ for(const bad of [{version:1,mode:'manual',manual:{ordures:null,tri:null}},{version:1,mode:'manual',manual:{ordures:{anchor:'2026-02-29',interval:7},tri:null}},{version:1,mode:'off',manual,extra:'x'}])assert.equal(validPref(bad),false);
+ assert.equal(makeSchedule().filter(x=>x.date==='2027-01-08'&&x.kind==='ordures').length,1);
 });

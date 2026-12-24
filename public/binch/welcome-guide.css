@@ -11,3 +11,8 @@
 #binch-first-visit summary:focus-visible{outline:2px solid #f1d6a4;outline-offset:3px}
 #binch-first-visit details p{font-size:.82rem;margin:10px 0 4px}
 @media(max-width:630px){#binch-first-visit{padding:12px}#binch-first-visit .binch-welcome-steps{grid-template-columns:1fr}}
+
+#binch-first-visit{margin:12px 0 18px;padding:12px 14px}
+#binch-first-visit h2{margin:5px 0}
+#binch-first-visit p{margin:5px 0;font-size:.86rem}
+#binch-first-visit details{padding:7px 0 0;margin-top:8px}
