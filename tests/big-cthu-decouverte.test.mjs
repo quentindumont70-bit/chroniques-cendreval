@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
 const mod={exports:{}};new Function('module',readFileSync('public/big-cthu-decouverte/decouverte.js','utf8'))(mod);
-const {KEY,empty,validDate,validState,decode,update,overview,upcoming}=mod.exports;
+const {KEY,empty,validDate,validState,decode,update,overview,upcoming,localDate,nextDate,dailyDigest}=mod.exports;
 const item=(id,tool,title,date='',done=false)=>({id,tool,title,date,done});
 const start=()=>update(empty(),{kind:'activate',active:['agenda','courses','maison']});
 test('Découverte locale sans inscription, autre stockage, module ni exemple personnel',()=>{
@@ -50,4 +51,49 @@ test('Sauvegarde dédiée : aller-retour sans perte et refus des exports étrang
  assert.deepEqual(decode(JSON.stringify(s)),s);
  assert.throws(()=>decode(JSON.stringify({version:1,tasks:[],events:[],jobs:[]})));
  assert.throws(()=>decode(JSON.stringify({...s,active:[{id:'agenda'}]})));
+});
+
+test('Cockpit matinal : aujourd’hui, retard, courses, demain et sans date sans mélange ni mutation',()=>{
+ const s={version:1,active:['agenda','courses','maison'],items:[
+  item('a','agenda','Bibliothèque','2026-03-29'),item('b','agenda','Rendez-vous','2026-03-30'),
+  item('c','maison','Balcon','2026-03-28'),item('d','courses','Pommes'),item('e','maison','Ranger'),
+  item('f','agenda','Déjà terminé','2026-03-28',true),item('g','maison','Une autre tâche','2026-03-27')
+ ]};
+ const raw=JSON.stringify(s),groups=dailyDigest(s,'2026-03-29');
+ assert.deepEqual(groups.today.map(x=>x.id),['a']);
+ assert.deepEqual(groups.late.map(x=>x.id),['g','c']);
+ assert.deepEqual(groups.future.map(x=>x.id),['b']);
+ assert.deepEqual(groups.courses.map(x=>x.id),['d']);
+ assert.deepEqual(groups.undated.map(x=>x.id),['e']);
+ assert.equal(JSON.stringify(s),raw);
+ const masked=update(s,{kind:'activate',active:['agenda']});
+ assert.deepEqual(dailyDigest(masked,'2026-03-29').late,[]);
+ assert.deepEqual(dailyDigest(masked,'2026-03-29').courses,[]);
+ assert.equal(masked.items.length,s.items.length);
+ const rollover=dailyDigest(s,'2026-03-30');
+ assert.deepEqual(rollover.today.map(x=>x.id),['b']);
+ assert.deepEqual(rollover.late.map(x=>x.id),['g','c','a']);
+ assert.equal(nextDate('2026-03-29'),'2026-03-30');
+ assert.equal(nextDate('2026-10-25'),'2026-10-26');
+ assert.equal(nextDate('2028-02-29'),'2028-03-01');
+ assert.throws(()=>dailyDigest(s,'2026-02-30'));
+});
+test('Civil dates follow device time zone at spring/fall DST, not UTC midnight',()=>{
+ const source=readFileSync('public/big-cthu-decouverte/decouverte.js','utf8');
+ const times=['2026-03-29T22:30:00Z','2026-10-25T23:30:00Z','2026-12-31T23:10:00Z'];
+ const code='const m={exports:{}};new Function("module",'+JSON.stringify(source)+')(m);console.log(JSON.stringify('+JSON.stringify(times)+'.map(t=>m.exports.localDate(new Date(t)))))';
+ const inZone=TZ=>JSON.parse(execFileSync(process.execPath,['-e',code],{env:{...process.env,TZ},encoding:'utf8'}));
+ assert.deepEqual(inZone('Europe/Paris'),['2026-03-30','2026-10-26','2027-01-01']);
+ assert.deepEqual(inZone('UTC'),['2026-03-29','2026-10-25','2026-12-31']);
+ assert.deepEqual(inZone('America/New_York'),['2026-03-29','2026-10-25','2026-12-31']);
+ assert.equal(localDate(new Date(2026,0,1,0,1)),'2026-01-01');
+});
+test('V1 export stays exact; markup is a text title, not a modified storage schema',()=>{
+ const v1={version:1,active:['courses'],items:[item('x','courses','<img src=x onerror=alert(1)>')]};
+ assert.deepEqual(decode(JSON.stringify(v1)),v1);
+ assert.equal(dailyDigest(v1,'2026-03-29').courses[0].title,v1.items[0].title);
+ const next=update(v1,{kind:'toggle',id:'x'});assert.equal(next.items[0].done,true);
+ assert.deepEqual(Object.keys(next),Object.keys(v1));
+ assert.equal(dailyDigest(next,'2026-03-29').courses.length,0);
+ assert.equal(update(next,{kind:'toggle',id:'x'}).items[0].done,false);
 });

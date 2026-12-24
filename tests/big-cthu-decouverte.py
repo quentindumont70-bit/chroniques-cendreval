@@ -32,6 +32,7 @@ with sync_playwright() as pw:
   assert '3 outils actifs · 0 éléments' in p.locator('#summary').inner_text()
   assert p.locator('.module-card').count()==3
   p.screenshot(path=str(output/f'after-empty-{w}.png'))
+  p.locator('#quick-card summary').click()
   def add(tool,title,date=''):
    press(p.locator(f'#modules a[href="#{tool}"]')) 
    p.locator('#tool').wait_for()
@@ -43,8 +44,8 @@ with sync_playwright() as pw:
   add('courses','Pommes fictives')
   add('maison','Balcon fictif','2026-12-28')
   assert '3 éléments à faire' in p.locator('#summary').inner_text()
-  assert p.locator('#next-list').get_by_text('Bibliothèque fictive').count()==1
-  assert p.locator('#next-list').get_by_text('Balcon fictif').count()==1
+  assert p.locator('#daily-groups').get_by_text('Bibliothèque fictive').count()==1
+  assert p.locator('#daily-groups').get_by_text('Balcon fictif').count()==1
   assert 'Pommes fictives' in p.locator('#modules').inner_text()
   assert p.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
   assert p.locator('#cockpit .summary-bar .secondary').bounding_box()['height']<=65
@@ -56,11 +57,11 @@ with sync_playwright() as pw:
   p.locator('#filter').select_option('done');p.get_by_role('button',name='Rouvrir Poires fictives').wait_for()
   p.screenshot(path=str(output/f'after-courses-{w}.png'))
   press(p.get_by_role('button',name='Rouvrir Poires fictives'));p.locator('#filter').select_option('open')
-  press(p.locator('#tool .back'));press(p.locator('#cockpit a[href="#catalogue"]'))
+  press(p.locator('#tool .back'));press(p.locator('#cockpit a[href="#catalogue"]').first)
   p.locator('input[value="courses"]').uncheck();press(p.locator('#activate'))
   assert p.locator('.module-card').count()==2
   p.reload(wait_until='domcontentloaded');assert p.locator('.module-card').count()==2
-  press(p.locator('#cockpit a[href="#catalogue"]'));p.locator('input[value="courses"]').check();press(p.locator('#activate'))
+  press(p.locator('#cockpit a[href="#catalogue"]').first);p.locator('input[value="courses"]').check();press(p.locator('#activate'))
   assert 'Poires fictives' in p.locator('#modules').inner_text()
   # Verify data portability and no other-origin data.
   press(p.locator('#data-link'));p.locator('#data').wait_for()

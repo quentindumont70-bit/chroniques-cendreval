@@ -38,10 +38,25 @@
     </form>
   </section>
   <section id="cockpit" hidden aria-labelledby="cockpit-title">
-    <div class="heading"><p class="eyebrow">MON COCKPIT</p><h1 id="cockpit-title" tabindex="-1">Bonjour, on s’organise ?</h1><p>Retrouve uniquement les outils que tu as choisis. Le reste attend.</p></div>
-    <div class="summary-bar"><strong id="summary"></strong><a class="secondary" href="#catalogue">Gérer mes outils</a></div>
-    <div id="modules" class="module-grid"></div>
-    <section class="card" aria-labelledby="next-title"><h2 id="next-title">Dates à suivre</h2><p id="next-description">Les éléments datés de tes outils actifs apparaissent ici.</p><ul id="next-list" class="items"></ul></section>
+    <div class="heading daily-heading"><p class="eyebrow" id="daily-date">MON COCKPIT</p><h1 id="cockpit-title" tabindex="-1">Mon quotidien</h1><p id="daily-intro">Une chose à la fois, au bon moment.</p></div>
+    <div class="summary-bar daily-summary"><strong id="summary"></strong><a class="secondary" href="#catalogue">Gérer mes outils</a></div>
+    <details class="quick-card card" id="quick-card">
+      <summary>＋ Ajouter sans quitter le cockpit</summary>
+      <form id="quick-form">
+        <div class="quick-fields">
+          <div><label for="quick-tool">Outil</label><select id="quick-tool" required></select></div>
+          <div><label id="quick-label" for="quick-title">Titre</label><input id="quick-title" maxlength="160" required autocomplete="off"></div>
+          <div id="quick-date-field"><label id="quick-date-label" for="quick-date">Date</label><input id="quick-date" type="date"></div>
+        </div>
+        <button id="quick-add" class="primary" type="submit">Ajouter</button>
+      </form>
+    </details>
+    <div class="daily-feedback" id="daily-feedback" hidden><p id="daily-message" role="status" aria-live="polite"></p><button id="daily-undo" class="secondary" type="button" hidden>Annuler</button></div>
+    <section class="daily-board" aria-labelledby="daily-title">
+      <h2 id="daily-title">À portée de main</h2><p class="caption">Coche uniquement ce que tu as terminé.</p>
+      <div id="daily-groups"></div>
+    </section>
+    <section class="tool-section" aria-labelledby="tools-title"><div class="tool-section-heading"><h2 id="tools-title">Mes outils</h2><a href="#catalogue">Personnaliser</a></div><div id="modules" class="module-grid"></div></section>
   </section>
   <section id="tool" hidden aria-labelledby="tool-title">
     <a class="back" href="#cockpit">← Mon cockpit</a>
