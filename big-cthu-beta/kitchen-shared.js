@@ -81,7 +81,7 @@ function calculateMacros(rows){
  return {ok:missing.length===0,totals:missing.length?[null,null,null,null]:totals.map(v=>Math.round(v*10)/10),missing};
 }
 /* V18: explicit human-readable commands. No eval, remote call or implicit execution. */
-const commandGroups=['Boucher','Fromager','La Vie Claire · frais','La Vie Claire · épicerie','Poissonnerie'];
+const commandGroups=['Sans préférence','Supermarché','Marché','Produits frais','Épicerie','Boucher','Fromager','La Vie Claire · frais','La Vie Claire · épicerie','Poissonnerie'];
 function parseCommand(value){
  if(typeof value!=='string'||value.length>5000)return {ok:false,error:'Commande absente ou trop longue (5 000 caractères maximum).'};
  const lines=value.trim().split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
