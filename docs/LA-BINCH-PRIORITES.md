@@ -119,3 +119,50 @@ Le panneau compare les **deux derniers relevés de jeu compatibles**, sans suppo
 La comparaison exige un nom, un royaume, une race et une classe concordants, ainsi que deux dates de jeu strictement croissantes. Pour les nouveaux imports, le calcul du bilan conserve dans `sessionDelta.reference` l’identité et les seules observations du journal précédent (au plus 100 identifiants, titres courts et états). Il ne chaîne pas les bilans. Une ancienne capture sans cette référence permet d’afficher les informations actuelles fiables, sans inventer d’état antérieur. Si le profil de capture n’est pas confirmé, les faits de jeu ne sont pas attribués.
 
 La pile facultative `decisions` accompagne les lignes de la file v1 dans la sauvegarde locale. Une ancienne file reste inchangée à l’ouverture. Les relevés du jeu restent hors de l’export. Les vérifications de concurrence et la limite sans Web Locks sont celles de la route. Les dates des décisions sont locales et distinctes des dates des captures.
+
+## Remises à vérifier · le journal avant la route
+
+Le **Mode jeu** affiche aussi le nombre de quêtes prêtes à rendre selon le
+relevé, et les indicateurs contradictoires. Le lien **Remises à vérifier**
+ouvre un panneau de consultation : la route ne les ignore plus, mais elles
+ne deviennent pas des étapes éligibles automatiquement. Le même panneau
+est accessible depuis **Ma route** ou le sélecteur de personnage du carnet.
+
+- Les quêtes signalées prêtes sont d'abord triées dans l'ordre des étapes
+  de route déjà prévues, puis dans l'ordre du journal. Les contradictions
+  (identifiant signalé validé mais encore présent au journal, prêt ou non)
+  sont isolées ; le nombre principal les exclut.
+- Un relevé daté et un nom, royaume, race et classe concordants sont
+  nécessaires. Un journal invalide ou absent ne vaut jamais zéro remise.
+  Si l'indicateur de validation est indisponible, la disponibilité observée
+  reste distincte d'une contradiction vérifiée. Après 24 h, le relevé est
+  explicitement ancien.
+- Une carte de quête affiche son ID, son éventuelle place dans la route et
+  sa coche locale. **Chercher sur Wowhead** utilise la même convention de
+  lien Forever que les autres guides ; le lien ne garantit pas que l'ID
+  personnalisé est référencé.
+- **Voir l'Atlas** est proposé uniquement lorsqu'une zone du catalogue
+  a été choisie explicitement dans la route pour cette quête. On ouvre
+  cette carte et peut revenir au panneau. Ce n'est pas une localisation
+  automatique du PNJ de remise. Les filtres de l'Atlas restent inchangés.
+- **Copier ma liste de remises** fournit le relevé, l'identité, les quêtes
+  et contradictions avec deux marques distinctes ; en cas de refus du
+  presse-papier le texte reste disponible à sélectionner. Aucune case
+  cochée, validation de quête, écriture de stockage ni requête réseau
+  supplémentaire n'est effectuée par ce panneau. L'ouverture volontaire
+  d'une source externe ou d'une carte utilise les liens existants.
+- Une sélection ou capture modifiée rend les commandes affichées périmées.
+  Le panneau ne crée aucune entrée et la route existante reste inchangée.
+
+Tests depuis la racine :
+
+```sh
+node --test tests/binch-turn-ins.test.mjs tests/binch-queue.test.cjs tests/binch-return.test.cjs
+python tests/binch-turn-ins.py
+```
+
+Le scénario Chromium importe une sauvegarde synthétique via le sélecteur
+réel, vérifie les remises, la copie manuelle, le trajet Atlas et son retour,
+et les homonymes de royaume, en portrait 375 px, paysage 844 px et bureau
+1280 px. Aucun contenu externe n'est chargé durant l'essai. Un vrai client
+WoW et Safari sur appareil restent non vérifiés.
