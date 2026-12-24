@@ -148,8 +148,86 @@
        minutes:progress.next.step.minutes,zone:progress.next.zone||'',needsTransfer:progress.next.local===undefined}:null
    };
  }
+ // A route check reads the capture, never the character form or the import time.
+ function inspectReturn(parts,last,readable,plan,rows,personal,now=Date.now()){
+   const [name,realm,race,cls]=parts;
+   const exact=!!(name&&realm&&race&&cls&&fold(last?.name)===fold(name)&&fold(last?.realm)===fold(realm)&&
+     JSON.stringify(last?.queueProfile)===JSON.stringify([race,cls]));
+   const dated=exact&&validCaptureDate(last,now);
+   const old=dated&&now-Date.parse(last.capturedAt)>=86400000;
+   const delta=last?.sessionDelta,ref=delta?.reference;
+   const paired=dated&&delta?.to===last.capturedAt&&validCaptureDate({capturedAt:delta?.from},now)&&
+     Date.parse(delta.from)<Date.parse(last.capturedAt)&&
+     JSON.stringify(ref?.identity)===JSON.stringify([fold(name),fold(realm),race,cls]);
+   const validLog=log=>Array.isArray(log)&&log.length<=100&&log.every(q=>Number.isSafeInteger(q?.id)&&q.id>0&&
+     typeof q.complete==='boolean'&&clean(q.title))&&new Set(log.map(q=>q.id)).size===log.length;
+   const current=dated&&readable&&validLog(last.questLog)?last.questLog:null;
+   const prior=paired&&validLog(ref.log)?ref.log:null;
+   const flags=new Set(dated&&Array.isArray(last.questIdList)?last.questIdList.filter(x=>typeof x==='string'&&/^[1-9]\d{0,7}$/.test(x)):[]);
+   const byId=new Map(rows.map(row=>[row.id,row.state]));
+   const ids=new Set([...plan.steps.map(s=>s.id),...byId.keys()]);
+   const lines=[];
+   for(const id of ids){
+     const state=byId.get(id);
+     const manual=id.startsWith('p:');
+     const token=id.slice(2);
+     let title,kind,detail,conflict=false;
+     if(manual){
+       const item=Array.isArray(personal)&&personal.find(x=>x&&String(x.id)===token);
+       title=clean(item?.title).slice(0,100)||'Objectif '+token;
+       kind=!item||!clean(item.title)?'unknown':item.done?'closed':'manual';
+       detail=kind==='unknown'?'Objectif local introuvable':kind==='closed'?'Objectif personnel coché':'Objectif personnel ouvert';
+       conflict=kind==='closed'&&state!==2;
+     }else{
+       const find=log=>log?.find(q=>String(q.id)===token);
+       const q=find(current),before=find(prior);
+       const flagged=flags.has(token);
+       title=clean(q?.title||before?.title).slice(0,160)||'Quête #'+token;
+       kind=!dated?'unknown':flagged&&q?'conflict':flagged?'flag':!current?'unknown':
+         !q?'absent':q.complete?'ready':'active';
+       detail={
+         unknown:!exact?'Identité non confirmée':!dated?'Date non fiable':'Journal indisponible',
+         conflict:'Signalée validée et encore dans le journal',
+         flag:'Identifiant signalé validé par l’export',
+         absent:'Absente du journal · issue inconnue',
+         ready:'Prête à rendre',
+         active:'En cours au relevé'
+       }[kind];
+       if(prior&&current){
+         if(before&&!q)detail='Plus au journal · '+(flagged?'signalée validée':'issue inconnue');
+         if(!before&&q)detail='Apparue · '+detail;
+         if(before&&q&&q.complete!==before.complete&&!flagged)
+           detail=q.complete?'Devenue prête à rendre':'De nouveau en cours';
+       }
+       conflict=kind==='conflict'||(state===2&&!!q)||(kind==='flag'&&state!==2);
+     }
+     lines.push({id,title,kind,detail,state,manual,conflict});
+   }
+   return {dated,old,from:paired?delta.from:null,to:dated?last.capturedAt:null,lines};
+ }
+ // Only explicit decisions in this panel enter the undo stack. Any other
+ // state change on that row invalidates its history, including remove/re-add.
+ function decisions(data){
+   if(!Object.hasOwn(data,'decisions'))return [];
+   const log=data.decisions;
+   if(!Array.isArray(log)||log.length>32||!log.every(e=>valid(e?.id)&&[0,1,2].includes(e.before)&&
+      [0,2].includes(e.after)&&e.before!==e.after&&Number.isSafeInteger(e.at)&&e.at>0&&e.at<8640000000000000))
+     throw Error('Historique local illisible');
+   return log;
+ }
+ function decide(data,id,action,at=Date.now()){
+   const log=decisions(data),entry=log.at(-1),row=data.rows.find(r=>r.id===id);
+   if(!row||!valid(id))throw Error('Ligne absente');
+   if(action==='undo'){
+     if(entry?.id!==id||row.state!==entry.after)throw Error('Décision périmée');
+     return {...data,rows:change(data.rows,id,entry.before),decisions:log.slice(0,-1)};
+   }
+   if(action!=='toggle')throw Error('Action inconnue');
+   const after=row.state===2?0:2;
+   return {...data,rows:change(data.rows,id,after),decisions:[...log,{id,before:row.state,after,at}].slice(-32)};
+ }
  if (typeof document === 'undefined') {
-   module.exports = {decode,change,journal,routePlan,routeSources,itinerary,grouped,fillPlan,routeProgress,routeStateChange,startPlannedRoute,routeBrief};
+   module.exports = {inspectReturn,decisions,decide,decode,change,journal,routePlan,routeSources,itinerary,grouped,fillPlan,routeProgress,routeStateChange,startPlannedRoute,routeBrief};
    return;
  }
  const read = key => {
@@ -245,7 +323,7 @@
    report.append(el('p','Les entrées déjà dans la file et les quêtes prêtes à rendre sont exclues de la sélection.'));
    host.replaceChildren(report);
  }
- function routeContext(key,last,titles,rows){
+ function routeContext(key,last,titles,rows,plan={steps:[]}){
    const [name,,race,cls]=identity(key);
    const personal=read('binch.custom.objectives.v1.'+[name,race,cls].map(encodeURIComponent).join('.'));
    const readable=!!window.BinchCaptureDelta?.readableLog(last);
@@ -255,18 +333,19 @@
    const sources=new Map();
    for(const {id} of rows)if(items.has(id))sources.set(id,items.get(id));
    for(const [id,src] of items)sources.set(id,src);
-   const signature=JSON.stringify([last?.capturedAt,last?.updated,last?.zone,readable,[...sources]]);
-   return {sources,last,readable,zones,rows,room:220-rows.length,signature};
+   const audit=inspectReturn(identity(key),last,readable,plan,rows,personal);
+   const signature=JSON.stringify([last?.capturedAt,last?.updated,last?.zone,readable,[...sources],audit]);
+   return {audit,sources,last,readable,zones,rows,room:220-rows.length,signature};
  }
  // The dashboard reads only the ACTIVE full character identity. It never
  // opens an archived route implicitly and never writes to the storage.
  function activeRouteBrief(){
    try{
      const key=active(),raw=localStorage.getItem(key),rows=decode(raw),plan=routePlan(raw);
-     const context=routeContext(key,capture(key),sources(key),rows);
+     const context=routeContext(key,capture(key),sources(key),rows,plan);
      const brief=routeBrief(plan,context.sources,rows,context.zones);
      if(brief.next)brief.next.zone=context.zones.get(brief.next.zone)||'';
-     return {...brief,identity:identity(key).slice(0,2).filter(Boolean).join(' · ')};
+     return {...brief,gaps:context.audit.lines.filter(x=>x.conflict).length,old:context.audit.old,identity:identity(key).slice(0,2).filter(Boolean).join(' · ')};
    }catch{return null;}
  }
  window.BinchRouteResume=Object.freeze({summary:activeRouteBrief});
@@ -401,6 +480,84 @@
    send.className='bq-transfer';
    panel.append(send,el('p',transfer.length>room?'File pleine. Libère des places avant le transfert.':'Seules les étapes retenues absentes de la file seront ajoutées, dans cet ordre. Les lignes existantes ne bougent pas.'));
  }
+ function returnView(host,context,plan,data,act,jump,message){
+   const {audit,rows,sources,zones}=context;
+   const {lines,dated,old,from,to}=audit;
+   const el=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n};
+   const button=(label,fn)=>{
+     const n=el('button',label);n.type='button';n.onclick=fn;return n;
+   };
+   const stamp=value=>new Date(value).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'});
+   const conflicts=lines.filter(x=>x.conflict).length;
+   const heading=el('summary','Depuis ma dernière session · '+conflicts+' écart(s)');
+   const local=lines.filter(x=>x.state===2).length;
+   const period=el('p',!dated?'Aucun relevé daté pour cette identité complète.':
+     (from?stamp(from)+' → ':'Pas de comparaison antérieure fiable · ')+stamp(to));
+   host.replaceChildren(heading,period);
+   if(from){
+     const facts=window.BinchCaptureDelta?.facts?.(context.last);
+     if(facts?.length)host.append(el('p',facts.join(' · ')));
+   }
+   if(old)host.append(el('p','Capture ancienne (24 h ou plus). Vérifie en jeu avant de reprendre.'));
+   const next=routeProgress(plan,sources,rows,zones).next;
+   host.append(el('p',local+' cochée(s) localement · '+(lines.length-local)+' non cochée(s), réserves comprises.'));
+   if(next&&(!next.step.id.startsWith('q:')||dated)){
+     const go=button('Voir la prochaine étape · '+next.src.title,jump);
+     go.className='bq-jump';host.append(go);
+   }else host.append(el('p','Aucune étape de route disponible. Consulte les réserves ou prépare une route.'));
+   host.append(el('p','Une absence, une quête prête ou un indicateur de validation ne datent pas une remise. Les coches ne modifient que la file.'));
+   const status=el('p',message);status.setAttribute('role','status');host.append(status);
+   let log;
+   try{log=decisions(data)}catch{host.append(el('p','Historique illisible. Décisions bloquées.'));return}
+   const previous=log.at(-1);
+   if(previous){
+     const history=el('details');
+     history.append(el('summary','Décisions locales · '+log.length));
+     for(const entry of [...log].reverse()){
+       const name=lines.find(x=>x.id===entry.id)?.title||entry.id;
+       history.append(el('p',stamp(entry.at)+' · '+name+' · '+states[entry.before]+' → '+states[entry.after]));
+     }
+     const undo=button('Annuler ma dernière décision',()=>act(previous.id,'undo'));
+     undo.disabled=!rows.some(r=>r.id===previous.id&&r.state===previous.after);
+     host.append(undo,history);
+   }
+   if(!lines.length){host.append(el('p','File et route vides pour ce personnage.'));return}
+   const filters=el('div'),results=el('section');
+   const views=[['Tout',()=>true],['Écarts',x=>x.conflict],['À revoir',x=>x.state!==2],['Manuel',x=>x.manual]];
+   const draw=index=>{
+     host.dataset.view=String(index);
+     [...filters.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+     results.replaceChildren();
+     const matches=lines.filter(views[index][1]);
+     const shown=Number(host.dataset.limit)||8;
+     for(const x of matches.slice(0,shown)){
+       const item=el('article');
+       if(x.conflict)item.className='bq-gap';
+       item.append(el('b',x.title),el('p',(x.conflict?'Écart · ':'')+x.detail),
+         el('p',x.state===undefined?'Route seule · hors file':'File locale · '+states[x.state]));
+       if(x.state!==undefined){
+         const label=x.state===2?'Rouvrir dans la file':'Cocher dans la file';
+         const b=button(label,()=>act(x.id,'toggle'));
+         b.dataset.decision=x.id;b.setAttribute('aria-label',label+' · '+x.title);
+         item.append(b);
+       }
+       results.append(item);
+     }
+     if(!results.children.length)results.append(el('p','Aucun élément pour ce filtre.'));
+     if(matches.length>shown){
+       const more=button('Afficher la suite · '+(matches.length-shown),()=>{
+         host.dataset.limit=String(shown+8);
+         draw(index);
+         const card=results.children[shown];
+         card.tabIndex=-1;card.focus();
+       });
+       results.append(more);
+     }
+   };
+   views.forEach(([label],i)=>filters.append(button(label,()=>{host.dataset.limit='8';draw(i)})));
+   host.append(filters,results);
+   draw(Number(host.dataset.view)||0);
+ }
  function mount() {
    const anchor = document.getElementById('binch-resume');
    if (!anchor || document.getElementById('binch-queue')) return;
@@ -409,6 +566,7 @@
    box.innerHTML = `<summary>Prochaine session <span></span></summary>
     <p>Sur cet appareil · Les états de la file ne changent ni WoW ni tes objectifs.</p>
     <label>Personnage<select id="bq-person"></select></label>
+    <details id="bq-return"></details>
     <details id="bq-route"></details>
     <section id="bq-review"></section>
     <div><select aria-label="Quête ou objectif personnel" id="bq-choice"></select><button type="button">Ajouter</button></div>
@@ -419,7 +577,26 @@
    const status = box.querySelector('[role=status]'), summary = box.querySelector('span');
    const host=box.querySelector('#bq-review');
    const route=box.querySelector('#bq-route');
+   const auditPanel=box.querySelector('#bq-return');
+   const jump=()=>{
+     auditPanel.open=false;
+     route.open=true;
+     const target=route.querySelector('[data-focus="follow-next"]:enabled')||route.querySelector('summary');
+     target?.focus();
+     target?.scrollIntoView({block:'center'});
+   };
+   document.addEventListener('binch:return-review',()=>{
+     current=null;
+     box.open=true;
+     render();
+     route.open=false;
+     if(host.firstElementChild)host.firstElementChild.open=false;
+     auditPanel.open=true;
+     const focus=auditPanel.querySelector('summary')||box.querySelector('summary');
+     focus.focus();focus.scrollIntoView({block:'start'});
+   });
    document.addEventListener('binch:plan-route',()=>{
+     auditPanel.open=false;
      current=null;
      box.open=true;
      route.open=true;
@@ -463,6 +640,7 @@
      const previous = choice.value;
      const expanded=host.firstElementChild?.open;
      host.replaceChildren();
+     auditPanel.replaceChildren();
      route.replaceChildren();
      list.replaceChildren();
      add.disabled = true;
@@ -488,6 +666,7 @@
        person.replaceChildren(...Array.from(keys,key => new Option(identity(key).filter(Boolean).join(' · '),key)));
        person.value = selected;
        const key = selected, raw = localStorage.getItem(key);
+       if(auditPanel.dataset.profile!==key){auditPanel.dataset.profile=key;auditPanel.dataset.view='0';auditPanel.dataset.limit='8'}
        const rows = decode(raw), titles = sources(key), plan=routePlan(raw);
        const title = id => titles.get(id) || (id.startsWith('q:') ? 'Quête #'+id.slice(2)+' · capture indisponible' : 'Objectif terminé ou absent · '+id.slice(2));
        const pending = rows.filter(r => r.state !== 2);
@@ -499,7 +678,8 @@
        const last=capture(key),available=candidates(last,titles,rows);
        review(host,last,available,220-rows.length,ids=>edit(ids[0],'batch',ids));
        host.firstElementChild.open=!!expanded;
-       const context=routeContext(key,last,titles,rows);
+       const context=routeContext(key,last,titles,rows,plan);
+       returnView(auditPanel,context,plan,JSON.parse(raw)||{rows},(id,action)=>edit(id,'decision',[],{decision:action}),jump,message);
        routeView(route,plan,context,(next,focus,ids=[])=>edit(ids[0],'route',ids,{next,focus}),message,
          (id,target,focus,insert=false)=>edit(id,'route-state',[],{next:plan,focus,transition:{id,target,insert}}));
        async function edit(id,action,ids=[],draft=null) {
@@ -509,8 +689,18 @@
              return render('Données modifiées ailleurs. Vérifie la file et réessaie.');
            let next;
            if(draft){
-             const now=routeContext(key,capture(key),sources(key),rows);
+             const now=routeContext(key,capture(key),sources(key),rows,plan);
              if(now.signature!==context.signature)return render('Sources modifiées. Vérifie ta route.');
+             if(draft.decision){
+               const updated=decide(JSON.parse(raw),id,draft.decision);
+               const serialized=JSON.stringify(updated);
+               decisions(updated);decode(serialized);routePlan(serialized);
+               localStorage.setItem(key,serialized);
+               render(draft.decision==='undo'?'Décision annulée.':'File locale mise à jour.');
+               const target=[...auditPanel.querySelectorAll('[data-decision]')].find(b=>b.dataset.decision===id);
+               (target||auditPanel.querySelector('summary'))?.focus();
+               return;
+             }
              if(ids.length&&(ids.length>now.room||JSON.stringify(itinerary(plan,now.sources).transfer)!==JSON.stringify(ids)))
                return render('La sélection a changé. Vérifie ta route.');
              if(draft.transition){
@@ -528,6 +718,10 @@
            }else next=change(rows,id,action);
            const data={...JSON.parse(raw),version:1,rows:next};
            if(draft)data.route=draft.next;
+           if(Object.hasOwn(data,'decisions')){
+             const log=decisions(data);
+             data.decisions=log.filter(e=>rows.some(r=>r.id===e.id&&next.some(n=>n.id===r.id&&n.state===r.state)));
+           }
            const value=JSON.stringify(data);
            routePlan(value);
            decode(value);
@@ -589,7 +783,7 @@
      if (!e.key || [selected,'grimoire.hub.v3','grimoire.bridge.last'].includes(e.key) ||
          e.key.startsWith('grimoire.bridge.parked.v1.') || e.key.startsWith(prefix) || e.key.startsWith('binch.custom.objectives.')) render('Données modifiées ailleurs. File actualisée, vérifie tes choix.');
    });
-   box.ontoggle = () => { if (box.open&&!route.open&&!host.firstElementChild?.open) render(); };
+   box.ontoggle = () => { if (box.open&&!auditPanel.open&&!route.open&&!host.firstElementChild?.open) render(); };
    render();
  }
  const observer = new MutationObserver(() => {

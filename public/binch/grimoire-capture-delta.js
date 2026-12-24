@@ -24,7 +24,14 @@ function compare(previous,next){
  const name=normalize(next?.name),realm=normalize(next?.realm);
  if(!name||!realm||name!==normalize(previous?.name)||realm!==normalize(previous?.realm)||
     !Number.isFinite(a)||!Number.isFinite(b)||b<=a)return null;
+ if(previous.queueProfile&&next.queueProfile&&JSON.stringify(previous.queueProfile)!==JSON.stringify(next.queueProfile))return null;
  const out={from:previous.capturedAt,to:next.capturedAt,items:[]};
+ // Only the preceding observation, never its history or inventory.
+ const profile=previous.queueProfile;
+ if(Array.isArray(profile)&&profile.length===2&&profile.every(normalize)&&JSON.stringify(profile)===JSON.stringify(next.queueProfile)){
+  out.reference={identity:[name,realm,...profile],log:readableLog(previous)?
+   previous.questLog.map(({id,title,complete})=>({id,title:title.slice(0,160),complete})):null};
+ }
  const oldLevel=previous.level,newLevel=next.level;
  if(Number.isInteger(oldLevel)&&oldLevel>=1&&Number.isInteger(newLevel)&&newLevel<=60&&newLevel>oldLevel){
   out.items.push({kind:'level',from:oldLevel,to:newLevel});
@@ -39,7 +46,11 @@ function compare(previous,next){
  if(out.journal?.ready.length)out.items.push({kind:'ready',amount:out.journal.ready.length});
  return out;
 }
-window.BinchCaptureDelta={compare,summary,readableLog};
+function facts(last){
+ const items=last?.sessionDelta?.items;
+ return Array.isArray(items)?items.slice(0,4).filter(item=>item&&item.kind!=='ready').map(label).filter(Boolean):[];
+}
+window.BinchCaptureDelta={compare,summary,readableLog,facts};
 const number=v=>v.toLocaleString('fr-FR');
 function label(item){
  if(item.kind==='level'&&Number.isInteger(item.from)&&Number.isInteger(item.to))return 'Niveau '+item.from+' → '+item.to;
@@ -56,7 +67,7 @@ function summary(last){
  if(delta?.to!==last.capturedAt||!(from<date)||!Array.isArray(delta.items))
   return ['Capture du '+fmt(date)+' · aucun relevé antérieur comparable.'];
  const lines=[fmt(from)+' → '+fmt(date)];
- const changes=delta.items.slice(0,4).filter(item=>item&&item.kind!=='ready').map(label).filter(Boolean);
+ const changes=facts(last);
  if(changes.length)lines.push(changes.join(' · '));
  const log=delta.journal;
  if(!log||!readableLog(last)){

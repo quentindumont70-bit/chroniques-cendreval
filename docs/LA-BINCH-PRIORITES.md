@@ -98,3 +98,24 @@ Les contrôles existants permettent de terminer ou rouvrir cette étape.
 Tests : `node --test tests/binch-queue.test.cjs` (dont intégration dans un DOM
 minimal) ; `python tests/binch-route-resume.py` (Chromium, 375/844/1280 px,
 captures fictives, aucune requête externe). Voir les limites Web Locks ci-dessus.
+
+## Depuis ma dernière session
+
+Dans **Mode jeu**, utilise le lien **Depuis ma dernière session**. Il ouvre le personnage actif. Le sélecteur au-dessus du panneau permet aussi de vérifier une autre file locale. L’ouverture et les filtres ne changent aucune ligne.
+
+Le panneau compare les **deux derniers relevés de jeu compatibles**, sans supposer que le joueur a commencé ou terminé une séance entre ces dates. Il rassemble les étapes de route dans leur ordre, puis les autres lignes de la file sans doublon. Le compteur local inclut les réserves. **Voir la prochaine étape** rejoint la commande existante de la route sans démarrer ni cocher. Une étape réservée ne passe pas devant une étape disponible.
+
+### Lire les écarts
+
+- **Prête à rendre** signifie que le journal contient encore la quête avec le marqueur de préparation. Une quête qui disparaît peut avoir été abandonnée ou simplement ne plus être visible.
+- **Signalée validée** signifie que son identifiant apparaît dans la liste de validations de l’export. L’addon peut conserver des indicateurs précédents si son API complète est indisponible. Le format importé ne certifie ni l’heure ni le fait d’une remise pendant la session. Si la quête figure aussi au journal, le panneau signale la contradiction.
+- **Journal indisponible** et **absente du journal** sont deux situations différentes. Un journal vide mais lisible reste une observation. L’avertissement d’ancienneté apparaît à partir de 24 heures après le relevé WoW.
+- Les objectifs personnels et les états de file restent locaux. Un écart peut correspondre à un choix volontaire. Le filtre **Écarts** rassemble entre autres les quêtes encore visibles malgré une coche locale et les validations signalées sans coche. **À revoir** montre les lignes non cochées, même sans source. **Manuel** isole les intentions personnelles.
+
+### Reprendre et annuler
+
+**Cocher dans la file** et **Rouvrir dans la file** agissent uniquement sur une ligne déjà présente dans la file choisie. Une étape de route seule ne crée aucune entrée ici. Une coche peut libérer du temps et faire apparaître une autre étape éligible. **Annuler ma dernière décision** restaure l’état précédent, y compris « En cours ». L’historique garde au plus 32 décisions prises dans ce panneau. Une modification d’état ou une suppression par les autres commandes invalide l’historique de la ligne concernée. L’annulation ne restaure jamais une capture.
+
+La comparaison exige un nom, un royaume, une race et une classe concordants, ainsi que deux dates de jeu strictement croissantes. Pour les nouveaux imports, le calcul du bilan conserve dans `sessionDelta.reference` l’identité et les seules observations du journal précédent (au plus 100 identifiants, titres courts et états). Il ne chaîne pas les bilans. Une ancienne capture sans cette référence permet d’afficher les informations actuelles fiables, sans inventer d’état antérieur. Si le profil de capture n’est pas confirmé, les faits de jeu ne sont pas attribués.
+
+La pile facultative `decisions` accompagne les lignes de la file v1 dans la sauvegarde locale. Une ancienne file reste inchangée à l’ouverture. Les relevés du jeu restent hors de l’export. Les vérifications de concurrence et la limite sans Web Locks sont celles de la route. Les dates des décisions sont locales et distinctes des dates des captures.

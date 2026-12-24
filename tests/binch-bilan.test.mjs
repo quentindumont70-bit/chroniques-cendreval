@@ -119,3 +119,19 @@ test('An accepted snapshot binds race/class and professions; same-time differenc
  assert.deepEqual(last().queueProfile,['Humain','Mage']);
  assert.deepEqual(last().skills,{Cuisine:10});
 });
+
+test('Le relevé de comparaison ne conserve que le journal précédent de la même identité',()=>{
+ const {load,last,delta}=start();
+ load(first);
+ const a=last();
+ load(next);
+ const b=last();
+ assert.deepEqual(b.sessionDelta.reference.identity,['demo','test','Humain','Mage']);
+ assert.deepEqual(b.sessionDelta.reference.log,a.questLog);
+ assert.equal(b.sessionDelta.reference.inventory,undefined);
+ assert.equal(delta.compare({...a,queueProfile:['Humain','Prêtre']},b),null);
+ assert.equal(delta.compare({...a,queueProfile:undefined},b).reference,undefined);
+ load(payload(1700002000,'7,TestE,0'));
+ assert.deepEqual(last().sessionDelta.reference.log,b.questLog);
+ assert.ok(!JSON.stringify(last().sessionDelta.reference).includes('TestB'));
+});
