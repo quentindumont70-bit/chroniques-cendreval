@@ -148,7 +148,7 @@ test('Donjon : import malformed bloqué, sauvegarde locale autorise seulement le
 const progressModule={exports:{}};runInNewContext(js,{module:progressModule});
 const progress=progressModule.exports;
 const profile={data:{pseudo:'TaurenTest',realm:'Fictif'},race:'Tauren',classe:'Druide'};
-const snap=(day,fields={})=>progress.snapshot(profile,{name:'TaurenTest',realm:'Fictif',queueProfile:['Tauren','Druide'],level:21,xp:450,xpMax:1000,zone:'Champ fictif',inventory:[{id:2770,count:3}],questLogAPI:'GetQuestLogTitle',questIdList:[],questLog:[{id:10,title:'Alpha',complete:true},{id:11,title:'Beta',complete:false}],updated:'2026-12-15T10:00:00Z',capturedAt:'2026-12-'+day+'T10:00:00Z',...fields});
+const snap=(day,fields={})=>progress.snapshot(profile,{name:'TaurenTest',realm:'Fictif',queueProfile:['Tauren','Druide'],level:21,xp:450,xpMax:1000,zone:'Champ fictif',inventoryObservedValid:true,inventory:[{id:2770,count:3,bag:0,slot:1}],questLogAPI:'GetQuestLogTitle',questIdList:[],questLog:[{id:10,title:'Alpha',complete:true},{id:11,title:'Beta',complete:false}],updated:'2026-12-15T10:00:00Z',capturedAt:'2026-12-'+day+'T10:00:00Z',...fields});
 test('Chronique : captures exactes agrégées, pas de quêtes ou de sac bruts ni de quantité inventée',()=>{
  const s=snap('01');assert.equal(s.copper,3);assert.equal(s.questCount,2);assert.equal(s.questReady,1);assert.equal(s.inventoryKnown,true);assert.equal(s.xp,450);assert.equal(s.questLog,undefined);assert.equal(s.inventory,undefined);
  const unknown=snap('02',{xp:null,xpMax:null,inventory:[],questLogAPI:'unavailable'});assert.equal(unknown.xp,null);assert.equal(unknown.copper,null);assert.equal(unknown.questCount,null);assert.equal(unknown.questReady,null);assert.equal(unknown.inventoryKnown,false);
@@ -158,7 +158,7 @@ test('Chronique : captures exactes agrégées, pas de quêtes ou de sac bruts ni
  assert.equal(snap('04',{questIdList:['10']}).questReady,null);assert.equal(snap('04',{questIdList:null}).questReady,null);
 });
 test('Chronique : comparaison par date de capture et solde, aucune comparaison de relevé ancien non daté',()=>{
- const a=snap('01'),b=snap('02',{xp:800,zone:'Mont fictif',inventory:[{id:2770,count:6}],questLog:[{id:10,title:'Alpha',complete:false}]});
+ const a=snap('01'),b=snap('02',{xp:800,zone:'Mont fictif',inventory:[{id:2770,count:6,bag:0,slot:1}],questLog:[{id:10,title:'Alpha',complete:false}]});
  let d=progress.compare(a,b);assert.match(d.lines.join(' '),/\+350 XP/);assert.match(d.lines.join(' '),/\+3 minerai/);assert.match(d.lines.join(' '),/-1 quête\(s\) dans le journal/);assert.match(d.lines.join(' '),/Mont fictif/);assert.match(d.warning,/soldes/);
  const level=snap('03',{level:22,xp:100});d=progress.compare(b,level);assert.match(d.lines.join(' '),/\+1 niveau/);assert.doesNotMatch(d.lines.join(' '),/XP/);
  const stale=snap('03',{capturedAt:'2026-12-01T10:00:00Z'});assert.equal(progress.compare(b,stale).lines.length,0);
@@ -188,4 +188,16 @@ test('Journal: identité/date/API complètes, contradictions et planification di
  assert.equal(inspect(p,last,'broken',now).localKnown,false);
  assert.equal(inspect(p,{...last,questIdList:null},queue,now).flagsKnown,false);
  assert.notEqual(questPinId({id:1},r.identity),questPinId({id:1},['fictif','other','Humain','Mage']));
+});
+
+test('Chronique : cuivre inconnu sans preuve brute, doublons, compte zéro et coordonnées invalides, autres agrégats conservés',()=>{
+ const row={id:2770,count:6,bag:0,slot:1};
+ for(const fields of [{inventoryObservedValid:undefined},{inventoryObservedValid:false},{inventory:[row,{...row}]},{inventory:[row,{...row,id:123}]},{inventory:[{...row,count:0}]},{inventory:[{...row,count:-1}]},{inventory:[{...row,bag:5}]},{inventory:[{...row,slot:0}]},{inventory:[{...row,slot:101}]}]){
+  const a=snap('01',{inventory:[row],...fields}),b=snap('02',{xp:800,inventory:[row]});
+  assert.equal(a.copper,null);assert.equal(a.inventoryKnown,false);assert.equal(a.questCount,2);assert.equal(a.xp,450);
+  assert.match(progress.compare(a,b).lines.join(' '),/\+350 XP/);assert.doesNotMatch(progress.compare(a,b).lines.join(' '),/cuivre/);
+ }
+ assert.equal(snap('01',{inventory:[row,{...row,slot:2}]}).copper,12);
+ const a=snap('01'),b=snap('02');assert.equal(progress.compare({...a,ts:null,capturedAt:null},b).lines.length,0);
+ assert.equal(progress.bucketFor({[a.id]:{records:[{...a,ts:null,capturedAt:null}],conflicts:[]}},a.id),null);
 });

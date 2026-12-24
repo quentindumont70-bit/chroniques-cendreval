@@ -14,8 +14,8 @@ def serve(route):
  if path.is_dir():path=path/'index.html'
  if ROOT not in path.parents or not path.is_file() or path.suffix.lower() in ['.mp3','.wav','.ogg','.mp4','.flac','.m4a','.opus']:return route.abort()
  route.fulfill(path=path)
-def payload(ts,xp,log):
- return f'GF6|C:Demo,TestA,12,MAGE,Human,Alliance,Zone,0,{ts},{xp},200,0|P:|Q:|L:{log}|LS:GetQuestLogTitle|I:|E:|AH:TestA,Alliance,0,0|A:'
+def payload(ts,xp,log,inv=""):
+ return f'GF6|C:Demo,TestA,12,MAGE,Human,Alliance,Zone,0,{ts},{xp},200,0|P:|Q:|L:{log}|LS:GetQuestLogTitle|I:{inv}|E:|AH:TestA,Alliance,0,0|A:'
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),args=['--no-sandbox','--disable-background-networking'])
  for w,h in [(375,812),(844,375),(1280,800)]:
@@ -66,5 +66,27 @@ with sync_playwright() as pw:
   p.locator('#binch-command-progress-copy').click();assert '+120 XP' in p.evaluate('window.copied')
   # A second exact identity stores its own history; no record gets attributed from name alone.
   last=read(L);other=dict(state,classe='Prêtre');otherlast=dict(last,queueProfile=['Humain','Prêtre'],capturedAt='2026-01-03T10:00:00Z',xp=40);show(other,otherlast);assert 'Première capture fiable' in summary() and len(read(K)['["demo","testa","Humain","Prêtre"]']['records'])==1 and raw(OLD)==legacy
+  # Actual GF6 parser's zero fallback remains for other modules, but the
+  # raw evidence must prevent false copper savings or gains in chronology.
+  show(state,last)
+  upload(payload(1741010800,160,'41,Alpha,1','2770,6,0,1,1,0,Cuivre;2770,6,0,1,1,0,Cuivre'))
+  dup=read(L);assert len(dup['inventory'])==2 and dup['inventoryObservedValid'] is False
+  assert read(K)[key]['records'][-1]['copper'] is None and '+10 XP' in summary()
+  upload(payload(1741014400,170,'41,Alpha,1','2770,6,0,1,1,0,Cuivre'))
+  assert read(L)['inventoryObservedValid'] is True and read(K)[key]['records'][-1]['copper']==6
+  assert '+10 XP' in summary() and 'cuivre' not in summary()
+  upload(payload(1741018000,180,'41,Alpha,1','2770,0,0,1,1,0,Cuivre'))
+  zero=read(L);assert zero['inventory'][0]['count']==1 and zero['inventoryObservedValid'] is False
+  assert read(K)[key]['records'][-1]['copper'] is None and 'cuivre' not in summary() and '+10 XP' in summary()
+  upload(payload(1741021600,190,'41,Alpha,1','2770,6,0,1,1,0,Cuivre;2770,6,0,2,1,0,Cuivre'))
+  assert read(K)[key]['records'][-1]['copper']==12 and 'cuivre' not in summary()
+  upload(payload(1741025200,200,'41,Alpha,1','2770,6,0,1,1,0,Cuivre'))
+  assert '-6 minerai' in summary() and 'cuivre observé' in summary()
+  upload(payload(1741028800,200,'41,Alpha,1','2770,1,0,1,1,0,Cuivre'))
+  before=raw(L);beforeChron=raw(K)
+  invalid=payload(1741028800,200,'41,Alpha,1','2770,0,0,1,1,0,Cuivre')
+  evidence=p.evaluate('raw=>{const s=BinchSync.parsePayload(raw);let rejection=false;try{BinchSync.assertImportFreshness(s)}catch{rejection=true}return {duplicate:BinchSync.isAlreadyImported(s),rejection}}',invalid)
+  assert evidence==dict(duplicate=False,rejection=True) and raw(L)==before and raw(K)==beforeChron
+
   assert not errors,errors;print(w,'GF6 x3, identité, réimport, date absente, contradiction durable, historique v1 et copie stricte OK',flush=True);c.close()
  b.close()

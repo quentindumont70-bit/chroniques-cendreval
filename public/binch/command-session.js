@@ -20,7 +20,11 @@ function snapshot(state,last,now=Date.now()){
  if(!p||norm(last?.name)!==p.identity[0]||norm(last?.realm)!==p.identity[1]||!Array.isArray(last?.queueProfile)||last.queueProfile.length!==2||clean(last.queueProfile[0])!==p.race||clean(last.queueProfile[1])!==p.classe)return null;
  const ts=dateOf(last?.capturedAt,now);
  if(ts===null||!integer(last?.level)||last.level<1||last.level>60)return null;
- const inv=Array.isArray(last.inventory)&&last.inventory.length>0&&last.inventory.every(i=>i&&integer(i.id)&&i.id>0&&integer(i.count));
+ const occupied=new Set();
+ const inv=last.inventoryObservedValid===true&&Array.isArray(last.inventory)&&last.inventory.length>0&&last.inventory.length<=500&&last.inventory.every(i=>{
+  if(!i||!integer(i.id)||i.id<1||!integer(i.count)||i.count<1||!integer(i.bag)||i.bag>4||!integer(i.slot)||i.slot<1||i.slot>100)return false;
+  const key=i.bag+':'+i.slot;if(occupied.has(key))return false;occupied.add(key);return true;
+ });
  const copper=inv?last.inventory.filter(i=>i.id===2770).reduce((sum,i)=>sum+i.count,0):null;
  const log=last.questLog,known=READABLE.has(last.questLogAPI)&&Array.isArray(log)&&log.length<=100&&log.every(q=>q&&Number.isSafeInteger(q.id)&&q.id>0&&typeof q.complete==='boolean'&&clean(q.title))&&new Set(log.map(q=>q.id)).size===log.length;
  const flagsKnown=Array.isArray(last.questIdList)&&last.questIdList.every(id=>typeof id==='string'&&/^[1-9]\d{0,7}$/.test(id)),flags=new Set(flagsKnown?last.questIdList:[]);
@@ -33,7 +37,7 @@ function readHistory(raw){if(raw===null)return {};try{const v=JSON.parse(raw);re
 const nullableInt=x=>x===null||integer(x);
 function validRecord(r,id){
  return !!r&&r.id===id&&Array.isArray(r.identity)&&JSON.stringify(r.identity)===id&&JSON.stringify([norm(r.name),norm(r.realm),clean(r.race),clean(r.classe)])===id&&r.identity.every(clean)&&
-  dateOf(r.capturedAt)===r.ts&&integer(r.level)&&r.level>=1&&r.level<=60&&nullableInt(r.xp)&&nullableInt(r.xpMax)&&(r.xpMax===null?r.xp===null:r.xpMax>0&&(r.xp===null||r.xp<=r.xpMax))&&
+  integer(r.ts)&&dateOf(r.capturedAt)===r.ts&&integer(r.level)&&r.level>=1&&r.level<=60&&nullableInt(r.xp)&&nullableInt(r.xpMax)&&(r.xpMax===null?r.xp===null:r.xpMax>0&&(r.xp===null||r.xp<=r.xpMax))&&
   typeof r.inventoryKnown==='boolean'&&nullableInt(r.copper)&&(r.inventoryKnown?integer(r.copper):r.copper===null)&&nullableInt(r.questCount)&&nullableInt(r.questReady)&&(r.questCount===null?r.questReady===null:r.questCount<=100&&(r.questReady===null||r.questReady<=r.questCount))&&
   typeof r.zone==='string'&&r.zone.length<=120&&(r.updated===null||finiteDate(r.updated));
 }
@@ -66,11 +70,11 @@ function compare(a,b){
  if(level>0)lines.push(signed(level)+' niveau'+(level>1?'x':'')+' ('+a.level+' → '+b.level+')');
  else if(integer(a.xp)&&integer(b.xp)&&a.xpMax===b.xpMax){if(b.xp!==a.xp)lines.push(signed(b.xp-a.xp)+' XP au même niveau')}
  else lines.push('XP non comparable sur les deux captures');
- if(a.inventoryKnown&&b.inventoryKnown&&integer(a.copper)&&integer(b.copper)&&a.copper!==b.copper)lines.push(signed(b.copper-a.copper)+' minerai(s) de cuivre (solde)');
+ if(a.inventoryKnown&&b.inventoryKnown&&integer(a.copper)&&integer(b.copper)&&a.copper!==b.copper)lines.push(signed(b.copper-a.copper)+' minerai(s) de cuivre observé(s) (solde)');
  if(integer(a.questCount)&&integer(b.questCount)&&a.questCount!==b.questCount)lines.push(signed(b.questCount-a.questCount)+' quête(s) dans le journal');
  if(integer(a.questReady)&&integer(b.questReady)&&a.questReady!==b.questReady)lines.push(signed(b.questReady-a.questReady)+' quête(s) prête(s) à rendre (solde)');
  if(a.zone&&b.zone&&a.zone!==b.zone)lines.push(a.zone+' → '+b.zone);
- if(!lines.length)lines.push('Aucun écart sur les indicateurs comparables');return{lines,warning:'Écarts entre deux captures datées. Les écarts de sac et de quêtes sont des soldes, pas des gains de jeu. Aucun temps de jeu déduit.'};
+ if(!lines.length)lines.push('Aucun écart sur les indicateurs comparables');return{lines,warning:'Écarts entre deux captures datées. Les écarts de sac observé et de quêtes sont des soldes, pas des gains de jeu. Aucun temps de jeu déduit.'};
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={KEY,LEGACY_KEY,MAX,scope,snapshot,readHistory,bucketFor,observeState,observation,compare};return}
 const $=id=>document.getElementById(id);
@@ -110,7 +114,7 @@ function renderHistory(p,bucket,raw,blocked=false){
   date.textContent='Capture '+stamp(r.ts)+' · niveau '+r.level;
   if(bucket.conflicts.includes(r.ts)){date.textContent='Capture '+stamp(r.ts)+' · à vérifier';meta.textContent='Relevé de même date contradictoire : exclu des comparaisons.';row.append(date,meta);timeline.append(row);continue}
   meta.textContent=(r.zone||'Zone non disponible')+' · '+(integer(r.xp)?r.xp.toLocaleString('fr-FR')+' / '+r.xpMax.toLocaleString('fr-FR')+' XP':'XP non disponible');
-  let words=[r.updated?'Import '+stamp(r.updated):'Date d’import non disponible'];if(r.inventoryKnown&&integer(r.copper))words.push(r.copper+' cuivre');if(integer(r.questCount))words.push((integer(r.questReady)?r.questReady+' prête(s) à rendre / ':'')+r.questCount+' quêtes actives');extra.textContent=words.join(' · ');
+  let words=[r.updated?'Import '+stamp(r.updated):'Date d’import non disponible'];if(r.inventoryKnown&&integer(r.copper))words.push(r.copper+' cuivre observé');else words.push('Cuivre non vérifiable');if(integer(r.questCount))words.push((integer(r.questReady)?r.questReady+' prête(s) à rendre / ':'')+r.questCount+' quêtes actives');extra.textContent=words.join(' · ');
   row.append(date,meta,extra);timeline.append(row);
  }
  displayed={id:p.id,raw,from,to,blocked,stamp:JSON.stringify(character())};
