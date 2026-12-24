@@ -651,3 +651,33 @@ test('Repas : conflit ou stock corrompu ne détruit ni brouillon ni données',as
   await m.get('form').fire('submit');assert.equal(m.memory.get(mealKey),malformed);assert.match(m.get('meal-status').textContent,/Aucune modification autorisée/);
  }
 });
+
+test('Cockpit: choix guidé sans écriture au brouillon, enregistrement explicite et retrait sans perte', async()=>{
+ const key='big-cthu-v2-favorites-v1',other='big-cthu-v2-agenda-v1',initial=JSON.stringify(['discobinch','tourfull','agenda']);
+ const h=await boot('index.html',{[key]:initial,[other]:'[{"id":"fictif","title":"Événement fictif"}]'});
+ const panel=h.get('favoriteSettings');panel.open=true;await panel.fire('toggle');
+ const card=id=>h.get('favoriteGuideCards').children.find(x=>x.dataset.favorite===id);
+ assert.equal(card('agenda').children[0].checked,true);
+ card('maison').children[0].checked=true;await card('maison').children[0].fire('change');
+ assert.equal(h.memory.get(key),initial);assert.equal(h.get('favoriteLinks').children.length,3);
+ await h.get('favoriteGuideCancel').fire('click');
+ assert.equal(h.memory.get(key),initial);
+ panel.open=true;await panel.fire('toggle');
+ card('agenda').children[0].checked=false;await card('agenda').children[0].fire('change');
+ card('maison').children[0].checked=true;await card('maison').children[0].fire('change');
+ await h.get('favoriteGuideSave').fire('click');
+ assert.deepEqual(JSON.parse(h.memory.get(key)),['discobinch','tour','maison']);
+ assert.equal(h.memory.get(other),'[{"id":"fictif","title":"Événement fictif"}]');
+});
+test('Cockpit: choix guidé périmé ou inconnu ne remplace jamais les préférences', async()=>{
+ const key='big-cthu-v2-favorites-v1';
+ const h=await boot('index.html',{[key]:'["agenda"]'});
+ h.get('favoriteSettings').open=true;await h.get('favoriteSettings').fire('toggle');
+ const card=h.get('favoriteGuideCards').children.find(x=>x.dataset.favorite==='maison');card.children[0].checked=true;await card.children[0].fire('change');
+ h.memory.set(key,'["budget"]');
+ await h.get('favoriteGuideSave').fire('click');assert.equal(h.memory.get(key),'["budget"]');assert.equal(h.get('favoriteGuideSave').disabled,true);
+ await h.get('favoriteGuideReset').fire('click');assert.equal(h.get('favoriteGuideSave').disabled,false);
+ const broken=await boot('index.html',{[key]:'["future-unknown"]'});
+ broken.get('favoriteSettings').open=true;await broken.get('favoriteSettings').fire('toggle');
+ assert.equal(broken.get('favoriteGuideSave').disabled,true);await broken.get('favoriteGuideSave').fire('click');assert.equal(broken.memory.get(key),'["future-unknown"]');
+});
