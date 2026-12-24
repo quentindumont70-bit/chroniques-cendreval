@@ -56,29 +56,29 @@ test('La Binch : copier les quêtes de la vue sans écrire',async()=>{
  const e=()=>({children:[],append(...x){this.children.push(...x)},setAttribute(){},addEventListener(k,f){this[k]=f},focus(){this.focused=true},select(){this.selected=true}}),nodes={},events={};
  for(const id of ['search','filter','import','status','list','copy','copy-status','export'])nodes['binch-command-quest-'+id]=e();
  nodes['page-command']={querySelector:()=>({querySelector:()=>({after(){}})})};let writes=0,clip=[],reject=false;
- const values={'grimoire.hub.v3':JSON.stringify({data:{pseudo:'DemoFictif'}}),'grimoire.bridge.last':JSON.stringify({name:'DemoFictif',questLogAPI:'synthetic',questLog:[{id:10,title:'Étoile du matin',complete:true},{id:11,title:'Sommet fictif',complete:false},{id:12,title:'Inconnue',complete:'false'},null,{id:-1,title:'Erreur'}]})};
+ const values={'grimoire.hub.v3':JSON.stringify({data:{pseudo:'DemoFictif',realm:'Test'},race:'Humain',classe:'Mage'}),'grimoire.bridge.last':JSON.stringify({name:'DemoFictif',realm:'Test',queueProfile:['Humain','Mage'],capturedAt:'2026-01-01T00:00:00Z',questIdList:['12'],questLogAPI:'GetQuestLogTitle',questLog:[{id:10,title:'Étoile du matin',complete:true},{id:11,title:'Sommet fictif',complete:false},{id:12,title:'Contradiction',complete:false}]})};
  runInNewContext(js,{document:{readyState:'complete',getElementById:id=>nodes[id],createElement:e,addEventListener(k,f){events[k]=f}},window:{addEventListener(){}},navigator:{clipboard:{writeText:async str=>{if(reject)throw Error('refus');clip.push(str)}}},localStorage:{getItem:k=>values[k],setItem(){writes++}}});
  const n=id=>nodes['binch-command-quest-'+id];n('filter').change({target:{value:'ready'}});n('search').input({target:{value:'etoile matin'}});await n('copy').click();
- assert.match(clip[0],/\[À rendre\] #10 Étoile du matin/);assert.doesNotMatch(clip[0],/#11|#12|DemoFictif/);
- n('search').input({target:{value:''}});n('filter').change({target:{value:'pending'}});reject=true;await n('copy').click();
- assert.equal(n('export').hidden,false);assert.equal(n('export').selected,true);assert.match(n('export').value,/\[Statut non confirmé\] #12/);assert.doesNotMatch(n('export').value,/#10|Erreur/);
+ assert.match(clip[0],/\[À rendre\] #10 Étoile du matin/);assert.doesNotMatch(clip[0],/#11|#12/);assert.match(clip[0],/demofictif · test · Humain · Mage/);
+ n('search').input({target:{value:''}});n('filter').change({target:{value:'conflicts'}});reject=true;await n('copy').click();
+ assert.equal(n('export').hidden,false);assert.equal(n('export').selected,true);assert.match(n('export').value,/\[À vérifier\] #12/);assert.doesNotMatch(n('export').value,/#10|Erreur/);
  n('search').input({target:{value:'absente'}});assert.equal(n('copy').disabled,true);assert.equal(n('export').hidden,true);
  n('search').input({target:{value:''}});values['grimoire.hub.v3']=JSON.stringify({data:{pseudo:'AutreFictif'}});events['grimoire:sync']();assert.equal(n('copy').disabled,true);assert.equal(n('export').value,'');await n('copy').click();assert.equal(clip.length,1);assert.equal(writes,0);
 });
 
 test('La Binch : état réel des épingles, filtre et échec de stockage',()=>{
  const js=readFileSync(new URL('../public/binch/command-questlog.js',import.meta.url),'utf8');
- let fail=false,calls=0;const pinned=new Set(['quest:10']),listeners={},nodes={};
+ let fail=false,calls=0;const pin=id=>'quest:'+id+':'+encodeURIComponent(JSON.stringify(['demo','test','Humain','Mage']));const pinned=new Set([pin(10)]),listeners={},nodes={};
  const el=()=>({children:[],attr:{},append(...x){this.children.push(...x)},set textContent(v){this.text=v;if(v==='')this.children=[]},setAttribute(k,v){this.attr[k]=v},addEventListener(k,f){this[k]=f},focus(){this.focused=true}});
  for(const id of ['search','filter','import','status','list','copy','copy-status','export','pin-status'])nodes['binch-command-quest-'+id]=el();
  nodes['page-command']={querySelector:()=>({querySelector:()=>({after(){}})})};
  const n=id=>nodes['binch-command-quest-'+id],btn=()=>n('list').children[0]?.children[2];
- const values={'grimoire.hub.v3':JSON.stringify({data:{pseudo:'Demo'}}),'grimoire.bridge.last':JSON.stringify({name:'Demo',questLogAPI:'synthetic',questLog:[{id:10,title:'Quête fictive',complete:true},{id:11,title:'Deuxième',complete:false}]})};
+ const values={'grimoire.hub.v3':JSON.stringify({data:{pseudo:'Demo',realm:'Test'},race:'Humain',classe:'Mage'}),'grimoire.bridge.last':JSON.stringify({name:'Demo',realm:'Test',queueProfile:['Humain','Mage'],capturedAt:'2026-01-01T00:00:00Z',questIdList:[],questLogAPI:'GetQuestLogTitle',questLog:[{id:10,title:'Quête fictive',complete:true},{id:11,title:'Deuxième',complete:false}]})};
  const win={addEventListener(){},BinchPinned:{has:id=>pinned.has(id),set({id}){calls++;if(!fail){if(pinned.has(id))pinned.delete(id);else pinned.add(id)}listeners['binch:pins-changed']?.()}}};
  runInNewContext(js,{document:{readyState:'complete',getElementById:id=>nodes[id]??n('list').children.find(x=>x.children?.[2]?.id===id)?.children[2],createElement:el,addEventListener:(k,fn)=>listeners[k]=fn},window:win,localStorage:{getItem:k=>values[k]}});
  assert.equal(btn().attr['aria-pressed'],'true');fail=true;btn().click();assert.equal(btn().attr['aria-pressed'],'true');assert.match(n('pin-status').text,/Aucun changement/);
- fail=false;n('filter').change({target:{value:'pinned'}});assert.equal(n('list').children.length,1);btn().click();assert.equal(btn(),undefined);assert.equal(n('filter').focused,true);assert.equal(pinned.has('quest:10'),false);
- pinned.add('quest:11');listeners['binch:pins-changed']();assert.equal(btn().attr['aria-pressed'],'true');assert.equal(calls,2);
+ fail=false;n('filter').change({target:{value:'pinned'}});assert.equal(n('list').children.length,1);btn().click();assert.equal(btn(),undefined);assert.equal(n('filter').focused,true);assert.equal(pinned.has(pin(10)),false);
+ pinned.add(pin(11));listeners['binch:pins-changed']();assert.equal(btn().attr['aria-pressed'],'true');assert.equal(calls,2);
 });
 
 
@@ -168,4 +168,21 @@ test('Chronique : migration sans écraser historique v1 et stockage corrompu ou 
  assert.equal(progress.recordsFor({[a.id]:[old,{...old}]},a.id),null);
  assert.equal(progress.observeState({[a.id]:[old,{...old}]},b),null);
  assert.equal(progress.readHistory('{broken'),null);
+});
+
+test('Journal: identité/date/API complètes, contradictions et planification distinctes',()=>{
+ const mod={exports:{}};runInNewContext(readFileSync(new URL('../public/binch/command-questlog.js',import.meta.url),'utf8'),{module:mod});
+ const {inspect,questPinId}=mod.exports,now=Date.parse('2026-01-02T00:00:00Z');
+ const p={data:{pseudo:'Fictif',realm:'Test'},race:'Humain',classe:'Mage'},last={name:'Fictif',realm:'Test',queueProfile:['Humain','Mage'],capturedAt:'2026-01-01T00:00:00Z',questLogAPI:'GetQuestLogTitle',questIdList:['2'],questLog:[{id:1,title:'Ouverte',complete:false},{id:2,title:'Prête',complete:true},{id:3,title:'Neuve',complete:false}]};
+ const queue=JSON.stringify({version:1,rows:[{id:'q:1',state:2}],route:{budget:30,steps:[{id:'q:1',minutes:5,zone:''}]}});
+ const r=inspect(p,last,queue,now);
+ assert.equal(r.known,true);assert.equal(r.old,true);assert.equal(r.quests[0].state,2);assert.equal(r.quests[0].rank,1);assert.equal(r.quests[1].conflict,true);assert.equal(r.quests[2].rank,undefined);
+ assert.equal(inspect({...p,data:{...p.data,realm:'Other'}},last,queue,now).known,false);
+ assert.equal(inspect({...p,classe:'Druide'},last,queue,now).known,false);
+ assert.equal(inspect(p,{...last,capturedAt:'2026-02-01T00:00:00Z'},queue,now).known,false);
+ assert.equal(inspect(p,{...last,questLogAPI:'unknown'},queue,now).known,false);
+ assert.equal(inspect(p,{...last,questLog:[last.questLog[0],last.questLog[0]]},queue,now).known,false);
+ assert.equal(inspect(p,last,'broken',now).localKnown,false);
+ assert.equal(inspect(p,{...last,questIdList:null},queue,now).flagsKnown,false);
+ assert.notEqual(questPinId({id:1},r.identity),questPinId({id:1},['fictif','other','Humain','Mage']));
 });

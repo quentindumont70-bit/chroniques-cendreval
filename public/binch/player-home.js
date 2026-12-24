@@ -18,10 +18,21 @@ function route(p){
  const cabestan=cabestanReminder(p),out=cabestan?[cabestan]:[],zone=(window.GRIMOIRE_ZONES||[]).filter(z=>allowed(z)&&z.levels[0]<=p.level+5&&z.levels[1]>=p.level-2)
    .sort((a,b)=>Math.abs(a.levels[0]-p.level)-Math.abs(b.levels[0]-p.level))[0];if(zone)out.push({id:'z-'+zone.id,n:p.level,c:'Zone',t:'Explorer '+zone.name,d:zone.places,s:'now'});for(const [n,t] of (milestones[p.classe]||[]).filter(x=>x[0]>=p.level-2&&x[0]<=p.level+12).slice(0,2))out.push({id:'c-'+n+'-'+t,n,c:'Quête de classe',t,d:'Étape essentielle pour '+p.classe+'.',s:n<=p.level?'now':'next'});const dungeon=(window.GRIMOIRE_DUNGEONS||[]).filter(d=>d.levels[0]<=p.level+8&&d.levels[1]>=p.level).sort((a,b)=>Math.abs(a.levels[0]-p.level)-Math.abs(b.levels[0]-p.level))[0];if(dungeon)out.push({id:'d-'+dungeon.id,n:dungeon.levels[0],c:'Donjon',t:dungeon.name,d:'Rassemble les quêtes avant le départ.',s:dungeon.levels[0]<=p.level?'now':'next'});for(const job of (p.jobs||[]).slice(0,2))out.push({id:'j-'+job,n:p.level,c:'Métier',t:'Faire progresser '+job,d:'Maître, recettes et composants à vérifier.',s:'now'});out.push({id:'sleep',n:14,c:'Secret',t:'La chaîne du sac de couchage',d:'Un incontournable Forever à préparer tôt.',s:p.level>=12?'now':'future'},{id:'level',n:Math.min(60,p.level+1),c:'Progression',t:'Préparer le niveau '+Math.min(60,p.level+1),d:'Compétences, consommables et prochain trajet.',s:'next'});return out.sort((a,b)=>a.n-b.n)}
 
-function pins(p=profile()){const v=read(PIN+key(p),{});return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}
+function rawPins(p){const v=read(PIN+key(p),{});return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}
+function questPinScope(p){
+ const fold=v=>typeof v==='string'?v.trim().normalize('NFC').toLowerCase():'';
+ const parts=[fold(p.name),fold(p.data?.realm),String(p.race||'').trim(),String(p.classe||'').trim()];
+ return parts.every(Boolean)?encodeURIComponent(JSON.stringify(parts)):'';
+}
+function pins(p=profile()){
+ const scope=questPinScope(p);
+ return Object.fromEntries(Object.entries(rawPins(p)).filter(([id])=>!id.startsWith('quest:')||
+    (scope&&/^quest:[1-9]\d*:/.test(id)&&id.slice(id.indexOf(':',6)+1)===scope)));
+}
 function writePins(p,v){try{localStorage.setItem(PIN+key(p),JSON.stringify(v))}catch{}document.dispatchEvent(new CustomEvent('binch:pins-changed'))}
 function pinItem(item,p=profile()){
- const v=pins(p);if(v[item.id])delete v[item.id];else v[item.id]={id:item.id,n:Number(item.n)||p.level,c:item.c,t:item.t,d:item.d||'',s:item.s||'next',source:item.source||''};
+ const v=rawPins(p);if(item.id.startsWith('quest:')&&(!questPinScope(p)||item.id.slice(item.id.indexOf(':',6)+1)!==questPinScope(p)))return;
+ if(v[item.id])delete v[item.id];else v[item.id]={id:item.id,n:Number(item.n)||p.level,c:item.c,t:item.t,d:item.d||'',s:item.s||'next',source:item.source||''};
  writePins(p,v);renderRoute()
 }
 function enhanceProfile(){

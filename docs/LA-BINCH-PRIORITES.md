@@ -166,3 +166,36 @@ réel, vérifie les remises, la copie manuelle, le trajet Atlas et son retour,
 et les homonymes de royaume, en portrait 375 px, paysage 844 px et bureau
 1280 px. Aucun contenu externe n'est chargé durant l'essai. Un vrai client
 WoW et Safari sur appareil restent non vérifiés.
+
+## Journal de quêtes du poste de commandement
+
+Le journal distingue maintenant les preuves importées et les intentions
+locales. Ouvre **Poste de commandement — 2e écran** depuis le Mode jeu,
+puis **Mes quêtes**. Le relevé doit correspondre au nom, royaume, race et
+classe du profil actif ; une date de jeu non fiable ou un journal invalide
+ne permet plus d'afficher les quêtes. Un relevé de 24 h ou plus est signalé.
+
+Chaque carte affiche sa place éventuelle dans Ma route et l'état de sa
+file. Les filtres **À poursuivre · hors route et file** et
+**Contradictions** séparent les quêtes non planifiées et celles dont
+l'identifiant est signalé validé mais figure toujours au journal.
+Les validations sont signalées non vérifiables si les indicateurs
+manquent. Les valeurs de file illisibles ne sont pas interprétées comme
+des intentions absentes. La copie contient l'identité, la date et les
+états observés ou locaux distincts, uniquement pour le filtre actif.
+L'import et le journal ne sont jamais modifiés par ces commandes.
+
+**Préparer ma route** et **Remises à vérifier** rejoignent les panneaux
+existants sans ajouter, démarrer ou cocher une quête. Les épingles,
+actions volontaires et locales, emploient désormais des identifiants
+qualifiés par nom, royaume, race et classe. Les anciennes épingles
+de quête ambiguës restent dans le stockage, mais ne sont pas attribuées
+automatiquement ; il faut réépingler une quête dont le relevé correspond
+au profil. Les autres épingles du carnet ne changent pas.
+
+Tests : `node --test tests/binch-command-session-chronology.test.mjs tests/binch-queue.test.cjs tests/binch-turn-ins.test.mjs tests/binch-return.test.cjs` ;
+`python tests/binch-command-quest-route.py`.
+Le scénario passe par le vrai import GrimoireSync et les commandes
+du Mode jeu dans Chromium (portrait 375 px, paysage 844 px et bureau
+1280 px), sur données fictives et sans requêtes externes autorisées.
+Le vrai client WoW et Safari sur appareil restent non vérifiés.
