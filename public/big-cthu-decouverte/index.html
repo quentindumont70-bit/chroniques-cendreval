@@ -71,13 +71,13 @@
     </form>
     <section class="card" aria-labelledby="list-title">
       <div class="list-head"><h2 id="list-title">Ma liste</h2><label>Afficher <select id="filter"><option value="open">À faire</option><option value="all">Tout</option><option value="done">Terminé</option></select></label></div>
-      <p id="list-count" class="caption"></p><ul id="items" class="items"></ul>
+      <p id="item-focus-note" class="caption" role="status"></p><p id="list-count" class="caption"></p><ul id="items" class="items"></ul>
     </section>
   </section>
   <section id="data" hidden aria-labelledby="data-title">
     <a class="back" href="#cockpit">← Mon cockpit</a>
     <div class="heading"><p class="eyebrow">MES DONNÉES</p><h1 id="data-title" tabindex="-1">Mon espace m’appartient.</h1><p>Cette version d’essai utilise un espace de stockage séparé des autres outils Big Cthu, dans ce navigateur uniquement.</p></div>
-    <div class="card"><h2>Sauvegarder mon espace</h2><p>Le fichier JSON contient seulement les outils sélectionnés et leurs éléments. Il n’est pas chiffré. Conserve-le dans un endroit privé.</p><button id="export" class="primary" type="button">Télécharger ma sauvegarde</button></div>
+    <div class="card"><h2>Sauvegarder mon espace</h2><p>Le fichier JSON contient seulement les outils sélectionnés et leurs éléments. Il n’est pas chiffré. Conserve-le dans un endroit privé.</p><button id="export" class="primary" type="button">Télécharger ma sauvegarde</button><button id="export-legacy" class="secondary" type="button" hidden>Exporter compatible V1/V2 (sans démarches)</button></div>
     <div class="card"><h2>Restaurer mon espace</h2><p>Un fichier provenant de cette version d’essai peut remplacer son contenu local. Aucune autre donnée du navigateur n’est modifiée.</p><label for="import-file">Choisir une sauvegarde JSON</label><input id="import-file" type="file" accept=".json,application/json"><p id="import-info" aria-live="polite"></p><button id="restore" class="secondary" type="button" disabled>Restaurer cette sauvegarde</button></div>
   </section>
   <p id="status" role="status" aria-live="polite" class="status"></p>
