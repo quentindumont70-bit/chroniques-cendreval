@@ -38,6 +38,9 @@ function paintRoute(){
    action.textContent=brief.total?'Revoir ma route':'Préparer ma route';
  }
 }
+function paintSession(){const card=$('binch-play-session-resume');if(!card)return;const summary=window.BinchUltimateSession?.summary();card.hidden=!summary;if(!summary)return;const button=$('binch-play-session-open');$('binch-play-session-identity').textContent=summary.identity;button.disabled=!summary.key||summary.blocked;
+ $('binch-play-session-next').textContent=summary.blocked?'Carnet indisponible : vérifie ton profil ou le stockage.':summary.active?(summary.done+' / '+summary.total+' tâches cochées · '+summary.duration+' min prévues. '+(summary.next?'À reprendre : '+summary.next:'Tout est coché, tu peux conserver ton bilan.')):summary.history?'Aucune session en cours. '+summary.history+' '+(summary.history===1?'bilan local':'bilans locaux')+' à retrouver.':'Pas encore de checklist en cours : prépare 30, 60 ou 120 minutes.';
+ $('binch-play-session-legacy').hidden=!summary.legacy;button.textContent=summary.active?'Reprendre ma checklist':'Ouvrir mon carnet de session';button.onclick=()=>{if(!window.BinchUltimateSession?.open(summary.key))paintSession()};}
 function paint(){
  const p=profile(),panel=$('binch-play-today');if(!panel)return;
  $('binch-play-title').textContent='Prêt pour le niveau '+p.level+' → '+Math.min(60,p.level+1)+' ?';
@@ -56,12 +59,12 @@ function paint(){
   wrap.append(checkbox,title,open);tasks.append(wrap);
  }
  if(focused)$(focused)?.focus({preventScroll:true});
- paintRoute();
+ paintRoute();paintSession();
 }
 function mount(){
  const hub=$('page-hub');if(!hub||$('binch-play-today'))return;
  const panel=document.createElement('section');panel.id='binch-play-today';panel.className='panel section';panel.setAttribute('aria-label','Mode jeu');
- panel.innerHTML='<div class="eyebrow">MODE JEU · SANS CONFIGURATION SUPPLÉMENTAIRE</div><h2 id="binch-play-title">Prêt pour ton prochain niveau ?</h2><p id="binch-play-character"></p><p id="binch-play-status" role="status"></p><section id="binch-play-first" class="panel section" aria-label="Premier geste utile"><strong id="binch-play-first-title">Commencer ici</strong><p id="binch-play-first-text"></p><button id="binch-play-first-action" type="button">Renseigner mon personnage</button><button id="binch-play-first-route" type="button" hidden>Préparer ma route</button><small>Sans import, ce sont des objectifs personnels, pas des quêtes WoW certifiées.</small></section><div class="binch-play-actions"><button id="binch-play-command" type="button">✦ Poste de commandement — 2e écran</button><button id="binch-play-route" type="button">▶ Jouer : ouvrir mon carnet de route</button><button id="binch-play-sync" type="button">↻ Actualiser après /reload</button></div><section id="binch-play-route-resume" aria-label="Ma route locale"><div class="eyebrow">MA ROUTE LOCALE</div><strong id="binch-play-route-progress"></strong><p id="binch-play-route-next"></p><button id="binch-play-route-open" type="button">Ouvrir Ma route</button><a id="binch-play-return" href="#bq-return">Depuis ma dernière session</a><a id="binch-play-turnins" href="#bq-turn-ins">Remises à vérifier</a><small>Étapes choisies sur cet appareil · pas un suivi en jeu.</small></section><details><summary>Ma checklist de session (facultative)</summary><div id="binch-play-steps"></div><p id="binch-play-check-status" class="muted" role="status">La checklist est locale.</p></details>';
+ panel.innerHTML='<div class="eyebrow">MODE JEU · SANS CONFIGURATION SUPPLÉMENTAIRE</div><h2 id="binch-play-title">Prêt pour ton prochain niveau ?</h2><p id="binch-play-character"></p><p id="binch-play-status" role="status"></p><section id="binch-play-first" class="panel section" aria-label="Premier geste utile"><strong id="binch-play-first-title">Commencer ici</strong><p id="binch-play-first-text"></p><button id="binch-play-first-action" type="button">Renseigner mon personnage</button><button id="binch-play-first-route" type="button" hidden>Préparer ma route</button><small>Sans import, ce sont des objectifs personnels, pas des quêtes WoW certifiées.</small></section><div class="binch-play-actions"><button id="binch-play-command" type="button">✦ Poste de commandement — 2e écran</button><button id="binch-play-route" type="button">▶ Jouer : ouvrir mon carnet de route</button><button id="binch-play-sync" type="button">↻ Actualiser après /reload</button></div><section id="binch-play-route-resume" aria-label="Ma route locale"><div class="eyebrow">MA ROUTE LOCALE</div><strong id="binch-play-route-progress"></strong><p id="binch-play-route-next"></p><button id="binch-play-route-open" type="button">Ouvrir Ma route</button><a id="binch-play-return" href="#bq-return">Depuis ma dernière session</a><a id="binch-play-turnins" href="#bq-turn-ins">Remises à vérifier</a><small>Étapes choisies sur cet appareil · pas un suivi en jeu.</small></section><section id="binch-play-session-resume" aria-label="Mon carnet de session" hidden><div class="eyebrow">MON CARNET DE SESSION · 30 / 60 / 120 MIN</div><strong id="binch-play-session-identity"></strong><p id="binch-play-session-next" role="status"></p><p id="binch-play-session-legacy" hidden>Ancien carnet sans royaume conservé à part, non attribué automatiquement.</p><button id="binch-play-session-open" type="button">Ouvrir mon carnet de session</button><small>Checklist et bilans personnels, distincts des quêtes, de Ma route et des remises.</small></section><details><summary>Mes 3 repères de préparation (facultatifs)</summary><div id="binch-play-steps"></div><p id="binch-play-check-status" class="muted" role="status">La checklist est locale.</p></details>';
  const hero=hub.querySelector('#binch-front')||hub.firstElementChild;
  if(hero)hero.before(panel);else hub.append(panel);
  const first=$('binch-play-first');
@@ -83,9 +86,9 @@ function mount(){
    // active character; no route or queue state changes until confirmation.
    document.dispatchEvent(Object.assign(new Event('binch:plan-route'),{resume:!!window.BinchRouteResume?.summary()?.next}));
  });
- document.addEventListener('binch:route-changed',paintRoute);
+ document.addEventListener('binch:route-changed',paintRoute);document.addEventListener('binch:session-changed',paintSession);document.addEventListener('binch:ultimate-updated',paintSession);
  $('binch-play-sync').addEventListener('click',()=>go('sync'));
- window.addEventListener('storage',e=>{if(!e.key||e.key.startsWith(PREFIX)||e.key.startsWith(OLD)||[LEGACY,'grimoire.hub.v3','grimoire.bridge.last'].includes(e.key))paint()});
+ window.addEventListener('storage',e=>{if(!e.key||e.key.startsWith('binch.ultimate.session.')||e.key.startsWith(PREFIX)||e.key.startsWith(OLD)||[LEGACY,'grimoire.hub.v3','grimoire.bridge.last'].includes(e.key))paint()});
  document.addEventListener('grimoire:sync',paint);document.addEventListener('binch:profile-updated',paint);
  for(const field of ['pseudo','level'])$(field)?.addEventListener('input',()=>queueMicrotask(paint));
  paint();

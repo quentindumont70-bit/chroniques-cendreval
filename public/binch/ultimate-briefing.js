@@ -16,7 +16,7 @@ function loadSettings(id){
 }
 function save(){try{localStorage.setItem(settingKey(currentId),JSON.stringify({mode,dismissed}))}catch{}}
 function syncState(profile){
- const imp=read('grimoire.bridge.last',{}),name=String(profile.data?.pseudo||'').trim().toLocaleLowerCase('fr'),match=!!name&&String(imp.name||'').trim().toLocaleLowerCase('fr')===name;
+ const imp=read('grimoire.bridge.last',{}),match=!!window.BinchPlayIdentity?.resolve(profile,imp)?.imported;
  const capture=match?window.BinchCapture?.state(imp):null;
  return {match,level:match&&Number.isInteger(Number(imp.level))?Number(imp.level):Number(profile.data?.level)||1,capture,zone:match?String(imp.zone||''):''};
 }
@@ -30,7 +30,8 @@ function plan(){
  const profileJobs=Array.isArray(p.jobs)?p.jobs:Array.isArray(p.metiers)?p.metiers:[];
  const input={className:p.classe||'',race:p.race||'',level:sync.level,zone:sync.zone,imported:sync.match,mode,discoveries:d,professions:profileJobs,objectives:customObjectives(id),guildTasks:read('binch.guild.delegations.v1',[]),completed:dismissed};
  const result=window.BinchJourneyEngine?.generate(input);
- return result?{...result,sync,identity:id}:null;
+ const exact=window.BinchPlayIdentity?.resolve(p,{});const sessionIdentity=exact?.complete?'binch.ultimate.session.v2:'+JSON.stringify([exact.name.toLowerCase(),exact.realm.toLowerCase(),exact.race,exact.classe]):null;
+ return result?{...result,sync,identity:id,sessionIdentity}:null;
 }
 function go(page){
  if(page==='hub'){document.querySelector('#app nav.nav [data-page="hub"]')?.click();$('binch-personal-objectives')?.scrollIntoView({behavior:'smooth',block:'start'});return}
@@ -60,7 +61,7 @@ function render(){
  $('binch-ultimate-next-button').disabled=!next;
  $('binch-ultimate-next-dismiss').hidden=!next;
  $('binch-ultimate-actions').innerHTML=actions.filter(x=>x.id!==next?.id).slice(0,5).map((x,i)=>'<article class="binch-ultimate-task"><span class="binch-ultimate-order">'+(i+1)+'</span><div><strong>'+esc(x.title)+'</strong><small>'+esc(x.category)+' · '+(x.when==='soon'?'Accessible dès le niveau '+x.level:'Accessible selon le profil')+' · '+esc(x.origin)+'</small></div>'+(guideHref(x.id)?'<a href="'+esc(guideHref(x.id))+'" aria-label="Ouvrir le guide : '+esc(x.title)+'">Guide ↗</a>':'<button type="button" data-ultimate-open="'+esc(x.page)+'" data-ultimate-id="'+esc(x.id)+'" aria-label="Ouvrir '+esc(x.title)+'">Voir</button>')+'<button type="button" data-ultimate-dismiss="'+esc(x.id)+'" aria-label="Masquer cette suggestion">×</button></article>').join('');
- window.BinchUltimate={getPlan:()=>lastPlan?{profile:{...lastPlan.profile},actions:lastPlan.actions.map(x=>({...x})),next:lastPlan.next?{...lastPlan.next}:null}:null,open:go,refresh:render};
+ window.BinchUltimate={getPlan:()=>lastPlan?{sessionIdentity:lastPlan.sessionIdentity,profile:{...lastPlan.profile},actions:lastPlan.actions.map(x=>({...x})),next:lastPlan.next?{...lastPlan.next}:null}:null,open:go,refresh:render};
  document.dispatchEvent(new Event('binch:ultimate-updated'));
  $('binch-ultimate-status').textContent=(sync.match&&sync.capture?.kind!=='recent'?'Les quêtes et la zone peuvent avoir changé. Pour actualiser : fais /reload dans WoW puis réimporte le fichier. ':'')+'Conseils calculés localement à partir du profil, du carnet des découvertes et de l’import lorsqu’il correspond au personnage. Aucune action effectuée dans WoW.';
  document.dispatchEvent(new CustomEvent('binch:journey-updated',{detail:{next:next?{id:next.id,title:next.title,page:next.page}:null,level:profile.level,imported:profile.imported}}));
@@ -87,7 +88,7 @@ function mount(){
   const open=e.target.closest('[data-ultimate-open]');if(open){const item=lastPlan?.actions.find(x=>x.id===open.dataset.ultimateId);if(item)openDetail(item);return}
   const dismiss=e.target.closest('[data-ultimate-dismiss]');if(dismiss)hideSuggestion(dismiss.dataset.ultimateDismiss)
  };
- for(const event of ['grimoire:sync','binch:route-complete','binch:external-complete','binch:objectives-change'])document.addEventListener(event,render);
+ for(const event of ['grimoire:sync','binch:route-complete','binch:external-complete','binch:objectives-change','binch:profile-updated'])document.addEventListener(event,render);
  window.addEventListener('storage',e=>{if(!e.key||e.key.includes('grimoire')||e.key.includes('binch.custom')||e.key.startsWith('binch.ultimate.')){if(e.key?.startsWith('binch.ultimate.'))currentId='';render()}});
  ['level','pseudo'].forEach(id=>$(id)?.addEventListener('change',()=>setTimeout(render,0)));
   $('binch-command-refresh')?.addEventListener('click',render);

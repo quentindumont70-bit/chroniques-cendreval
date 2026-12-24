@@ -56,11 +56,11 @@ function fakeSession(storage, plan, options={}){
  const $=id=>{if(id==='binch-ultimate-session')return nodes.get(id);if(!nodes.has(id))nodes.set(id,make());return nodes.get(id)};
  $('binch-ultimate-actions').after=x=>nodes.set(x.id,x);
  const subscribers=make(), storageSubscribers=make(), opened=[];
- const window={...storageSubscribers,BinchUltimate:{getPlan:()=>({actions:plan.current}),open:x=>opened.push(x)}};
+ const window={...storageSubscribers,BinchUltimate:{getPlan:()=>{const p=JSON.parse(storage.get('grimoire.hub.v3')||'{}');return {actions:plan.current,sessionIdentity:options.planIdentity??(p.data?.realm?'binch.ultimate.session.v2:'+JSON.stringify([p.data.pseudo.toLowerCase(),p.data.realm.toLowerCase(),p.race,p.classe]):null)}},open:x=>opened.push(x)}};
  const localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>{if(options.failWrites)throw Error('quota');storage.set(k,v)}};
  runInNewContext(sessionModule,{window,localStorage,document:{...subscribers,readyState:'complete',getElementById:$,createElement:make},navigator:{}});
  $('binch-ultimate-session').handlers.toggle();
- return { $, opened, changed:()=>subscribers.handlers['binch:ultimate-updated'](),
+ return { $, opened, summary:()=>window.BinchUltimateSession.summary(), open:key=>window.BinchUltimateSession.open(key), changed:()=>subscribers.handlers['binch:ultimate-updated'](),
   resume(id){$('binch-ultimate-session').handlers.click({target:{closest:selector=>selector==='[data-session-resume]'?{dataset:{sessionResume:id}}:null}})},
   check(id){const box={dataset:{sessionDone:id},checked:true};$('binch-ultimate-session').handlers.change({target:{closest:()=>box}})}
  };
@@ -164,4 +164,38 @@ test('Bilan WoW : reprendre 30 minutes depuis une longue session garde le reste 
  assert.match(ui.$('binch-session-history-list').innerHTML,/Reprendre 3 \/ 7 tâches restantes/);
  ui.resume(first.id);assert.deepEqual(saved(storage).active.rows.map(x=>x.id),['task-1','task-2','task-3']);
  assert.deepEqual(saved(storage).history[0],first);
+});
+
+test('Carnet exact : homonymes de royaume, race/classe, legacy sans attribution et reprise réelle',()=>{
+ const pr=(realm,classe='Druide')=>JSON.stringify({data:{pseudo:'A',realm},race:'Tauren',classe});
+ const keyA='binch.ultimate.session.v2:'+JSON.stringify(['a','testa','Tauren','Druide']);
+ const legacy=JSON.stringify({duration:30,checked:['a']});const storage=new Map([['grimoire.hub.v3',pr('TestA')],[sessionKey,legacy]]),plan={current:[row('a'),row('b')]};
+ const ui=fakeSession(storage,plan);assert.equal(ui.summary().legacy,true);assert.equal(ui.summary().active,false);assert.equal(storage.has(keyA),false);assert.match(ui.$('binch-session-progress').textContent,/^0 \/ 2/);
+ ui.$('binch-session-start').onclick();ui.check('a');assert.equal(ui.summary().next,'Tâche b');assert.equal(ui.summary().done,1);const original=storage.get(keyA);
+ storage.set('grimoire.hub.v3',pr('TestB'));ui.changed();assert.equal(ui.summary().active,false);assert.equal(ui.open(keyA),false);assert.doesNotMatch(ui.$('binch-session-identity').textContent,/TestA/);
+ ui.$('binch-session-start').onclick();assert.equal(storage.get(keyA),original);assert.equal(ui.summary().done,0);
+ storage.set('grimoire.hub.v3',pr('TestA','Mage'));ui.changed();assert.equal(ui.summary().active,false);
+ storage.set('grimoire.hub.v3',pr('TestA'));ui.changed();assert.equal(ui.open(keyA),true);assert.equal(ui.summary().next,'Tâche b');finish(ui);
+ const restored=fakeSession(storage,plan);assert.equal(restored.summary().blocked,false);assert.equal(restored.summary().history,1);assert.equal(storage.get(sessionKey),legacy);
+ restored.resume(JSON.parse(storage.get(keyA)).history[0].id);assert.equal(restored.summary().next,'Tâche b');assert.equal(restored.summary().done,0);
+});
+test('Carnet exact : clic périmé après changement silencieux de personnage ne modifie aucun carnet',()=>{
+ const pr=realm=>JSON.stringify({data:{pseudo:'A',realm},race:'Tauren',classe:'Druide'});const storage=new Map([['grimoire.hub.v3',pr('TestA')]]),plan={current:[row('a'),row('b')]},ui=fakeSession(storage,plan);
+ ui.$('binch-session-start').onclick();const original=storage.get(ui.summary().key);storage.set('grimoire.hub.v3',pr('TestB'));ui.check('a');assert.equal(storage.size,2);assert.equal(ui.summary().active,false);assert.match(ui.$('binch-session-message').textContent,/modifié ailleurs/);
+ storage.set('grimoire.hub.v3',pr('TestA'));ui.changed();assert.equal(storage.get(ui.summary().key),original);assert.equal(ui.summary().done,0);
+});
+test('Carnet exact : aucune coche fantôme et aucun effacement sur échec de stockage ou format inconnu',()=>{
+ const key='binch.ultimate.session.v2:'+JSON.stringify(['a','testa','Tauren','Druide']),storage=new Map([['grimoire.hub.v3',JSON.stringify({data:{pseudo:'A',realm:'TestA'},race:'Tauren',classe:'Druide'})]]),options={failWrites:true},plan={current:[row('a')]};const ui=fakeSession(storage,plan,options);
+ ui.$('binch-session-start').onclick();assert.equal(ui.summary().active,false);assert.equal(storage.has(key),false);assert.match(ui.$('binch-session-message').textContent,/non confirmée/);
+ options.failWrites=false;ui.$('binch-session-start').onclick();options.failWrites=true;ui.check('a');assert.equal(ui.summary().done,0);assert.equal(ui.$('binch-session-next-title').textContent,'Tâche a');
+ storage.set(key,JSON.stringify({duration:30,checked:['a'],history:[{invalid:true}],active:null}));const raw=storage.get(key);const bad=fakeSession(storage,plan);assert.equal(bad.summary().blocked,true);bad.$('binch-session-start').onclick();assert.equal(storage.get(key),raw);
+});
+
+test('Carnet exact : une proposition du briefing périmée ne devient pas une session dans un autre royaume',()=>{
+ const key='binch.ultimate.session.v2:'+JSON.stringify(['a','testa','Tauren','Druide']),storage=new Map([['grimoire.hub.v3',JSON.stringify({data:{pseudo:'A',realm:'TestB'},race:'Tauren',classe:'Druide'})]]),options={planIdentity:key},plan={current:[row('a')]};const ui=fakeSession(storage,plan,options);
+ assert.equal(ui.$('binch-session-start').disabled,true);ui.$('binch-session-start').onclick();assert.equal(storage.size,1);
+ options.planIdentity=ui.summary().key;ui.changed();assert.equal(ui.$('binch-session-start').disabled,false);ui.$('binch-session-start').onclick();assert.equal(ui.summary().active,true);
+});
+test('Carnet : sauvegarde volontaire inclut les deux espaces session, pas les captures WoW',()=>{
+ const text=readFileSync(new URL('../public/binch/local-backup.js',import.meta.url),'utf8'),index=readFileSync(new URL('../public/binch/index.html',import.meta.url),'utf8');const prefixes=text.match(/const PREFIXES=\[[^\]]*\]/)[0];assert.match(prefixes,/'binch\.ultimate\.session\.v1\.'/);assert.match(prefixes,/'binch\.ultimate\.session\.v2:'/);assert.doesNotMatch(text.match(/const EXACT=\[[^\]]*\]/)[0],/grimoire\.bridge\.last/);assert.match(index,/local-backup\.js\?v=008/);
 });
