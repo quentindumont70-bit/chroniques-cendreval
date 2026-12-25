@@ -8,7 +8,7 @@ function fixture(scope,view='local',overrides={}){
  const today=new Date(),date=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
  const records={[K.tasks]:[{id:'t',text:'Fictive',done:false}],[K.agenda]:[{id:'a',title:'RDV fictif',date}], [K.captures]:[{id:'c',title:'Capture fictive',status:'new'}], [K.maison]:[{id:'m',name:'Maison fictive',status:'doing',due:date}],[K.music]:[{id:'x',title:'Studio fictif',mode:'musique',status:'active'}],[K.pantry]:[{name:'Stock fictif',kind:'DLC',date}],[K.games]:[{game:'Jeu fictif',text:'Session fictive',done:false}]};
  Object.assign(records,overrides);const queried=[];let writes=0;
- const els=new Map();const node=()=>({children:[],textContent:'',hidden:false,append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x},setAttribute(){}});for(const id of ['activePulseList','dailyNow','dailyNowList','dailyNowStatus','dailyNowAll','dailyNowTabs','dailyNowMore','activePulseCategory','activePulsePinPick','activePulsePinButton'])els.set(id,node());
+ const els=new Map();const node=()=>({children:[],textContent:'',hidden:false,append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x},setAttribute(){}});for(const id of ['activePulseList','dailyNow','dailyNowList','dailyNowStatus','dailyNowAll','dailyNowTabs','dailyNowMore','dailyScopeNotice','dailyScopeText','activePulseCategory','activePulsePinPick','activePulsePinButton'])els.set(id,node());
  const document={body:{dataset:{cockpitView:view,localPulseScope:scope}},getElementById:id=>els.get(id),createElement:node,readyState:'loading',addEventListener(){}};
  const box={document,window:{addEventListener(){},BigCthuActionFavorites:{read:()=>({ids:['Maison:m','Musique:x','Priorités:t'],blocked:false})}},localStorage:{getItem(k){queried.push(k);return JSON.stringify(records[k]??null)},setItem(){writes++}},Date};
  vm.runInNewContext(script.slice(0,script.lastIndexOf('})();'))+'globalThis.collectScoped=(kind="all",term="")=>collect(false,8,kind,term,[],scopedKinds());globalThis.render=render;})();',box);
@@ -25,7 +25,7 @@ test('local scope only reads selected families and transverse actions; top diges
 test('unreadable family selection fails closed to transverse scope, no stored preference rewritten',()=>{
  for(const bad of ['broken','null','["maison","maison"]','["musique"]']){
   const f=fixture(bad),d=f.collect();assert.deepEqual(d.items.map(x=>x.kind),['Priorités','Captures']);
-  assert.deepEqual(new Set(f.queried),new Set([K.tasks,K.captures]));f.box.render();assert.match(f.els.get('dailyNowStatus').textContent,/illisible/);assert.equal(f.writes(),0);
+  assert.deepEqual(new Set(f.queried),new Set([K.tasks,K.captures]));f.box.render();assert.match(f.els.get('dailyNowStatus').textContent,/illisible/);assert.match(f.els.get('dailyScopeText').textContent,/Choix des outils illisible/);assert.equal(f.writes(),0);
  }
 });
 test('full view keeps all old sources and hides local digest; scope can be toggled without changing records',()=>{
@@ -36,10 +36,18 @@ test('full view keeps all old sources and hides local digest; scope can be toggl
 
 test('inactive families cannot populate empty local summary, detailed list, counters or pin chooser',()=>{
  const f=fixture('[]','local',{[K.tasks]:[],[K.captures]:[]}),d=f.collect();assert.equal(d.total,0);assert.deepEqual(d.summaryItems,[]);
- f.box.render();assert.equal(f.els.get('dailyNowList').children.length,0);assert.match(f.els.get('dailyNowStatus').textContent,/Aucune action/);
+ f.box.render();assert.equal(f.els.get('dailyNowList').children.length,0);assert.match(f.els.get('dailyNowStatus').textContent,/Aucune action visible/);assert.match(f.els.get('dailyScopeText').textContent,/Agenda, Maison, Cuisine, Jeux, Sport/);assert.equal(f.els.get('dailyScopeNotice').hidden,false);
  assert.deepEqual(new Set(f.queried),new Set([K.tasks,K.captures]));assert.ok(f.els.get('activePulsePinPick').children.every(x=>!String(x.value).startsWith('Maison:')&&!String(x.value).startsWith('Musique:')));
 });
 
+test('Ma journée: notice des familles inactives neutre, sans données même si des captures leur sont destinées',()=>{
+ const f=fixture('[]','local',{[K.tasks]:[],[K.captures]:[{id:'c',title:'Capture fictive',target:'maison',status:'new'}],[K.agenda]:[{id:'a',title:'SECRET RDV',date:'2026-12-25'}],[K.maison]:[{id:'m',name:'SECRET MAISON',status:'todo'}]});
+ f.box.render();const text=f.els.get('dailyScopeText').textContent;
+ assert.match(text,/Non inclus dans Ma journée : Agenda, Maison/);assert.doesNotMatch(text,/SECRET|[0-9]/);assert.ok(!f.queried.includes(K.agenda)&&!f.queried.includes(K.maison));assert.equal(f.writes(),0);
+ assert.match(f.collect().dailyGroups.captures[0].next,/Maison hors de Ma journée/);
+ f.box.document.body.dataset.localPulseScope='["agenda","maison","nutrition","gaming","sport"]';f.box.render();assert.equal(f.els.get('dailyScopeNotice').hidden,true);
+ f.box.document.body.dataset.cockpitView='full';f.box.render();assert.equal(f.els.get('dailyScopeNotice').hidden,true);
+});
 test('Ma journée: heures, dates, catégories et compteurs distincts sans dupliquer les priorités',()=>{
  const now=new Date(),date=n=>{const d=new Date(now);d.setDate(d.getDate()+n);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
  const f=fixture('["agenda","maison","nutrition","gaming"]','local',{[K.agenda]:[{id:'late',title:'Rdv hier',date:date(-1),time:'12:00'},{id:'early',title:'Rdv matin',date:date(0),time:'00:00'},{id:'lateToday',title:'Rdv soir',date:date(0),time:'23:59'},{id:'future',title:'Rdv demain',date:date(1),time:'08:30'}],[K.maison]:[{id:'late',name:'Maison en retard',status:'todo',due:date(-2)},{id:'future',name:'Maison plus tard',status:'todo',due:date(30)},{id:'none',name:'Sans date',status:'doing'},{id:'invalid',name:'Date inconnue',status:'doing',due:'invalid'}]});

@@ -841,16 +841,48 @@ test('Local: uncertain completion reconciles exact state, without alerts or seco
  await h.get('priorityReload').fire('click');await h.get('cockpitViewLocal').fire('click');assert.equal(h.get('localCycleDone').children[0].children[0].textContent,'Fictive');assert.match(h.get('localCycleStatus').textContent,/sauvegarde confirmée/);assert.equal(h.alerts.length,0);
 });
 
+test('Capture V380 : Maison et Agenda inactifs ne sont ni lus ni écrits, le brouillon enregistré subsiste',async()=>{
+ const V='big-cthu-cockpit-view-v1',K='big-cthu-cockpit-active-v1',C='big-cthu-v2-inbox-v1',A='big-cthu-v2-agenda-v1',M='big-cthu-v2-maison-v1';
+ const initial={[V]:'"local"',[K]:'[]',[A]:'[]',[M]:'[]'};
+ for(const target of ['maison','agenda']){
+  const h=await boot('capture.html',initial);h.get('title').value='Fictif';h.get('target').value=target;h.get('due').value='2026-12-25';h.get('notes').value='Notes fictives';
+  h.reads.length=0;await h.get('form').fire('submit');
+  const saved=JSON.parse(h.memory.get(C));assert.equal(saved[0].status,'new');assert.equal(saved[0].due,'2026-12-25');
+  assert.equal(h.memory.get(A),initial[A]);assert.equal(h.memory.get(M),initial[M]);assert.equal(h.memory.get(K),initial[K]);assert.deepEqual(h.writes,[C]);
+  assert.ok(!h.reads.includes(A)&&!h.reads.includes(M));
+  assert.match(h.get('capture-form-status').children[0].textContent,/Aucun transfert/);
+  const actions=h.get('list').children[0].children[1].children;assert.ok(actions.some(x=>x.href==='./index.html#localTentacles'));assert.ok(!actions.some(x=>/Créer le chantier|Ajouter à Agenda/.test(x.textContent)));
+ }
+});
+test('Capture V380 : seuls les choix explicites et valides ouvrent la destination, sans repli full',async()=>{
+ const V='big-cthu-cockpit-view-v1',K='big-cthu-cockpit-active-v1',F='big-cthu-v2-favorites-v1',C='big-cthu-v2-inbox-v1',A='big-cthu-v2-agenda-v1',M='big-cthu-v2-maison-v1';
+ const source={id:'fic',title:'Fictif',target:'maison',due:'2026-12-25',notes:'',status:'new'};
+ for(const [prefs,allowed] of [[{},false],[{[V]:'"full"',[K]:'broken'},true],[{[V]:'broken',[K]:'[]'},false],[{[K]:'["maison"]'},true],[{[K]:'["maison","maison"]'},false],[{[F]:'["tourfull","maison"]'},true],[{[F]:'["maison","unknown"]'},false]]){
+  const h=await boot('capture.html',{[C]:JSON.stringify([source]),[A]:'[]',[M]:'[]',...prefs});
+  assert.equal(h.get('list').children[0].children[1].children.some(x=>x.textContent==='Créer le chantier Maison'),allowed);
+  assert.equal(h.writes.length,0);assert.ok(!h.reads.includes(A)&&!h.reads.includes(M));
+ }
+});
+test('Capture V380 : désactivation concurrente ou choix invalide bloque un ancien bouton avant les lectures métier',async()=>{
+ const K='big-cthu-cockpit-active-v1',C='big-cthu-v2-inbox-v1',A='big-cthu-v2-agenda-v1',M='big-cthu-v2-maison-v1';
+ for(const target of ['maison','agenda']){
+  const source={id:'fic',title:'Fictif',target,due:'2026-12-25',notes:'',status:'new'},initial={[K]:JSON.stringify([target]),[C]:JSON.stringify([source]),[A]:'[]',[M]:'[]'};
+  const h=await boot('capture.html',initial);h.enableLocks();const button=h.get('list').children[0].children[1].children[0];h.memory.set(K,'broken');
+  h.reads.length=0;await button.fire('click');assert.equal(h.memory.get(C),initial[C]);assert.deepEqual(h.writes,[]);assert.ok(!h.reads.includes(A)&&!h.reads.includes(M));assert.match(h.get('capture-form-status').children[0].textContent,/Choix des tentacules illisible/);
+  h.memory.set(K,JSON.stringify([target]));await h.get('capture-reload').fire('click');assert.equal(h.memory.get(C),initial[C]);
+  await h.get('list').children[0].children[1].children[0].fire('click');assert.equal(JSON.parse(h.memory.get(C))[0].status,'sent');assert.equal(JSON.parse(h.memory.get(target==='agenda'?A:M)).length,1);
+ }
+});
 test('Capture→Maison : action explicite, absence de verrou et verrou occupé refusent, transfert exact unique',async()=>{
- const cap='big-cthu-v2-inbox-v1',maison='big-cthu-v2-maison-v1';const h=await boot('capture.html');h.get('title').value='Filtre fictif';h.get('target').value='maison';h.get('due').value='2026-12-25';h.get('notes').value='Note fictive';await h.get('form').fire('submit');
+ const cap='big-cthu-v2-inbox-v1',maison='big-cthu-v2-maison-v1';const h=await boot('capture.html',{'big-cthu-cockpit-active-v1':'["maison"]'});h.get('title').value='Filtre fictif';h.get('target').value='maison';h.get('due').value='2026-12-25';h.get('notes').value='Note fictive';await h.get('form').fire('submit');
  const pending=JSON.parse(h.memory.get(cap))[0];assert.equal(pending.status,'new');assert.equal(h.memory.has(maison),false);
  const button=()=>h.get('list').children[0].children[1].children[0];await button().fire('click');assert.equal(h.memory.has(maison),false);assert.match(h.get('capture-storage-status').textContent,/ne permet pas de sécuriser/);
  h.enableLocks(true);await button().fire('click');assert.equal(h.memory.has(maison),false);assert.equal(JSON.parse(h.memory.get(cap))[0].status,'new');
  await h.get('capture-reload').fire('click');h.enableLocks();await button().fire('click');const row=JSON.parse(h.memory.get(maison))[0];assert.equal(row.id,'capture-maison-'+pending.id);assert.equal(row.due,'2026-12-25');assert.equal(row.notes,'Note fictive');assert.equal(JSON.parse(h.memory.get(cap))[0].status,'sent');
- const recovered=await boot('capture.html',{[cap]:h.memory.get(cap),[maison]:h.memory.get(maison)});assert.equal(recovered.get('list').children[0].children[1].children.some(x=>x.textContent==='Créer le chantier Maison'),false);assert.equal(JSON.parse(recovered.memory.get(maison)).length,1);
+ const recovered=await boot('capture.html',{[cap]:h.memory.get(cap),[maison]:h.memory.get(maison),'big-cthu-cockpit-active-v1':'["maison"]'});assert.equal(recovered.get('list').children[0].children[1].children.some(x=>x.textContent==='Créer le chantier Maison'),false);assert.equal(JSON.parse(recovered.memory.get(maison)).length,1);
 });
 test('Capture→Maison : statut source non confirmé, relecture puis reprise du même chantier sans doublon',async()=>{
- const cap='big-cthu-v2-inbox-v1',maison='big-cthu-v2-maison-v1',h=await boot('capture.html');h.enableLocks();h.get('title').value='Chantier fictif';h.get('target').value='maison';h.get('due').value='';h.get('notes').value='Note fictive';await h.get('form').fire('submit');
+ const cap='big-cthu-v2-inbox-v1',maison='big-cthu-v2-maison-v1',h=await boot('capture.html',{'big-cthu-cockpit-active-v1':'["maison"]'});h.enableLocks();h.get('title').value='Chantier fictif';h.get('target').value='maison';h.get('due').value='';h.get('notes').value='Note fictive';await h.get('form').fire('submit');
  h.setFailedKey(cap);const button=()=>h.get('list').children[0].children[1].children[0];await button().fire('click');const stored=h.memory.get(maison);assert.equal(JSON.parse(stored).length,1);assert.equal(JSON.parse(h.memory.get(cap))[0].status,'new');
  h.setFailedKey(null);await h.get('capture-reload').fire('click');await button().fire('click');assert.equal(h.memory.get(maison),stored);assert.equal(JSON.parse(h.memory.get(cap))[0].status,'sent');
 });
