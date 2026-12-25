@@ -899,3 +899,14 @@ test('Capture→Maison : statut source non confirmé, relecture puis reprise du 
  h.setFailedKey(cap);const button=()=>h.get('list').children[0].children[1].children[0];await button().fire('click');const stored=h.memory.get(maison);assert.equal(JSON.parse(stored).length,1);assert.equal(JSON.parse(h.memory.get(cap))[0].status,'new');
  h.setFailedKey(null);await h.get('capture-reload').fire('click');await button().fire('click');assert.equal(h.memory.get(maison),stored);assert.equal(JSON.parse(h.memory.get(cap))[0].status,'sent');
 });
+
+test('Maison: premier écran réordonne le même formulaire, le repère ne réécrit pas les données', async()=>{
+ const html=await readFile(new URL('../big-cthu-beta/maison.html',import.meta.url),'utf8');
+ assert.ok(html.indexOf('id="chantier"')<html.indexOf('id="maisonPulse"')&&html.indexOf('id="maisonPulse"')<html.indexOf('id="collectes"'));
+ assert.equal((html.match(/<form id="form"/g)||[]).length,1);
+ const key='big-cthu-v2-maison-v1',old={id:'old',name:'Historique',status:'done',amount:3,extra:'preserved'};
+ const h=await boot('maison.html',{[key]:JSON.stringify([old])});h.get('name').value='Chantier fictif';h.get('filter').value='done';
+ await h.get('form').fire('submit');assert.equal(h.get('jobResult').hidden,false);const after=h.memory.get(key);assert.deepEqual(JSON.parse(after)[1],old);
+ const writes=h.writes.length;await h.get('jobResult').fire('click');assert.equal(h.get('filter').value,'all');assert.equal(h.writes.length,writes);assert.equal(h.memory.get(key),after);
+ h.memory.set(key,JSON.stringify([old]));await h.get('jobResult').fire('click');assert.match(h.get('jobConflict').textContent,/changé ailleurs/);assert.equal(h.writes.length,writes);
+});
