@@ -56,9 +56,9 @@ test('V219: Coffre V27 conserve les références et le cache public emporte le s
  const [html,backup,sw,pulse]=await Promise.all(['index.html','sauvegardes.html','sw.js','active-pulse.js'].map(read));
  assert.match(html,/src="\.\/action-favorites\.js" defer/);
  assert.match(html,/id="activePulsePinButton"/);
- assert.match(backup,/version:27,exportedAt/);
- assert.match(backup,/data\.actionFavorites=readActionPins\(\)/);
- assert.match(backup,/stage\(ACTION_PINS,staged\.actionFavorites\)/);
+ assert.match(backup,/version:28,exportedAt/);
+ assert.match(backup,/field:'actionFavorites',key:ACTION_PINS,valid:validActionPins/);
+ assert.doesNotMatch(backup,/localStorage\.(setItem|removeItem|clear)\(/);
  assert.match(sw,/'\.\/action-favorites\.js'/);
  assert.match(sw,/big-cthu-public-v2-v\d+/);
  assert.doesNotMatch(pulse,/localStorage\.setItem|fetch\(|XMLHttpRequest/);

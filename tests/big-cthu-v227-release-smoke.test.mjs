@@ -29,9 +29,10 @@ test('V227: trois univers CINEMA et sauvegarde V27 conservés sans import automa
  assert.match(theme,/premium:'Command Center Premium',organic:'Dark Organic Luxury',medical:'Futurist Medical Ops'/);
  assert.match(theme,/const KEY='big-cthu-cockpit-theme-v1'/);
  assert.match(html,/src="\.\/action-favorites\.js" defer><\/script><script src="\.\/active-pulse\.js" defer>/);
- assert.match(backup,/version:27,exportedAt/);
+ assert.match(backup,/version:28,exportedAt/);
  assert.match(backup,/if\(data\.version>=27\)/);
- assert.match(backup,/stage\(ACTION_PINS,staged\.actionFavorites\)/);
+ assert.match(backup,/field:'actionFavorites',key:ACTION_PINS,valid:validActionPins/);
+ assert.doesNotMatch(backup,/localStorage\.(setItem|removeItem|clear)\(/);
  assert.match(backup,/Formats V1 à V27 acceptés/);
  assert.doesNotMatch(backup,/autoImportTournee|syncTourneePatients/);
 });
