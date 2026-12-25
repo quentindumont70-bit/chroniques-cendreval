@@ -231,6 +231,19 @@ test('Coffre: invalid backup leaves local data unchanged', async () => {
   assert.equal(JSON.parse(b.memory.get(key))[0].text, 'Garder');
 });
 
+test('Agenda V381 : repères du jour, résultat exact hors filtre, données inchangées hors ajout volontaire',async()=>{
+ const key='big-cthu-v2-agenda-v1',now=new Date(),date=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+ const old={id:'a',title:'Fictif antérieur',date,time:'',category:'perso',notes:'',extra:'kept'};
+ const a=await boot('agenda.html',{[key]:JSON.stringify([old])});
+ assert.match(a.get('agendaQuickSummary').textContent,/Aujourd’hui : 1 · À venir : 1/);
+ a.get('filter').value='today';await a.get('filter').fire('change');
+ a.get('title').value='Fictif historique';a.get('date').value='2026-01-01';a.get('time').value='';a.get('category').value='perso';a.get('notes').value='';
+ await a.get('form').fire('submit');
+ const result=JSON.parse(a.memory.get(key));assert.deepEqual(result[0],old);assert.equal(result.length,2);assert.equal(a.get('filter').value,'today');
+ assert.equal(a.get('eventResult').hidden,false);assert.equal(a.get('events').children.length,1);const writes=a.writes.length;
+ await a.get('eventResult').fire('click');assert.equal(a.get('filter').value,'all');assert.equal(a.get('events').children.length,2);assert.equal(a.get('events').children.filter(e=>e.className.includes('is-focused')).length,1);assert.equal(a.writes.length,writes);
+ const broken=await boot('agenda.html',{[key]:'bad'});assert.match(broken.get('agendaQuickSummary').textContent,/pas de total fiable/);assert.equal(broken.get('upcoming').textContent,'—');assert.equal(broken.memory.get(key),'bad');
+});
 test('Agenda: failed saves cannot create or remove ghost events', async () => {
   const a = await boot('agenda.html');
   const key = 'big-cthu-v2-agenda-v1';
