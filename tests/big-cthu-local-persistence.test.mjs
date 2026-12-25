@@ -369,7 +369,7 @@ test('Dépenses Maison: do not alter the ledger if a write is refused', async ()
 });
 
 test('Cockpit: find tentacules without accents and respect current profile', async () => {
-  const h = await boot('index.html');
+  const h = await boot('index.html',{'big-cthu-cockpit-view-v1':'"full"'});
   const lookup = h.get('tentacleSearch');
   assert.match(h.get('tentacleCount').textContent, /essentiels/);
   lookup.value = 'musique';
@@ -452,7 +452,7 @@ test('Consommations: cannot lose a meter reading on failed local write', async (
 });
 
 test('Cockpit: accès rapides persistants et isolation des données métier', async () => {
-  const h=await boot('index.html');
+  const h=await boot('index.html',{'big-cthu-cockpit-view-v1':'"full"'});
   const key='big-cthu-v2-favorites-v1';
   assert.equal(h.get('favoriteLinks').children.length,3);
   assert.equal(h.get('favoriteLinks').children[0].href,'./tournee-complete.html');
@@ -461,7 +461,7 @@ test('Cockpit: accès rapides persistants et isolation des données métier', as
   assert.deepEqual(JSON.parse(h.memory.get(key)),['tour','agenda','budget','voyages']);
   assert.equal(h.get('favoriteLinks').children.length,4);
   assert.equal(h.memory.has('tidel_Pl'),false,'Favoris ne touchent pas au stockage clinique');
-  const fresh=await boot('index.html',{[key]:h.memory.get(key)});
+  const fresh=await boot('index.html',{[key]:h.memory.get(key),'big-cthu-cockpit-view-v1':'"full"'});
   assert.equal(fresh.get('favoriteLinks').children.length,4);
   assert.equal(fresh.get('favoriteLinks').children[3].href,'./voyages.html');
   const remove=fresh.get('favoriteRemovals').children[3];
@@ -470,7 +470,7 @@ test('Cockpit: accès rapides persistants et isolation des données métier', as
 });
 
 test('Cockpit: échec de stockage conserve les favoris visibles', async () => {
-  const h=await boot('index.html');
+  const h=await boot('index.html',{'big-cthu-cockpit-view-v1':'"full"'});
   h.setFull(true);
   h.get('favoriteSelect').value='cantine';
   await h.get('favoriteAdd').fire('click');
@@ -680,9 +680,23 @@ test('Repas : conflit ou stock corrompu ne détruit ni brouillon ni données',as
  }
 });
 
+test('Cockpit V379: préférence absente ou corrompue ne révèle pas les anciens raccourcis et ne change aucune donnée',async()=>{
+ const V='big-cthu-cockpit-view-v1', F='big-cthu-v2-favorites-v1', other='big-cthu-v2-agenda-v1', initial={[F]:'["tour","agenda","academy"]',[other]:'[]','other-app':'{}'};
+ const h=await boot('index.html',initial);
+ assert.equal(h.get('cockpitIntro').hidden,false);assert.equal(h.get('cockpitLocalDock').hidden,true);
+ assert.ok(h.get('favoriteLinks').children.every(x=>!String(x.href).includes('tournee')&&!String(x.href).includes('chatgpt.site')));
+ assert.deepEqual(Object.fromEntries(h.memory),initial);assert.equal(h.writes.length,0);
+ await h.get('cockpitViewLocal').fire('click');
+ assert.equal(h.get('cockpitIntro').hidden,true);assert.equal(h.memory.get(V),'"local"');
+ assert.deepEqual(h.writes,[V]);assert.deepEqual(Object.fromEntries(h.memory),{...initial,[V]:'"local"'});
+ await h.get('cockpitViewFull').fire('click');assert.equal(h.memory.get(V),'"full"');assert.equal(h.get('favoriteLinks').children.length,3);assert.deepEqual(h.writes,[V,V]);
+ const broken=await boot('index.html',{...initial,[V]:'broken'});
+ assert.equal(broken.get('cockpitViewFull').disabled,true);await broken.get('cockpitViewFull').fire('click');
+ assert.equal(broken.get('cockpitIntro').hidden,true);assert.equal(broken.get('cockpitLocalWelcome').hidden,false);assert.equal(broken.memory.get(V),'broken');assert.equal(broken.writes.length,0);
+});
 test('Cockpit: choix guidé sans écriture au brouillon, enregistrement explicite et retrait sans perte', async()=>{
  const key='big-cthu-v2-favorites-v1',other='big-cthu-v2-agenda-v1',initial=JSON.stringify(['discobinch','tourfull','agenda']);
- const h=await boot('index.html',{[key]:initial,[other]:'[{"id":"fictif","title":"Événement fictif"}]'});
+ const h=await boot('index.html',{[key]:initial,[other]:'[{"id":"fictif","title":"Événement fictif"}]','big-cthu-cockpit-view-v1':'"full"'});
  const panel=h.get('favoriteSettings');panel.open=true;await panel.fire('toggle');
  const card=id=>h.get('favoriteGuideCards').children.find(x=>x.dataset.favorite===id);
  assert.equal(card('agenda').children[0].checked,true);

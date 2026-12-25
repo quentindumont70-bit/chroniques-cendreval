@@ -917,7 +917,12 @@ body[data-cockpit-view=local] .cthu-local-welcome{padding:12px 16px}.cthu-local-
 @media(max-width:700px){.local-tentacles-controls{position:sticky;bottom:calc(62px + env(safe-area-inset-bottom,0px));z-index:3;background:#102a40;padding:8px 0;border-radius:8px}.local-tentacles-controls #localTentaclesSave{background:#d2edff;color:#142a40;font-weight:800}.local-tentacles-choices{padding-bottom:8px}}
  .cthu-first-guide[hidden],.cthu-first-guide [hidden]{display:none!important}.cthu-first-guide{margin-bottom:14px}.first-guide-header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.first-guide-header h2{margin:0 0 4px;font-size:1.15rem}.first-guide-header p{margin:0;font-size:.81rem}.first-guide-header button,.first-guide-actions button,.first-guide-steps button{min-height:44px}.first-guide-steps{counter-reset:guide-step;list-style:none;padding:0;margin:12px 0;display:grid;gap:12px}.first-guide-steps>li{counter-increment:guide-step;display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;padding:12px;border:1px solid #5b7f9b;border-radius:12px;background:#102d43}.first-guide-steps>li::before{content:counter(guide-step);display:grid;place-items:center;align-self:start;width:30px;height:30px;color:#0b2438;background:#cbe9ff;border-radius:50%;font-weight:800}.first-guide-steps h3{margin:2px 0 6px;font-size:1rem}.first-guide-steps p{margin:0 0 8px;font-size:.8rem;line-height:1.4}.first-guide-actions,.first-guide-action-list{display:flex;flex-wrap:wrap;gap:6px}.first-guide-action-list a{display:flex;flex-direction:column;justify-content:center;min-height:52px;padding:8px 10px;border:1px solid #7797b2;border-radius:10px;color:#e9f4ff;background:#1a3b54;text-decoration:none}.first-guide-action-list a small{font-size:.72rem;color:#cbdde9;margin-top:3px}.first-guide-evidence{display:grid;gap:4px;margin:6px 0 10px}.first-guide-evidence p{padding:7px 8px;border-left:3px solid #8ab1cf;background:#0d2438;margin:0}.first-guide-evidence p[data-valid=false]{border-left-color:#e4ba74}.cthu-first-guide #firstGuideStatus:empty{display:none}
 @media(max-width:700px){.first-guide-steps>li{padding:10px;grid-template-columns:26px minmax(0,1fr);gap:7px}.first-guide-steps>li::before{width:26px;height:26px}.first-guide-action-list a{flex:1 1 115px}.first-guide-actions button{flex:1 1 120px}.first-guide-header button{min-width:132px}}
-/* Première ouverture : uniquement une origine réellement vierge, aucun compte ni import implicite. */
+/* Accueil sans choix mémorisé : quotidien local, indépendamment du contenu de cette origine. */
+/* En mode local, aucun décor distant n’est nécessaire. Le thème historique complet reste inchangé. */
+body[data-cockpit-view=local] .page{background:radial-gradient(ellipse at 82% 18%,#284b64 0%,transparent 53%),linear-gradient(145deg,#102940,#071522 75%)}
+body[data-cockpit-view=local] .page:before,body[data-cockpit-view=local] .page:after{display:none!important;background-image:none!important}
+html body[data-cockpit-view=local]::before,html body[data-cockpit-view=local]::after{display:none!important;background-image:none!important}
+body[data-cockpit-view=local] .module{--image:radial-gradient(ellipse at 75% 15%,#285d74,transparent 65%),linear-gradient(145deg,#163d59,#10243a)!important}
 .cthu-intro-copy[hidden],.cthu-intro-detail[hidden],.cthu-local-topnav[hidden]{display:none!important}.cthu-local-topnav{display:none}
 body[data-cockpit-view=local] .topinner>.nav:not(.cthu-local-topnav){display:none!important}
 @media(min-width:1151px){body[data-cockpit-view=local] .cthu-local-topnav:not([hidden]){display:flex}}
@@ -945,7 +950,7 @@ body[data-cockpit-intro=true] #cockpitViewStatus{margin-top:10px}
 .cthu-intro-detail .cthu-intro-boundary{font-size:.78rem;color:#c2d6e5;line-height:1.45;margin:12px 0 0}
 @media(max-width:600px){body[data-cockpit-intro=true] #cockpitViewChoice{margin-top:12px}.cthu-intro-usages{grid-template-columns:1fr;margin:14px 0;gap:6px}.cthu-intro-usages>div{min-height:0;padding:9px 10px;display:flex;flex-direction:column;justify-content:center;gap:2px}.cthu-intro-usages strong{font-size:.87rem}.cthu-intro-usages span{font-size:.75rem}.cthu-intro-copy>p{font-size:.86rem}.cthu-intro-copy h1{font-size:clamp(28px,8vw,38px)}body[data-cockpit-intro=true] .cthu-view-actions{grid-template-columns:1fr;gap:7px}body[data-cockpit-intro=true] .cthu-view-actions button{min-height:48px}}
 </style><link rel="stylesheet" href="./local-shell.css"><script src="./local-shell.js" defer></script></head>
-<body data-cthu-skin-live data-cthu-shell-page="home">
+<body data-cthu-skin-live data-cthu-shell-page="home" data-cockpit-view="local" data-cockpit-intro="true">
 <div class="page">
  <header class="topbar container">
   <div class="topinner">
@@ -1011,21 +1016,21 @@ body[data-cockpit-intro=true] #cockpitViewStatus{margin-top:10px}
 
 <section class="panel cthu-local-welcome" id="cockpitLocalWelcome" hidden aria-labelledby="cockpitLocalTitle"><h1 id="cockpitLocalTitle" tabindex="-1">Mon quotidien</h1><p>Un rendez-vous, une idée, une action à reprendre. Commence où tu en as besoin.</p><section id="dailyNow" class="cthu-daily-now" aria-labelledby="dailyNowTitle" hidden><div class="daily-now-head"><h2 id="dailyNowTitle">Ma journée</h2><a href="#activePulse" id="dailyNowAll">Tout voir →</a></div><p id="dailyNowStatus" role="status" class="muted"></p><div id="dailyNowTabs" aria-label="Catégories de ma journée" hidden></div><div id="dailyNowList" aria-label="Les actions de la catégorie"></div><button id="dailyNowMore" type="button" class="tag" hidden aria-controls="dailyNowList">Afficher plus</button></section><section class="cthu-quick-priority" id="quickPriority" aria-labelledby="quickPriorityTitle"><h2 id="quickPriorityTitle">Une action à faire ?</h2><form id="quickPriorityForm"><label for="quickPriorityText">Noter une priorité personnelle</label><div class="quick-priority-fields"><input id="quickPriorityText" maxlength="160" required autocomplete="off" placeholder="Ex. Appeler le garage"><button id="quickPrioritySubmit" class="primary" type="submit">Ajouter</button></div></form><p id="quickPriorityStatus" role="status" class="muted"></p><a href="#priorities" id="quickPriorityResult" hidden>Voir la priorité dans ma liste →</a><button type="button" class="tag" id="quickPriorityReload" hidden>Actualiser sans effacer ma saisie</button><section class="local-priority-cycle" id="localPriorityCycle" aria-labelledby="localCycleTitle" hidden><h3 id="localCycleTitle">Mes priorités</h3><p id="localCycleCount" aria-live="polite"></p><p id="localCycleStatus" role="status" tabindex="-1"></p><div id="localCycleTodo" class="local-cycle-rows"></div><details id="localCycleDoneWrap" hidden><summary id="localCycleDoneTitle">Terminées</summary><div id="localCycleDone" class="local-cycle-rows"></div></details><a href="#priorities">Gérer toutes les priorités →</a></section></section><div class="cthu-local-first"><a href="./agenda.html"><strong>Mon agenda</strong><small>Ajouter un rendez-vous</small></a><a href="#priorities"><strong>Mes priorités</strong><small>Retrouver ma liste complète</small></a><a href="#activePulse"><strong>À reprendre</strong><small>Retrouver mes actions</small></a><a href="./capture.html" id="localCaptureStart"><strong>Capture rapide</strong><small>Noter une idée à classer</small></a></div><p class="muted">Données sur cet appareil uniquement, sans compte ni synchronisation. <a href="./sauvegardes.html">Sauvegarder ou consulter un fichier</a>.</p><a id="localTentaclesStart" class="tag" href="#localTentacles" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none">Choisir mes tentacules →</a></section>
 <section class="panel cthu-view-choice" id="cockpitViewChoice" aria-label="Organiser mon accueil">
-<div class="cthu-intro-copy" id="cockpitIntro" hidden aria-labelledby="cockpitIntroTitle">
+<div class="cthu-intro-copy" id="cockpitIntro" aria-labelledby="cockpitIntroTitle">
 <p class="cthu-intro-kicker">🐙 Big Cthu · Bienvenue</p>
 <h1 id="cockpitIntroTitle">Ton quotidien, à ton rythme.</h1>
-<p>Rassemble les petits outils qui te facilitent la vie. Choisis ce qui te sert, sur cet appareil et sans compte.</p>
+<p>Rassemble les petits outils qui te facilitent la vie. Choisis ta vue : tes données et raccourcis existants sont conservés, même si tu as déjà utilisé un outil.</p>
 
 <span class="cthu-intro-choice-label">Par où veux-tu commencer ?</span>
 
 </div>
-<div class="cthu-view-intro"><div><h2>Mon accueil</h2><p id="cockpitViewDescription">Choisis les outils visibles selon ton usage.</p></div><div class="cthu-view-actions" role="group" aria-label="Vue du cockpit"><button type="button" class="tag" id="cockpitViewLocal" aria-pressed="false">Quotidien local</button><button type="button" class="tag" id="cockpitViewFull" aria-pressed="true">Cockpit complet</button></div></div>
-<div class="cthu-intro-detail" id="cockpitIntroDetail" hidden><p class="cthu-intro-boundary">Quotidien local : les outils personnels, sans compte ni synchronisation. Cockpit complet : l’interface historique, avec les accès spécialisés existants. Ce choix est réversible et ne crée aucune donnée.</p><div class="cthu-intro-usages" aria-label="Trois exemples d’usages">
+<div class="cthu-view-intro"><div><h2>Mon accueil</h2><p id="cockpitViewDescription">Choisis les outils visibles selon ton usage.</p></div><div class="cthu-view-actions" role="group" aria-label="Vue du cockpit"><button type="button" class="tag" id="cockpitViewLocal" aria-pressed="false" disabled>Quotidien local</button><button type="button" class="tag" id="cockpitViewFull" aria-pressed="false" disabled>Cockpit complet</button></div></div>
+<div class="cthu-intro-detail" id="cockpitIntroDetail"><p class="cthu-intro-boundary">Quotidien local : les outils personnels, sans compte ni synchronisation. Cockpit complet : l’interface historique, avec les accès spécialisés existants. Ce choix réversible ne modifie que le réglage de vue. Les outils et leurs données restent sur cet appareil.</p><div class="cthu-intro-usages" aria-label="Trois exemples d’usages">
 <div><strong>📅 Organiser</strong><span>Rendez-vous et priorités à retrouver.</span></div>
 <div><strong>🛒 Préparer</strong><span>Courses, recettes et projets de maison.</span></div>
 <div><strong>⚡ Reprendre</strong><span>Sport, loisirs et actions laissées en cours.</span></div>
 </div></div>
-<p id="cockpitViewStatus" role="status" class="muted"></p><details class="cthu-view-help"><summary>Qu’est-ce qui change ?</summary><p>Le quotidien local privilégie les outils de cet appareil et masque les accès professionnels et les liens privés historiques du cockpit. Le catalogue local reste disponible, même sans raccourci. Retrouve la vue complète d’un geste. Aucun outil, raccourci enregistré ou contenu n’est effacé. Ce réglage organise l’affichage : ce n’est ni une connexion, ni un contrôle d’accès.</p></details>
+<p id="cockpitViewStatus" role="status" class="muted"></p><noscript><p class="muted">JavaScript est nécessaire pour choisir et afficher ton accueil.</p></noscript><details class="cthu-view-help"><summary>Qu’est-ce qui change ?</summary><p>Le quotidien local privilégie les outils de cet appareil et masque les accès professionnels et les liens privés historiques du cockpit. Le catalogue local reste disponible, même sans raccourci. La vue complète est réservée à un choix explicite : elle peut afficher les anciens liens spécialisés et utiliser des images décoratives distantes. Aucun outil, raccourci enregistré ou contenu n’est effacé. Ce réglage organise l’affichage : ce n’est ni une connexion, ni un contrôle d’accès.</p></details>
 </section>
 
 <section class="panel cthu-first-guide" id="localFirstGuide" hidden aria-labelledby="localFirstGuideTitle">
@@ -1165,12 +1170,14 @@ const $=s=>document.querySelector(s);
 const favoriteKey='big-cthu-v2-favorites-v1';
 const cockpitViewKey='big-cthu-cockpit-view-v1';
 const privateToolIds=new Set(['tour','ordos-direct','remp-direct','abs-direct','todo-prive','suivi-prive','academy','ugap','cerveau','couple','musique']);
-function readCockpitView(){try{const raw=localStorage.getItem(cockpitViewKey);if(raw===null){
- // Only an exactly empty origin is known to be new. No inspection of stored values.
- // A historic or deep-linked visit keeps the previous full-view behavior.
- const intro=localStorage.length===0&&(!location.hash||location.hash==='#haut');
- return{raw,mode:'full',known:true,intro};
- }const mode=JSON.parse(raw);return{raw,mode:mode==='local'?'local':'full',known:mode==='local'||mode==='full',intro:false}}catch{return{raw:null,mode:'full',known:false,intro:false}}}
+function readCockpitView(){
+ let raw=null;try{raw=localStorage.getItem(cockpitViewKey)}catch{return{raw:null,mode:'local',known:false,intro:false}}
+ // L’absence de préférence ne dit rien sur l’historique ou les autres applications de cette origine.
+ // Un lien profond reste accessible en mode quotidien ; seul l’arrivée à l’accueil propose les deux vues.
+ if(raw===null)return{raw,mode:'local',known:true,intro:!location.hash||location.hash==='#haut'};
+ try{const mode=JSON.parse(raw);return{raw,mode:mode==='full'?'full':'local',known:mode==='local'||mode==='full',intro:false}}
+ catch{return{raw,mode:'local',known:false,intro:false}}
+}
 let cockpitView=readCockpitView();
 function localMode(){return cockpitView.mode==='local'}
 function localToolAllowed(id){return !localMode()||!privateToolIds.has(id)}
@@ -1180,12 +1187,12 @@ function showCockpitView(){
  const intro=cockpitView.intro===true;document.body.dataset.cockpitIntro=String(intro);$('#cockpitIntro').hidden=!intro;$('#cockpitIntroDetail').hidden=!intro;$('#cockpitLocalTopnav').hidden=!localMode()||intro;
  let configured=false;try{configured=['manual','official'].includes(JSON.parse(localStorage.getItem('big-cthu-v2-collectes-reglage-v1'))?.mode)}catch{}
  const collectes=$('[data-cthu-collectes]');if(collectes)collectes.dataset.cockpitCollectesHidden=String(!configured);
- $('#cockpitLocalWelcome').hidden=!localMode();$('#cockpitLocalDock').hidden=!localMode();$('#localShellChoose').hidden=!localMode();tentacleMasks();renderFirstGuide();
- $('#cockpitViewDescription').textContent=localMode()?'Les outils locaux au premier plan.':'Vue historique, avec les accès spécialisés et privés existants.';
+ $('#cockpitLocalWelcome').hidden=!localMode();$('#cockpitLocalDock').hidden=!localMode()||intro;$('#localShellChoose').hidden=!localMode();tentacleMasks();renderFirstGuide();
+ $('#cockpitViewDescription').textContent=localMode()?(cockpitView.raw===null?'Quotidien par défaut ; tu peux enregistrer ton choix.':'Les outils locaux au premier plan.'):'Vue historique, avec les accès spécialisés et privés existants.';
  $('#cockpitViewLocal').setAttribute('aria-pressed',String(!intro&&localMode()));$('#cockpitViewFull').setAttribute('aria-pressed',String(!intro&&!localMode()));
  $('#cockpitViewLocal').disabled=!cockpitView.known;$('#cockpitViewFull').disabled=!cockpitView.known;
  $('#tentacleSearch').placeholder=localMode()?'Agenda, courses, budget…':'Topaze, courses, BSI…';
- if(!cockpitView.known)$('#cockpitViewStatus').textContent='Réglage illisible : vue complète conservée, aucun remplacement.';
+ if(!cockpitView.known)$('#cockpitViewStatus').textContent='Réglage inaccessible ou illisible : quotidien local par sécurité d’affichage, aucun remplacement. Le choix reste inchangé.';
  if(typeof Event==='function')document.dispatchEvent?.(new Event('bigcthu:local-view'));
 }
 function chooseCockpitView(mode){
@@ -1201,7 +1208,7 @@ function refreshCockpitView(){
  const next=readCockpitView();if(next.raw===cockpitView.raw&&next.known===cockpitView.known){cockpitView=next;showCockpitView();return}
  cockpitView=next;showCockpitView();renderProfile();renderFavorites();
  if(favoriteDraft!==null){drawFavoriteGuide();$('#favoriteGuideStatus').textContent='La vue a changé sur un autre écran. Ton brouillon de raccourcis reste conservé.'}
- $('#cockpitViewStatus').textContent=next.known?'Vue mise à jour depuis un autre écran.':'Réglage illisible : vue complète conservée, aucun remplacement.';
+ $('#cockpitViewStatus').textContent=next.known?'Vue mise à jour depuis un autre écran.':'Réglage inaccessible ou illisible : quotidien local par sécurité d’affichage, aucun remplacement. Le choix reste inchangé.';
 }
 window.addEventListener('storage',e=>{if([cockpitViewKey,'big-cthu-v2-collectes-reglage-v1',null].includes(e.key))refreshCockpitView()});
 window.addEventListener('pageshow',refreshCockpitView);
@@ -1573,7 +1580,7 @@ function revealLocalTools(id){try{id=decodeURIComponent(id)}catch{return null}co
 $('#focus').addEventListener('click',()=>revealLocalTools('priorities')?.scrollIntoView({behavior:'smooth',block:'start'}));
 function revealLocalHash(){const id=(location.hash||'').slice(1);if(localMode()&&id==='catalogue'&&!catalogExpanded){catalogExpanded=true;catalogFamily='';renderProfile()}const explore=document.getElementById?.('cthu-explore');if(id==='modules'&&explore)explore.open=true;const target=revealLocalTools(id);if(target){const show=()=>{target.scrollIntoView({block:id.startsWith('priority-')?'center':'start',behavior:'instant'});if(id.startsWith('priority-'))target.focus({preventScroll:true})};if(typeof requestAnimationFrame==='function')requestAnimationFrame(show);else show()};}
 document.addEventListener('click',event=>{const link=event.target.closest('a[href^="#"]');if(link){if(localMode()&&link.hash==='#catalogue'){catalogExpanded=true;catalogFamily='';$('#tentacleSearch').value='';$('#catalogFamilyStatus').textContent='';renderProfile()}revealLocalTools(link.hash.slice(1))}});
-window.addEventListener('hashchange',revealLocalHash);revealLocalHash();
+window.addEventListener('hashchange',()=>{refreshCockpitView();revealLocalHash()});revealLocalHash();
 $('#export').addEventListener('click',()=>{const data=JSON.stringify({version:1,tasks},null,2);const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='big-cthu-taches-demo.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
 $('#import').addEventListener('click',()=>$('#importfile').click());
 $('#importfile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;if(f.size>1024*1024){alert('Fichier trop volumineux');return}try{const v=JSON.parse(await f.text());if(v.version!==1||!Array.isArray(v.tasks)||v.tasks.length>500||!v.tasks.every(x=>x&&typeof x.id==='string'&&x.id.length>0&&x.id.length<=120&&typeof x.text==='string'&&x.text.trim().length>0&&x.text.length<=160&&(x.done===undefined||typeof x.done==='boolean'))||new Set(v.tasks.map(x=>x.id)).size!==v.tasks.length)throw Error('Format inconnu');const incoming=v.tasks.map(x=>({id:x.id,text:x.text,done:!!x.done}));if(!confirm('Importer '+incoming.length+' tâches ? Cela remplacera les tâches de cette démonstration.'))return;if(save(incoming)){priorityReset();renderTasks()}}catch(err){alert('Import impossible : fichier de démonstration invalide')}finally{e.target.value=''}});

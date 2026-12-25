@@ -8,15 +8,33 @@ function mode({raw=null,length=0,hash='',throws=false}={}){
  const state={location:{hash},localStorage:{getItem(){if(throws)throw Error('Storage disabled');return raw},get length(){return length}},cockpitViewKey:'view'};
  vm.runInNewContext(read+'; this.result=readCockpitView();',state);return JSON.parse(JSON.stringify(state.result));
 }
-test('first choice only for exactly blank origin with no deep link or persisted preference',()=>{
- assert.deepEqual(mode(),{raw:null,mode:'full',known:true,intro:true});
- assert.equal(mode({length:1}).intro,false);assert.equal(mode({length:undefined,hash:'#priorities'}).intro,false);
- assert.equal(mode({hash:'#haut'}).intro,true);
- assert.equal(mode({raw:'"local"'}).mode,'local');assert.equal(mode({raw:'"local"'}).intro,false);
- assert.equal(mode({raw:'"full"'}).intro,false);assert.equal(mode({raw:'bad'}).known,false);assert.equal(mode({throws:true}).intro,false);
+test('first choice local regardless of origin contents, deep links local and explicit choices preserved',()=>{
+ assert.deepEqual(mode(),{raw:null,mode:'local',known:true,intro:true});
+ for(const length of [0,1,100,undefined]){
+  assert.deepEqual(mode({length,hash:'#haut'}),{raw:null,mode:'local',known:true,intro:true});
+  assert.deepEqual(mode({length,hash:'#priorities'}),{raw:null,mode:'local',known:true,intro:false});
+ }
+ for(const hash of ['','#haut','#catalogue']){
+  assert.deepEqual(mode({raw:'"local"',hash}),{raw:'"local"',mode:'local',known:true,intro:false});
+  assert.deepEqual(mode({raw:'"full"',hash}),{raw:'"full"',mode:'full',known:true,intro:false});
+ }
+ for(const raw of ['bad','null','"FULL"','{}','[]','"invalid"']){
+  assert.deepEqual(mode({raw}),{raw,mode:'local',known:false,intro:false});
+ }
+ assert.deepEqual(mode({throws:true}),{raw:null,mode:'local',known:false,intro:false});
+});
+test('local fallback never enumerates or alters storage, including corrupted preference',()=>{
+ const reads=[];let writes=0;
+ const state={location:{hash:''},localStorage:{getItem(k){reads.push(k);return null},get length(){throw Error('Must not enumerate')},setItem(){writes++},removeItem(){writes++}},cockpitViewKey:'view'};
+ vm.runInNewContext(read+'; this.result=readCockpitView();',state);
+ assert.equal(state.result.mode,'local');assert.equal(state.result.intro,true);assert.deepEqual(reads,['view']);assert.equal(writes,0);
 });
 test('first choice remains explicit, opt-in and separate from account/security; local desktop navigation is local',()=>{
- assert.match(html,/id="cockpitIntro" hidden/);
+ assert.match(html,/<body[^>]*data-cockpit-view="local" data-cockpit-intro="true"/);
+ assert.match(html,/id="cockpitViewFull" aria-pressed="false" disabled/);
+ assert.match(html,/id="cockpitIntro" aria-labelledby/);
+ assert.match(html,/cockpitLocalDock'\)\.hidden=!localMode\(\)\|\|intro/);
+ assert.match(html,/body\[data-cockpit-view=local\] \.page:before[\s\S]*?display:none!important/);
  assert.match(html,/wasIntro&&!current\.intro/);
  assert.match(html,/body\[data-cockpit-intro=true\].*main\.container>:not\(#cockpitViewChoice\)/);
  const nav=html.match(/<nav class="nav cthu-local-topnav cthu-shared-nav"[\s\S]*?<\/nav>/)[0];
