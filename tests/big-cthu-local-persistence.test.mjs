@@ -910,3 +910,25 @@ test('Maison: premier écran réordonne le même formulaire, le repère ne réé
  const writes=h.writes.length;await h.get('jobResult').fire('click');assert.equal(h.get('filter').value,'all');assert.equal(h.writes.length,writes);assert.equal(h.memory.get(key),after);
  h.memory.set(key,JSON.stringify([old]));await h.get('jobResult').fire('click');assert.match(h.get('jobConflict').textContent,/changé ailleurs/);assert.equal(h.writes.length,writes);
 });
+
+test('Capture: compteurs, ordre des échéances et accès à traiter restent en lecture seule',async()=>{
+ const cap='big-cthu-v2-inbox-v1',items=[{id:'later',title:'Plus tard',target:'inbox',status:'new',due:'2026-12-30'},{id:'early',title:'Plus tôt',target:'inbox',status:'new',due:'2026-12-25'},{id:'nodate',title:'Sans date',target:'inbox',status:'new',due:''},{id:'old',title:'Archive',target:'inbox',status:'done',due:''}];
+ const raw=JSON.stringify(items),h=await boot('capture.html',{[cap]:raw});assert.equal(h.get('capture-pending').textContent,'3 à traiter');
+ h.get('capture-sort').value='due';await h.get('capture-pending').fire('click');
+ assert.equal(h.get('filter').value,'inbox');assert.match(h.get('capture-list-count').textContent,/3 captures affichées/);
+ assert.equal(h.get('list').children[0].children[0].children[0].textContent,'Plus tôt');assert.equal(h.get('list').children[2].children[0].children[0].textContent,'Sans date');assert.equal(h.memory.get(cap),raw);assert.deepEqual(h.writes,[]);
+ h.get('target').value='task';await h.get('target').fire('change');assert.equal(h.get('capture-submit').textContent,'Capturer et envoyer');
+ h.get('target').value='maison';await h.get('target').fire('change');assert.match(h.get('capture-choice').textContent,/Aucun transfert/);assert.deepEqual(h.writes,[]);
+});
+test('Capture: annuler une édition restaure l’intention du brouillon sans envoi',async()=>{
+ const cap='big-cthu-v2-inbox-v1',raw=JSON.stringify([{id:'edit',title:'À éditer',target:'inbox',due:'',notes:'',status:'new'}]),h=await boot('capture.html',{[cap]:raw,'big-cthu-cockpit-active-v1':'["agenda"]'});
+ h.get('target').value='agenda';h.get('due').value='2026-12-25';h.get('title').value='Brouillon';await h.get('target').fire('change');assert.equal(h.get('capture-submit').textContent,'Capturer et envoyer');
+ const edit=h.get('list').children[0].children[1].children.find(x=>x.textContent==='Modifier');await edit.fire('click');assert.match(h.get('capture-choice').textContent,/rien ne sera envoyé/);
+ await h.get('clear').fire('click');assert.equal(h.get('title').value,'Brouillon');assert.equal(h.get('capture-submit').textContent,'Capturer et envoyer');assert.equal(h.memory.get(cap),raw);assert.deepEqual(h.writes,[]);
+});
+test('Capture: compteurs invalide et destination Agenda masquée ne prétendent pas un envoi',async()=>{
+ const cap='big-cthu-v2-inbox-v1',h=await boot('capture.html',{[cap]:'bad','big-cthu-cockpit-active-v1':'[]'});
+ assert.match(h.get('capture-pending').textContent,/actualiser/);assert.equal(h.get('capture-submit').disabled,true);
+ h.get('target').value='agenda';h.get('due').value='2026-12-25';await h.get('target').fire('change');assert.match(h.get('capture-choice').textContent,/Aucun transfert/);
+ assert.deepEqual(h.writes,[]);assert.equal(h.memory.get(cap),'bad');
+});
