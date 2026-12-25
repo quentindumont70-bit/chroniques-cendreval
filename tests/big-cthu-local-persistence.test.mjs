@@ -12,7 +12,7 @@ async function boot(page, initial = {}) {
   assert.ok(source, page + ' must have a script');
   const nodes = new Map();
   const memory = new Map(Object.entries(initial));
-  const alerts = [];
+  const alerts = [], reads=[], writes=[], downloads=[];
   let full = false, failedKey = null, failNextReadback = null, failedReadback = null, seq = 0;
   const windowEvents = {}, navigator = { onLine: true };
   const node = (id) => ({
@@ -21,7 +21,7 @@ async function boot(page, initial = {}) {
     append(...children) { this.children.push(...children); },
     replaceChildren(...children) { this.children = children; },
     contains(target) { return this === target || this.children.some((child) => child?.contains?.(target)); },
-    setAttribute() {}, focus() {}, reset() {}, scrollIntoView() {},
+    setAttribute() {}, focus() {}, reset() {}, scrollIntoView() {}, click() {},
     addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); },
     async fire(type, override = {}) {
       for (const fn of this.listeners[type] ?? []) {
@@ -43,19 +43,19 @@ async function boot(page, initial = {}) {
   };
   get('filter').value = 'all';
   const localStorage = {
-    getItem(k) { if(failedReadback===k){failedReadback=null;throw new Error('Readback unavailable')} return memory.get(k) ?? null; },
-    setItem(k, v) { if (full || failedKey === k) throw new Error('QuotaExceededError'); memory.set(k, String(v)); if(failNextReadback===k){failedReadback=k;failNextReadback=null} },
-    removeItem: (k) => memory.delete(k),
+    getItem(k) { reads.push(k); if(failedReadback===k){failedReadback=null;throw new Error('Readback unavailable')} return memory.get(k) ?? null; },
+    setItem(k, v) { writes.push(k); if (full || failedKey === k) throw new Error('QuotaExceededError'); memory.set(k, String(v)); if(failNextReadback===k){failedReadback=k;failNextReadback=null} },
+    removeItem: (k) => {writes.push(k);return memory.delete(k)},
   };
   runInNewContext(source, {
     document, localStorage, window: { addEventListener(type, fn) { (windowEvents[type] ??= []).push(fn); } }, navigator,
     location: { protocol: 'http:', hostname: 'test.invalid' },
     crypto: { randomUUID: () => 'sample-' + ++seq },
     confirm: () => true, alert: (msg) => alerts.push(msg),
-    URL: { createObjectURL: () => 'blob:mock', revokeObjectURL() {} },
-    Blob: class {}, setTimeout() {},
+    URL: { createObjectURL: blob => {downloads.push(blob.value);return 'blob:mock'}, revokeObjectURL() {} },
+    Blob: class {constructor(parts){this.value=parts.join('');this.size=Buffer.byteLength(this.value)}}, setTimeout() {},
   }, { filename: page, timeout: 1500 });
-  return { get, memory, alerts, enableLocks: (locked=false) => {navigator.locks={request:(_name,_options,fn)=>Promise.resolve(fn(locked?null:{}))}}, setFull: (value) => { full = value; }, setFailedKey: (value) => { failedKey = value; }, setUncertainKey: (key) => { failNextReadback=key; },
+  return { get, memory, alerts, reads, writes, downloads, enableLocks: (locked=false) => {navigator.locks={request:(_name,_options,fn)=>Promise.resolve(fn(locked?null:{}))}}, setFull: (value) => { full = value; }, setFailedKey: (value) => { failedKey = value; }, setUncertainKey: (key) => { failNextReadback=key; },
     setNetwork: (online) => { navigator.onLine = online; for (const fn of windowEvents[online ? 'online' : 'offline'] ?? []) fn(); } };
 }
 
@@ -163,33 +163,60 @@ test('Cockpit: report navigator connectivity without claiming cloud synchronizat
   assert.match(h.get('networkState').textContent, /sans synchronisation/);
 });
 
-test('Coffre: preflight and rollback preserve existing modules on quota failure', async () => {
-  const b = await boot('sauvegardes.html');
-  const tasksKey = 'big-cthu-v2-demo-tasks';
-  const jobsKey = 'big-cthu-v2-maison-v1';
-  const originalTasks = JSON.stringify([{ id: 'old-task', text: 'Conserver', done: false }]);
-  const originalJobs = JSON.stringify([{ id: 'old-job', name: 'Travaux conservés', status: 'todo', amount: 20 }]);
-  b.memory.set(tasksKey, originalTasks);
-  b.memory.set(jobsKey, originalJobs);
-  const fixture = { app: 'big-cthu-v2-backup', version: 1, tasks: [{ id: 'new-task', text: 'Nouvelle', done: false }], jobs: [{ id: 'new-job', name: 'Nouveau', status: 'todo', amount: 12 }] };
-  const file = { size: 300, text: async () => JSON.stringify(fixture) };
-  await b.get('file').fire('change', { target: { files: [file] } });
-  assert.match(b.get('preview').textContent, /Fichier valide/);
-  assert.ok(!b.get('preview').textContent.includes('undefined'));
-  b.get('consent').checked = true;
-  await b.get('consent').fire('change');
-  b.setFailedKey(jobsKey);
-  await b.get('restore').fire('click');
-  assert.equal(b.memory.get(tasksKey), originalTasks, 'task write is rolled back');
-  assert.equal(b.memory.get(jobsKey), originalJobs, 'failed job write leaves jobs untouched');
-  assert.match(b.get('preview').textContent, /Aucune modification conservée/);
-  b.setFailedKey(null);
-  await b.get('restore').fire('click');
-  assert.deepEqual(JSON.parse(b.memory.get(tasksKey)), fixture.tasks);
-  assert.deepEqual(JSON.parse(b.memory.get(jobsKey)), fixture.jobs);
-  assert.match(b.get('preview').textContent, /Restauration réussie/);
-});
 
+test('Coffre V28 : export partiel indépendant quand une préférence est illisible, sans clé professionnelle', async () => {
+ const eventsKey='big-cthu-v2-agenda-v1',rpgKey='big-cthu-v2-rpg-v1', excluded='big-cthu-anniversaires-v1',secret='tidel_fixture';
+ const events=Array.from({length:5},(_,i)=>({id:String(i),title:'Exemple '+i,date:'2026-12-24',category:'perso'}));
+ const initial={[eventsKey]:JSON.stringify(events),[rpgKey]:'invalide',[excluded]:'[]',[secret]:'NE PAS LIRE'};
+ const b=await boot('sauvegardes.html',initial);b.reads.length=0;
+ await b.get('export').fire('click');
+ assert.deepEqual(Object.fromEntries(b.memory),initial);
+ assert.ok(!b.reads.includes(excluded)&&!b.reads.includes(secret));
+ const a=JSON.parse(b.downloads.at(-1));assert.equal(a.version,28);assert.equal(a.app,'big-cthu-v2-partial-backup');
+ assert.deepEqual(Object.keys(a.modules),['events']);assert.deepEqual(a.modules.events,events);
+ assert.equal(a.coverage.events,'included');assert.equal(a.coverage.rpg,'invalid');assert.equal(a.coverage.tasks,'absent');
+ assert.match(b.get('exportStatus').textContent,/Fichier partiel préparé/);
+ const file={size:300,text:async()=>JSON.stringify(a)};
+ await b.get('file').fire('change',{target:{files:[file]}});
+ assert.match(b.get('preview').textContent,/Fichier valide · V28 · 1 module/);
+ assert.equal(b.writes.length,0);
+});
+test('Coffre V28 : chaque module peut être exporté séparément, les autres explicitement omis',async()=>{
+ const b=await boot('sauvegardes.html',{'big-cthu-v2-demo-tasks':'[]','big-cthu-v2-agenda-v1':'[]'});
+ b.get('exportSelect').value='tasks';await b.get('export').fire('click');
+ const a=JSON.parse(b.downloads.at(-1));assert.deepEqual(Object.keys(a.modules),['tasks']);assert.equal(a.coverage.events,'notSelected');
+ assert.equal(a.coverage.rpg,'absent');assert.equal(b.writes.length,0);
+});
+test('Coffre V28 : un ancien fichier compare 5→0 sans aucune écriture; fichier partiel ou ancien malformé rejeté',async()=>{
+ const eventsKey='big-cthu-v2-agenda-v1',tasksKey='big-cthu-v2-demo-tasks';
+ const events=Array.from({length:5},(_,i)=>({id:String(i),title:'Exemple '+i,date:'2026-12-24',category:'perso'}));
+ const initial={[eventsKey]:JSON.stringify(events),[tasksKey]:'[]'};
+ const b=await boot('sauvegardes.html',initial);
+ const file=data=>({size:300,text:async()=>JSON.stringify(data)});
+ const legacy={app:'big-cthu-v2-backup',version:2,tasks:[],jobs:[],events:[]};
+ await b.get('file').fire('change',{target:{files:[file(legacy)]}});
+ assert.match(b.get('preview').textContent,/Fichier valide · V2/);
+ assert.match(b.get('preview').textContent,/Restauration bloquée/);
+ const row=b.get('previewList').children.find(e=>e.children[0].textContent==='Agenda · rendez-vous');
+ assert.match(row.children[1].textContent,/5 entrée\(s\) → 0 entrée\(s\)/);assert.match(row.children[2].textContent,/remplacement bloqué/);
+ assert.equal(b.writes.length,0);assert.deepEqual(Object.fromEntries(b.memory),initial);
+ b.memory.set(eventsKey,JSON.stringify(events.slice(0,4)));
+ await b.get('refreshPreview').fire('click');
+ assert.match(b.get('previewList').children.find(e=>e.children[0].textContent==='Agenda · rendez-vous').children[1].textContent,/4 entrée\(s\)/);
+ await b.get('file').fire('change',{target:{files:[file({...legacy,unknown:[]})]}});
+ assert.match(b.get('preview').textContent,/Import impossible.*Rubrique inconnue/);assert.equal(b.get('previewList').children.length,0);
+ await b.get('export').fire('click');const a=JSON.parse(b.downloads.at(-1));
+ a.coverage.events='absent';await b.get('file').fire('change',{target:{files:[file(a)]}});
+ assert.match(b.get('preview').textContent,/Import impossible.*Module invalide/);assert.equal(b.writes.length,0);
+});
+test('Coffre V28 : sélection de fichier concurrente ne ressuscite pas une ancienne prévisualisation',async()=>{
+ const b=await boot('sauvegardes.html');let done;
+ const slow={size:100,text:()=>new Promise(resolve=>{done=resolve})};
+ const reading=b.get('file').fire('change',{target:{files:[slow]}});
+ await b.get('file').fire('change',{target:{files:[]}});
+ done(JSON.stringify({app:'big-cthu-v2-backup',version:1,tasks:[],jobs:[]}));await reading;
+ assert.match(b.get('preview').textContent,/Aucun fichier sélectionné/);assert.equal(b.writes.length,0);
+});
 test('Coffre: invalid backup leaves local data unchanged', async () => {
   const b = await boot('sauvegardes.html');
   const key = 'big-cthu-v2-demo-tasks';
@@ -200,7 +227,7 @@ test('Coffre: invalid backup leaves local data unchanged', async () => {
   }) };
   await b.get('file').fire('change', { target: { files: [file] } });
   assert.match(b.get('preview').textContent, /Import impossible/);
-  assert.equal(b.get('restore').disabled, true);
+  assert.equal(b.writes.length,0);
   assert.equal(JSON.parse(b.memory.get(key))[0].text, 'Garder');
 });
 
@@ -469,22 +496,23 @@ test('Tournée: les deux versions locales restent distinctes et sans promesse de
 test('Coffre V25: compte les favoris du cockpit sans accéder aux données Tournée',async()=>{
  const key='big-cthu-v2-favorites-v1';
  const c=await boot('sauvegardes.html',{[key]:JSON.stringify(['tour','tourfull','coffre'])});
- assert.match(c.get('counts').textContent,/favoris : 3/);
+ const row=c.get('coverageList').children.find(e=>e.children[0].textContent==='Favoris du cockpit');
+ assert.match(row.children[1].textContent,/3 entrée/);
  assert.equal(c.memory.has('tidel_Pl'),false);
  const broken=await boot('sauvegardes.html',{[key]:JSON.stringify(['tour','tour','other'])});
- assert.match(broken.get('counts').textContent,/Favoris invalides/);
+ assert.match(broken.get('counts').textContent,/1 illisible/);
+ assert.match(broken.get('coverageList').children.find(e=>e.children[0].textContent==='Favoris du cockpit').children[1].textContent,/Illisible/);
 });
-test('Coffre V27: sauvegarde les favoris, conserve les versions antérieures et protège la restauration',async()=>{
+test('Coffre V28 : favoris et versions antérieures conservés, aucune restauration générale',async()=>{
  const html=await readFile(new URL('../big-cthu-beta/sauvegardes.html',import.meta.url),'utf8');
- assert.match(html,/Schéma V27/);
- assert.match(html,/version:27/);
+ assert.match(html,/Schéma V28 partiel/);
+ assert.match(html,/version:28/);
  assert.match(html,/if\(data.version>=25\)/);
  assert.match(html,/validFavorites\(data.favorites\)/);
- assert.match(html,/data.favorites=readFavorites\(\)/);
- assert.match(html,/stage\(FAVORITES,staged.favorites\)/);
- assert.match(html,/stage\(ACTION_PINS,staged.actionFavorites\)/);
+ assert.match(html,/field:'favorites',key:FAVORITES,valid:validFavorites/);
+ assert.match(html,/field:'actionFavorites',key:ACTION_PINS,valid:validActionPins/);
  assert.match(html,/20,21,22,23,24,25,26,27/);
- assert.doesNotMatch(html,/stage\(.*tidel_/);
+ assert.doesNotMatch(html,/localStorage\.(setItem|removeItem|clear)\(/);
 });
 
 test('Cockpit: un accès principal sécurisé et une passerelle pour exporter l ancienne version',async()=>{
@@ -684,7 +712,7 @@ test('Cockpit: choix guidé périmé ou inconnu ne remplace jamais les préfére
 
 test('Coffre V27: accepte les vingt raccourcis réels dont Discobinch, Kitchen et WoW',async()=>{
  const key='big-cthu-v2-favorites-v1';const c=await boot('sauvegardes.html',{[key]:JSON.stringify(['discobinch','kitchen','spartiate','academy','anniversaires','wow-companion','wow-librevent','wow-cuir-moyen'])});
- assert.match(c.get('counts').textContent,/favoris : 8/);
+ assert.match(c.get('coverageList').children.find(e=>e.children[0].textContent==='Favoris du cockpit').children[1].textContent,/8 entrée/);
 });
 
 
