@@ -5,7 +5,7 @@ import {sim,enemy,frames} from './support/expedition-harness.mjs';
 import {fresh,decode} from '../app/expedition3d/progress.ts';
 import {TRIALS,startTrial,trialSpawns,advanceTrial} from '../app/expedition3d/encounters.ts';
 import {PROJECTS,buildProject,villageRest,hearRumor,npcPosition} from '../app/expedition3d/village.ts';
-import {discoverPlaces,walkingRoute,knownPlace,findPlace} from '../app/expedition3d/navigation.ts';
+import {discoverPlaces,walkingRoute,knownPlace,findPlace,chapterGuide,questDestinations} from '../app/expedition3d/navigation.ts';
 import {places,canStand,ground,moveBody} from '../app/expedition3d/world.ts';
 import {dialogue} from '../app/expedition3d/story.ts';
 import {buildWorld,disposeWorld} from '../app/expedition3d/scene.ts';
@@ -25,3 +25,24 @@ test('walking guidance never invents a bridge over the flight chasm',()=>{const 
 test('tracking another zone guides to its portal and clearing removes the route',()=>{const g=sim();g.trackPlace('tovin');assert.equal(g.p.trackedPlace,'tovin');assert(g.navigationHint.includes('Descendre dans la citerne'));g.trackPlace('');assert.equal(g.navigationRoute.length,0);assert.equal(g.p.trackedPlace,'')});
 test('save rejects unknown projects, targets, rumors, foes and multiple active trials',()=>{const p=decode(JSON.stringify({...fresh(),trials:{orchard:1,drowned:2,unknown:3},villageProjects:['garden','unknown'],rumors:['flight','unknown'],seenFoes:['boss','fake'],knownPlaces:['hearth','fake'],trackedPlace:'fake'}));assert.deepEqual(p.trials,{orchard:1});assert.deepEqual(p.villageProjects,['garden']);assert.deepEqual(p.rumors,['flight']);assert.deepEqual(p.seenFoes,['boss']);assert.equal(p.trackedPlace,'');assert.deepEqual(p.knownPlaces,['hearth'])});
 test('reconstruction models retain independently switchable roots after scenery batching',()=>{const world=buildWorld(new T.Scene(),'valley');for(const id of Object.keys(PROJECTS)){const root=world.root.getObjectByName('project-'+id);assert(root);assert(root.children.length>0);root.visible=false}assert(world.markers.get('trial-orchard').userData.trial);disposeWorld(world.root)});
+
+test('chapter guide follows the playable story without marking a closed boss reward',()=>{
+ const p=fresh(),step=()=>chapterGuide(p)?.id;
+ assert.equal(step(),'entrance');
+ const route=walkingRoute(p,findPlace(step()).place);
+ assert(route.length>2);
+ assert(route.some(point=>point.y>=1.79&&point.z>-2&&point.z<10));
+ p.zone='crypt';assert.equal(step(),'seal');
+ p.gate=true;assert.equal(step(),undefined);
+ assert(!questDestinations(p).some(q=>q.id==='reward'));
+ p.dead.push('boss');assert.equal(step(),'reward');
+ p.bossLoot=true;assert.equal(step(),'village');
+ p.finished=true;assert.equal(step(),undefined);
+});
+test('cistern guidance identifies the traversal prerequisite and does not invent a walking route over the chasm',()=>{
+ const p=fresh();Object.assign(p,{zone:'cistern',x:0,z:-12,y:0});
+ assert.equal(chapterGuide(p).id,'wings');
+ p.flight=true;assert.equal(chapterGuide(p).id,'tovin');
+ assert.equal(questDestinations(p).filter(q=>q.id==='tovin').length,1);
+ assert.deepEqual(walkingRoute(p,findPlace('tovin').place),[]);
+});
