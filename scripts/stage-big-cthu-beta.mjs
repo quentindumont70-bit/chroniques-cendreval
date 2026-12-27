@@ -13,6 +13,8 @@ if (!assetList) throw new Error('Big Cthu: service worker asset manifest not fou
 const assetNames = [...assetList[1].matchAll(/'\.\/([^']+)'/g)].map((match) => match[1]);
 // A single reviewed public JSON is served network-only; the worker never caches it.
 const publicNavigation = 'cockpit-navigation.json';
+// Reviewed local photo modules only; do not extend the public extension pattern.
+const reviewedPhotoModules = new Set(['tournee-photo-identity.mjs', 'tournee-photo-future-backup.mjs']);
 const allowed = [...new Set([...assetNames, 'sw.js', publicNavigation])];
 if (allowed.length < 30 || !allowed.includes('index.html') || !allowed.includes('manifest.webmanifest')
     || !allowed.includes('icon.svg') || !allowed.includes('apprentissage.html')
@@ -23,7 +25,7 @@ if (allowed.length !== assetNames.length + 2) {
   throw new Error('Big Cthu: duplicate paths in service worker assets');
 }
 for (const name of allowed) {
-  if (basename(name) !== name || (name !== publicNavigation && !/^[a-z0-9][a-z0-9.-]*\.(?:html|css|js|svg|png|webp|webmanifest)$/.test(name))) {
+  if (basename(name) !== name || (name !== publicNavigation && !reviewedPhotoModules.has(name) && !/^[a-z0-9][a-z0-9.-]*\.(?:html|css|js|svg|png|webp|webmanifest)$/.test(name))) {
     throw new Error('Big Cthu: disallowed asset name: ' + name);
   }
 }

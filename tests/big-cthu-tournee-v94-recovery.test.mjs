@@ -103,7 +103,24 @@ test('V248: import JSON visible directement sur la PWA sans champ de code',async
  assert.match(page,/location\.hash==='#import-json'/);
  assert.match(page,/function recoverySpaceEmpty\(/);
  assert.match(page,/async function autoOpenTournee\(\)/);
- assert.doesNotMatch(page,/id="tour-pass"|phrase secrète|phrase de sauvegarde/i);
+ // The direct JSON and historical local-vault routes remain code-free. The only
+ // separate secret permitted in this dialog is for the optional portable photo file.
+ assert.doesNotMatch(page,/id="tour-pass"/i);
+ const gate=page.match(/<section id="tour-security-gate" hidden[\s\S]*?<\/section>\s*<div id="tour-save-strip"/);
+ assert.ok(gate,'the direct recovery dialog is present');
+ const photoCards=[...gate[0].matchAll(/<section class="tour-backup-card"><h2>5 · Conserver mes nouvelles photos<\/h2>[\s\S]*?<\/section>/g)];
+ assert.equal(photoCards.length,1,'one optional independent encrypted photo-file card');
+ const photoCard=photoCards[0][0];
+ assert.match(photoCard,/phrase secrète indépendante \(16 caractères ou plus\)/i);
+ assert.match(photoCard,/<input id="future-photo-pass" type="password" autocomplete="off" minlength="16">/);
+ assert.match(photoCard,/id="future-photo-file" type="file"/);
+ for(const id of ['future-photo-export','future-photo-verify','future-photo-preview','future-photo-apply'])assert.match(photoCard,new RegExp('id="'+id+'"'));
+ assert.doesNotMatch(photoCard,/id="tour-(?:file|import|pass|open)"|required\b/i);
+ const otherGate=gate[0].replace(photoCard,'');
+ assert.match(otherGate,/id="tour-file" accept="\.json,application\/json"/);
+ assert.match(otherGate,/id="tour-import" type="button">Restaurer sur cet appareil/);
+ assert.doesNotMatch(otherGate,/type="password"|future-photo-pass|phrase secrète|phrase de sauvegarde/i);
+ assert.doesNotMatch(page.replace(photoCard,''),/id="future-photo-pass"|phrase secrète|phrase de sauvegarde/i);
 });
 
 test('V95: sauvegarde JSON complète sans code conserve journal et suivi fictifs',async()=>{

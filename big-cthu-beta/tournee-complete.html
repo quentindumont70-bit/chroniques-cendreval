@@ -611,7 +611,7 @@ body.tournee-guest .sheet{z-index:70}
 <label for="tour-file">Choisir un fichier dans Fichiers</label><input type="file" id="tour-file" accept=".json,application/json">
 <p id="tour-backup-preview" role="status" aria-live="polite">Aucun fichier sélectionné.</p>
 <button id="tour-import" type="button">Restaurer sur cet appareil</button></section>
-<section class="tour-backup-card"><h2>4 · Vérifier les photos locales</h2><p>Diagnostic en lecture seule : affiche uniquement les nombres d’entrées dans l’espace actuel, pas les images, noms ou clés. Si des photos sont illisibles, ne réinitialise rien.</p><button id="tour-photo-diagnostic" type="button">Vérifier mes photos locales</button><p id="tour-photo-diagnostic-status" role="status" aria-live="polite">Aucun diagnostic lancé.</p></section>
+<section class="tour-backup-card"><h2>4 · Vérifier les photos locales</h2><p>Diagnostic en lecture seule : affiche uniquement les nombres d’entrées dans l’espace actuel, pas les images, noms ou clés. Si des photos sont illisibles, ne réinitialise rien.</p><button id="tour-photo-diagnostic" type="button">Vérifier mes photos locales</button><p id="tour-photo-diagnostic-status" role="status" aria-live="polite">Aucun diagnostic lancé.</p></section><section class="tour-backup-card"><h2>5 · Conserver mes nouvelles photos</h2><p>Une photo enregistrée ici n’est pas encore sauvegardée hors de l’appareil. Les nouvelles prises sont liées à la fiche et protégées par le coffre. Les anciennes photos sans preuve historique restent conservées, mais ne sont pas associées automatiquement ni ajoutées à cette copie.</p><p>Crée une phrase secrète indépendante (16 caractères ou plus). Conserve-la hors de l’application, en lieu sûr. Sans elle, ce fichier chiffré ne pourra pas être ouvert.</p><label for="future-photo-pass">Phrase secrète du fichier (uniquement sur cet appareil)</label><input id="future-photo-pass" type="password" autocomplete="off" minlength="16"><button type="button" id="future-photo-export">1 · Télécharger les nouvelles photos chiffrées</button><label for="future-photo-file">2 · Sélectionner la copie enregistrée dans Fichiers privé</label><input id="future-photo-file" type="file" accept=".json,application/json"><button type="button" id="future-photo-verify">Vérifier que la copie est à jour</button><details><summary>Restaurer une copie photo (ajout uniquement)</summary><button type="button" id="future-photo-preview">Prévisualiser les ajouts</button><button type="button" id="future-photo-apply" disabled>Confirmer les ajouts vérifiés</button></details><p id="future-photo-status" role="status" aria-live="polite">Aucune copie photo extérieure contrôlée dans cette session.</p></section>
 </div>
 <details class="tour-backup-advanced"><summary>Options avancées · anciens coffres</summary>
 <p>Une copie technique chiffrée dépend de la clé de ce téléphone. Comme le JSON des fiches, elle ne contient pas les photos locales.</p>
@@ -2760,30 +2760,31 @@ function remLinkDays(r){
 let remGuestPhotoBackend=null;
 function importPassationPhotoStore(){return import("./tournee-photo-store.js")}
 async function remGuestReadLocalPhotos(patients,key,autorise){
- const map=new Map(),res={etat:"ok",map,inscrites:0,lisibles:0,illisibles:0};
+ const map=new Map(),res={etat:"ok",map,inscrites:0,lisibles:0,illisibles:0,nonProuvees:0};
  if(!autorise())return {...res,etat:"perime"};
  if(!tqLocalPhotosUsable())return {...res,etat:"indisponible"};
  try{
   const M=await importPassationPhotoStore();
   if(!autorise())return {...res,etat:"perime"};
-  const backend=remGuestPhotoBackend||(remGuestPhotoBackend=M.indexedDbBackend());
+  const backend=remGuestPhotoBackend||(remGuestPhotoBackend=M.indexedDbBackend()),I=await import("./tournee-photo-identity.mjs");
   for(const p of patients){
    if(!autorise())return {...res,etat:"perime"};
    if(typeof p.id!=="string"||!p.id||p.id.includes("\u0000"))return {...res,etat:"indisponible"};
    const prefix=p.id+"\u0000";
    const avant=await backend.keys(prefix);
    if(!autorise())return {...res,etat:"perime"};
-   const local=await M.listLocalPhotos(backend,key,p.id);
+   const verified=await I.listVerifiedLocalPhotos(backend,key,p),local=verified.photos;
    if(!autorise())return {...res,etat:"perime"};
    const apres=await backend.keys(prefix);
    if(!autorise())return {...res,etat:"perime"};
    if(JSON.stringify(avant)!==JSON.stringify(apres))return {...res,etat:"change"};
    const identifiants=new Set(avant), vus=new Set();
    const urls=local.filter(x=>x&&identifiants.has(prefix+x.id)&&!vus.has(x.id)&&typeof x.url==="string"&&x.url.startsWith("data:image/jpeg;base64,")&&(vus.add(x.id),true)).map(x=>x.url);
-   res.inscrites+=avant.length;res.lisibles+=urls.length;res.illisibles+=avant.length-urls.length;
+   const nonProuvees=verified.counts.unproven+verified.counts.mismatch;
+   res.inscrites+=avant.length;res.lisibles+=urls.length;res.nonProuvees+=nonProuvees;res.illisibles+=avant.length-urls.length-nonProuvees;
    if(urls.length)map.set(p.id,urls);
   }
-  if(res.illisibles)res.etat="illisible";
+  if(res.illisibles||res.nonProuvees)res.etat="illisible";
   return res;
  }catch(_){remGuestPhotoBackend=null;return {...res,etat:"indisponible"}}
 }
@@ -2829,7 +2830,7 @@ async function remGuestPreviewOpen(){
   };
   const photos=new Map();
   const autoPhotos=new Map();let skippedPhotos=0,limitePhotos=0;
-  let photoInventaire={etat:"non-demande",inscrites:0,lisibles:0,illisibles:0};
+  let photoInventaire={etat:"non-demande",inscrites:0,lisibles:0,illisibles:0,nonProuvees:0};
   let photoAbandonnee=false;
   const asDataUrl=async u=>{
    if(typeof u!=="string"||!u)return null;
@@ -2844,11 +2845,12 @@ async function remGuestPreviewOpen(){
    }
   };
   if(!sansPhotos){
-   status.textContent="Préparation des photos…";
+   status.textContent="Préparation des photos vérifiées… Les anciennes photos sans association prouvée ne sont jamais transmises automatiquement.";
    const prepare=async()=>{
     photoInventaire=await remGuestReadLocalPhotos(patients,key,()=>!photoAbandonnee&&current());
     if(photoAbandonnee||!current()||photoInventaire.etat==="perime")return false;
     if(photoInventaire.etat==="change")return false;
+    if(photoInventaire.nonProuvees)put(pane,"p",photoInventaire.nonProuvees+" photo(s) sans association prouvée ou avec une identité différente : conservée(s) sur appareil, non transmise(s) automatiquement. Une ancienne photo peut rester lisible dans sa fiche.").className="sub";
     for(const p of patients){
      if(photoAbandonnee||!current())return false;
      // Ne jamais prendre PH (cache d'affichage) comme source sûre de la passation.
@@ -2886,7 +2888,7 @@ async function remGuestPreviewOpen(){
   const inventaireTexte=sansPhotos?"Photos automatiques exclues selon ton choix."
    :photoInventaire.etat==="indisponible"?"Stockage local des photos inaccessible ou inventaire incomplet."
    :photoInventaire.inscrites===0?"0 photo locale inscrite pour ces fiches sur cet appareil."
-   :photoInventaire.inscrites+" photo(s) locale(s) inscrite(s), "+photoInventaire.lisibles+" lisible(s).";
+   :photoInventaire.inscrites+" photo(s) locale(s) inscrite(s) : "+photoInventaire.lisibles+" nouvelle(s) vérifiée(s), "+photoInventaire.nonProuvees+" sans association prouvée ou avec une identité différente (lisibilité non évaluée pour la passation), "+photoInventaire.illisibles+" illisible(s) ou non vérifiable(s).";
   const photoIncomplet=!sansPhotos&&(photoInventaire.etat!=="ok"||skippedPhotos>0||limitePhotos>0);
   let autoConfirme=!photoIncomplet,ticket=0;
   const generate=async()=>{
@@ -2924,7 +2926,7 @@ async function remGuestPreviewOpen(){
      if(!current()||mine!==ticket)return;
      out.replaceChildren();
      const until=new Date(exp).toLocaleString("fr-FR",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});
-    status.textContent="✓ Lien prêt · valable jusqu’au "+until+(result.photos?" · "+result.photos+" photo"+(result.photos>1?"s":""):" · aucune photo")+(result.dropped?" ("+result.dropped+" retirée"+(result.dropped>1?"s":"")+" : lien trop long)":"")+((skippedPhotos+photoInventaire.illisibles)?" · "+(skippedPhotos+photoInventaire.illisibles)+" non lisible(s)":"")+(cap?" · "+cap+" au-delà de 12 par fiche":"")+". "+inventaireTexte+" Envoie-le sur WhatsApp.";
+    status.textContent="✓ Lien prêt · valable jusqu’au "+until+(result.photos?" · "+result.photos+" photo"+(result.photos>1?"s":""):" · aucune photo")+(result.dropped?" ("+result.dropped+" retirée"+(result.dropped>1?"s":"")+" : lien trop long)":"")+(skippedPhotos?" · "+skippedPhotos+" image(s) non utilisable(s) dans le lien":"")+(cap?" · "+cap+" au-delà de 12 par fiche":"")+". "+inventaireTexte+" Envoie-le sur WhatsApp.";
     const box=document.createElement("textarea");box.readOnly=true;box.id="rem-guest-link";box.value=result.link;box.rows=3;box.style.width="100%";box.setAttribute("aria-label","Lien remplaçant");out.append(box);
     const acts=put(out,"div","");acts.className="acts";
     const copy=put(acts,"button","Copier le lien");copy.type="button";copy.className="btn";
@@ -2996,10 +2998,10 @@ async function remGuestPreviewOpen(){
   }
   if(photoIncomplet){
    group.hidden=true;
-   status.textContent=inventaireTexte+" "+lisiblesTotal+" photo(s) utilisable(s). "+(photoInventaire.illisibles+skippedPhotos?photoInventaire.illisibles+skippedPhotos+" non lisible(s). ":"")+(limitePhotos?limitePhotos+" au-delà de 12 par fiche. ":"")+"Aucun lien n'a été créé. Vérifie les photos ou choisis explicitement la suite.";
+   status.textContent=inventaireTexte+" "+lisiblesTotal+" photo(s) vérifiée(s) ou déjà validée(s), utilisable(s). "+(skippedPhotos?skippedPhotos+" image(s) non utilisable(s) dans le lien. ":"")+(limitePhotos?limitePhotos+" au-delà de 12 par fiche. ":"")+"Aucun lien n'a été créé. Vérifie les photos ou choisis explicitement la suite.";
    const retry=put(out,"button","Réessayer");retry.type="button";retry.className="btn ghost";retry.addEventListener("click",()=>{if(current())void remGuestPreviewOpen()});
    if(lisiblesTotal){
-    const partial=put(out,"button","Créer avec les "+lisiblesTotal+" photos lisibles");partial.type="button";partial.className="btn";
+    const partial=put(out,"button","Créer avec les "+lisiblesTotal+" photos vérifiées/validées");partial.type="button";partial.className="btn";
     partial.addEventListener("click",()=>{if(!current())return;autoConfirme=true;group.hidden=false;void generate()});
    }
    const skip=put(out,"button","Créer sans photos automatiques");skip.type="button";skip.className="btn";skip.addEventListener("click",()=>{if(current())void remGuestPreviewOpen(true)});
@@ -3277,7 +3279,7 @@ function pcat(c){return PCAT.find(x=>x[0]===(c||"acces"))}
 function xList(p,c){return(EXTRA[p.id]||[]).filter(x=>x.ok&&(c==="acces"?!x.c:x.c===c)).sort((a,b)=>b.at-a.at)}
 function photosOf(p){return(PH[p.id]||[]).concat(xList(p,"acces").map(x=>x.u))}
 /* --- Photos gardées sur l'appareil (appli hors Claude) : chiffrées avec la clé du coffre --- */
-const LOCALPH={};let LOCALPH_STATE=null,tqPhotoBackend=null;
+const LOCALPH={},LOCALPH_STATUS={};let LOCALPH_STATE=null,tqPhotoBackend=null;
 function tqLocalPhotosUsable(){return !window.TOURNEE_GUEST&&!(window.claude&&window.claude.use)&&!ASSETS&&!PHREF&&secureBooted&&!!secureKey&&typeof indexedDB!=="undefined"}
 function tqEnsureLocalPhotos(force){
  if(!tqLocalPhotosUsable())return Promise.resolve(false);
@@ -3286,7 +3288,7 @@ function tqEnsureLocalPhotos(force){
   const M=await import("./tournee-photo-store.js");
   tqPhotoBackend=tqPhotoBackend||M.indexedDbBackend();
   for(const p of P){
-   const list=await M.listLocalPhotos(tqPhotoBackend,secureKey,p.id);
+   const I=await import('./tournee-photo-identity.mjs'),r=await I.listVerifiedLocalPhotos(tqPhotoBackend,secureKey,p),list=r.photos;LOCALPH_STATUS[p.id]=r.counts;
    if(list.length){LOCALPH[p.id]=list;PH[p.id]=list.map(x=>x.url)}else{delete LOCALPH[p.id];delete PH[p.id]}
   }
   return true;
@@ -3298,17 +3300,19 @@ async function addLocalPhotos(pid,inp){
  if(!files.length)return;
  if(!tqLocalPhotosUsable()){toast("Ajout de photo impossible ici");return}
  toast("Enregistrement de "+files.length+" photo"+(files.length>1?"s":"")+"…");
- let ok=0,fail=0,full=false;
+ let ok=0,fail=0,uncertain=0,full=false;
  try{
   const M=await import("./tournee-photo-store.js");
   tqPhotoBackend=tqPhotoBackend||M.indexedDbBackend();
   for(const f of files){
-   try{await M.addLocalPhoto(tqPhotoBackend,secureKey,pid,await M.fileToJpegDataUrl(f));ok++}
-   catch(e){fail++;if(e instanceof RangeError){full=true;break}}
+   try{const before=P.find(p=>p.id===pid),proof=before&&JSON.stringify([before.id,before.n,before.a]),key=secureKey,gen=secureGen;if(!before||secureConflictDetected)throw Error('Fiche non vérifiée');const dataUrl=await M.fileToJpegDataUrl(f),now=P.find(p=>p.id===pid);if(!now||JSON.stringify([now.id,now.n,now.a])!==proof||secureKey!==key||secureGen!==gen||secureConflictDetected)throw Error('Fiche modifiée');await tqPhotoBackend.keys(pid+"\u0000");const I=await import('./tournee-photo-identity.mjs');if(secureKey!==key||secureGen!==gen||secureConflictDetected)throw Error('Contexte modifié');await I.addVerifiedLocalPhoto({cryptoKey:key,patient:now,url:dataUrl,isContextValid:()=>secureKey===key&&secureGen===gen&&!secureConflictDetected&&JSON.stringify([P.find(p=>p.id===pid)?.id,P.find(p=>p.id===pid)?.n,P.find(p=>p.id===pid)?.a])===proof});ok++}
+   catch(e){if(e?.code==="PHOTO_COMMIT_UNCERTAIN"){uncertain++;break}fail++;if(e instanceof RangeError){full=true;break}}
   }
   await tqEnsureLocalPhotos(true);
  }catch(e){fail=files.length-ok}
- toast(ok?ok+" photo"+(ok>1?"s":"")+" enregistrée"+(ok>1?"s":"")+(fail?" · "+fail+" refusée"+(fail>1?"s":"")+(full?" (12 maximum)":""):""):(full?"12 photos maximum par patient":"Photo non enregistrée"));
+ if(uncertain){toast("Écriture photo incertaine : vérifie la fiche avant de répéter. Rien effacé.");fiche(pid,true);return;}
+ if(ok){const status=document.getElementById("future-photo-status");if(status)status.textContent="Nouvelles photos enregistrées sur cet appareil. Fais une nouvelle copie chiffrée et vérifie le fichier.";}
+ toast(ok?ok+" photo"+(ok>1?"s":"")+" enregistrée"+(ok>1?"s":"")+" sur cet appareil · copie externe à faire"+(fail?" · "+fail+" refusée"+(fail>1?"s":""):""):(full?"Limite 12 nouvelles / 24 entrées conservées par fiche. Rien effacé.":"Photo non enregistrée"));
  fiche(pid,true);
 }
 async function localPhotoDel(pid,id){
@@ -3317,14 +3321,21 @@ async function localPhotoDel(pid,id){
  catch(e){toast("Suppression impossible")}
  fiche(pid,true);
 }
+async function tqReviewLegacyPhotos(button,pid){
+ if(!button||button.disabled||!tqLocalPhotosUsable())return;const target=button.nextElementSibling,p=P.find(x=>x.id===pid),key=secureKey,gen=secureGen;if(!target||!p)return;button.disabled=true;target.textContent='Lecture locale des anciennes photos…';
+ try{const before=JSON.stringify([p.id,p.n,p.a]),I=await import('./tournee-photo-identity.mjs'),M=await import('./tournee-photo-store.js');tqPhotoBackend=tqPhotoBackend||M.indexedDbBackend();const r=await I.reviewLegacyLocalPhotos(tqPhotoBackend,key,p),current=P.find(x=>x.id===pid);if(!target.isConnected||secureKey!==key||secureGen!==gen||!current||JSON.stringify([current.id,current.n,current.a])!==before||secureConflictDetected)return;target.replaceChildren();const hint=document.createElement('p');hint.textContent=r.photos.length+' photo(s) ancienne(s) lisible(s), '+r.unreadable+' illisible(s). Ancien identifiant local seulement : vérifie visuellement leur origine. Aucun transfert, association ou modification automatique.';target.append(hint);for(const row of r.photos){const img=document.createElement('img');img.src=row.url;img.alt='Ancienne photo locale non vérifiée';img.loading='lazy';img.style.maxWidth='100%';img.addEventListener('click',()=>zoom(row.url));target.append(img)}}catch{target.textContent='Anciennes photos non vérifiables ici. Rien effacé.'}finally{button.disabled=false}
+}
 function localPhotoManage(p){
- const L=LOCALPH[p.id]||[];
- if(!L.length||!tqLocalPhotosUsable())return"";
- return `<details class="hst" style="margin-top:8px"><summary>Photos de cet appareil (${L.length}) · supprimer</summary><div class="pgr">${L.map(x=>`<figure><img loading="lazy" decoding="async" src="${x.url}" alt="" onclick="zoom(this.src)"><figcaption><button class="lnk" onclick="localPhotoDel('${p.id}','${x.id}')">Supprimer</button></figcaption></figure>`).join("")}</div></details>`
+ const L=LOCALPH[p.id]||[],S=LOCALPH_STATUS[p.id],unknown=S?S.total-S.verified:0;
+ if(!tqLocalPhotosUsable())return"";
+ const warning=unknown?`<p class="warnbox">${unknown} ancienne(s) photo(s) sans association prouvée ou non vérifiable(s), conservée(s) sur cet appareil. Non utilisées comme identité prouvée ni transmises automatiquement. Tu peux reprendre les photos de cette fiche sans effacer les anciennes.</p>${S.unproven?`<button class="btn ghost" type="button" data-legacy-pid="${esc(p.id)}" onclick="tqReviewLegacyPhotos(this,this.dataset.legacyPid)">Voir les anciennes photos locales (${S.unproven}) · identité non prouvée</button><div class="legacy-photo-review" role="status" aria-live="polite"></div>`:""}`:"";
+ const backup=L.length?`<p><button class="btn ghost" type="button" onclick="openTourRecovery()">Protéger mes nouvelles photos</button></p>`:"";
+ if(!L.length)return warning;
+ return warning+backup+`<details class="hst" style="margin-top:8px"><summary>Photos de cet appareil (${L.length}) · supprimer</summary><div class="pgr">${L.map(x=>`<figure><img loading="lazy" decoding="async" src="${x.url}" alt="" onclick="zoom(this.src)"><figcaption><button class="lnk" onclick="localPhotoDel('${p.id}','${x.id}')">Supprimer</button></figcaption></figure>`).join("")}</div></details>`
 }
 try{tqEnsureLocalPhotos()}catch(_){}
 function shrink(file,max,q){max=max||1000;q=q||.72;return new Promise((ok,ko)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):ko(),"image/jpeg",q)};img.onerror=ko;img.src=u})}
-function photoAdd(p){return ASSETS&&PHREF?`<button class="btn ghost upl" onclick="PNOTE='';photoPick('${p.id}')">📷 Ajouter une photo ou un document</button>`:tqLocalPhotosUsable()?`<div class="acts"><label class="btn upl" style="flex:1;justify-content:center">📷 Prendre<input type="file" accept="image/*" capture="environment" hidden onchange="addLocalPhotos('${p.id}',this)"></label><label class="btn ghost upl" style="flex:1;justify-content:center">🖼 Galerie<input type="file" accept="image/*" multiple hidden onchange="addLocalPhotos('${p.id}',this)"></label></div><div class="sub" style="margin-top:6px">Gardées chiffrées sur ce téléphone (12 max). Elles partent toutes seules dans le lien remplaçant.</div>`:`<div class="sub">Ajout de photos : disponible depuis le lien de l'appli.</div>`}
+function photoAdd(p){return ASSETS&&PHREF?`<button class="btn ghost upl" onclick="PNOTE='';photoPick('${p.id}')">📷 Ajouter une photo ou un document</button>`:tqLocalPhotosUsable()?`<div class="acts"><label class="btn upl" style="flex:1;justify-content:center">📷 Prendre<input type="file" accept="image/*" capture="environment" hidden onchange="addLocalPhotos('${p.id}',this)"></label><label class="btn ghost upl" style="flex:1;justify-content:center">🖼 Galerie<input type="file" accept="image/*" multiple hidden onchange="addLocalPhotos('${p.id}',this)"></label></div><div class="sub" style="margin-top:6px">Nouvelles photos vérifiées, gardées chiffrées sur ce téléphone (12 max). Elles sont proposées automatiquement dans le lien remplaçant. Les anciennes photos sans association prouvée restent locales ; tu peux choisir des photos explicitement pour le lien. Les photos déjà validées via partage restent proposées.</div>`:`<div class="sub">Ajout de photos : disponible depuis le lien de l'appli.</div>`}
 function photoPick(pid,c){if(c)PC=c;const p=P.find(x=>x.id===pid);document.getElementById("pki").innerHTML=`<div class="grab"></div><h3>Photo · ${esc(p.n.split(" ")[0])}</h3><div class="chips" style="flex-wrap:wrap;padding-bottom:8px">${PCAT.map(([k,e,l])=>`<button class="chip ${PC===k?"on":""}" style="flex:1 1 45%;padding:11px 0;flex-direction:row;gap:6px;justify-content:center" onclick="photoPick('${pid}','${k}')">${e} ${l}</button>`).join("")}</div>
  <label class="fl">${PC==="soin"?"Localisation et dimensions":"Légende (facultatif)"}<input type="search" id="phn" value="${esc(PNOTE)}" oninput="PNOTE=this.value" placeholder="${PC==="soin"?"Ex. talon droit, 3×2 cm, fibrine":PC==="doc"?"Ex. CR d'hospitalisation, ordonnance":"Ex. matériel, environnement"}"></label>
  <div class="acts" style="margin-top:10px"><label class="btn upl" style="flex:1;justify-content:center">📷 Prendre<input type="file" accept="image/*" capture="environment" hidden onchange="addPhoto('${pid}',this)"></label><label class="btn ghost upl" style="flex:1;justify-content:center">🖼 Galerie<input type="file" accept="image/*" multiple hidden onchange="addPhoto('${pid}',this)"></label></div>
@@ -3604,7 +3615,8 @@ function impShow(){const{ok,ko}=IMPR;document.getElementById("pki").innerHTML=`<
  <div class="acts" style="margin-top:12px"><button class="btn" style="flex:1;justify-content:center" onclick="impApply(false)">Ajouter à ma liste</button><button class="btn ghost" id="impRep" onclick="impApply(true,this)">Remplacer ma liste</button></div>`:`<div class="sub">Rien à importer. Corrige le fichier puis recommence.</div>`}`;document.getElementById("pk").classList.add("on")}
 async function impApply(rep,b){if(!IMPR||!IMPR.ok.length)return;if(rep&&!b.dataset.c){b.dataset.c=1;b.textContent="Confirmer : efface la liste actuelle";setTimeout(()=>{if(b.isConnected){b.dataset.c="";b.textContent="Remplacer ma liste"}},4000);return}
  const prev=P;P=rep?IMPR.ok.slice():P.concat(IMPR.ok);const n=IMPR.ok.length;if(await cfgSave(n+" patient"+(n>1?"s":"")+" importé"+(n>1?"s":""))){IMPR=null;closePk();render()}else P=prev}
-</script><script src="./tournee-photo-diagnostic-ui.js"></script>
+</script><script src="./tournee-photo-diagnostic-ui-v2.js"></script>
+<script src="./tournee-photo-future-ui.js"></script>
 <script>
 'use strict';
 /* Data never bundled with this public source. Decrypt on this device only. */
