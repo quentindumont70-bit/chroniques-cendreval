@@ -2756,6 +2756,36 @@ function remLinkDays(r){
  if(!r||![r.a,r.z].every(d=>typeof d==="string"&&ISO.test(d)&&!Number.isNaN(DT(d).valueOf())&&iso(DT(d))===d)||r.z<r.a||r.z>addD(r.a,13))return null;
  return mkPer(r.a,r.z);
 }
+let remGuestPhotoBackend=null;
+function importPassationPhotoStore(){return import("./tournee-photo-store.js")}
+async function remGuestReadLocalPhotos(patients,key,autorise){
+ const map=new Map(),res={etat:"ok",map,inscrites:0,lisibles:0,illisibles:0};
+ if(!autorise())return {...res,etat:"perime"};
+ if(!tqLocalPhotosUsable())return {...res,etat:"indisponible"};
+ try{
+  const M=await importPassationPhotoStore();
+  if(!autorise())return {...res,etat:"perime"};
+  const backend=remGuestPhotoBackend||(remGuestPhotoBackend=M.indexedDbBackend());
+  for(const p of patients){
+   if(!autorise())return {...res,etat:"perime"};
+   if(typeof p.id!=="string"||!p.id||p.id.includes("\u0000"))return {...res,etat:"indisponible"};
+   const prefix=p.id+"\u0000";
+   const avant=await backend.keys(prefix);
+   if(!autorise())return {...res,etat:"perime"};
+   const local=await M.listLocalPhotos(backend,key,p.id);
+   if(!autorise())return {...res,etat:"perime"};
+   const apres=await backend.keys(prefix);
+   if(!autorise())return {...res,etat:"perime"};
+   if(JSON.stringify(avant)!==JSON.stringify(apres))return {...res,etat:"change"};
+   const identifiants=new Set(avant), vus=new Set();
+   const urls=local.filter(x=>x&&identifiants.has(prefix+x.id)&&!vus.has(x.id)&&typeof x.url==="string"&&x.url.startsWith("data:image/jpeg;base64,")&&(vus.add(x.id),true)).map(x=>x.url);
+   res.inscrites+=avant.length;res.lisibles+=urls.length;res.illisibles+=avant.length-urls.length;
+   if(urls.length)map.set(p.id,urls);
+  }
+  if(res.illisibles)res.etat="illisible";
+  return res;
+ }catch(_){remGuestPhotoBackend=null;return {...res,etat:"indisponible"}}
+}
 async function remGuestPreviewOpen(){
  const record=REMPS[RSEL], dates=remLinkDays(record), sansPhotos=arguments[0]===true;
  const blocage= !dates?"Choisis un remplacement de 1 à 14 jours."
@@ -2797,7 +2827,8 @@ async function remGuestPreviewOpen(){
    return ok;
   };
   const photos=new Map();
-  const autoPhotos=new Map();let skippedPhotos=0;
+  const autoPhotos=new Map();let skippedPhotos=0,limitePhotos=0;
+  let photoInventaire={etat:"non-demande",inscrites:0,lisibles:0,illisibles:0};
   let photoAbandonnee=false;
   const asDataUrl=async u=>{
    if(typeof u!=="string"||!u)return null;
@@ -2814,13 +2845,16 @@ async function remGuestPreviewOpen(){
   if(!sansPhotos){
    status.textContent="Préparation des photos…";
    const prepare=async()=>{
-    await tqEnsureLocalPhotos();
-    if(photoAbandonnee||!current())return false;
+    photoInventaire=await remGuestReadLocalPhotos(patients,key,()=>!photoAbandonnee&&current());
+    if(photoAbandonnee||!current()||photoInventaire.etat==="perime")return false;
+    if(photoInventaire.etat==="change")return false;
     for(const p of patients){
      if(photoAbandonnee||!current())return false;
-     const all=[...(photosOf(p)||[]),...(EXTRA[p.id]||[]).filter(x=>x&&x.ok&&x.c).sort((a,b)=>b.at-a.at).map(x=>x.u)];
-     const own=[];
-     for(const u of [...new Set(all)].slice(0,12)){
+     // Ne jamais prendre PH (cache d'affichage) comme source sûre de la passation.
+     const all=[...(photoInventaire.map.get(p.id)||[]),...(EXTRA[p.id]||[]).filter(x=>x&&x.ok&&typeof x.u==="string").sort((a,b)=>b.at-a.at).map(x=>x.u)];
+     const uniques=[...new Set(all)],own=[];
+     limitePhotos+=Math.max(0,uniques.length-12);
+     for(const u of uniques.slice(0,12)){
       if(photoAbandonnee||!current())return false;
       const d=await asDataUrl(u);
       if(photoAbandonnee||!current())return false;
@@ -2835,8 +2869,8 @@ async function remGuestPreviewOpen(){
     const ready=await Promise.race([prepare(),new Promise(resolve=>{timer=setTimeout(()=>resolve(false),12000)})]);
     if(!current())return;
     if(!ready){
-     photoAbandonnee=true;
-     status.textContent="Les photos ne répondent pas. Aucun lien n’a été créé. Tu peux réessayer, ou choisir explicitement un lien sans aucune photo automatique.";
+     photoAbandonnee=true;remGuestPhotoBackend=null;
+     status.textContent="Le stockage des photos ne répond pas, ou a changé. Aucun lien n’a été créé. Tu peux réessayer, ou choisir explicitement un lien sans aucune photo automatique.";
      const retry=put(out,"button","Réessayer");retry.type="button";retry.className="btn ghost";
      retry.addEventListener("click",()=>{if(current())void remGuestPreviewOpen()});
      const skip=put(out,"button","Créer sans photos automatiques");skip.type="button";skip.className="btn";
@@ -2847,13 +2881,19 @@ async function remGuestPreviewOpen(){
   }else{
    put(pane,"p","Lien créé sans les photos automatiques, selon ton choix. Vérifie si des accès ou consignes doivent être transmis séparément.").className="sub";
   }
-  let ticket=0;
+  const lisiblesTotal=[...autoPhotos.values()].reduce((n,L)=>n+L.length,0);
+  const inventaireTexte=sansPhotos?"Photos automatiques exclues selon ton choix."
+   :photoInventaire.etat==="indisponible"?"Stockage local des photos inaccessible ou inventaire incomplet."
+   :photoInventaire.inscrites===0?"0 photo locale inscrite pour ces fiches sur cet appareil."
+   :photoInventaire.inscrites+" photo(s) locale(s) inscrite(s), "+photoInventaire.lisibles+" lisible(s).";
+  const photoIncomplet=!sansPhotos&&(photoInventaire.etat!=="ok"||skippedPhotos>0||limitePhotos>0);
+  let autoConfirme=!photoIncomplet,ticket=0;
   const generate=async()=>{
    const mine=++ticket;
-   if(!current())return;
+   if(!current()||!autoConfirme)return;
    status.textContent="Création du lien sur ce téléphone…";out.replaceChildren();
    try{
-    const {buildPassationLink,pickState,pickPatient,defaultExpiry,shrinkDataUrl}=await importPassationLink();
+    const {buildPassationLink,pickState,pickPatient,defaultExpiry,shrinkDataUrl,openPassation}=await importPassationLink();
     if(!current()||mine!==ticket)return;
     const source={};
     for(const k of TOUR_STORE.keys())if(k.startsWith("tidel_"))source[k]=TOUR_STORE.getItem(k);
@@ -2864,27 +2904,58 @@ async function remGuestPreviewOpen(){
     state.tidel_ordos=JSON.stringify(Array.isArray(ordos)?ordos.filter(o=>o&&ids.has(o.pid)&&!o.done):[]);
     if(record.qui)state.tidel_who=JSON.stringify(String(record.qui).slice(0,40));
     const exp=defaultExpiry(dates[dates.length-1]);
-    const merged={};
-    for(const [id,list] of autoPhotos)merged[id]=[...list];
-    for(const [id,list] of photos)(merged[id]=merged[id]||[]).push(...list);
+    const merged={},attendus={};let cap=0;
+    for(const p of patients){
+     // Les photos manuellement choisies passent d'abord; les doublons ne comptent qu'une fois.
+     const all=[...new Set([...(photos.get(p.id)||[]),...(autoPhotos.get(p.id)||[])])];
+     attendus[p.id]=all.length;cap+=Math.max(0,all.length-12);if(all.length)merged[p.id]=all.slice(0,12);
+    }
+    const nombreAttendu=Object.values(merged).reduce((n,L)=>n+L.length,0);
     const result=await buildPassationLink({days:dates,exp,on,state,photos:merged},{base:location.href.split("#")[0],shrinkPhoto:shrinkDataUrl});
     if(!current()||mine!==ticket)return;
-    const until=new Date(exp).toLocaleString("fr-FR",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});
-    status.textContent="✓ Lien prêt · valable jusqu’au "+until+(result.photos?" · "+result.photos+" photo"+(result.photos>1?"s":""):" · aucune photo")+(result.dropped?" ("+result.dropped+" retirée"+(result.dropped>1?"s":"")+" : lien trop long)":"")+(skippedPhotos?" · "+skippedPhotos+" non lisible"+(skippedPhotos>1?"s":""):"")+". Envoie-le sur WhatsApp.";
+    if(nombreAttendu>0&&!result.photos){
+     status.textContent="Aucune des photos proposées n'a pu entrer dans le lien. Aucun lien sans photo n'a été affiché. Réessaie, retire les photos choisies ou choisis explicitement sans photos automatiques.";
+     const retry=put(out,"button","Réessayer");retry.type="button";retry.className="btn ghost";retry.addEventListener("click",()=>{if(current())void remGuestPreviewOpen()});
+     const skip=put(out,"button","Créer sans photos automatiques");skip.type="button";skip.className="btn";skip.addEventListener("click",()=>{if(current())void remGuestPreviewOpen(true)});
+     return;
+    }
+    const reveler=()=>{
+     if(!current()||mine!==ticket)return;
+     out.replaceChildren();
+     const until=new Date(exp).toLocaleString("fr-FR",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});
+    status.textContent="✓ Lien prêt · valable jusqu’au "+until+(result.photos?" · "+result.photos+" photo"+(result.photos>1?"s":""):" · aucune photo")+(result.dropped?" ("+result.dropped+" retirée"+(result.dropped>1?"s":"")+" : lien trop long)":"")+((skippedPhotos+photoInventaire.illisibles)?" · "+(skippedPhotos+photoInventaire.illisibles)+" non lisible(s)":"")+(cap?" · "+cap+" au-delà de 12 par fiche":"")+". "+inventaireTexte+" Envoie-le sur WhatsApp.";
     const box=document.createElement("textarea");box.readOnly=true;box.id="rem-guest-link";box.value=result.link;box.rows=3;box.style.width="100%";box.setAttribute("aria-label","Lien remplaçant");out.append(box);
     const acts=put(out,"div","");acts.className="acts";
     const copy=put(acts,"button","Copier le lien");copy.type="button";copy.className="btn";
     copy.addEventListener("click",async()=>{
-     if(!current())return;
+     if(!current()||mine!==ticket)return;
      try{await navigator.clipboard.writeText(result.link);toast("Lien copié")}
      catch(_){box.focus();box.select();try{document.execCommand("copy");toast("Lien copié")}catch(e){toast("Sélectionne le lien puis copie-le")}}
     });
     if(navigator.share){
      const share=put(acts,"button","Partager…");share.type="button";share.className="btn ghost";
-     share.addEventListener("click",()=>{if(!current())return;navigator.share({title:"Tournée",text:"Tournée du "+span+" (lecture seule)",url:result.link}).catch(()=>{})});
+     share.addEventListener("click",()=>{if(!current()||mine!==ticket)return;navigator.share({title:"Tournée",text:"Tournée du "+span+" (lecture seule)",url:result.link}).catch(()=>{})});
     }
     const look=put(acts,"button","Voir comme le remplaçant");look.type="button";look.className="btn ghost";
-    look.addEventListener("click",()=>{if(!current())return;window.open(result.link,"_blank","noopener")});
+    look.addEventListener("click",()=>{if(!current()||mine!==ticket)return;window.open(result.link,"_blank","noopener")});
+    };
+    if(result.photos<nombreAttendu||cap){
+     const packet=await openPassation(result.link);
+     if(!current()||mine!==ticket)return;
+     const voulu=Object.values(attendus).reduce((n,c)=>n+c,0);
+     status.textContent="Le lien ne contient que "+result.photos+" photo(s) sur "+voulu+" proposées. Aucun lien n'est affiché tant que tu ne confirmes pas ce résultat partiel.";
+     const differences=put(out,"ul","");
+     for(const p of patients){
+      if(!attendus[p.id])continue;
+      const n=(packet.photos[p.id]||[]).length;
+      put(differences,"li",String(p.n).replace(/<[^>]+>/g,"")+" : "+n+"/"+attendus[p.id]+" photo(s)");
+     }
+     put(out,"p","La limite de taille ou le format de certaines photos peut empêcher leur inclusion. Tu peux raccourcir la période, modifier tes choix ou accepter volontairement ce sous-ensemble.").className="sub";
+     const accepter=put(out,"button","Accepter ce lien partiel");accepter.type="button";accepter.className="btn ghost";
+     accepter.addEventListener("click",reveler);
+     return;
+    }
+    reveler();
    }catch(e){if(current()&&mine===ticket)status.textContent=e&&e.message?e.message:"Lien non créé. Aucune donnée n’a été partagée."}
   };
   // Photo d'entrée facultative : le lien se recrée tout seul après chaque ajout ou retrait.
@@ -2921,6 +2992,17 @@ async function remGuestPreviewOpen(){
     if(refused)put(photoPane,"p",refused+" photo"+(refused>1?"s":"")+" non ajoutée"+(refused>1?"s":"")+". Utilise des fichiers JPEG, PNG ou WebP de moins de 4 Mo.");
     generate();
    });
+  }
+  if(photoIncomplet){
+   group.hidden=true;
+   status.textContent=inventaireTexte+" "+lisiblesTotal+" photo(s) utilisable(s). "+(photoInventaire.illisibles+skippedPhotos?photoInventaire.illisibles+skippedPhotos+" non lisible(s). ":"")+(limitePhotos?limitePhotos+" au-delà de 12 par fiche. ":"")+"Aucun lien n'a été créé. Vérifie les photos ou choisis explicitement la suite.";
+   const retry=put(out,"button","Réessayer");retry.type="button";retry.className="btn ghost";retry.addEventListener("click",()=>{if(current())void remGuestPreviewOpen()});
+   if(lisiblesTotal){
+    const partial=put(out,"button","Créer avec les "+lisiblesTotal+" photos lisibles");partial.type="button";partial.className="btn";
+    partial.addEventListener("click",()=>{if(!current())return;autoConfirme=true;group.hidden=false;void generate()});
+   }
+   const skip=put(out,"button","Créer sans photos automatiques");skip.type="button";skip.className="btn";skip.addEventListener("click",()=>{if(current())void remGuestPreviewOpen(true)});
+   return;
   }
   await generate();
  }catch(_){if(pane.isConnected)pane.textContent="Lien indisponible. Aucune donnée n’a été partagée."}
@@ -4350,6 +4432,16 @@ document.getElementById('tour-saved-status').textContent='Import JSON disponible
    Seul l'onglet garde le lien (sessionStorage) pour survivre à un rechargement. */
 const GUEST_TAB_KEY='tournee-passation-lien';
 const GUEST_EXPIRED='Ce lien a expiré. Demande un nouveau lien si besoin.';
+let guestReopening=false;
+window.addEventListener('hashchange',()=>{
+ if(!window.TOURNEE_GUEST_MODE||guestReopening||!/^#t3\./.test(location.hash))return;
+ // Une nouvelle passation dans le même onglet n'est pas le même coffre.
+ // Fermer l'ancienne vue avant de relancer le démarrage et sa vérification cryptographique.
+ guestReopening=true;
+ tourneeGuestStop('Ouverture de la nouvelle passation…');
+ location.reload();
+});
+
 function tourneeGuestFragment(){
  if(/^#t\d+\./.test(location.hash))return location.hash.slice(1);
  try{const saved=sessionStorage.getItem(GUEST_TAB_KEY);return saved&&/^t3\./.test(saved)?saved:null}catch(e){return null}
@@ -4378,9 +4470,11 @@ async function tourneeGuestBoot(fragment){
  try{
   const {openPassation}=await import('./tournee-passation-link.js');
   const g=await openPassation(fragment);
+  if(guestReopening)return;
   try{sessionStorage.setItem(GUEST_TAB_KEY,fragment)}catch(e){}
   tourneeGuestStart(g);
  }catch(e){
+  if(guestReopening)return;
   if(e&&e.expired)tourneeGuestStop(GUEST_EXPIRED);
   else tourneeGuestStop(/^t[0-2]\./.test(fragment)?'Ce lien vient d’une ancienne version. Demande un nouveau lien.':'Lien incomplet ou modifié. Il a peut-être été coupé en route.',true);
  }
