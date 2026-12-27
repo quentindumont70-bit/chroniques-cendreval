@@ -59,8 +59,8 @@ footer{padding-top:26px;padding-bottom:34px;font-size:12px}
 <script id="diagnostic-script">
 (function(){
 'use strict';
-const CACHE_NAME='big-cthu-public-v2-v383';
-const REQUIRED=['tournee-complete.html','tournee-demarrage.html','tournee-controle-iphone.html'];
+const CACHE_NAME='big-cthu-public-v2-v384';
+const REQUIRED=['tournee-complete.html','tournee-demarrage.html','tournee-controle-iphone.html','tournee-passation-scope-v4.js','tournee-photo-diagnostic.js','tournee-photo-diagnostic-ui.js'];
 function show(id,value){document.getElementById(id).textContent=value}
 async function checkOfflineShell(){
  const result=document.getElementById('result');
@@ -86,14 +86,14 @@ async function checkOfflineShell(){
    return !!(response&&response.ok);
   }));
   const count=flags.filter(Boolean).length;
-  show('shell',count+' / '+REQUIRED.length+' pages en cache');
+  show('shell',count+' / '+REQUIRED.length+' ressources publiques en cache');
   if(count===REQUIRED.length&&controlled){
    result.dataset.state='ready';
-   result.textContent='Pages publiques en cache et service actif. Étape suivante : essai réel en mode avion depuis ton icône habituelle.';
+   result.textContent='Ressources publiques en cache et service actif. Étape suivante : essai réel en mode avion depuis ton icône habituelle.';
    return {ready:true,reason:'public-shell'};
   }
   result.dataset.state='attention';
-  result.textContent=count<REQUIRED.length?'Certaines pages manquent dans le cache. Vérifie en ligne avant de compter sur l’accès hors ligne.':'Pages présentes, mais service non actif sur cet écran. Recommence dans l’application installée après avoir validé toute saisie.';
+  result.textContent=count<REQUIRED.length?'Certaines ressources publiques manquent dans le cache. Vérifie en ligne avant de compter sur l’accès hors ligne.':'Ressources présentes, mais service non actif sur cet écran. Recommence dans l’application installée après avoir validé toute saisie.';
   return {ready:false,reason:count<REQUIRED.length?'incomplete-cache':'not-controlled'};
  }catch(error){
   show('shell','Vérification indisponible');
