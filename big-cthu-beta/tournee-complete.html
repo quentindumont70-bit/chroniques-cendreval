@@ -1225,7 +1225,7 @@ function openPk(){renderPk();document.getElementById("pk").classList.add("on")}
 (function(){let x0=0,y0=0,on=0;const el=document.getElementById("pk");
 el.addEventListener("touchstart",e=>{on=el.classList.contains("on")&&el.querySelector(".gd .dots")&&typeof gi==="number";if(!on)return;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
 el.addEventListener("touchend",e=>{if(!on)return;on=0;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(dy>70&&dy>Math.abs(dx)*1.2){closePk();return}if(Math.abs(dx)<45||Math.abs(dx)<Math.abs(dy)*1.3)return;if(dx<0&&gi<GUIDE.length-1)guide(gi+1);else if(dx>0&&gi>0)guide(gi-1)},{passive:true})})();
-function closePk(){const k=document.getElementById("pk");if(k.classList.contains("on")&&k.querySelector(".gd .dots")){st.set("guided",1);st.set("news",NEWS)}k.classList.remove("on");if(k.querySelector("#rem-edit-title"))remEditTarget=null;if(k.querySelector("#rem-preview-title,#rem-edit-title"))document.getElementById("pki").replaceChildren()}
+function closePk(){const k=document.getElementById("pk");if(k.querySelector("#tour-photo-lot-title")){if(tourPhotoLotController?.isBusy()){toast("Enregistrement des photos en cours.");return}tourPhotoLotController?.dispose();tourPhotoLotController=null;document.getElementById("pki").replaceChildren()}if(k.classList.contains("on")&&k.querySelector(".gd .dots")){st.set("guided",1);st.set("news",NEWS)}k.classList.remove("on");if(k.querySelector("#rem-edit-title"))remEditTarget=null;if(k.querySelector("#rem-preview-title,#rem-edit-title"))document.getElementById("pki").replaceChildren()}
 function renderPk(){
  const cur=st.get("theme","auto"), fs=st.get("fs",100);
  document.getElementById("pki").innerHTML=`<div class="grab"></div><h3>Ambiance</h3><p class="tq-theme-help">Medical Ops est une présentation facultative. Tu peux revenir à Lagon ou Nuit à tout moment, sans déplacer les dossiers.</p><div class="tg">${THEMES.map(([id,n,d,bg,ac,cd])=>`<button type="button" class="tc ${id===cur?"on":""}" aria-pressed="${id===cur}" onclick="setTheme('${id}')"><div class="pv" style="background:${bg}"><i style="background:${cd};--x:${ac};box-shadow:0 0 0 1px rgba(127,127,127,.2)"></i><b style="position:absolute;top:8px;left:8px;width:18px;height:18px;border-radius:50%;background:${ac}"></b></div><span>${n}<em>${d}</em></span></button>`).join("")}</div>
@@ -1381,7 +1381,7 @@ function openTourLabBatch(){
  };
  draw();selectionCount();document.getElementById("pk").classList.add("on");
 }
-function viewPat(){return `<section class="tq-patient-create" aria-label="Gestion des patients"><button type="button" class="tq-patient-create-button" onclick="editP()">＋ Nouveau patient</button><p>Créer une fiche complète : premier passage, horaire, accès et soins.</p><button class="btn ghost" style="min-height:44px" type="button" onclick="openTourLabBatch()">🧪 Renseigner les labos</button></section><input type="search" placeholder="Nom, labo, rue, soin…" aria-label="Rechercher dans toutes les fiches" value="${esc(q)}" oninput="q=this.value;document.getElementById('pl').innerHTML=patList()"><div class="filters">${FL.map(([k,l])=>`<button class="${flt===k?"on":""}" onclick="flt='${k}';render()">${l}</button>`).join("")}</div><div id="pl">${patList()}</div>`}
+function viewPat(){return `<section class="tq-patient-create" aria-label="Gestion des patients"><button type="button" class="tq-patient-create-button" onclick="editP()">＋ Nouveau patient</button><p>Créer une fiche complète : premier passage, horaire, accès et soins.</p>${typeof tqLocalPhotosUsable==="function"&&tqLocalPhotosUsable()&&typeof secureConflictDetected!=="undefined"&&!secureConflictDetected?`<button class="btn ghost" style="min-height:44px" type="button" onclick="openTourPhotoLot()">📷 Ajouter plusieurs photos</button>`:""}<button class="btn ghost" style="min-height:44px" type="button" onclick="openTourLabBatch()">🧪 Renseigner les labos</button></section><input type="search" placeholder="Nom, labo, rue, soin…" aria-label="Rechercher dans toutes les fiches" value="${esc(q)}" oninput="q=this.value;document.getElementById('pl').innerHTML=patList()"><div class="filters">${FL.map(([k,l])=>`<button class="${flt===k?"on":""}" onclick="flt='${k}';render()">${l}</button>`).join("")}</div><div id="pl">${patList()}</div>`}
 function psortOf(){return st.get("psort","manual")}
 function psortSet(v){st.set("psort",v);render()}
 function ageDays(p){const b=naisOf(p);if(!b)return null;return (Date.now()-new Date(b+"T12:00:00").getTime())/864e5}
@@ -3294,6 +3294,36 @@ function tqEnsureLocalPhotos(force){
   return true;
  })().then(v=>{try{softRender()}catch(_){}return v},()=>false);
  return LOCALPH_STATE;
+}
+var tourPhotoLotController=null;
+async function openTourPhotoLot(){
+ if(!tqLocalPhotosUsable()||secureConflictDetected){toast("Ajout groupé indisponible : vérifie la Tournée titulaire et son coffre.");return}
+ const host=document.getElementById("pki"),key=secureKey,generation=secureGen;
+ host.replaceChildren();const container=document.createElement("div");host.append(container);
+ const placeholder=document.createElement("h3");placeholder.id="tour-photo-lot-title";placeholder.textContent="Préparation de l’ajout groupé…";container.append(placeholder);
+ document.getElementById("pk").classList.add("on");
+ const guard=()=>container.isConnected&&document.getElementById("pk").classList.contains("on")&&tqLocalPhotosUsable()&&!secureConflictDetected&&secureKey===key&&secureGen===generation;
+ try{
+  const [UI,M,V]=await Promise.all([import("./tournee-photo-lot-ui.mjs"),import("./tournee-photo-store.js"),import("./tournee-photo-identity.mjs")]);
+  if(!guard())return;
+  const backend=M.indexedDbBackend();
+  const decode=async file=>{let timer;try{return await Promise.race([M.fileToJpegDataUrl(file),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("Image illisible ou préparation trop longue.")),15000)})])}finally{clearTimeout(timer)}};
+  container.replaceChildren();tourPhotoLotController=UI.mountPhotoLot(container,{
+   getPatients:()=>P,
+   contextValid:guard,
+   decode,
+   write:async ({patient,url,isContextValid})=>{
+    if(!guard()||!isContextValid())throw Error("Contexte modifié.");
+    await backend.keys(patient.id+"\u0000");
+    if(!guard()||!isContextValid())throw Error("Contexte modifié.");
+    // Provenance/unique ID/capacity verified transactionally by the independent writer.
+    return V.addVerifiedLocalPhoto({cryptoKey:key,patient,url,isContextValid:()=>guard()&&isContextValid()});
+   },
+   onClose:()=>{tourPhotoLotController=null;container.remove();closePk()},
+   onProtect:()=>{const allowed=guard();tourPhotoLotController=null;container.remove();closePk();if(allowed&&tqLocalPhotosUsable()&&!secureConflictDetected&&secureKey===key&&secureGen===generation)openTourRecovery()},
+   afterCommit:async()=>{if(guard())await tqEnsureLocalPhotos(true)}
+  });
+ }catch(_){if(guard()){const msg=document.createElement("p");msg.textContent="L’ajout groupé vérifié n’est pas disponible. Aucune photo enregistrée.";placeholder.textContent="Ajout groupé indisponible";container.replaceChildren(placeholder,msg)}}
 }
 async function addLocalPhotos(pid,inp){
  const files=[...(inp.files||[])];inp.value="";
