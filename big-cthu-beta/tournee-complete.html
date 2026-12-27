@@ -2757,8 +2757,20 @@ function remLinkDays(r){
  return mkPer(r.a,r.z);
 }
 async function remGuestPreviewOpen(){
- const record=REMPS[RSEL], dates=remLinkDays(record);
- if(!dates||CFG.ref||!secureBooted||!secureKey||secureConflictDetected)return;
+ const record=REMPS[RSEL], dates=remLinkDays(record), sansPhotos=arguments[0]===true;
+ const blocage= !dates?"Choisis un remplacement de 1 à 14 jours."
+  :CFG.ref?"Ce lien ne peut être créé que depuis ta Tournée titulaire."
+  :secureConflictDetected?"Conflit de sauvegarde : ne ferme pas la page et ne supprime rien. Vérifie le bandeau de sauvegarde avant de créer un lien."
+  :!secureBooted||!secureKey?"Le coffre de la Tournée n’est pas disponible. Vérifie que tu es bien dans ta Tournée titulaire déverrouillée. Ne réinitialise rien."
+  :"";
+ if(blocage){
+  const host=document.getElementById("pki");
+  host.innerHTML='<div class="grab"></div><h3 id="rem-preview-title" tabindex="-1">Lien remplaçant indisponible</h3><div id="rem-guest-content" role="alert"></div><button type="button" class="btn ghost" onclick="closePk()">Fermer</button>';
+  document.getElementById("rem-guest-content").textContent=blocage+" Aucun lien n’a été créé.";
+  document.getElementById("pk").classList.add("on");
+  document.getElementById("rem-preview-title").focus();
+  return;
+ }
  const generation=secureGen, key=secureKey;
  const host=document.getElementById("pki");
  host.innerHTML='<div class="grab"></div><h3 id="rem-preview-title" tabindex="-1">Lien remplaçant</h3><div id="rem-guest-content"></div><button type="button" class="btn ghost" onclick="closePk()">Fermer</button>';
@@ -2779,36 +2791,70 @@ async function remGuestPreviewOpen(){
   put(pane,"p",who+" verra ta Tournée du "+span+" en lecture seule : "+patients.length+" patient"+(patients.length>1?"s":"")+", fiches complètes (accès, soins, contacts, traitements, notes, ordonnances en cours). Pas la facturation, ni les autres jours, ni les autres patients. Pas de code : envoie le lien à "+(record.qui||"ton remplaçant")+" seulement.").className="sub";
   const status=put(pane,"p","");status.setAttribute("role","status");status.className="sub";
   const out=put(pane,"div","");
+  const current=()=>{
+   const ok=stillOpen();
+   if(!ok&&pane.isConnected){out.replaceChildren();status.textContent="La Tournée ou le remplacement a changé. Aucun lien utilisable ici : ferme cette fenêtre et recommence après avoir vérifié la sauvegarde."}
+   return ok;
+  };
   const photos=new Map();
   const autoPhotos=new Map();let skippedPhotos=0;
-  await tqEnsureLocalPhotos();
+  let photoAbandonnee=false;
   const asDataUrl=async u=>{
    if(typeof u!=="string"||!u)return null;
    if(u.startsWith("data:image/"))return u;
    if(!/^(https?:|blob:|\/)/.test(u))return null;
-   try{const r=await fetch(u);if(!r.ok)throw 0;const b=await r.blob();if(!/^image\//.test(b.type))throw 0;
+   try{const r=await fetch(u);if(photoAbandonnee)return null;if(!r.ok)throw 0;const b=await r.blob();if(photoAbandonnee)return null;if(!/^image\//.test(b.type))throw 0;
     return await new Promise((ok,ko)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result));fr.onerror=ko;fr.readAsDataURL(b)})}
    catch(_){
+    if(photoAbandonnee)return null;
     try{return await new Promise((ok,ko)=>{const im=new Image();im.crossOrigin="anonymous";im.onload=()=>{try{const c=document.createElement("canvas");c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext("2d").drawImage(im,0,0);ok(c.toDataURL("image/jpeg",.8))}catch(e){ko(e)}};im.onerror=ko;im.src=u})}
     catch(__){return null}
    }
   };
-  status.textContent="Préparation des photos…";
-  for(const p of patients){
-   if(!stillOpen())return;
-   const all=[...(photosOf(p)||[]),...(EXTRA[p.id]||[]).filter(x=>x&&x.ok&&x.c).sort((a,b)=>b.at-a.at).map(x=>x.u)];
-   const own=[];
-   for(const u of [...new Set(all)].slice(0,12)){const d=await asDataUrl(u);if(d)own.push(d);else if(u)skippedPhotos++}
-   if(own.length)autoPhotos.set(p.id,own);
+  if(!sansPhotos){
+   status.textContent="Préparation des photos…";
+   const prepare=async()=>{
+    await tqEnsureLocalPhotos();
+    if(photoAbandonnee||!current())return false;
+    for(const p of patients){
+     if(photoAbandonnee||!current())return false;
+     const all=[...(photosOf(p)||[]),...(EXTRA[p.id]||[]).filter(x=>x&&x.ok&&x.c).sort((a,b)=>b.at-a.at).map(x=>x.u)];
+     const own=[];
+     for(const u of [...new Set(all)].slice(0,12)){
+      if(photoAbandonnee||!current())return false;
+      const d=await asDataUrl(u);
+      if(photoAbandonnee||!current())return false;
+      if(d)own.push(d);else if(u)skippedPhotos++;
+     }
+     if(own.length)autoPhotos.set(p.id,own);
+    }
+    return true;
+   };
+   let timer;
+   try{
+    const ready=await Promise.race([prepare(),new Promise(resolve=>{timer=setTimeout(()=>resolve(false),12000)})]);
+    if(!current())return;
+    if(!ready){
+     photoAbandonnee=true;
+     status.textContent="Les photos ne répondent pas. Aucun lien n’a été créé. Tu peux réessayer, ou choisir explicitement un lien sans aucune photo automatique.";
+     const retry=put(out,"button","Réessayer");retry.type="button";retry.className="btn ghost";
+     retry.addEventListener("click",()=>{if(current())void remGuestPreviewOpen()});
+     const skip=put(out,"button","Créer sans photos automatiques");skip.type="button";skip.className="btn";
+     skip.addEventListener("click",()=>{if(current())void remGuestPreviewOpen(true)});
+     return;
+    }
+   }finally{clearTimeout(timer)}
+  }else{
+   put(pane,"p","Lien créé sans les photos automatiques, selon ton choix. Vérifie si des accès ou consignes doivent être transmis séparément.").className="sub";
   }
   let ticket=0;
   const generate=async()=>{
    const mine=++ticket;
-   if(!stillOpen())return;
+   if(!current())return;
    status.textContent="Création du lien sur ce téléphone…";out.replaceChildren();
    try{
     const {buildPassationLink,pickState,pickPatient,defaultExpiry,shrinkDataUrl}=await importPassationLink();
-    if(!stillOpen()||mine!==ticket)return;
+    if(!current()||mine!==ticket)return;
     const source={};
     for(const k of TOUR_STORE.keys())if(k.startsWith("tidel_"))source[k]=TOUR_STORE.getItem(k);
     const state=pickState(source,dates,[...ids]);
@@ -2822,23 +2868,24 @@ async function remGuestPreviewOpen(){
     for(const [id,list] of autoPhotos)merged[id]=[...list];
     for(const [id,list] of photos)(merged[id]=merged[id]||[]).push(...list);
     const result=await buildPassationLink({days:dates,exp,on,state,photos:merged},{base:location.href.split("#")[0],shrinkPhoto:shrinkDataUrl});
-    if(!stillOpen()||mine!==ticket)return;
+    if(!current()||mine!==ticket)return;
     const until=new Date(exp).toLocaleString("fr-FR",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});
     status.textContent="✓ Lien prêt · valable jusqu’au "+until+(result.photos?" · "+result.photos+" photo"+(result.photos>1?"s":""):" · aucune photo")+(result.dropped?" ("+result.dropped+" retirée"+(result.dropped>1?"s":"")+" : lien trop long)":"")+(skippedPhotos?" · "+skippedPhotos+" non lisible"+(skippedPhotos>1?"s":""):"")+". Envoie-le sur WhatsApp.";
     const box=document.createElement("textarea");box.readOnly=true;box.id="rem-guest-link";box.value=result.link;box.rows=3;box.style.width="100%";box.setAttribute("aria-label","Lien remplaçant");out.append(box);
     const acts=put(out,"div","");acts.className="acts";
     const copy=put(acts,"button","Copier le lien");copy.type="button";copy.className="btn";
     copy.addEventListener("click",async()=>{
+     if(!current())return;
      try{await navigator.clipboard.writeText(result.link);toast("Lien copié")}
      catch(_){box.focus();box.select();try{document.execCommand("copy");toast("Lien copié")}catch(e){toast("Sélectionne le lien puis copie-le")}}
     });
     if(navigator.share){
      const share=put(acts,"button","Partager…");share.type="button";share.className="btn ghost";
-     share.addEventListener("click",()=>{navigator.share({title:"Tournée",text:"Tournée du "+span+" (lecture seule)",url:result.link}).catch(()=>{})});
+     share.addEventListener("click",()=>{if(!current())return;navigator.share({title:"Tournée",text:"Tournée du "+span+" (lecture seule)",url:result.link}).catch(()=>{})});
     }
     const look=put(acts,"button","Voir comme le remplaçant");look.type="button";look.className="btn ghost";
-    look.addEventListener("click",()=>{window.open(result.link,"_blank","noopener")});
-   }catch(e){if(stillOpen()&&mine===ticket)status.textContent=e&&e.message?e.message:"Lien non créé. Aucune donnée n’a été partagée."}
+    look.addEventListener("click",()=>{if(!current())return;window.open(result.link,"_blank","noopener")});
+   }catch(e){if(current()&&mine===ticket)status.textContent=e&&e.message?e.message:"Lien non créé. Aucune donnée n’a été partagée."}
   };
   // Photo d'entrée facultative : le lien se recrée tout seul après chaque ajout ou retrait.
   const group=put(pane,"details","");group.className="blk";
