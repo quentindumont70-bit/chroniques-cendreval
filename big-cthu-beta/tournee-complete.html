@@ -1196,11 +1196,22 @@ function dateFor(d){return DT(d)}
 function dkey(d){return d}
 function rel(d){const diff=Math.round((dateFor(d)-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5);return diff===0?"Aujourd'hui":diff===1?"Demain":diff===-1?"Hier":JN[DT(d).getDay()]}
 function list(d){
+ // La passation est une projection, pas une modification du planning titulaire.
+ // Le premier horaire lisible (y compris une plage) est la clé, les autres valeurs restent intactes.
+ const chrono=rows=>{
+  const hours=hxGet(d);
+  const minutes=value=>{const m=String(value??"").trim().match(/^(\d{1,2})\s*(?:h\s*(\d{2})?|:\s*(\d{2}))(?=\s|[-–—/,;]|$)/i);if(!m)return Infinity;const h=Number(m[1]),n=Number(m[2]||m[3]||0);return h<24&&n<60?h*60+n:Infinity};
+  return rows.map((p,index)=>({p,index,time:minutes(hours[p.id]||p.h)})).sort((a,b)=>a.time===b.time?a.index-b.index:a.time-b.time).map(x=>x.p);
+ };
+ // L'invité part du calendrier signé, et non de l'ordre global des fiches ni d'un ancien ord_.
+ // Les anciens liens aussi sont triés en lecture seule, sans modifier la signature ni le coffre.
+ const guest=typeof window!=="undefined"&&window.TOURNEE_GUEST;
+ if(guest){const byId=new Map(P.map(p=>[p.id,p]));return chrono([...(guest.on[d]||[])].map(id=>byId.get(id)).filter(Boolean))}
  const L=P.filter(p=>onDate(p,d)),o=st.get("ord_"+dkey(d),null);
  const ordered=o?L.slice().sort((a,b)=>(o.indexOf(a.id)+1||999)-(o.indexOf(b.id)+1||999)):L;
  // V266: un patient explicitement epingle en premier reste premier meme si un ordre journalier existe.
- if(!ordered.some(p=>p.routeFirst))return ordered;
- return ordered.slice().sort((a,b)=>Number(!!b.routeFirst)-Number(!!a.routeFirst));
+ const local=ordered.some(p=>p.routeFirst)?ordered.slice().sort((a,b)=>Number(!!b.routeFirst)-Number(!!a.routeFirst)):ordered;
+ return arguments[1]===true?chrono(local):local;
 }
 function doneSet(){return st.get("done_"+dkey(day),[]).concat(st.get("abs_"+dkey(day),[]))}
 function tqDayCounts(L,done,absent){
@@ -2703,7 +2714,7 @@ function remPreviewRows(r){
  tourCommandReadRules();
  return dates.map(date=>{
   const hours=hxGet(date),absent=new Set(absSet(date));
-  return {date,rows:list(date).map(p=>({
+  return {date,rows:list(date,true).map(p=>({
    name:String(p.n??""),time:String(hours[p.id]||p.h||""),absent:absent.has(p.id),
    changed:!!hours[p.id],extra:(p.add||[]).includes(date)||(p.only||[]).includes(date),cycle:cyk(p,date)
   }))};
@@ -2724,7 +2735,7 @@ function remPreviewOpen(){
  let markup;
  try{markup=remPreviewMarkup(remPreviewRows(r));}
  catch(_){toast("Aperçu indisponible : vérifie que le planning et ses exceptions sont lisibles.");return}
- document.getElementById("pki").innerHTML=`<div class="grab"></div><h3 id="rem-preview-title" tabindex="-1">Aperçu de la passation · ${remLabel(r)}</h3><p class="sub">Sur cet appareil seulement. Vérifie l’ordre, les horaires et les exceptions. Aucun envoi ni ouverture de fiche patient.</p>${markup}<div class="acts"><button type="button" class="btn" onclick="closePk()">Fermer l’aperçu</button></div>`;
+ document.getElementById("pki").innerHTML=`<div class="grab"></div><h3 id="rem-preview-title" tabindex="-1">Aperçu de la passation · ${remLabel(r)}</h3><p class="sub">Sur cet appareil seulement. Ordre chronologique selon l’horaire du jour ; vérifie les exceptions. Aucun envoi ni ouverture de fiche patient.</p>${markup}<div class="acts"><button type="button" class="btn" onclick="closePk()">Fermer l’aperçu</button></div>`;
  document.getElementById("pk").classList.add("on");
  document.getElementById("rem-preview-title").focus();
 }
@@ -2815,7 +2826,7 @@ async function remGuestPreviewOpen(){
   tqWeeks(true);
   tourCommandReadRules();
   const on={}, ids=new Set();
-  for(const d of dates){on[d]=list(d).map(p=>p.id);on[d].forEach(id=>ids.add(id))}
+  for(const d of dates){on[d]=list(d,true).map(p=>p.id);on[d].forEach(id=>ids.add(id))}
   const patients=P.filter(p=>ids.has(p.id));
   const fmt=d=>DT(d).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
   const span=dates.length===1?fmt(dates[0]):fmt(dates[0])+" → "+fmt(dates[dates.length-1]);
@@ -2901,6 +2912,8 @@ async function remGuestPreviewOpen(){
     const source={};
     for(const k of TOUR_STORE.keys())if(k.startsWith("tidel_"))source[k]=TOUR_STORE.getItem(k);
     const state=pickState(source,dates,[...ids]);
+    // Ordre exporté cohérent avec le calendrier signé, sans écrire dans TOUR_STORE.
+    for(const d of dates)state["tidel_ord_"+d]=JSON.stringify(on[d]);
     const careOn=(p,d)=>cyk(p,d)==="gr"&&p.soinsG?p.soinsG:(p.soins||"");
     state.tidel_Pl=JSON.stringify(patients.map(p=>{const byDay={};for(const d of dates)if(on[d].includes(p.id))byDay[d]=careOn(p,d);return pickPatient(p,byDay)}));
     const ordos=st.get("ordos",[]);
