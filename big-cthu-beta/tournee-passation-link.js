@@ -100,32 +100,87 @@ export function cleanDeep(value, depth = 0) {
 }
 
 // ---------- Périmètre ----------
-function allowedKey(key, days, ids) {
+function taskPeriod(day,frequency){
+  const [y,m,d]=day.split("-").map(Number);
+  if(frequency==="mensuel")return y+"M"+m;
+  if(frequency!=="hebdo")return null;
+  const x=new Date(Date.UTC(y,m-1,d)),n=x.getUTCDay()||7;
+  x.setUTCDate(x.getUTCDate()+4-n);
+  const year=x.getUTCFullYear(),start=new Date(Date.UTC(year,0,1));
+  return year+"W"+Math.ceil(((x-start)/864e5+1)/7);
+}
+function allowedTaskKeys(patients,days,ids){
+  const keys=new Set();
+  for(const p of patients){
+    // Historical composite key is not escaped. Reject ambiguous underscores
+    // in either id or task key rather than guessing ownership.
+    if(!p||typeof p.id!=="string"||!ids.has(p.id)||!ID.test(p.id)||p.id.includes("_"))continue;
+    const tasks=Array.isArray(p.taches)?p.taches.filter(t=>t&&typeof t==="object"):[];
+    const candidates=[...tasks];
+    if(typeof p.pil==="string"&&p.pil&&!tasks.some(t=>/pilulier/i.test(t.txt||"")))candidates.push({k:"pil",f:"hebdo"});
+    const seen=new Set(),duplicates=new Set();
+    for(const t of candidates){
+      if(typeof t.k!=="string"||!/^[A-Za-z0-9-]{1,80}$/.test(t.k))continue;
+      if(seen.has(t.k))duplicates.add(t.k);seen.add(t.k);
+    }
+    for(const t of candidates){
+      if(typeof t.k!=="string"||!/^[A-Za-z0-9-]{1,80}$/.test(t.k)||duplicates.has(t.k))continue;
+      for(const day of days){const period=taskPeriod(day,t.f);if(period)keys.add("tidel_tk_"+p.id+"_"+t.k+"_"+period);}
+    }
+  }
+  return keys;
+}
+function allowedKey(key, days, ids, taskKeys=new Set()) {
   if (GLOBAL.has(key)) return true;
   if (!key.startsWith("tidel_")) return false;
   const rest = key.slice(6);
   for (const p of PER_DAY) if (rest.startsWith(p) && days.has(rest.slice(p.length))) return true;
-  for (const p of PER_PATIENT) {
-    if (!rest.startsWith(p)) continue;
-    const tail = rest.slice(p.length);
-    for (const id of ids) if (tail === id || tail.startsWith(id + "_")) return true;
-  }
+  if(rest.startsWith("tk_"))return taskKeys.has(key);
+  for (const p of ["pn_","rdv_","nais_"])if(rest.startsWith(p))return ids.has(rest.slice(p.length));
   return false;
 }
 
-// Côté titulaire : ne garde que les clés de la période et des patients concernés.
-// Les pense-bêtes du jour ne gardent que ceux attachés à un patient de la période.
+// Do not transmit journal maps for other patients even when their date is selected.
+// Use union of selected patients (not only on[d]): an absence / order may precede
+// or follow a scheduled visit during the authorized period.
+function scopedDayValue(key, value, ids) {
+  const part=PER_DAY.find(prefix=>key.startsWith("tidel_"+prefix));
+  if(!part)return value;
+  let parsed;
+  try { parsed=JSON.parse(value); } catch (_) { throw new TypeError("Journal du jour invalide"); }
+  if(part==="memo_"){
+    if(!Array.isArray(parsed)||parsed.some(x=>!x||typeof x!=="object"||Array.isArray(x)))throw new TypeError("Journal du jour invalide");
+    return JSON.stringify(parsed.filter(x=>typeof x.p==="string"&&ids.has(x.p)));
+  }
+  if(part==="ord_"||part==="done_"||part==="abs_"){
+    // null is the historic "no order" default, never a payload with per-patient data.
+    if(part==="ord_"&&parsed===null)return "null";
+    if(!Array.isArray(parsed)||parsed.some(x=>typeof x!=="string"))throw new TypeError("Journal du jour invalide");
+    return JSON.stringify(parsed.filter(x=>ids.has(x)));
+  }
+  if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))throw new TypeError("Journal du jour invalide");
+  const kept=Object.create(null);
+  for(const [id,x] of Object.entries(parsed)){
+    if(!ids.has(id))continue;
+    if(part==="hx_"||part==="dt_"){
+      if(typeof x!=="string")throw new TypeError("Journal du jour invalide");
+    }else if(!Array.isArray(x)||x.some(e=>!e||typeof e!=="object"||Array.isArray(e)))throw new TypeError("Journal du jour invalide");
+    kept[id]=x;
+  }
+  return JSON.stringify(kept);
+}
+
+// Côté titulaire : ne garde que les clés et valeurs des patients concernés.
 export function pickState(source, days, ids) {
   const daySet = new Set(days), idSet = new Set(ids), out = {};
+  let list=[];try{const raw=JSON.parse(source.tidel_Pl||"[]");if(Array.isArray(raw))list=raw;}catch(_){}
+  const tasks=allowedTaskKeys(list,daySet,idSet);
   for (const [k, v] of Object.entries(source)) {
-    if (typeof v !== "string" || GLOBAL.has(k) || !allowedKey(k, daySet, idSet)) continue;
-    if (k.startsWith("tidel_memo_")) {
-      let list; try { list = JSON.parse(v); } catch (_) { continue; }
-      const kept = Array.isArray(list) ? list.filter(m => m && idSet.has(m.p)) : [];
-      if (kept.length) out[k] = JSON.stringify(kept);
-      continue;
-    }
-    out[k] = v;
+    if (typeof v !== "string" || GLOBAL.has(k) || !allowedKey(k, daySet, idSet,tasks)) continue;
+    if(k.startsWith("tidel_tk_")&&!/^(true|false|0|1)$/.test(v))continue;
+    const scoped=scopedDayValue(k,v,idSet);
+    if(k.startsWith("tidel_memo_")&&scoped==="[]")continue;
+    out[k]=scoped;
   }
   return out;
 }
@@ -190,8 +245,11 @@ export function checkPassation(p) {
   const patients = rawPatients.map(checkPatient);
   const ids = new Set(patients.map(x => x.id));
   if (ids.size !== patients.length) throw new TypeError("Fiche en double");
-  const daySet = new Set(p.days);
-  if (Object.keys(p.state).some(k => !allowedKey(k, daySet, ids))) throw new TypeError("Donnée hors période");
+  const daySet = new Set(p.days),tasks=allowedTaskKeys(patients,daySet,ids);
+  if(patients.some(x=>x.sj&&Object.keys(x.sj).some(d=>!daySet.has(d))))throw new TypeError("Soins hors période");
+  // Unknown task status in historical links is omitted. Never accept an
+  // ambiguous patient prefix as authorization for notes or appointments.
+  if (Object.keys(p.state).some(k => !k.startsWith("tidel_tk_")&&!allowedKey(k, daySet, ids,tasks))) throw new TypeError("Donnée hors période");
   if (Object.hasOwn(p.state, "tidel_ordos")) {
     let ord; try { ord = JSON.parse(p.state.tidel_ordos); } catch (_) { ord = null; }
     if (!Array.isArray(ord) || ord.some(o => !o || typeof o !== "object" || !ids.has(o.pid))) throw new TypeError("Ordonnance hors fiches");
@@ -203,6 +261,8 @@ export function checkPassation(p) {
     if (!Array.isArray(row) || row.some(id => !ids.has(id))) throw new TypeError("Passage hors fiches");
     on[d] = [...new Set(row)];
   }
+  const planned=new Set(Object.values(on).flat());
+  if(planned.size!==ids.size||[...ids].some(id=>!planned.has(id)))throw new TypeError("Fiche sans passage dans cette période");
   if (!p.photos || typeof p.photos !== "object" || Array.isArray(p.photos)) throw new TypeError("Photos invalides");
   const photos = {};
   for (const [id, value] of Object.entries(p.photos)) {
@@ -216,17 +276,22 @@ export function checkPassation(p) {
   const state = Object.create(null);
   for (const [k, v] of Object.entries(p.state)) {
     if (k === "tidel_Pl") { state[k] = JSON.stringify(cleanDeep(patients)); continue; }
+    if(k.startsWith("tidel_tk_")&&(!tasks.has(k)||!/^(true|false|0|1)$/.test(v)))continue;
+    const scoped=scopedDayValue(k,v,ids);
     let parsed, isJson = true;
-    try { parsed = JSON.parse(v); } catch (_) { isJson = false; }
-    state[k] = isJson ? JSON.stringify(cleanDeep(parsed)) : cleanText(v);
+    try { parsed = JSON.parse(scoped); } catch (_) { isJson = false; }
+    state[k] = isJson ? JSON.stringify(cleanDeep(parsed)) : cleanText(scoped);
   }
   return {days: [...p.days], exp: p.exp, on, photos, state};
 }
 
 const AAD = new TextEncoder().encode(AAD_TEXT);
 export async function sealPassation(passation, cryptoApi = globalThis.crypto) {
-  checkPassation(passation);
-  const plain = await pipe(new TextEncoder().encode(JSON.stringify(passation)), CompressionStream);
+  const checked=checkPassation(passation);
+  // Encrypt only sanitized, scoped contents: open-time filtering alone is too late
+  // because the recipient of a t3 link has the key and can decrypt the raw payload.
+  const canonical={version:3,...checked};
+  const plain = await pipe(new TextEncoder().encode(JSON.stringify(canonical)), CompressionStream);
   const secret = cryptoApi.getRandomValues(new Uint8Array(32));
   const iv = cryptoApi.getRandomValues(new Uint8Array(12));
   const key = await cryptoApi.subtle.importKey("raw", secret, "AES-GCM", false, ["encrypt"]);
