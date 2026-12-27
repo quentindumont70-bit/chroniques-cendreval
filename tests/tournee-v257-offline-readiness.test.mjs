@@ -16,7 +16,7 @@ async function fixture({activeWorker=false,cachePresent=true,complete=true,contr
   if(!nodes.has(id))nodes.set(id,{textContent:'',dataset:{},addEventListener:(name,callback)=>callbacks.set(id+':'+name,callback)});
   return nodes.get(id);
  };
- const paths=['tournee-complete.html','tournee-demarrage.html','tournee-controle-iphone.html','tournee-passation-scope-v4.js','tournee-photo-diagnostic.js','tournee-photo-diagnostic-ui.js'];
+ const paths=['tournee-complete.html','tournee-demarrage.html','tournee-controle-iphone.html','tournee-passation-scope-v4.js','tournee-photo-diagnostic.js','tournee-photo-diagnostic-ui.js','tournee-photo-diagnostic-v2.js','tournee-photo-diagnostic-ui-v2.js','tournee-photo-identity.mjs','tournee-photo-future-backup.mjs','tournee-photo-future-ui.js'];
  const opened=[];
  const staleName='big-cthu-public-v2-v'+(Number(cacheName.match(/v(\d+)$/)[1])-1);
  const caches={
@@ -73,7 +73,7 @@ test('V257 : aucun accès aux données de santé, aucun réseau et intégration 
  assert.match(html,/CacheStorage/);
  assert.match(guide,/tournee-controle-iphone\.html/);
  assert.match(sw,/'\.\/tournee-controle-iphone\.html'/);
- for(const name of ['tournee-passation-scope-v4.js','tournee-photo-diagnostic.js','tournee-photo-diagnostic-ui.js'])assert.ok(sw.includes("'./"+name+"'"),'Ressource nouvelle dans cache : '+name);
+ for(const name of ['tournee-passation-scope-v4.js','tournee-photo-diagnostic.js','tournee-photo-diagnostic-ui.js','tournee-photo-diagnostic-v2.js','tournee-photo-diagnostic-ui-v2.js','tournee-photo-identity.mjs','tournee-photo-future-backup.mjs','tournee-photo-future-ui.js'])assert.ok(sw.includes("'./"+name+"'"),'Ressource nouvelle dans cache : '+name);
  assertPublicCacheParity(sw,html);
  const actual=await fixture({activeWorker:true});
  assert.equal(actual.state.ready,true);
@@ -81,7 +81,7 @@ test('V257 : aucun accès aux données de santé, aucun réseau et intégration 
 });
 
 test('Ressource diagnostic ou passation absente : jamais prêt',async()=>{
- for(const name of ['tournee-passation-scope-v4.js','tournee-photo-diagnostic.js','tournee-photo-diagnostic-ui.js']){const f=await fixture({activeWorker:true,missingAsset:name});assert.equal(f.state.ready,false,name);assert.equal(f.state.reason,'incomplete-cache',name)}
+ for(const name of ['tournee-passation-scope-v4.js','tournee-photo-diagnostic.js','tournee-photo-diagnostic-ui.js','tournee-photo-diagnostic-v2.js','tournee-photo-diagnostic-ui-v2.js','tournee-photo-identity.mjs','tournee-photo-future-backup.mjs','tournee-photo-future-ui.js']){const f=await fixture({activeWorker:true,missingAsset:name});assert.equal(f.state.ready,false,name);assert.equal(f.state.reason,'incomplete-cache',name)}
 });
 
 test('Cache précédent seul : jamais prêt ; le contrôle n’ouvre que le cache actif du worker',async()=>{
