@@ -68,15 +68,15 @@ test("hors période : jour, fiche ou clé non prévus sont refusés à la créat
 
 test("pickState : jours et patients choisis, sans facturation, ardoise ni pense-bête perso", () => {
   const source = {
-    tidel_Pl: "[]", tidel_ordos: "[1]", tidel_theme: "\"nuit\"", tidel_pb: "[]", tidel_notes_gen: "\"x\"", tidel_remps: "[]",
+    tidel_Pl: JSON.stringify([{id:"fic-a",pil:"Pilulier fictif"}]), tidel_ordos: "[1]", tidel_theme: "\"nuit\"", tidel_pb: "[]", tidel_notes_gen: "\"x\"", tidel_remps: "[]",
     ["tidel_hx_" + MON]: "{}", ["tidel_hx_" + TUE]: "{}", ["tidel_ord_" + MON]: "[]", ["tidel_fac_" + MON]: "{}",
     ["tidel_memo_" + MON]: JSON.stringify([{k: "1", p: "fic-a", t: "pour Alpha"}, {k: "2", p: null, t: "perso"}, {k: "3", p: "fic-b", t: "autre"}]),
     ["tidel_done_" + MON]: "[]", ["tidel_cs_" + MON]: "{}", "tidel_fh_fic-a": "[]", "tidel_rdv_fic-a": "[]", "tidel_ard_fic-a": "[]", "tidel_nais_fic-a": "\"1950-01-01\"",
-    "tidel_pn_fic-a": "\"a\"", "tidel_pn_fic-ab": "\"homonyme\"", "tidel_tk_fic-a_pil_x": "1", "tidel_pn_fic-b": "\"b\"", bigcthu_tournee_full_encrypted_v1: "coffre"
+    "tidel_pn_fic-a": "\"a\"", "tidel_pn_fic-ab": "\"homonyme\"", "tidel_tk_fic-a_pil_2026W51": "1", "tidel_pn_fic-b": "\"b\"", bigcthu_tournee_full_encrypted_v1: "coffre"
   };
   const out = L.pickState(source, [MON], ["fic-a"]);
   assert.deepEqual(Object.keys(out).sort(), ["tidel_cs_" + MON, "tidel_done_" + MON, "tidel_hx_" + MON, "tidel_memo_" + MON, "tidel_nais_fic-a",
-    "tidel_ord_" + MON, "tidel_pn_fic-a", "tidel_rdv_fic-a", "tidel_tk_fic-a_pil_x"].sort());
+    "tidel_ord_" + MON, "tidel_pn_fic-a", "tidel_rdv_fic-a", "tidel_tk_fic-a_pil_2026W51"].sort());
   assert.deepEqual(JSON.parse(out["tidel_memo_" + MON]).map(m => m.t), ["pour Alpha"]);
 });
 
@@ -125,7 +125,7 @@ test("photos : réduites pas à pas jusqu'à tenir dans un message", async () =>
   assert(r.length <= 14000 && r.photos === 1, JSON.stringify({length: r.length, photos: r.photos, sizes}));
   assert(sizes.length > 1 && sizes[0] > sizes.at(-1), "plusieurs passes de réduction : " + sizes);
   assert.match(r.link, /^https:\/\/exemple\.test\/big-cthu-beta\/tournee-complete\.html#t3\./);
-  await assert.rejects(L.buildPassationLink({days: [MON], exp, on: {}, state: {tidel_Pl: JSON.stringify([patients[0]])}, photos: {"fic-a": fakeJpeg(10)}},
+  await assert.rejects(L.buildPassationLink({days: [MON], exp, on: {[MON]:["fic-a"]}, state: {tidel_Pl: JSON.stringify([patients[0]])}, photos: {"fic-a": fakeJpeg(10)}},
     {base: "https://exemple.test/t.html", shrinkPhoto: async () => fakeJpeg(60000), maxLength: 5000}), /retire une ou deux photos/);
   await assert.rejects(L.buildPassationLink({days: [MON], exp, on: {}, state: {tidel_Pl: "[]"}}, {base: "http://exemple.test/t.html"}), /HTTPS/);
 });
@@ -143,13 +143,13 @@ test("photos : toutes les photos d'un patient voyagent dans le lien, l'ancien fo
   const g = await L.openPassation(r.link, {now});
   assert.equal(g.photos["fic-a"].length, 3); assert.equal(g.photos["fic-c"].length, 1);
   // Ancien format (une seule chaîne) : toujours accepté, relu comme une liste.
-  const old = await L.buildPassationLink({days: [MON], exp, on: {[MON]: ["fic-a"]}, state, photos: {"fic-a": png}}, {base, shrinkPhoto});
+  const old = await L.buildPassationLink({days: [MON], exp, on: {[MON]: ["fic-a"]}, state:{tidel_Pl:JSON.stringify([patients[0]])}, photos: {"fic-a": png}}, {base, shrinkPhoto});
   assert.equal(old.photos, 1);
   assert.equal((await L.openPassation(old.link, {now})).photos["fic-a"].length, 1);
   const legacy = await L.sealPassation(packet({photos: {"fic-a": fakeJpeg(200)}}));
   assert.equal((await L.openPassation(base + "#" + legacy, {now})).photos["fic-a"].length, 1);
   // Trop de photos pour le budget : on retire les dernières, on le dit, le lien reste valide.
-  const heavy = await L.buildPassationLink({days: [MON], exp, on: {[MON]: ["fic-a"]}, state, photos: {"fic-a": Array(12).fill(png)}},
+  const heavy = await L.buildPassationLink({days: [MON], exp, on: {[MON]: ["fic-a"]}, state:{tidel_Pl:JSON.stringify([patients[0]])}, photos: {"fic-a": Array(12).fill(png)}},
     {base, shrinkPhoto: async () => fakeJpeg(6000), maxLength: 30000});
   assert(heavy.length <= 30000 && heavy.photos >= 1 && heavy.photos < 12 && heavy.dropped === 12 - heavy.photos, JSON.stringify(heavy.photos));
   assert.equal((await L.openPassation(heavy.link, {now})).photos["fic-a"].length, heavy.photos);

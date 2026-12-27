@@ -5,7 +5,7 @@ import {readFile} from 'node:fs/promises';
 import {runInNewContext} from 'node:vm';
 
 const read=name=>readFile(new URL('../big-cthu-beta/'+name,import.meta.url),'utf8');
-async function fixture({activeWorker=false,cachePresent=true,complete=true,controlled=true,offline=false,denied=false,staleCachePresent=false}={}){
+async function fixture({activeWorker=false,cachePresent=true,complete=true,controlled=true,offline=false,denied=false,staleCachePresent=false,missingAsset=null}={}){
  const html=await read('tournee-controle-iphone.html');
  const cacheName=activeWorker?publicWorkerCache(await read('sw.js')):html.match(/\bconst CACHE_NAME\s*=\s*['"](big-cthu-public-v2-v\d+)['"]/)?.[1];
  assert.ok(cacheName,'le nom du cache doit être explicite');
@@ -16,14 +16,14 @@ async function fixture({activeWorker=false,cachePresent=true,complete=true,contr
   if(!nodes.has(id))nodes.set(id,{textContent:'',dataset:{},addEventListener:(name,callback)=>callbacks.set(id+':'+name,callback)});
   return nodes.get(id);
  };
- const paths=['tournee-complete.html','tournee-demarrage.html','tournee-controle-iphone.html'];
+ const paths=['tournee-complete.html','tournee-demarrage.html','tournee-controle-iphone.html','tournee-passation-scope-v4.js','tournee-photo-diagnostic.js','tournee-photo-diagnostic-ui.js'];
  const opened=[];
  const staleName='big-cthu-public-v2-v'+(Number(cacheName.match(/v(\d+)$/)[1])-1);
  const caches={
   keys:async()=>{if(denied)throw Error('not allowed');return [...(staleCachePresent?[staleName]:[]),...(cachePresent?[cacheName]:[])]},
   open:async name=>{opened.push(name); return {match:async url=>{
    const found=paths.find(path=>url.endsWith(path));
-   return found&&(!(!complete&&found==='tournee-demarrage.html'))?{ok:true}:undefined;
+   return found&&found!==missingAsset&&(!(!complete&&found==='tournee-demarrage.html'))?{ok:true}:undefined;
   }}}
  };
  const window={},ctx={
@@ -73,10 +73,15 @@ test('V257 : aucun accès aux données de santé, aucun réseau et intégration 
  assert.match(html,/CacheStorage/);
  assert.match(guide,/tournee-controle-iphone\.html/);
  assert.match(sw,/'\.\/tournee-controle-iphone\.html'/);
+ for(const name of ['tournee-passation-scope-v4.js','tournee-photo-diagnostic.js','tournee-photo-diagnostic-ui.js'])assert.ok(sw.includes("'./"+name+"'"),'Ressource nouvelle dans cache : '+name);
  assertPublicCacheParity(sw,html);
  const actual=await fixture({activeWorker:true});
  assert.equal(actual.state.ready,true);
  assert.match(packageJson,/tests\/tournee-v257-offline-readiness\.test\.mjs/);
+});
+
+test('Ressource diagnostic ou passation absente : jamais prêt',async()=>{
+ for(const name of ['tournee-passation-scope-v4.js','tournee-photo-diagnostic.js','tournee-photo-diagnostic-ui.js']){const f=await fixture({activeWorker:true,missingAsset:name});assert.equal(f.state.ready,false,name);assert.equal(f.state.reason,'incomplete-cache',name)}
 });
 
 test('Cache précédent seul : jamais prêt ; le contrôle n’ouvre que le cache actif du worker',async()=>{

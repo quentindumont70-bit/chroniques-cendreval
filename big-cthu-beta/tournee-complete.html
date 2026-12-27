@@ -603,17 +603,18 @@ body.tournee-guest .sheet{z-index:70}
 <p id="tour-storage-surface" role="status" aria-live="polite">Identification de cet espace…</p>
 <p>Les modifications sont enregistrées automatiquement ici. <strong>Ce stockage n'est pas une copie de secours</strong>. Safari, un navigateur intégré et l’application ajoutée à l’écran d’accueil peuvent avoir des données distinctes.</p></section>
 <section class="tour-backup-card"><h2>2 · Conserver une copie</h2>
-<p>Ce fichier JSON complet permet de restaurer les patients sur un autre appareil. Il contient des données de santé <strong>lisibles</strong> : conserve-le dans un endroit privé et protégé, jamais sur GitHub.</p>
-<button id="tour-portable-export" type="button">Télécharger ma sauvegarde complète</button>
+<p>Ce JSON permet de restaurer les fiches et le suivi sur un autre appareil, mais ne contient pas les photos locales. Il contient des données de santé <strong>lisibles</strong> : conserve-le dans un endroit privé et protégé, jamais sur GitHub.</p>
+<button id="tour-portable-export" type="button">Télécharger fiches et suivi (sans photos)</button>
 <p id="tour-backup-download-status" role="status" aria-live="polite">Aucune copie extérieure n'est vérifiée par Tournée. Après le téléchargement, sélectionne le fichier dans l'étape 3 : Tournée vérifiera que son contenu correspond aux données actuelles.</p></section>
 <section class="tour-backup-card"><h2>3 · Restaurer un fichier</h2>
 <p>Choisis une sauvegarde JSON. Elle est contrôlée avant la restauration ; aucune fiche déjà présente ne sera écrasée.</p>
 <label for="tour-file">Choisir un fichier dans Fichiers</label><input type="file" id="tour-file" accept=".json,application/json">
 <p id="tour-backup-preview" role="status" aria-live="polite">Aucun fichier sélectionné.</p>
 <button id="tour-import" type="button">Restaurer sur cet appareil</button></section>
+<section class="tour-backup-card"><h2>4 · Vérifier les photos locales</h2><p>Diagnostic en lecture seule : affiche uniquement les nombres d’entrées dans l’espace actuel, pas les images, noms ou clés. Si des photos sont illisibles, ne réinitialise rien.</p><button id="tour-photo-diagnostic" type="button">Vérifier mes photos locales</button><p id="tour-photo-diagnostic-status" role="status" aria-live="polite">Aucun diagnostic lancé.</p></section>
 </div>
 <details class="tour-backup-advanced"><summary>Options avancées · anciens coffres</summary>
-<p>Une copie technique chiffrée dépend de la clé de ce téléphone ; elle ne remplace pas le JSON complet pour changer d'appareil.</p>
+<p>Une copie technique chiffrée dépend de la clé de ce téléphone. Comme le JSON des fiches, elle ne contient pas les photos locales.</p>
 <button id="tour-vault-export" type="button">Exporter une copie technique locale</button>
 <p>Tu peux aussi tenter de relire les coffres présents sur cet appareil, sans les effacer.</p>
 <button id="tour-open" type="button">Chercher une ancienne sauvegarde locale</button></details>
@@ -3007,7 +3008,7 @@ async function remGuestPreviewOpen(){
   await generate();
  }catch(_){if(pane.isConnected)pane.textContent="Lien indisponible. Aucune donnée n’a été partagée."}
 }
-function importPassationLink(){return import("./tournee-passation-link.js")}
+function importPassationLink(){return import("./tournee-passation-scope-v4.js")}
 function remStat(r){const R=mkPer(r.a,r.z);let tot=0,vu=0;R.forEach(d=>{const L=list(d);tot+=L.length;vu+=st.get("done_"+d,[]).filter(id=>L.some(p=>p.id===id)).length});return{tot,vu,st:r.z<TODAY?"fini":r.a>TODAY?"à venir":"en cours"}}
 function viewRem(){const S=REMPS.map((r,i)=>[r,i]).sort((x,y)=>x[0].a<y[0].a?1:-1);
  return `${S.map(([r,i])=>{const s=remStat(r),pc=s.tot?Math.round(s.vu/s.tot*100):0;return `<button class="rc ${i===RSEL?"on":""}" onclick="useRem(${i});render()"><div class="rch"><b>${remLabel(r)}</b><span class="ob ${s.st==="en cours"?"ok":s.st==="à venir"?"due":""}">${s.st}</span></div><div class="sub">${r.qui?"Remplaçant(e) : "+esc(r.qui)+" · ":""}${mkPer(r.a,r.z).length} jours · ${s.vu}/${s.tot} passages validés</div><div class="svb" style="margin-top:6px"><i class="ok" style="width:${pc}%"></i></div></button>`}).join("")}
@@ -3113,7 +3114,7 @@ function importAll(inp){
  r.readAsText(f);inp.value="";
 }
 
-function saveBlock(){return `<div class="blk"><div class="lab">💾 Mes données</div><div class="sub" style="margin-bottom:10px">Exporte une copie de tes données. La restauration v1 récupère aussi les patients et remplacements. Les données restent dans ce navigateur, sans synchronisation entre appareils. Utilise un appareil privé et conserve une sauvegarde hors ligne.</div><div class="acts"><button class="btn" onclick="exportAll()">Exporter une sauvegarde</button><label class="btn ghost" style="cursor:pointer">Restaurer<input type="file" accept="application/json,.json" hidden onchange="importAll(this)"></label></div></div>`}
+function saveBlock(){return `<div class="blk"><div class="lab">💾 Mes données</div><div class="sub" style="margin-bottom:10px">Exporte une copie de tes données. La restauration v1 récupère aussi les patients et remplacements. Les données restent dans ce navigateur, sans synchronisation entre appareils. Utilise un appareil privé et conserve une sauvegarde hors ligne.</div><div class="acts"><button class="btn" onclick="exportAll()">Exporter fiches/suivi (sans photos)</button><label class="btn ghost" style="cursor:pointer">Restaurer<input type="file" accept="application/json,.json" hidden onchange="importAll(this)"></label></div></div>`}
 
 /* ===== 1. Récap de la semaine ===== */
 function weekBlock(){const W=wk(day);const rows=W.map(d=>{const L=list(d),dn=seen(d),ab=st.get("abs_"+d,[]),F=facGet(d),an=L.filter(p=>cOf(p.id,d).some(e=>CST.some(([k])=>e[k]&&cAlert(k,e[k])))).length,nb=L.filter(p=>histLines(p).some(l=>l.startsWith(short(d)+" "))).length;return{d,L,dn,ab,F,an,nb}});
@@ -3603,7 +3604,8 @@ function impShow(){const{ok,ko}=IMPR;document.getElementById("pki").innerHTML=`<
  <div class="acts" style="margin-top:12px"><button class="btn" style="flex:1;justify-content:center" onclick="impApply(false)">Ajouter à ma liste</button><button class="btn ghost" id="impRep" onclick="impApply(true,this)">Remplacer ma liste</button></div>`:`<div class="sub">Rien à importer. Corrige le fichier puis recommence.</div>`}`;document.getElementById("pk").classList.add("on")}
 async function impApply(rep,b){if(!IMPR||!IMPR.ok.length)return;if(rep&&!b.dataset.c){b.dataset.c=1;b.textContent="Confirmer : efface la liste actuelle";setTimeout(()=>{if(b.isConnected){b.dataset.c="";b.textContent="Remplacer ma liste"}},4000);return}
  const prev=P;P=rep?IMPR.ok.slice():P.concat(IMPR.ok);const n=IMPR.ok.length;if(await cfgSave(n+" patient"+(n>1?"s":"")+" importé"+(n>1?"s":""))){IMPR=null;closePk();render()}else P=prev}
-</script><script>
+</script><script src="./tournee-photo-diagnostic-ui.js"></script>
+<script>
 'use strict';
 /* Data never bundled with this public source. Decrypt on this device only. */
 const ORIGINAL_KEY='bigcthu_tournee_full_encrypted_v1', ALTERNATE_KEY='bigcthu_tournee_auto_encrypted_v1', PREVIOUS_KEY='bigcthu_tournee_encrypted_v1';
@@ -3962,7 +3964,7 @@ async function exportEncryptedVault(){
   anchor.href=url;anchor.download='tournee-coffre-chiffre-'+stamp+'.json';
   document.body.append(anchor);anchor.click();
   setTimeout(()=>{anchor.remove();URL.revokeObjectURL(url)},30000);
-  status.textContent='Copie chiffrée locale exportée. Sans la clé de cet appareil, elle ne peut pas être restaurée ailleurs. Pour transférer sans code, utilise la sauvegarde complète JSON.';
+  status.textContent='Copie chiffrée locale du coffre des fiches exportée (sans photos). Sans la clé de cet appareil, elle ne peut pas être restaurée ailleurs. Pour transférer sans code, utilise le JSON des fiches.';
  }catch(e){
   status.textContent='Export impossible : conserve la page ouverte et réessaie après avoir vérifié le coffre.';
  }
@@ -3982,7 +3984,7 @@ async function exportPortableVault(){
   anchor.href=url;anchor.download='tournee-complete-PORTABLE-LISIBLE-'+stamp+'.json';
   document.body.append(anchor);anchor.click();
   setTimeout(()=>{anchor.remove();URL.revokeObjectURL(url)},30000);
-  status.textContent='Fichier de sauvegarde préparé. Vérifie qu’il a été enregistré dans Fichiers.';
+  status.textContent='Fichier fiches/suivi (sans photos) préparé. Vérifie qu’il a été enregistré dans Fichiers.';
   document.getElementById('tour-backup-download-status').textContent='Téléchargement proposé. Vérifie le fichier dans Fichiers : Tournée ne peut pas confirmer son enregistrement ailleurs.';
  }catch(e){
   status.textContent='Export impossible : aucune nouvelle copie créée.';
@@ -4412,7 +4414,7 @@ async function tourPreviewBackupFile(){
   const count=tourPatientCountFrom(state),existing=tourPatientCountFrom(secureState);
   if(existing>0){
    if(portable&&tourBackupEquivalent(state,secureState)){
-    target.textContent='✓ Copie contrôlée : '+count+' fiche(s) et toutes les rubriques locales correspondent aux données actuelles. Vérifié uniquement sur cet appareil, à cet instant. Conserve ce fichier dans Fichiers en lieu sûr.';
+    target.textContent='✓ Copie contrôlée : '+count+' fiche(s) et rubriques de suivi correspondent aux données actuelles (photos exclues). Vérifié uniquement sur cet appareil, à cet instant. Conserve ce fichier dans Fichiers en lieu sûr.';
    }else{
     target.textContent='Fichier lisible : '+count+' fiche(s). Il ne correspond pas exactement aux données actuelles, ou est dans un ancien format. Les patients présents sont conservés : aucune restauration par-dessus.';
    }
@@ -4468,7 +4470,7 @@ async function tourneeGuestBoot(fragment){
  document.body.classList.add('tournee-guest');
  if(location.hash)history.replaceState(null,'',location.pathname+location.search);
  try{
-  const {openPassation}=await import('./tournee-passation-link.js');
+  const {openPassation}=await import('./tournee-passation-scope-v4.js');
   const g=await openPassation(fragment);
   if(guestReopening)return;
   try{sessionStorage.setItem(GUEST_TAB_KEY,fragment)}catch(e){}
