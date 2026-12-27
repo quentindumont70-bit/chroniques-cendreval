@@ -3604,7 +3604,8 @@ function impShow(){const{ok,ko}=IMPR;document.getElementById("pki").innerHTML=`<
  <div class="acts" style="margin-top:12px"><button class="btn" style="flex:1;justify-content:center" onclick="impApply(false)">Ajouter à ma liste</button><button class="btn ghost" id="impRep" onclick="impApply(true,this)">Remplacer ma liste</button></div>`:`<div class="sub">Rien à importer. Corrige le fichier puis recommence.</div>`}`;document.getElementById("pk").classList.add("on")}
 async function impApply(rep,b){if(!IMPR||!IMPR.ok.length)return;if(rep&&!b.dataset.c){b.dataset.c=1;b.textContent="Confirmer : efface la liste actuelle";setTimeout(()=>{if(b.isConnected){b.dataset.c="";b.textContent="Remplacer ma liste"}},4000);return}
  const prev=P;P=rep?IMPR.ok.slice():P.concat(IMPR.ok);const n=IMPR.ok.length;if(await cfgSave(n+" patient"+(n>1?"s":"")+" importé"+(n>1?"s":""))){IMPR=null;closePk();render()}else P=prev}
-</script><script>
+</script><script src="./tournee-photo-diagnostic-ui.js"></script>
+<script>
 'use strict';
 /* Data never bundled with this public source. Decrypt on this device only. */
 const ORIGINAL_KEY='bigcthu_tournee_full_encrypted_v1', ALTERNATE_KEY='bigcthu_tournee_auto_encrypted_v1', PREVIOUS_KEY='bigcthu_tournee_encrypted_v1';
@@ -4556,6 +4557,5 @@ const guestFragment=typeof tourneeGuestFragment==='function'?tourneeGuestFragmen
 if(guestFragment)tourneeGuestBoot(guestFragment);
 else autoOpenTournee().then(opened=>{if(opened&&location.hash==='#import-json')openTourRecovery();});
 </script>
-<script src="./tournee-photo-diagnostic-ui.js"></script>
 </body>
 </html>
