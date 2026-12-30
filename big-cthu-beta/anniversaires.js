@@ -98,6 +98,9 @@ if(cockpit||compact){
  const names=$('cockpit-birthday-names');
  const refresh=()=>{
   const local=document.body?.dataset?.cockpitView==='local';let allowed=!local;try{allowed=allowed||JSON.parse(document.body.dataset.localPulseScope||'null')?.includes('agenda')===true}catch{}
+  // The legacy personal birthday pill was hidden for Steph: keep the compact
+  // card on the same personal profile, and never read the hidden carnet.
+  allowed=allowed&&document.body?.dataset?.profile!=='steph';
   if(compact)compact.hidden=!allowed;
   if(!allowed){if(cockpit)cockpit.hidden=true;if(names)names.textContent='';if(compact){$('compactBirthdayCount').textContent='';$('compactBirthdayNext').textContent=''}return}
   let digest;try{digest=birthdayDigest(localStorage.getItem(KEY))}catch{digest={state:'error',today:[],upcoming:[]}}
@@ -107,6 +110,7 @@ if(cockpit||compact){
  refresh();
  window.addEventListener('pageshow',refresh);
  window.addEventListener('focus',refresh);document.addEventListener('bigcthu:pulse-scope',refresh);
+ if(typeof MutationObserver==='function'&&document.body)new MutationObserver(refresh).observe(document.body,{attributes:true,attributeFilter:['data-profile']});
  window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null)refresh();});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
  setInterval(()=>{if(!document.hidden)refresh();},60000);
