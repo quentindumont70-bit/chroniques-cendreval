@@ -29,9 +29,12 @@ export function indexedDbBackend(idb = globalThis.indexedDB) {
     if (!idb) { reject(new Error("Stockage de photos indisponible")); return; }
     const req = idb.open(PHOTO_DB, 1);
     req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains("photos")) req.result.createObjectStore("photos"); };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error || new Error("Stockage de photos indisponible"));
-  });
+    let done=false;const finish=(error,db)=>{if(done){db?.close();return}done=true;clearTimeout(timer);if(error)reject(error);else resolve(db)};
+    const timer=setTimeout(()=>finish(photoReadError('PHOTO_STORAGE')),5000);
+    req.onsuccess=()=>finish(null,req.result);
+    req.onerror=()=>finish(photoReadError('PHOTO_STORAGE'));
+    req.onblocked=()=>finish(photoReadError('PHOTO_STORAGE'));
+  }).catch(e=>{opened=undefined;throw e});
   const run = async (mode, make) => {
     const db = await open();
     return new Promise((resolve, reject) => {
@@ -90,21 +93,32 @@ export async function removeLocalPhoto(backend, pid, id) {
   await backend.delete(keyOf(pid, id));
 }
 
-// Réduction navigateur d'un fichier image choisi : JPEG, côté le plus long limité, fond blanc.
+// Safari : attendre onload, pas uniquement img.decode(). Respecter la limite chiffrée.
+function photoReadError(code){return Object.assign(new Error('Préparation de photo impossible'),{code})}
 export async function fileToJpegDataUrl(file, maxSide = 1100, quality = .72) {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = new Image();
-    img.src = url;
-    await img.decode();
-    const ratio = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(img.naturalWidth * ratio));
-    canvas.height = Math.max(1, Math.round(img.naturalHeight * ratio));
-    const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL("image/jpeg", quality);
-  } finally { URL.revokeObjectURL(url); }
+ if(!file||!Number.isFinite(file.size)||file.size<=0)throw photoReadError('PHOTO_EMPTY');
+ const url=URL.createObjectURL(file),img=new Image();let canvas;
+ try {
+  await new Promise((resolve,reject)=>{
+   let finished=false,timer;
+   const finish=error=>{if(finished)return;finished=true;clearTimeout(timer);img.onload=null;img.onerror=null;error?reject(error):resolve()};
+   timer=setTimeout(()=>finish(photoReadError('PHOTO_DECODE_TIMEOUT')),15000);
+   img.onload=()=>img.naturalWidth&&img.naturalHeight?finish():finish(photoReadError('PHOTO_FORMAT'));
+   img.onerror=()=>finish(photoReadError('PHOTO_FORMAT'));img.src=url;
+   if(img.complete&&img.naturalWidth&&img.naturalHeight)finish();
+  });
+  if(!Number.isFinite(img.naturalWidth)||!Number.isFinite(img.naturalHeight)||img.naturalWidth<=0||img.naturalHeight<=0)throw photoReadError('PHOTO_FORMAT');
+  canvas=document.createElement("canvas");
+  for(const [side,q] of [[maxSide,quality],[Math.min(maxSide,1000),Math.min(quality,.60)],[Math.min(maxSide,850),Math.min(quality,.52)],[Math.min(maxSide,640),Math.min(quality,.46)],[Math.min(maxSide,480),Math.min(quality,.40)]]){
+   const ratio=Math.min(1,side/Math.max(img.naturalWidth,img.naturalHeight));
+   canvas.width=Math.max(1,Math.round(img.naturalWidth*ratio));
+   canvas.height=Math.max(1,Math.round(img.naturalHeight*ratio));
+   const ctx=canvas.getContext("2d");if(!ctx)throw photoReadError('PHOTO_FORMAT');
+   ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+   const jpeg=canvas.toDataURL("image/jpeg",q);
+   if(jpeg.length<=MAX_PHOTO_CHARS&&JPEG.test(jpeg))return jpeg;
+  }
+  throw photoReadError('PHOTO_SIZE');
+ }catch(e){if(e?.code)throw e;throw photoReadError('PHOTO_FORMAT')}
+ finally{if(canvas){canvas.width=1;canvas.height=1}URL.revokeObjectURL(url)}
 }
