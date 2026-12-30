@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gabarit de branchement</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-content:center;gap:14px;padding:64px 20px 20px;background:#17202b;color:#dfe8f2;font:17px/1.45 system-ui,sans-serif}
+h1{margin:0;font-size:26px}p{margin:0;max-width:56ch}pre{margin:0;padding:12px;background:#0d141c;overflow:auto;font-size:14px;max-width:min(560px,90vw)}
+div{display:flex;flex-wrap:wrap;gap:8px}button,select{font:inherit;min-height:44px;padding:0 14px;background:#ffd070;color:#17202b;border:0;border-radius:3px}select{background:#dfe8f2}button:focus-visible,select:focus-visible{outline:3px solid #7ae0ff;outline-offset:2px}
+</style></head><body>
+<h1>Gabarit de branchement</h1>
+<p id="etat">En attente du cockpit.</p>
+<pre id="contexte">rien reçu</pre>
+<div><select id="cible" aria-label="Mode à découvrir"><option value="cryptes">Les Cryptes Muettes</option><option value="fosse">La Fosse</option><option value="willow">Willow the Dreamer</option><option value="reliquaire">Le Reliquaire des Légendes</option></select>
+<button id="decouvrir">Découvrir ce mode</button><button id="quitter">Quitter avec un résultat</button></div>
+<script>
+// Tout ce qu'un mode doit savoir du cockpit tient ici.
+const cockpit = (type, x) => parent.postMessage({ type: 'outbinched:' + type, ...x }, '*');
+const $ = (id) => document.getElementById(id);
+addEventListener('message', (e) => {
+  if (e.source !== parent) return;
+  if (e.data?.type === 'outbinched:bienvenue') { $('etat').textContent = 'Branché. Voici ce que le cockpit transmet :'; $('contexte').textContent = JSON.stringify(e.data.contexte, null, 2); }
+  if (e.data?.type === 'outbinched:pause') $('etat').textContent = 'En pause.';
+  if (e.data?.type === 'outbinched:reprise') $('etat').textContent = 'Reprise.';
+});
+$('decouvrir').onclick = () => { cockpit('decouvrir', { id: $('cible').value }); $('etat').textContent = 'Signalé. Le mode remontera au retour dans le cockpit.'; };
+$('quitter').onclick = () => cockpit('quitter', { resultat: { titre: 'Test réussi', score: Math.floor(Math.random() * 1000) } });
+cockpit('pret');
+</script></body></html>
