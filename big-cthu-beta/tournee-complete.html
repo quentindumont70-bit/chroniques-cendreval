@@ -3432,7 +3432,15 @@ async function remGuestCompletePdfOpen(selection=null,reviewed=false,excludedIds
    const freshSource={};for(const k of TOUR_STORE.keys())if(k.startsWith("tidel_"))freshSource[k]=TOUR_STORE.getItem(k);
    return JSON.stringify(freshSource)===JSON.stringify(source);
   };
-  await ui.mountPassationFileExport(filePane,{packet,valid:current,partial:false,validateFresh});
+  // The final native share must start in a fresh user gesture. This short
+  // synchronous guard rechecks exact source state and the persistent vault
+  // record after the full asynchronous photo inventory, without writing.
+  const validateReady=()=>{
+   if(!current()||localPhotoWriting||localStorage.getItem(SECURE_KEY)!==secureLastWrittenRecord)return false;
+   const freshSource={};for(const k of TOUR_STORE.keys())if(k.startsWith("tidel_"))freshSource[k]=TOUR_STORE.getItem(k);
+   return JSON.stringify(freshSource)===JSON.stringify(source)
+  };
+  await ui.mountPassationFileExport(filePane,{packet,valid:current,partial:false,validateFresh,validateReady});
  }catch(e){if(pane.isConnected){pane.textContent=(e?.message||"Passation indisponible.")+" Rien n’a été envoyé ni supprimé.";const retry=put(pane,"button","Réessayer");retry.type="button";retry.addEventListener("click",()=>{if(stillOpen())void remGuestCompletePdfOpen(selection,false,excludedIds)})}}
 }
 function remStat(r){const R=mkPer(r.a,r.z);let tot=0,vu=0;R.forEach(d=>{const L=list(d);tot+=L.length;vu+=st.get("done_"+d,[]).filter(id=>L.some(p=>p.id===id)).length});return{tot,vu,st:r.z<TODAY?"fini":r.a>TODAY?"à venir":"en cours"}}
