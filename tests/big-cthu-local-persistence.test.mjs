@@ -932,3 +932,52 @@ test('Capture: compteurs invalide et destination Agenda masquée ne prétendent 
  h.get('target').value='agenda';h.get('due').value='2026-12-25';await h.get('target').fire('change');assert.match(h.get('capture-choice').textContent,/Aucun transfert/);
  assert.deepEqual(h.writes,[]);assert.equal(h.memory.get(cap),'bad');
 });
+
+test('Maison matériel : ancien chantier intact, ajout/edit/état, préparation et archive sans perte',async()=>{
+ const K='big-cthu-v2-maison-v1',legacy={id:'a',name:'Atelier fictif',status:'todo',amount:3,room:'Zone fictive',extra:'préservé'},archived={id:'z',name:'Historique fictif',status:'done',amount:0,materials:[{id:'z1',label:'Ancien outil',quantity:'1',ready:false}]},invalid={id:'bad',name:'Liste à vérifier',status:'todo',amount:0,materials:{old:'opaque'}};
+ const original=[legacy,archived,invalid],h=await boot('maison.html',{[K]:JSON.stringify(original)});
+ const rows=()=>JSON.parse(h.memory.get(K)),job=()=>h.get('jobs').children.find(x=>x.children?.some(c=>c.className==='job-material'&&c.id==='material-job-a'));
+ const panel=()=>job().children.find(x=>x.className==='job-material'),form=()=>panel().children.find(x=>x.className==='material-form'),list=()=>panel().children.find(x=>x.className==='material-items');
+ const fill=(label,quantity)=>{const f=form();f.children[0].children[0].value=label;f.children[1].children[0].value=quantity;return f};
+ assert.deepEqual(rows(),original);assert.equal(h.writes.length,0);assert.match(h.get('materialPrepCount').textContent,/liste partielle/);assert.match(h.get('materialPrepList').children[0].textContent,/à vérifier/);
+ await fill('Peinture fictive','2 pots').fire('submit');
+ assert.equal(rows()[0].materials.length,1);const first=rows()[0].materials[0];assert.deepEqual(first,{id:'sample-1',label:'Peinture fictive',quantity:'2 pots',ready:false});assert.equal(rows()[0].extra,'préservé');assert.deepEqual(rows()[1],archived);assert.deepEqual(rows()[2],invalid);assert.match(h.get('materialPrepCount').textContent,/1 manquant/);
+ await fill('Bâche fictive','1 rouleau').fire('submit');assert.equal(rows()[0].materials.length,2);
+ const stored=h.memory.get(K);await fill('  peinture   fictive ','2 pots').fire('submit');assert.equal(h.memory.get(K),stored);assert.match(panel().children.at(-1).textContent,/existent déjà/);
+ // Explicit edit of first line retains ID and readiness.
+ await list().children[0].children[1].children[0].fire('click');await fill('Peinture fictive','3 pots').fire('submit');assert.deepEqual(rows()[0].materials[0],{...first,quantity:'3 pots'});assert.equal(rows()[0].materials.length,2);
+ const check=list().children[0].children[0].children[0];check.checked=true;await check.fire('change');assert.equal(rows()[0].materials[0].ready,true);assert.match(h.get('materialPrepCount').textContent,/1 manquant/);
+ await h.get('materialPrepCopy').fire('click');const text=h.get('materialCopyText').value;assert.match(text,/Atelier fictif/);assert.match(text,/Bâche fictive · 1 rouleau/);assert.doesNotMatch(text,/Peinture fictive|Ancien outil/);assert.match(text,/partielle/);
+ const status=job().children.at(-1).children[0];status.value='done';await status.fire('change');assert.equal(rows()[0].status,'done');assert.equal(rows()[0].materials.length,2);assert.match(h.get('materialPrepCount').textContent,/0 manquant/);assert.equal(h.get('materialCopyText').hidden,true);assert.equal(h.get('materialCopyText').value,'');
+ // Boot defaults all in fake; explicitly reopen preserved chantier.
+ const archivedStatus=job().children.at(-1).children[0];archivedStatus.value='todo';await archivedStatus.fire('change');assert.equal(rows()[0].materials[0].ready,true);assert.match(h.get('materialPrepCount').textContent,/1 manquant/);
+ await list().children[1].children[1].children[1].fire('click');assert.equal(rows()[0].materials.length,1);assert.equal(rows()[0].materials[0].id,first.id);assert.equal(rows()[0].materials[0].ready,true);assert.deepEqual(rows()[1],archived);assert.deepEqual(rows()[2],invalid);
+});
+
+test('Maison matériel : quota/verrou/concurrence, brouillon conservé et aucune autre source écrasée',async()=>{
+ const K='big-cthu-v2-maison-v1',a={id:'a',name:'Chantier fictif',status:'todo',amount:0},b={id:'b',name:'Autre chantier',status:'todo',amount:0,extra:'conserver'},h=await boot('maison.html',{[K]:JSON.stringify([a,b])});
+ const job=()=>h.get('jobs').children[0],panel=()=>job().children.find(x=>x.className==='job-material'),form=()=>panel().children.find(x=>x.className==='material-form'),fill=()=>{const f=form();f.children[0].children[0].value='Gants fictifs';f.children[1].children[0].value='2 paires';return f};
+ const before=h.memory.get(K);h.setFull(true);await fill().fire('submit');assert.equal(h.memory.get(K),before);assert.equal(form().children[0].children[0].value,'Gants fictifs');assert.equal(form().children[1].children[0].value,'2 paires');
+ h.setFull(false);h.enableLocks(true);await form().fire('submit');assert.equal(h.memory.get(K),before);assert.equal(form().children[0].children[0].value,'Gants fictifs');h.enableLocks(false);
+ const changed={...b,extra:'concurrent fictif'};h.memory.set(K,JSON.stringify([a,changed]));await form().fire('submit');assert.deepEqual(JSON.parse(h.memory.get(K)),[a,changed]);assert.equal(form().children[0].children[0].value,'Gants fictifs');
+ await h.get('jobReload').fire('click');await form().fire('submit');const saved=JSON.parse(h.memory.get(K));assert.deepEqual(saved[1],changed);assert.equal(saved[0].materials.length,1);assert.equal(saved[0].materials[0].label,'Gants fictifs');
+ const reload=await boot('maison.html',{[K]:h.memory.get(K)});assert.deepEqual(JSON.parse(reload.memory.get(K)),saved);assert.match(reload.get('materialPrepCount').textContent,/1 manquant/);assert.equal(reload.writes.length,0);
+});
+
+test('Maison matériel : export/import v1 conserve lignes et état, ancien absent et altération refusée',async()=>{
+ const K='big-cthu-v2-maison-v1',a={id:'a',name:'Chantier fictif',status:'todo',amount:3,room:'Zone',priority:'normale',due:'2026-12-30',notes:'',materials:[{id:'m1',label:'Matériel fictif',quantity:'100 cm',ready:true},{id:'m2',label:'Autre matériel fictif',quantity:'',ready:false}]},b={id:'b',name:'Ancien chantier',status:'done',amount:0,room:'',priority:'normale',due:'',notes:''};
+ const h=await boot('maison.html',{[K]:JSON.stringify([a,b])});await h.get('export').fire('click');const raw=h.downloads[0],saved=JSON.parse(raw);assert.equal(saved.version,1);assert.deepEqual(saved.jobs,[a,b]);
+ const dest=await boot('maison.html');await dest.get('file').fire('change',{target:{files:[{size:raw.length,text:async()=>raw}],value:''}});assert.deepEqual(JSON.parse(dest.memory.get(K)),[a,b]);assert.equal(Object.hasOwn(JSON.parse(dest.memory.get(K))[1],'materials'),false);
+ const before=dest.memory.get(K);const malformed={...saved,jobs:[{...a,materials:[a.materials[0],a.materials[0]]}]};const bad=JSON.stringify(malformed);await dest.get('file').fire('change',{target:{files:[{size:bad.length,text:async()=>bad}],value:''}});assert.equal(dest.memory.get(K),before);assert.match(dest.alerts.at(-1),/Import impossible/);
+ const malformed2=JSON.stringify({...saved,jobs:[{...a,materials:[{...a.materials[0],ready:'oui'}]}]});await dest.get('file').fire('change',{target:{files:[{size:malformed2.length,text:async()=>malformed2}],value:''}});assert.equal(dest.memory.get(K),before);
+});
+
+test('Maison matériel : domaine borné 40, ID/texte/état et budget de sauvegarde sans mutation source',async()=>{
+ const html=await readFile(new URL('../big-cthu-beta/maison.html',import.meta.url),'utf8'),start=html.indexOf('function materialValid('),end=html.indexOf('function jobRead(){',start),source=html.slice(start,end)+'\nglobalThis.M={materialRows,materialCandidate,materialProjection,materialText,materialBackupFits,materialBackupAllowed,materialImportFields};';
+ const ctx={MATERIAL_LIMIT:40,MATERIAL_EXPORT_LIMIT:2000000,Blob:class{constructor(parts){this.size=Buffer.byteLength(parts.join(''))}},Date};runInNewContext(source,ctx);const M=ctx.M;
+ const all=[{id:'a',name:'Chantier',status:'todo',amount:0},{id:'b',name:'Fermé',status:'done',amount:0,materials:[{id:'x',label:'X',quantity:'',ready:false}]}],before=JSON.stringify(all);const add=(id,label,quantity='')=>({kind:'add',id,label,quantity});
+ const next=M.materialCandidate(all,'a',[],add('m1','Éponge','2 paquets'));assert.equal(JSON.stringify(all),before);assert.equal(next[0].materials[0].ready,false);assert.equal(M.materialProjection(next).missing,1);assert.doesNotMatch(M.materialText(M.materialProjection(next)),/Fermé|• X/);
+ assert.throws(()=>M.materialCandidate(next,'a',[],add('m2','Autre')));assert.throws(()=>M.materialCandidate(all,'b',all[1].materials,add('m2','Autre')));assert.throws(()=>M.materialCandidate(all,'a',[],add('x?','Autre')));assert.throws(()=>M.materialCandidate(all,'a',[],add('m2','A\nB')));assert.throws(()=>M.materialCandidate(all,'a',[],add('m2','V','x'.repeat(61))));
+ let full=all;for(let i=0;i<40;i++)full=M.materialCandidate(full,'a',M.materialRows(full[0]),add('id'+i,'Matériel '+i));assert.equal(full[0].materials.length,40);assert.throws(()=>M.materialCandidate(full,'a',M.materialRows(full[0]),add('extra','Limite')));
+ assert.equal(M.materialRows({materials:[{id:'x',label:'X',quantity:'',ready:false},{id:'x',label:'Y',quantity:'',ready:false}]}),null);assert.equal(M.materialProjection([{id:'a',status:'todo',materials:'bad'}]).invalid,1);assert.throws(()=>M.materialImportFields({materials:'bad'}));assert.equal(M.materialBackupFits(next),true);assert.equal(M.materialBackupFits([{name:'x'.repeat(2000001)}]),false);assert.equal(M.materialBackupAllowed([{name:'x'.repeat(2000002)}],[{name:'x'.repeat(2000001)}]),true);assert.equal(M.materialBackupAllowed([{name:'x'.repeat(2000001)}],[{name:'x'.repeat(2000002)}]),false);assert.equal(JSON.stringify(all),before);
+});
