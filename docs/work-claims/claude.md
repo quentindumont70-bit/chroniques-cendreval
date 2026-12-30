@@ -133,3 +133,5 @@ la synchro n'est chargée que sur un téléphone déjà relié, pour couper l'ac
 choix explicite. Cache v411. Ne pas remettre ces boutons sans demande de l'utilisateur.
 
 - 30/12 (suite) : PDF de passation remis en page (cartes lisibles) et copie du lien réparée sur iPhone ; cache v412.
+
+- 30/12 (soir) : ambiance zen du PDF (désactivable) et feuilles sur la page remplaçant (désactivables) ; cache v413.
