@@ -451,6 +451,13 @@ body:not(.tournee-locked) #tour-security-gate:not([hidden]){position:fixed;inset
 #tour-network-state{font-weight:700;font-size:12px;border:1px solid currentColor;border-radius:999px;padding:4px 9px}
 #tour-network-state[data-online="false"]{background:#45350e;color:#fff0b5}
 #tour-save-strip button{min-height:42px;padding:7px 10px;border:1px solid currentColor;border-radius:9px;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+#tour-photo-quick{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:5px;padding-top:5px;border-top:1px solid #85b3a388}
+#tour-photo-quick[hidden],#tour-photo-backup-card[hidden]{display:none!important}
+#tour-photo-quick #tour-recovery-photos{background:#d9fff4;color:#173b36;border:1px solid #d9fff4;min-height:44px}
+#future-photo-confirmed{flex:1 1 130px;overflow-wrap:anywhere;font-size:12px}
+#tour-security-gate .tour-photo-priority{border-color:#a1dbbf;background:#183c37}
+#tour-security-gate .tour-photo-copy-indicator{border:1px solid #85b3a3;border-radius:10px;padding:8px;color:#d9fff4}
+#tour-photo-backup-heading:focus{outline:2px solid #d9fff4;outline-offset:4px}
 #tour-save-strip button[hidden]{display:none}
 body.tournee-locked #tour-save-strip{display:none}
 #tour-absence-panel[hidden]{display:none!important}
@@ -619,6 +626,15 @@ body.tournee-guest .sheet{z-index:70}
 <button id="tour-recovery-close" type="button">← Revenir à ma tournée</button>
 <p class="tour-backup-intro">Un seul endroit pour vérifier les données de cet appareil, créer une copie et restaurer un fichier.</p>
 <div class="tour-backup-grid">
+<section class="tour-backup-card tour-photo-priority" id="tour-photo-backup-card" hidden><h2 id="tour-photo-backup-heading" tabindex="-1">Sauvegarder mes photos</h2>
+<p class="tour-photo-copy-indicator" id="future-photo-confirmed-detail" role="status">Aucune copie chiffrée vérifiée dans cette session.</p>
+<p>Après la tournée, crée une copie indépendante de tes nouvelles photos vérifiées. Celles-ci sont déjà conservées sur cet appareil, mais le fichier protège contre la perte de ce stockage. Garde aussi les originaux dans un emplacement privé.</p>
+<button type="button" id="tour-photo-diagnostic">Vérifier mes photos locales</button><p id="tour-photo-diagnostic-status" role="status" aria-live="polite">Diagnostic sans images ni noms, en lecture seule. Ne réinitialise rien si une photo manque.</p>
+<p><strong>1 · Crée ton fichier chiffré.</strong> Saisis une phrase secrète indépendante d’au moins 16 caractères, conserve-la hors de l’application, puis télécharge. Dans iOS, enregistre le fichier dans Fichiers privé. Sans la phrase, la copie ne s’ouvre pas.</p><label for="future-photo-pass">Phrase secrète du fichier (uniquement sur cet appareil)</label><input id="future-photo-pass" type="password" autocomplete="off" minlength="16"><button type="button" id="future-photo-export">Télécharger les nouvelles photos chiffrées</button>
+<p><strong>2 · Vérifie la copie après l’avoir enregistrée.</strong> Sélectionne le fichier dans Fichiers, ressaisis la même phrase secrète ci-dessus, puis vérifie. Le téléchargement seul ne prouve pas l’enregistrement.</p><label for="future-photo-file">Sélectionner la copie enregistrée dans Fichiers privé</label><input id="future-photo-file" type="file" accept=".json,application/json"><button type="button" id="future-photo-verify">Vérifier que la copie est à jour</button>
+<p id="future-photo-status" role="status" aria-live="polite">Aucune copie photo extérieure contrôlée dans cette session.</p>
+<p>Les anciennes photos sans preuve historique restent conservées localement, mais ne sont pas associées automatiquement ni ajoutées à cette copie. Une copie photo vérifiée ne remplace pas la sauvegarde séparée des fiches et du suivi.</p>
+<details><summary>Restaurer une copie photo (ajout uniquement)</summary><button type="button" id="future-photo-preview">Prévisualiser les ajouts</button><button type="button" id="future-photo-apply" disabled>Confirmer les ajouts vérifiés</button></details></section>
 <section class="tour-backup-card"><h2>1 · Cet espace de stockage</h2>
 <p class="tour-backup-status" id="tour-saved-status" role="status">Lecture des données locales…</p>
 <p id="tour-storage-surface" role="status" aria-live="polite">Identification de cet espace…</p>
@@ -632,7 +648,7 @@ body.tournee-guest .sheet{z-index:70}
 <label for="tour-file">Choisir un fichier dans Fichiers</label><input type="file" id="tour-file" accept=".json,application/json">
 <p id="tour-backup-preview" role="status" aria-live="polite">Aucun fichier sélectionné.</p>
 <button id="tour-import" type="button">Restaurer sur cet appareil</button></section>
-<section class="tour-backup-card"><h2>4 · Vérifier les photos locales</h2><p>Diagnostic en lecture seule : affiche uniquement les nombres d’entrées dans l’espace actuel, pas les images, noms ou clés. Si des photos sont illisibles, ne réinitialise rien.</p><button id="tour-photo-diagnostic" type="button">Vérifier mes photos locales</button><p id="tour-photo-diagnostic-status" role="status" aria-live="polite">Aucun diagnostic lancé.</p></section><section class="tour-backup-card"><h2>5 · Conserver mes nouvelles photos</h2><p>Une photo enregistrée ici n’est pas encore sauvegardée hors de l’appareil. Les nouvelles prises sont liées à la fiche et protégées par le coffre. Les anciennes photos sans preuve historique restent conservées, mais ne sont pas associées automatiquement ni ajoutées à cette copie.</p><p>Crée une phrase secrète indépendante (16 caractères ou plus). Conserve-la hors de l’application, en lieu sûr. Sans elle, ce fichier chiffré ne pourra pas être ouvert.</p><label for="future-photo-pass">Phrase secrète du fichier (uniquement sur cet appareil)</label><input id="future-photo-pass" type="password" autocomplete="off" minlength="16"><button type="button" id="future-photo-export">1 · Télécharger les nouvelles photos chiffrées</button><label for="future-photo-file">2 · Sélectionner la copie enregistrée dans Fichiers privé</label><input id="future-photo-file" type="file" accept=".json,application/json"><button type="button" id="future-photo-verify">Vérifier que la copie est à jour</button><details><summary>Restaurer une copie photo (ajout uniquement)</summary><button type="button" id="future-photo-preview">Prévisualiser les ajouts</button><button type="button" id="future-photo-apply" disabled>Confirmer les ajouts vérifiés</button></details><p id="future-photo-status" role="status" aria-live="polite">Aucune copie photo extérieure contrôlée dans cette session.</p></section>
+
 </div>
 <details class="tour-backup-advanced"><summary>Options avancées · anciens coffres</summary>
 <p>Une copie technique chiffrée dépend de la clé de ce téléphone. Comme le JSON des fiches, elle ne contient pas les photos locales.</p>
@@ -642,7 +658,7 @@ body.tournee-guest .sheet{z-index:70}
 <p id="tour-error" role="status"></p>
 <p class="tour-backup-legal">Version privée en développement : cette version n'est pas un hébergement HDS certifié. Conserve des copies indépendantes et protégées.</p>
 </section>
-<div id="tour-save-strip" data-state="saved" aria-label="Sauvegarde locale de Tournée"><div id="tour-save-summary"><span id="tour-save-text" role="status" aria-live="polite">Données chiffrées enregistrées sur cet appareil.</span><button type="button" id="tour-save-details" aria-expanded="false" aria-label="Afficher ou masquer le détail de l’erreur de sauvegarde" onclick="tourSaveDetailsToggle()">Détails</button><button type="button" id="tour-save-retry" hidden>Réessayer</button><button type="button" id="tour-recovery-direct">Mes sauvegardes</button><button type="button" id="tour-save-menu" aria-expanded="false" aria-controls="tour-save-actions" onclick="tourSaveMenuToggle()">⋯ Outils</button></div><div id="tour-save-actions" hidden><span id="tour-network-state" aria-live="off" title="État réseau, indépendant de la sauvegarde locale">Connexion à déterminer</span><div class="tour-save-buttons"><button type="button" id="tour-absence-open">Absences &amp; modifications</button><button type="button" id="tour-lock">Sauvegarder</button><button type="button" id="tour-recovery-launch">Sauvegarder / restaurer</button><button type="button" id="tour-onboarding-open" onclick="window.open('./tournee-demarrage.html','_blank','noopener,noreferrer')">Premiers pas · guide</button></div></div></div>
+<div id="tour-save-strip" data-state="saved" aria-label="Sauvegarde locale de Tournée"><div id="tour-save-summary"><span id="tour-save-text" role="status" aria-live="polite">Données chiffrées enregistrées sur cet appareil.</span><button type="button" id="tour-save-details" aria-expanded="false" aria-label="Afficher ou masquer le détail de l’erreur de sauvegarde" onclick="tourSaveDetailsToggle()">Détails</button><button type="button" id="tour-save-retry" hidden>Réessayer</button><button type="button" id="tour-recovery-direct">Mes sauvegardes</button><button type="button" id="tour-save-menu" aria-expanded="false" aria-controls="tour-save-actions" onclick="tourSaveMenuToggle()">⋯ Outils</button></div><div id="tour-photo-quick" hidden><button type="button" id="tour-recovery-photos">📷 Sauvegarder mes photos</button><span id="future-photo-confirmed" role="status" aria-live="polite">Copie photo : non vérifiée dans cette session</span></div><div id="tour-save-actions" hidden><span id="tour-network-state" aria-live="off" title="État réseau, indépendant de la sauvegarde locale">Connexion à déterminer</span><div class="tour-save-buttons"><button type="button" id="tour-absence-open">Absences &amp; modifications</button><button type="button" id="tour-lock">Sauvegarder</button><button type="button" id="tour-recovery-launch">Sauvegarder / restaurer</button><button type="button" id="tour-onboarding-open" onclick="window.open('./tournee-demarrage.html','_blank','noopener,noreferrer')">Premiers pas · guide</button></div></div></div>
 <section id="tour-absence-panel" hidden aria-label="Absences et modifications de Tournée">
 <div class="ap-inner">
 <div class="ap-closebar"><button id="ap-close" type="button">← Retour à Tournée</button><span class="ap-caption">Journal local chiffré</span></div>
@@ -3777,6 +3793,7 @@ async function addLocalPhotos(pid,inp,context,picker){
   }
  }catch(e){fail=files.length-ok;reason=localPhotoError(e)}
  finally{localPhotoWriting=false;localPhotoPickerClose(picker)}
+ if((ok||uncertain)&&typeof Event==='function')document.dispatchEvent?.(new Event('tournee-photo-copy-changed'));
  if(uncertain)localPhotoMessage(pid,'Écriture photo incertaine : vérifie la fiche avant de répéter. Rien effacé.');
  else if(ok){localPhotoMessage(pid,ok+' photo(s) enregistrée(s) et vérifiée(s) dans le coffre de cet appareil. '+(fail?fail+' refusée(s). ':'')+(reason||'Copie de protection à faire.'));const status=document.getElementById('future-photo-status');if(status)status.textContent='Nouvelles photos enregistrées sur cet appareil. Fais une nouvelle copie chiffrée et vérifie le fichier.'}
  else localPhotoMessage(pid,reason||'Photo non enregistrée. Rien effacé.');
@@ -3784,7 +3801,7 @@ async function addLocalPhotos(pid,inp,context,picker){
 }
 async function localPhotoDel(pid,id){
  if(!confirm("Supprimer cette photo de cet appareil ?"))return;
- try{const M=await import("./tournee-photo-store.js");tqPhotoBackend=tqPhotoBackend||M.indexedDbBackend();await M.removeLocalPhoto(tqPhotoBackend,pid,id);await tqEnsureLocalPhotos(true);toast("Photo supprimée")}
+ try{const M=await import("./tournee-photo-store.js");tqPhotoBackend=tqPhotoBackend||M.indexedDbBackend();await M.removeLocalPhoto(tqPhotoBackend,pid,id);if(typeof Event==='function')document.dispatchEvent?.(new Event('tournee-photo-copy-changed'));await tqEnsureLocalPhotos(true);toast("Photo supprimée")}
  catch(e){toast("Suppression impossible")}
  fiche(pid,true);
 }
@@ -4824,7 +4841,7 @@ window.tourneeSafeRefresh=async()=>{
  location.reload();
 };
 
-function launch(){if(secureBooted)return;secureBooted=true;lastTourActivity=Date.now();idleLockTimer=setTimeout(checkTourIdle,IDLE_LOCK_MS);document.body.classList.remove('tournee-locked');document.getElementById('tour-security-gate').hidden=true;let source=document.getElementById('tour-source-js');const script=document.createElement('script');script.textContent=source.textContent;document.body.append(script);source.remove();}
+function launch(){if(secureBooted)return;secureBooted=true;lastTourActivity=Date.now();idleLockTimer=setTimeout(checkTourIdle,IDLE_LOCK_MS);document.body.classList.remove('tournee-locked');document.getElementById('tour-security-gate').hidden=true;let source=document.getElementById('tour-source-js');const script=document.createElement('script');script.textContent=source.textContent;document.body.append(script);source.remove();const photoQuick=document.getElementById('tour-photo-quick');if(photoQuick)photoQuick.hidden=false;}
 async function login(fileMode){if(typeof secureBooted!=='undefined'&&secureBooted)return recoverOldVault(fileMode);try{
  if(!crypto?.subtle)throw Error('Ouvre Tournée en HTTPS dans Safari.');
  const password=document.getElementById('tour-pass')?.value||'';if(password.length<12)throw Error('Ce coffre ancien ne peut pas être ouvert automatiquement ici. Aucun fichier modifié. Utilise un export JSON depuis ton appareil.');
@@ -4867,8 +4884,17 @@ function openTourRecovery(){
   : 'Aucune fiche dans cet espace actif. Les anciens coffres restent conservés.';
  document.getElementById('tour-storage-surface').textContent='Espace utilisé : '+surface+
   '. Les données d’un autre navigateur ou raccourci ne sont pas synchronisées ici. Pour les transférer, utilise un fichier JSON complet.';
- document.getElementById('tour-security-gate').hidden=false;
+ const photoCard=document.getElementById('tour-photo-backup-card');
+ if(photoCard)photoCard.hidden=!secureBooted||!secureKey||secureConflictDetected||(typeof CFG!=='undefined'&&CFG.ref);
+ const gate=document.getElementById('tour-security-gate');gate.hidden=false;gate.scrollTop=0;
  report('');
+}
+function openTourPhotoRecovery(){
+ if(typeof CFG!=='undefined'&&CFG.ref)return;
+ if(!secureBooted||!secureKey||secureConflictDetected){openTourRecovery();return}
+ openTourRecovery();
+ const gate=document.getElementById('tour-security-gate'),heading=document.getElementById('tour-photo-backup-heading');
+ if(gate&&heading){gate.scrollTop=0;heading.focus({preventScroll:true});heading.scrollIntoView({block:'start'});}
 }
 function tourBackupEquivalent(a,b){
  if(!validPortableState(a)||!validPortableState(b))return false;
@@ -4905,6 +4931,7 @@ async function tourPreviewBackupFile(){
 document.getElementById('tour-file').addEventListener('change',tourPreviewBackupFile);
 document.getElementById('tour-recovery-launch').addEventListener('click',openTourRecovery);
 document.getElementById('tour-recovery-direct').addEventListener('click',openTourRecovery);
+document.getElementById('tour-recovery-photos').addEventListener('click',openTourPhotoRecovery);
 document.getElementById('tour-recovery-close').addEventListener('click',()=>{document.getElementById('tour-security-gate').hidden=true});
 document.getElementById('tour-import').addEventListener('click',()=>login(true));
 document.getElementById('tour-saved-status').textContent='Import JSON disponible depuis cette application.';

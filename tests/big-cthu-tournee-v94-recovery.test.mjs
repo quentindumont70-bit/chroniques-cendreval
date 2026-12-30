@@ -108,10 +108,10 @@ test('V248: import JSON visible directement sur la PWA sans champ de code',async
  assert.doesNotMatch(page,/id="tour-pass"/i);
  const gate=page.match(/<section id="tour-security-gate" hidden[\s\S]*?<\/section>\s*<div id="tour-save-strip"/);
  assert.ok(gate,'the direct recovery dialog is present');
- const photoCards=[...gate[0].matchAll(/<section class="tour-backup-card"><h2>5 · Conserver mes nouvelles photos<\/h2>[\s\S]*?<\/section>/g)];
+ const photoCards=[...gate[0].matchAll(/<section class="tour-backup-card tour-photo-priority" id="tour-photo-backup-card" hidden><h2 id="tour-photo-backup-heading" tabindex="-1">Sauvegarder mes photos<\/h2>[\s\S]*?<\/section>/g)];
  assert.equal(photoCards.length,1,'one optional independent encrypted photo-file card');
  const photoCard=photoCards[0][0];
- assert.match(photoCard,/phrase secrète indépendante \(16 caractères ou plus\)/i);
+ assert.match(photoCard,/phrase secrète indépendante d’au moins 16 caractères/i);
  assert.match(photoCard,/<input id="future-photo-pass" type="password" autocomplete="off" minlength="16">/);
  assert.match(photoCard,/id="future-photo-file" type="file"/);
  for(const id of ['future-photo-export','future-photo-verify','future-photo-preview','future-photo-apply'])assert.match(photoCard,new RegExp('id="'+id+'"'));
