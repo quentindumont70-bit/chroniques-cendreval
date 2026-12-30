@@ -6,8 +6,8 @@ function button(parent,text){const b=node(parent,'button',text);b.type='button';
 function inputLabel(parent,text,type){const l=node(parent,'label',text),i=node(l,'input');i.type=type;i.style.display='block';i.style.width='100%';return i}
 export function mountPassationFileExport(host,{packet,valid,partial=false,validateFresh=async()=>true}){
  const count=Object.values(packet.photos).reduce((n,L)=>n+L.length,0);
- const pdfTitle=node(host,'h4','Option directe · un PDF daté');
- node(host,'p','Le PDF s’ouvre directement dans une messagerie professionnelle sécurisée (MonSisra/MSSanté selon accès). Il n’est pas chiffré par lui-même : ne pas partager via lien public, chat ordinaire, stockage partagé ou e-mail non sécurisé. Vérifie le destinataire autorisé.');
+ const pdfTitle=node(host,'h4','PDF daté · prêt à ouvrir');
+ node(host,'p','Le PDF s’ouvre dans un lecteur PDF, sans ChatGPT. Il n’est pas chiffré par lui-même : privilégie la messagerie professionnelle sécurisée (MonSisra/MSSanté) et vérifie le destinataire autorisé. Évite les liens publics, messageries ordinaires et sauvegardes non sécurisées.');
  const pdfState=node(host,'p','Vérification du document…');pdfState.setAttribute('role','status');
  try{const pdf=makePassationPdf(packet);pdfState.textContent='PDF prêt · '+pdf.patients+' fiche(s) · '+pdf.photos+' photo(s) · '+pdf.pages+' pages. Aucun envoi effectué.';
   const freshPdf=async()=>{try{if(!host.isConnected||!valid()||!await validateFresh())throw Error('Source modifiée : ferme et génère à nouveau. Aucun PDF transmis.');return host.isConnected&&valid()}catch(e){pdfState.textContent=e.message;return false}};

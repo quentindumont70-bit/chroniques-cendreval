@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import * as link from "../big-cthu-beta/tournee-passation-link.js";
 const day="2026-12-14", records=[{a:day,z:day,qui:"Julie"}], REMPS=records, RSEL=0, CFG={ref:null};
 let secureBooted=true,secureKey={},secureConflictDetected=false,secureGen=0, dates=[day];
-const remLinkDays=()=>dates, photosOf=()=>[], EXTRA={}, tqEnsureLocalPhotos=async()=>false, tqWeeks=()=>{}, tourCommandReadRules=()=>{}, cyk=()=>"";
+let remLinkDays=()=>dates; const photosOf=()=>[], EXTRA={}, tqEnsureLocalPhotos=async()=>false, tqWeeks=()=>{}, tourCommandReadRules=()=>{}, cyk=()=>"";
 // Passation utilise maintenant sa propre lecture fraîche, saine et vide sur ces fixtures.
 let remGuestReadLocalPhotos=async()=>({etat:"ok",map:new Map(),inscrites:0,lisibles:0,illisibles:0});
 const P=[{id:"fic-a",n:"Patiente fictive",a:"Rue fictive",h:"7h",acces:"ACCÈS FICTIF",soins:"Soin",tel:["0600000000"],all:"Allergie fictive",cot:"SECRET-COTATION"},{id:"fic-b",n:"HORS PÉRIODE",a:"",h:"8h"}];
@@ -36,7 +36,7 @@ const importPassationLink=async()=>({...link,shrinkDataUrl:async u=>u});
 let capturedDossier=null;
 const importPassationFileUi=async()=>({mountPassationFileExport(_host,props){capturedDossier=props}});
 const source=readFileSync(new URL("../big-cthu-beta/tournee-complete.html",import.meta.url),"utf8");
-const start=source.indexOf("async function remGuestCompletePdfOpen()");
+const start=source.indexOf("async function remGuestCompletePdfOpen(selection=null)");
 const end=source.indexOf("function remStat(r)",start);
 assert(start>=0&&end>start,"le vrai bouton utilise ce gestionnaire");
 const remGuestPreviewOpen=eval("("+source.slice(start,end).trim()+")");
@@ -144,4 +144,28 @@ test("photo sans association et inventaire changeant : arrêt complet, aucun doc
  }finally{remGuestReadLocalPhotos=saved}
 });
 
-test("legacy source and button byte-identical; PDF route additive",()=>{const a=source.indexOf("async function remGuestPreviewOpen()"),b=source.indexOf("function importPassationLink()",a);assert.equal(createHash("sha256").update(source.slice(a,b)).digest("hex"),"5317e0533fa311f67e2267c0336997d638a35a87655ed21bf0242f2e22b6a592");assert(source.includes('onclick="remGuestPreviewOpen()">🔗 Générer un lien remplaçant'));assert(source.includes('onclick="remGuestCompletePdfOpen()">📄 Semaine complète'));assert(source.includes('Le lien historique peut ne pas inclure toutes les photos'));});
+test("legacy reader/generator source retained; primary UI now PDF",()=>{const a=source.indexOf("async function remGuestPreviewOpen()"),b=source.indexOf("function importPassationLink()",a);assert.equal(createHash("sha256").update(source.slice(a,b)).digest("hex"),"5317e0533fa311f67e2267c0336997d638a35a87655ed21bf0242f2e22b6a592");assert(!source.includes('onclick="remGuestPreviewOpen()">🔗 Générer un lien remplaçant'));assert(source.includes('onclick="remGuestCompletePdfOpen()">📄 Générer le PDF remplaçant'));assert(source.includes('Période de 1 à 14 jours'));});
+
+test("same-day and 2–3 day PDF subset, exact passage bounds, period unchanged; invalid and >14 refused",async()=>{
+ const prev=remLinkDays,oldRecord=records[0],oldList=list;const iso=d=>d.toISOString().slice(0,10),addD=(d,n)=>iso(new Date(DT(d).valueOf()+n*86400000)),mkPer=(a,z)=>{const arr=[];for(let d=a;d<=z;d=addD(d,1))arr.push(d);return arr};
+ const start=source.indexOf('function remLinkDays(r){'),end=source.indexOf('let remGuestPhotoBackend',start);remLinkDays=eval('('+source.slice(start,end).trim()+')');
+ const from='2026-12-14',to='2026-12-20';records[0]={a:from,z:to,qui:'Julie'};list=d=>d==='2026-12-16'?[P[0],P[1]]:[P[0]];
+ const before=JSON.stringify(records);try{
+ assert.deepEqual(remLinkDays({a:from,z:from}),[from]);assert.equal(remLinkDays({a:from,z:'2026-12-27'}).length,14);assert.equal(remLinkDays({a:from,z:'2026-12-28'}),null);assert.equal(remLinkDays({a:'2026-12-32',z:'2026-12-32'}),null);
+ for(const range of [{a:from,z:from},{a:from,z:'2026-12-15'},{a:from,z:'2026-12-16'}]){pane.replaceChildren();capturedDossier=null;await remGuestPreviewOpen(range);assert(capturedDossier);const p=link.checkPassation(capturedDossier.packet);assert.deepEqual(p.days,mkPer(range.a,range.z));assert.deepEqual(Object.keys(p.on),p.days);assert.equal(JSON.stringify(p).includes('HORS PÉRIODE'),range.z==='2026-12-16');assert.equal(JSON.stringify(records),before);}
+ pane.replaceChildren();capturedDossier=null;await remGuestPreviewOpen({a:'2026-12-13',z:from});assert.equal(capturedDossier,null);assert.match(pane.textContent,/compris dans ce remplacement/);
+ pane.replaceChildren();capturedDossier=null;await remGuestPreviewOpen({a:from,z:'2026-12-30'});assert.equal(capturedDossier,null);assert.equal(JSON.stringify(records),before);
+ }finally{remLinkDays=prev;records[0]=oldRecord;list=oldList}
+});
+
+test('new photos accumulate in same encrypted vault; reopening and PDF export never overwrite source',async()=>{
+ const {memoryBackend,PHOTO_DB}=await import('../big-cthu-beta/tournee-photo-store.js');const {makeVerifiedPhotoRecord,listVerifiedLocalPhotos}=await import('../big-cthu-beta/tournee-photo-identity.mjs');const {makePassationPdf}=await import('../big-cthu-beta/tournee-passation-pdf.mjs');
+ assert.equal(PHOTO_DB,'bigcthu_tournee_photos_v1');const backend=memoryBackend(),key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);const p={id:'fic-alpha',n:'ALPHA FICTIF',a:'Adresse fictive',h:'7h',soins:'Test'};const now=Date.parse('2026-12-30T06:00:00Z');
+ const image=name=>'data:image/jpeg;base64,'+readFileSync(new URL('../fixtures/'+name,import.meta.url)).toString('base64');
+ const add=async(id,url)=>backend.put(p.id+'\0'+id,await makeVerifiedPhotoRecord({cryptoKey:key,patient:p,id,at:now,url}));
+ await add('a1',image('a1.jpg'));const old=await backend.get(p.id+'\0a1');await add('a2',image('a2.jpg'));assert.deepEqual(await backend.get(p.id+'\0a1'),old);
+ // Reopened backend facade reads the same persisted records, as the same origin/db/key must do.
+ const reopened={keys:backend.keys,get:backend.get};const found=await listVerifiedLocalPhotos(reopened,key,p);assert.equal(found.counts.total,2);assert.equal(found.counts.verified,2);const before=await Promise.all((await backend.keys('')).map(async id=>[id,await backend.get(id)]));
+ const d='2026-12-30',packet={version:3,days:[d],exp:link.defaultExpiry(d),on:{[d]:[p.id]},state:{tidel_Pl:JSON.stringify([p])},photos:{[p.id]:found.photos.map(x=>x.url)}};const pdf=makePassationPdf(packet,{now});assert.equal(pdf.photos,2);assert.deepEqual(await Promise.all((await backend.keys('')).map(async id=>[id,await backend.get(id)])),before);
+ const sw=readFileSync(new URL('../big-cthu-beta/sw.js',import.meta.url),'utf8');const ctl=readFileSync(new URL('../big-cthu-beta/tournee-controle-iphone.html',import.meta.url),'utf8');assert.match(sw,/big-cthu-public-v2-v390/);assert.match(ctl,/big-cthu-public-v2-v390/);assert.doesNotMatch(sw,/indexedDB|deleteDatabase|localStorage|Clear-Site-Data/);assert.match(sw,/k\.startsWith\('big-cthu-public-v2-'\)&&k!==CACHE/);
+});
