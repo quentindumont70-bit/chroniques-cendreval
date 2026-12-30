@@ -1,0 +1,45 @@
+// Partie complète jouée par le code du jeu (téléportations entre les lieux, tout le reste passe par les vraies commandes)
+const {chromium}=require('playwright');(async()=>{const F=process.env.F||require('path').resolve(__dirname,'../../out/valbrume.html'),O=process.env.O||'/tmp/p',photo=process.env.PHOTO!=='0';const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:844,height:390},deviceScaleFactor:1});let err=0;p.on('pageerror',e=>{err++;console.log('ERR',e.message,(e.stack||'').slice(0,300))});p.on('console',m=>m.type()==='error'&&console.log('console',m.text().slice(0,400)));
+await p.goto('file://'+F+'?banc&garde');await p.waitForFunction('globalThis.__demo',null,{timeout:120000});
+await p.evaluate(()=>{globalThis.D=__demo;globalThis.av=(s,f=60)=>{for(let i=0;i<s*f;i++)D.pas(1/f)};globalThis.im=()=>{D.image(1/60);D.hud();D.dessiner()};
+globalThis.aller=(x,z)=>{Object.assign(D.j,{x,z,y:D.sous(x,z,1e9),sol:true,vy:0,nage:false,assis:0});D.j.haut=D.j.y;D.pas(1/60)};
+globalThis.viser=(x,z)=>{D.j.yaw=Math.atan2(D.j.x-x,D.j.z-z)};globalThis.faire=m=>{D.image(1/60);D.hud();if(!D.voisin||!D.voisin.includes(m))return 'NON: '+D.voisin+' au lieu de '+m;D.parler();return D.mot};
+// combat au clavier : approche, frappe, esquive quand la lame arrive
+globalThis.combat=(max=120)=>{const g=D.g;let t=0,morts=0;const pv0=D.j.pv;while(g.mort<0&&t<max){const d=Math.hypot(g.x-D.j.x,g.z-D.j.z);viser(g.x,g.z);D.T0.clear();const danger=g.elan>.0&&g.elan<.22;if(danger)D.esquiver();else if(g.onde>0&&Math.abs(g.onde-d)<2.2)D.sauter();if(d>2.5*g.taille)D.T0.add('KeyW');else if(!danger)D.frapper();D.pas(1/60);t+=1/60;if(D.g!==g){morts++;break}}D.T0.clear();const r={nom:g.nom,duree:+t.toFixed(1),vie:Math.round(D.j.pv),mort:g.mort>=0,morts};av(6);return r}});
+const E=async(n,c,pic=true)=>{const r=await p.evaluate(c);console.log(n.padEnd(12),JSON.stringify(r));if(pic&&photo){await p.evaluate('im()');await p.screenshot({path:O+'-'+n+'.png'})}};
+globalThis.x=0;
+await E('debut',`document.getElementById('entrer').click();av(1);D.objectif()`,false);
+await E('garde1',`aller(0,-20);D.gs.seuil.dort;viser(D.gs.seuil.x,D.gs.seuil.z);av(.5);[combat(),D.P0.porte]`);
+await E('passage',`aller(0,-46);D.j.yaw=0;D.T0.add('KeyW');av(2);D.T0.clear();[D.lieu,D.objectif(),D.j.x,D.j.z]`);
+await E('pont',`aller(D.gs.pont.x,D.gs.pont.z+12);viser(D.gs.pont.x,D.gs.pont.z);av(.3);combat()`);
+await E('village',`(()=>{const a=D.W.habitants.find(h=>h.def.id==='ancien');aller(a.x+1.6,a.z+1.2);viser(a.x,a.z);av(.2);const m=faire('Anselme');return [m,D.objectif(),D.P0.vus]})()`);
+await E('nage',`(()=>{const e=D.M.ECLATS.lac,f=D.M.FEUX[2];aller(f.x,f.z);viser(e.x,e.z);let t=0,n=0;D.T0.add('KeyW');while(!D.P0.eclats.includes('lac')&&t<90){viser(e.x,e.z);D.pas(1/60);t+=1/60;n+=D.j.nage;if(t>9&&t<9.02)im()}D.T0.clear();return ['nage s',(n/60).toFixed(1),'total',t.toFixed(1),D.P0.eclats,D.mot]})()`);
+await E('apresmidi',`av(12);[D.heure,D.objectif()]`);
+await E('bete',`(()=>{aller(104,-103);D.j.yaw=0;let t=0,m0=D.j.pv;while(t<40&&D.betes.filter(b=>b.etat==='mort').length<3&&D.j.pv>0){const v=D.betes.filter(b=>b.etat!=='mort'&&!b.nuit).sort((a,b)=>Math.hypot(a.x-D.j.x,a.z-D.j.z)-Math.hypot(b.x-D.j.x,b.z-D.j.z))[0];viser(v.x,v.z);const d=Math.hypot(v.x-D.j.x,v.z-D.j.z);D.T0.clear();if(v.etat==='bond')D.esquiver();else if(d<2.5)D.frapper();else if(d>2.3)D.T0.add('KeyW');D.pas(1/60);t+=1/60}D.T0.clear();return [t.toFixed(1),D.betes.filter(b=>b.etat==='mort').length,Math.round(D.j.pv)]})()`);
+await E('stele',`av(1);aller(D.M.STELE.x+1.2,D.M.STELE.z+1.6);viser(D.M.STELE.x,D.M.STELE.z);faire('stèle')`);
+await E('cloches',`(()=>{const R=[];for(const i of [0,1,0,2]){const c=D.M.CLOCHES[i];aller(c.x,c.z+2.2);viser(c.x,c.z);R.push(faire('cloche'));av(.5)}return [R,D.P0.cloches]})()`);
+await E('bois',`(()=>{const e=D.M.ECLATS.bois;aller(e.x+5,e.z+1);viser(e.x,e.z);D.T0.add('KeyW');av(2);D.T0.clear();return [D.P0.eclats,D.objectif()]})()`);
+await E('couchant',`av(11);aller(D.M.FEUX[1].x+4,D.M.FEUX[1].z+6);D.j.yaw=0;av(.3);D.heure`);
+await E('chaise',`(()=>{const C=D.M.CABANE,c=Math.cos(.5),n=Math.sin(.5),x=C.x+2*c+3.2*n,z=C.z-2*n+3.2*c;aller(x+1.2,z+1);viser(x,z);const m=faire('asseoir');av(1.6);viser(x+3,z+2.4);return [m,D.P0.secrets]})()`);
+await E('arbre',`(()=>{const A=D.M.ARBRE;aller(A.x+3.6,A.z+1.6);viser(A.x,A.z);const r=[faire('arbre'),faire('arbre'),faire('arbre')];av(1.6);return [r,D.P0.secrets]})()`);
+await E('puits',`(()=>{const P=D.M.PUITS;aller(P[0]+1.9,P[1]);viser(P[0],P[1]);const m=faire('Descendre');av(1.5);return [m,D.lieu,D.j.y]})()`);
+await E('grotte',`(()=>{let t=0,u=.06;while(u<.8&&t<60){const [x,z]=D.M.axeGrotte(u);viser(x,z);D.T0.add('KeyW');if(Math.hypot(x-D.j.x,z-D.j.z)<1.6)u+=.03;D.pas(1/60);t+=1/60}D.T0.clear();av(1.8);const [x,z]=D.M.axeGrotte(1);viser(x,z);return [t.toFixed(1),u,D.P0.secrets,D.mot]})()`);
+await E('remonter',`(()=>{const [x,z]=D.M.axeGrotte(0);aller(x,z+2.4);viser(x,z+1.4);const m=faire('Remonter');av(1);return [m,D.lieu,D.j.y]})()`);
+await E('banc',`(()=>{const B=D.M.BANC;aller(B.x+.9,B.z+1);viser(B.x,B.z);faire('asseoir');av(14);return [D.P0.secrets,D.j.assis>0]})()`);
+await E('guet',`(()=>{const g=D.gs.tour;aller(g.x-8,g.z+3);D.j.pv=100;av(.1);viser(g.x,g.z);av(.2);return [D.g.nom,combat()]})()`);
+await E('escalier',`(()=>{let t=0,i=0;const m0=D.M.marcheTour(0);Object.assign(D.j,{x:m0.x*1,z:m0.z,y:m0.y});let bloc=0;while(i<D.M.NMARCHES&&t<90){const m=D.M.marcheTour(i);viser(m.x,m.z);D.T0.add('KeyW');if(Math.hypot(m.x-D.j.x,m.z-D.j.z)<.7)i++;D.pas(1/60);t+=1/60}const e=D.M.ECLATS.tour;for(let k=0;k<400&&!D.P0.eclats.includes('tour');k++){viser(e.x,e.z);D.pas(1/60)}D.T0.clear();return [i,D.M.NMARCHES,t.toFixed(1),D.j.y,e.y,D.P0.eclats,D.mot]})()`);
+await E('planer',`(()=>{const a=.6;let t=0,x0=D.j.x,z0=D.j.z;D.j.yaw=2.4;D.j.pv=100;D.T0.add('KeyW');av(.4);D.sauter();D.tenu=true;while(!D.j.sol&&t<60||t<.3){D.pas(1/60);t+=1/60;if(t>2&&t<2.02){im()}if(t>3.5&&!globalThis.vu){globalThis.vu=1;break}}return [t.toFixed(1),D.j.plane,D.j.y]})()`);
+await E('pose',`(()=>{const x0=D.j.x,z0=D.j.z;let t=0;while(!D.j.sol&&!D.j.nage&&t<60){D.pas(1/60);t+=1/60}D.tenu=false;D.T0.clear();return [t.toFixed(1),Math.hypot(D.j.x-x0,D.j.z-z0),D.j.pv,D.objectif()]})()`);
+await E('nuit',`av(10);aller(D.M.FEUX[1].x+4,D.M.FEUX[1].z+6);D.j.yaw=0;av(.3);D.heure`);
+await E('coeur',`(()=>{const C=D.M.CERCLE;aller(C.x,C.z+2);viser(C.x,C.z);const m=faire('pierre');return [m,D.P0.coeur,D.j.pv]})()`);
+await E('repos',`(()=>{const f=D.M.FEUX[4];aller(f.x-1.6,f.z+1.4);viser(f.x,f.z);const m=faire('reposer');av(1);return [m,D.P0.feu,D.j.pv]})()`);
+await E('citadelle',`(()=>{const g=D.gs.citadelle;aller(g.x,g.z+14);viser(g.x,g.z);av(.3);D.T0.add('KeyW');av(1.2);D.T0.clear();return [D.g.nom,D.g.dort,D.g.mort]})()`);
+await E('boss',`combat(200)`);
+await E('porte',`(()=>{av(5);const g=D.M.PORTE;aller(g.x,g.z-6);D.j.yaw=0;av(.2);im();return D.objectif()})()`);
+await E('retour0',`1`,false);
+await E('fin',`D.T0.add('KeyW');av(3);D.T0.clear();[D.mode,D.P0.fini,D.j.z]`);
+await E('ressort',`D.reprendre();D.j.yaw=Math.PI;D.T0.add('KeyW');av(4);D.T0.clear();[D.lieu,+D.j.z.toFixed(1)]`,false);
+await E('carte',`aller(-20,-240);D.ouvrirCarte();D.mode`);
+await E('repos2',`(()=>{D.reprendre();const f=D.M.FEUX[1];aller(f.x-1.6,f.z+1.4);viser(f.x,f.z);const m=faire('reposer');av(12);return [m,D.heure,D.P0.heure]})()`);
+await p.reload();await p.waitForFunction('globalThis.__demo');console.log('reprise',JSON.stringify(await p.evaluate(()=>[__demo.lieu,__demo.P0.fini,__demo.P0.secrets,__demo.P0.eclats,document.getElementById('entrer').textContent,__demo.j.x,__demo.j.z])));
+await b.close();console.log('erreurs',err)})()
