@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Big Cthu Néo</title>
+<meta name="claude:search" content="Prototype d'application personnelle du quotidien. Au centre, une créature à tentacules avec un casque de studio : chaque tentacule mène à un espace (To-do, agenda, cuisine, maison, routines, sport). On y coche des tâches, on note une phrase qui se range seule, on planifie ses repas et on suit ses routines. Décor sous-marin sombre, données d'exemple fictives. Aussi appelé cockpit ou tableau de bord radial.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04141a">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Big Cthu Néo">
+<!--STYLE-->
+</head>
+<body>
+<a class="saut" href="#page">Aller au contenu</a>
+<div id="app" data-page="accueil">
+ <header id="haut">
+  <div class="date"><strong id="date">Aujourd’hui</strong><button id="meteo" type="button" class="lien">Météo</button></div>
+  <button id="ouvrir-reglages" type="button" class="rond" aria-label="Réglages"></button>
+ </header>
+ <section id="antre" aria-label="Navigation par tentacules">
+  <div id="decor" aria-hidden="true"></div>
+  <canvas id="toile" aria-hidden="true"></canvas>
+  <nav id="bras" aria-label="Mes tentacules"></nav>
+  <button id="tete" type="button" aria-label="Accueil"></button>
+  <p id="maree"></p>
+  <button id="bascule" type="button" class="rond petit" aria-pressed="false"></button>
+  <button id="fermer-antre" type="button" class="rond" aria-label="Fermer la carte"></button>
+ </section>
+ <main id="page" tabindex="-1"></main>
+ <nav id="dock" aria-label="Raccourcis"></nav>
+</div>
+<dialog id="feuille" aria-labelledby="feuille-titre"><div class="poignee" aria-hidden="true"></div><div id="feuille-corps"></div></dialog>
+<div id="annonce" role="status" aria-live="polite"></div>
+<noscript>Big Cthu Néo a besoin de JavaScript.</noscript>
+<!--SCRIPTS-->
+</body>
+</html>
