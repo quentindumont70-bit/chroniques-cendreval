@@ -10,7 +10,7 @@ export const SEP = "\u0001";
 export const PHOTO_PREFIX = "ph" + SEP;
 export const META_KEY = "tidel_partage_v1";
 // Réglages propres à chaque téléphone : jamais partagés.
-const LOCAL = new Set(["partage_v1", "theme", "fs", "fx", "snd", "pin", "edit", "swhint", "lastbk", "bk0", "guided", "news", "vigopen", "pseudo", "who"]);
+const LOCAL = new Set(["partage_v1", "theme", "fs", "fx", "snd", "pin", "edit", "swhint", "lastbk", "bk0", "guided", "news", "vigopen", "pseudo", "who", "lecture_v1"]);
 const SETS = /^(done_|abs_|fac_|memod_)/;
 const NOTES = /^(pn_|notes_gen$)/;
 const RULES = "roster_command_rules_v1"; // {version: nombre de règles, rules: [...]} : découpé par règle

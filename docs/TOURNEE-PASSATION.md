@@ -112,3 +112,5 @@ Limites connues :
 ## Travailler à deux
 
 Le lien de passation reste une copie à sens unique. Pour deux téléphones qui se mettent à jour, voir `TOURNEE-PARTAGE.md`.
+
+Pour des mises à jour successives en lecture seule, voir `TOURNEE-LECTURE.md`.
