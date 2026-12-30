@@ -227,7 +227,7 @@ function renderCompactDay(compactDay,warnings,scope){
   text('compactAgendaCount',count);text('compactAgendaNext',a?.next?(a.next.next||'')+' · '+a.next.title:'');setLink(agendaBox,a?.shortcut,a?.next?.title,'./agenda.html#events','Agenda local · '+count);
  }
  const priorityBox=$('compactPriority'),p=compactDay.priority,pCount=(compactDay.priorityError||p?.targetIssue)?'À vérifier':p?p.count+' à faire':'—';
- text('compactPriorityCount',pCount);text('compactPriorityNext',p?.next?.title||'');setLink(priorityBox,p?.shortcut,p?.next?.title,'#priorities','Priorités locales · '+pCount);
+ text('compactPriorityCount',pCount);text('compactPriorityNext',p?.next?.title||'');setLink(priorityBox,p?.shortcut,p?.next?.title,'#priorities','To-do locale · '+pCount);
  const partial=!!scope?.unknown||warnings>0||compactDay.targetPartial,next=compactDay.nextOther;
  const count=compactDay.late+' en retard · '+compactDay.otherTotal+' autre(s)'+(partial?' · partiel':'');
  const detail=next?next.kind+' · '+next.title:scope?.unknown?'Choix des outils illisible.':warnings?'Certaines données sont illisibles.':compactDay.targetPartial?'Certaines données sont à vérifier.':'Aucun autre rappel local repéré';
