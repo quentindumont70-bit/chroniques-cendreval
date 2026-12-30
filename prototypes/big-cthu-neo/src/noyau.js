@@ -169,10 +169,15 @@ const ciel=c=>c===0?'Ciel clair':c<=2?'Éclaircies':c===3?'Couvert':c<=48?'Broui
 
 /* ---------- réglages du prototype ---------- */
 const BRAS=['todo','agenda','kitchen','maison','routines','sport','studio','jeux','budget','voyages','apprendre','collection','outils'];
-const reglagesDefaut={bras:['agenda','kitchen','todo','maison','routines','sport','studio','jeux'],vue:'tentacules',mouvement:'auto'};
-const reglagesOK=r=>!!r&&Array.isArray(r.bras)&&r.bras.length>=3&&r.bras.length<=8&&new Set(r.bras).size===r.bras.length&&r.bras.every(x=>BRAS.includes(x))&&['tentacules','liste'].includes(r.vue)&&['auto','vivant','calme'].includes(r.mouvement);
-const reglages=m=>m.objet(K.reglages,reglagesDefaut,reglagesOK).v;
-function regler(m,delta){const l=m.objet(K.reglages,reglagesDefaut,reglagesOK),v={...l.v,...delta};if(!reglagesOK(v))throw Error('Garde entre 3 et 8 tentacules.');return m.lot([{cle:K.reglages,attendu:m.getItem(K.reglages),raw:JSON.stringify(v)}])}
+// Les trois premiers bras sont prioritaires : grands, en bas, sous le pouce. Les anciens réglages (sans v:2) sont relus et complétés, jamais refusés.
+const TRIO=['todo','kitchen','routines'],BLOCS=['afaire','cuisine','routines','repere','semaine'],CHOIX={vue:['tentacules','liste'],mouvement:['auto','vivant','calme'],teinte:['prune','abysse','braise','spectre'],ambiance:['heure','aube','jour','soir','nuit'],texte:['normal','grand'],main:['droite','gauche']};
+const reglagesDefaut={v:2,bras:[...TRIO,'agenda','maison','studio','jeux','sport'],vue:'tentacules',mouvement:'auto',teinte:'prune',ambiance:'heure',texte:'normal',main:'droite',blocs:BLOCS,masques:[],astuce:true};
+const unique=(a,base)=>Array.isArray(a)&&new Set(a).size===a.length&&a.every(x=>base.includes(x));
+const reglagesOK=r=>!!r&&unique(r.bras,BRAS)&&r.bras.length>=3&&r.bras.length<=8&&Object.entries(CHOIX).every(([k,l])=>r[k]===undefined||l.includes(r[k]))&&(r.blocs===undefined||unique(r.blocs,BLOCS))&&(r.masques===undefined||unique(r.masques,BLOCS));
+const completer=r=>{const x={...reglagesDefaut,...r};if(r.v!==2){x.bras=[...TRIO.filter(k=>r.bras.includes(k)),...r.bras.filter(k=>!TRIO.includes(k))];x.v=2}x.blocs=[...x.blocs,...BLOCS.filter(k=>!x.blocs.includes(k))];return x};
+const reglages=m=>completer(m.objet(K.reglages,reglagesDefaut,reglagesOK).v);
+function regler(m,delta){const v={...reglages(m),...delta};if(!reglagesOK(v))throw Error('Garde entre 3 et 8 tentacules.');return m.lot([{cle:K.reglages,attendu:m.getItem(K.reglages),raw:JSON.stringify(v)}])}
+const echanger=(liste,a,b)=>liste.map(x=>x===a?b:x===b?a:x);
 
 /* ---------- copie d'essai depuis un fichier du Coffre (V28) ou de Ma routine ---------- */
 const COFFRE={tasks:'taches',events:'agenda',captures:'captures',jobs:'maison',maintenance:'entretiens',nextSession:'jeux',passions:'passions',pantry:'stock',meals:'repasDates',recipes:'recettes'};
@@ -184,6 +189,6 @@ function importer(m,texte,R,C){if(typeof texte!=='string'||texte.length>5e6)thro
  else throw Error('Format non reconnu. Utilise un export du Coffre V28 ou de Ma routine.');
  if(!ch.length)throw Error('Aucun module utilisable dans ce fichier.');return{annuler:m.lot(ch),pris,ignores}}
 
-const api={K,PREFIXE,GROUPES,LIEUX,CRENEAUX,BRAS,SOURCES,jour,heure,dateOK,plus,ecart,sem,lundi,fmt,humain,sansAccent,nid,listeOK,memoire,magasin,todo,faites,terminer,rouvrir,planifier,renommer,retirer,comprendre,decouper,ajouter,memeAliment,rayon,ajouterCourses,cocherCourse,rangerCourses,ajouterStock,finirStock,etatDate,menu,placer,nouvelleSemaine,recette,manque,chercher,avecMonStock,collectes,sortir,reglerCollectes,routines,agirRoutine,serie,recap,prochainRdv,retirerRdv,anniversaires,placeOK,lirePrevision,ciel,reglages,reglagesDefaut,regler,importer};
+const api={K,PREFIXE,GROUPES,LIEUX,CRENEAUX,BRAS,SOURCES,jour,heure,dateOK,plus,ecart,sem,lundi,fmt,humain,sansAccent,nid,listeOK,memoire,magasin,todo,faites,terminer,rouvrir,planifier,renommer,retirer,comprendre,decouper,ajouter,memeAliment,rayon,ajouterCourses,cocherCourse,rangerCourses,ajouterStock,finirStock,etatDate,menu,placer,nouvelleSemaine,recette,manque,chercher,avecMonStock,collectes,sortir,reglerCollectes,routines,agirRoutine,serie,recap,prochainRdv,retirerRdv,anniversaires,placeOK,lirePrevision,ciel,reglages,reglagesDefaut,regler,echanger,BLOCS,importer};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Noyau=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
