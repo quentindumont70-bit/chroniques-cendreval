@@ -1,6 +1,7 @@
 // Single dated phone-readable PDF, constructed on device. No network. Plaintext:
 // only send to the verified professional via an appropriate secure channel.
 import {checkPassation} from './tournee-passation-scope-v4.js';
+import {ZEN_ASSETS} from './tournee-passation-zen-assets.mjs';
 const E=new TextEncoder(), enc=s=>E.encode(s), MAX=25*1024*1024;
 const W=420,H=595, M=24;
 const map={'€':128,'’':146,'‘':145,'“':147,'”':148,'…':133,'–':150,'—':151,'œ':156,'Œ':140,'‹':139,'›':155,'•':149};
@@ -9,8 +10,8 @@ function win(s){const out=[];for(const c of text(s)){const x=c.codePointAt(0);if
 // Largeurs Helvetica / Helvetica-Bold (AFM), codes 32 à 126 : retour à la ligne fidèle.
 const HW=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
 const BW=[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
-function measure(s,size,bold){const table=bold?BW:HW;let n=0;for(const c of s){const x=c.normalize('NFD').codePointAt(0);n+=table[x-32]??(bold?667:600)}return n*size/1000}
-function lines(s,size,max,bold=false){const result=[];for(const paragraph of text(s).split('\n')){let line='';for(const word of paragraph.split(/ +/)){if(!word)continue;const next=line?line+' '+word:word;if(measure(next,size,bold)<=max){line=next;continue}if(line)result.push(line);line='';for(const c of word){if(measure(line+c,size,bold)>max){result.push(line);line=c}else line+=c}}result.push(line)}return result}
+function measureLegacy(s,size,bold){const table=bold?BW:HW;let n=0;for(const c of s){const x=c.normalize('NFD').codePointAt(0);n+=table[x-32]??(bold?667:600)}return n*size/1000}
+function linesLegacy(s,size,max,bold=false,measure=measureLegacy){const result=[];for(const paragraph of text(s).split('\n')){let line='';for(const word of paragraph.split(/ +/)){if(!word)continue;const next=line?line+' '+word:word;if(measure(next,size,bold)<=max){line=next;continue}if(line)result.push(line);line='';for(const c of word){if(measure(line+c,size,bold)>max){result.push(line);line=c}else line+=c}}result.push(line)}return result}
 const DAYS=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'],MONTHS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 function dayName(iso){const d=new Date(iso+'T12:00:00Z');return DAYS[d.getUTCDay()]+' '+(d.getUTCDate()===1?'1er':d.getUTCDate())+' '+MONTHS[d.getUTCMonth()]}
 const frDates=s=>String(s).replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g,'$3/$2/$1');
@@ -23,41 +24,73 @@ const labels={a:'Adresse',lieu:'Lieu',etage:'Étage',acces:'Accès',alerte:'Aler
 const SAGESSES=[['Goutte après goutte, la jarre se remplit.',122],['La santé est le plus grand des biens, le contentement la plus grande richesse.',204],['Le roc ne bouge pas sous le vent ; le sage ne vacille ni sous le blâme ni sous la louange.',81],['Le parfum des fleurs ne remonte pas le vent ; celui de la bonté, si.',54],['Mieux vaut un seul mot qui apaise que mille mots vides.',100],['La haine ne s’éteint pas par la haine, mais par la bienveillance.',5],['Le charpentier façonne le bois ; le sage se façonne lui-même.',80],['La plus grande victoire est celle sur soi-même.',103]];
 export function makePassationPdf(packet,{now=Date.now(),zen=false}={}){
  const g=checkPassation(packet);if(now>g.exp)throw Error('Passation expirée.');const patients=JSON.parse(g.state.tidel_Pl),objs=[null,null,null],pages=[];let photoCount=0;const photoDigests=[];
- const add=x=>(objs.push(x),objs.length-1),fontOf=name=>add(enc(`<< /Type /Font /Subtype /Type1 /BaseFont /${name} /Encoding /WinAnsiEncoding >>`)),font=fontOf('Helvetica'),bold=fontOf('Helvetica-Bold');
+ const add=x=>(objs.push(x),objs.length-1),fontOf=name=>add(enc(`<< /Type /Font /Subtype /Type1 /BaseFont /${name} /Encoding /WinAnsiEncoding >>`));
  function stream(bytes,extra=''){return [enc(`<< /Length ${bytes.length} ${extra} >>\nstream\n`),bytes,enc('\nendstream')]}
+ const bytes64=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
+ let decor=null,faces=null;let font,bold;
+ if(zen){
+  const unicode=Object.entries(ZEN_ASSETS.map),mapRows=[];for(let i=0;i<unicode.length;i+=75){const part=unicode.slice(i,i+75);mapRows.push(part.length+' beginbfchar\n'+part.map(([c,u])=>'<'+Number(c).toString(16).padStart(2,'0')+'> <'+u.toString(16).padStart(4,'0')+'>').join('\n')+'\nendbfchar')}
+  const cmap=add(stream(enc('/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /TourneeWinAnsi def\n/CMapType 2 def\n1 begincodespacerange\n<20> <FF>\nendcodespacerange\n'+mapRows.join('\n')+'\nendcmap\nCMapName currentdict /CMap defineresource pop\nend\nend')));
+  faces=ZEN_ASSETS.fonts.map(f=>{const file=add(stream(bytes64(f.data),'/Filter /FlateDecode /Length1 '+f.length));const descriptor=add(enc(`<< /Type /FontDescriptor /FontName /${f.name} /Flags ${f.flags} /FontBBox [${f.bbox.join(' ')}] /ItalicAngle ${f.italic} /Ascent ${f.ascent} /Descent ${f.descent} /CapHeight ${f.capHeight} /StemV ${f.stemV} /FontFile2 ${file} 0 R >>`));return add(enc(`<< /Type /Font /Subtype /TrueType /BaseFont /${f.name} /FirstChar 32 /LastChar 255 /Widths [${f.widths.join(' ')}] /Encoding /WinAnsiEncoding /FontDescriptor ${descriptor} 0 R /ToUnicode ${cmap} 0 R >>`))});
+  const jpg=(a,extra='')=>add(stream(bytes64(a.data),`/Type /XObject /Subtype /Image /Width ${a.width} /Height ${a.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode ${extra}`));
+  decor={nature:jpg(ZEN_ASSETS.nature)};
+  [font,bold]=faces;
+ }else{font=fontOf('Helvetica');bold=fontOf('Helvetica-Bold')}
+ const face=(heavy,kind)=>zen?(kind??(heavy?2:1)):(heavy?2:1);
+ function measure(s,size,heavy=false,kind){if(!zen)return measureLegacy(s,size,heavy);const ws=ZEN_ASSETS.fonts[face(heavy,kind)-1].widths;let width=0;const hex=win(s).slice(1,-1);for(let i=0;i<hex.length;i+=2)width+=ws[parseInt(hex.slice(i,i+2),16)-32]??600;return width*size/1000}
+ const lines=(s,size,max,heavy=false,kind)=>linesLegacy(s,size,max,heavy,(l,z,b)=>measure(l,z,b,kind));
+ const draw=(name,x,y,w,h)=>`q ${w} 0 0 ${h} ${x} ${y} cm /${name} Do Q\n`;
  const destinations=new Map(),links=[];
- function page(commands,image=null,nav=[],anchors=[]){const content=add(stream(enc(rect(0,0,W,H,BG)+commands)));const resources=`/Font << /F1 ${font} 0 R /F2 ${bold} 0 R >>`+(image?` /XObject << /Im0 ${image} 0 R >>`:'');const refs=nav.map(item=>{const ref=add(null);links.push({...item,ref});return ref});const id=add(enc(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << ${resources} >> /Contents ${content} 0 R${refs.length?' /Annots ['+refs.map(x=>x+' 0 R').join(' ')+']':''} >>`));pages.push(id);for(const a of anchors){if(destinations.has(a.key))throw Error('Navigation incohérente. Aucun PDF créé.');destinations.set(a.key,{page:id,y:a.y})}}
- // Couleurs de l'appli Tournée : fond nuit, violet, cartes arrondies.
- // « Ambiance zen » : forêt de nuit, jade et feuilles ; sinon les couleurs de l'appli.
- const[BG,CARD,INK,GREY,VIOLET,NIGHT,SOFT]=zen?['0.055 0.094 0.078','0.095 0.153 0.128','0.95 0.96 0.92','0.68 0.76 0.69','0.62 0.81 0.62','0.05 0.10 0.07','0.16 0.27 0.21']:['0.075 0.063 0.133','0.133 0.114 0.220','0.95 0.94 0.99','0.69 0.66 0.80','0.66 0.56 0.96','0.09 0.07 0.16','0.20 0.16 0.33'];
- // Décor vectoriel : feuilles, traits de vent, cercle zen (ensō). Jamais sous le texte des soins.
- const LEAF=['0.42 0.66 0.40','0.62 0.78 0.42','0.83 0.66 0.30','0.30 0.52 0.36'];
- const pt=n=>n.toFixed(2);
- function leaf(x,y,s,deg,c){const a=deg*Math.PI/180,p=(u,v)=>pt(x+s*(u*Math.cos(a)-v*Math.sin(a)))+' '+pt(y+s*(u*Math.sin(a)+v*Math.cos(a)));return `${LEAF[c%4]} rg ${p(0,0)} m ${p(.25,.42)} ${p(.72,.34)} ${p(1,0)} c ${p(.72,-.34)} ${p(.25,-.42)} ${p(0,0)} c f\n0.5 w ${BG} RG ${p(.04,0)} m ${p(.85,0)} l S\n`}
- const wind=(x,y,w)=>`0.8 w ${SOFT} RG ${x} ${y} m ${x+w*.3} ${y+14} ${x+w*.6} ${y-12} ${x+w} ${y+4} c S\n`;
- const breeze=(x,y)=>wind(x-20,y-8,96)+leaf(x,y,17,25,0)+leaf(x+32,y-14,13,-35,1)+leaf(x+55,y+6,15,60,2);
+ function page(commands,image=null,nav=[],anchors=[],design={}){const content=add(stream(enc(rect(0,0,W,H,BG)+(zen?natureBackdrop()+(design.cover?'':paperSurface(design.airy)): '')+commands)));const resources=zen?`/Font << ${faces.map((id,i)=>'/F'+(i+1)+' '+id+' 0 R').join(' ')} >> /XObject << /Nature ${decor.nature} 0 R${image?' /Im0 '+image+' 0 R':''} >>`:`/Font << /F1 ${font} 0 R /F2 ${bold} 0 R >>`+(image?` /XObject << /Im0 ${image} 0 R >>`:'');const refs=nav.map(item=>{const ref=add(null);links.push({...item,ref});return ref});const id=add(enc(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << ${resources} >> /Contents ${content} 0 R${refs.length?' /Annots ['+refs.map(x=>x+' 0 R').join(' ')+']':''} >>`));pages.push(id);for(const a of anchors){if(destinations.has(a.key))throw Error('Navigation incohérente. Aucun PDF créé.');destinations.set(a.key,{page:id,y:a.y})}}
+ // The decorative theme is isolated. The undecorated PDF retains V413 exactly.
+ const[BG,CARD,INK,GREY,VIOLET,NIGHT,SOFT]=zen?['0.973 0.961 0.925','0.992 0.980 0.949','0.137 0.224 0.184','0.325 0.412 0.361','0.302 0.443 0.373','1 1 1','0.906 0.933 0.898']:['0.075 0.063 0.133','0.133 0.114 0.220','0.95 0.94 0.99','0.69 0.66 0.80','0.66 0.56 0.96','0.09 0.07 0.16','0.20 0.16 0.33'];
+ const FOREST='0.086 0.239 0.192',CREAM='1 0.992 0.961',PALE='0.906 0.933 0.886',LINE='0.663 0.737 0.663';
  let wise=0;const sagesse=()=>SAGESSES[wise++%SAGESSES.length];
- const TONES={access:['0.215 0.165 0.095','1 0.78 0.34'],alert:['0.255 0.090 0.130','1 0.50 0.52'],care:['0.110 0.165 0.290','0.53 0.76 1'],plain:[CARD,VIOLET]};
- const t=(x,y,s,size,color=INK,heavy=false)=>`BT ${color} rg /F${heavy?2:1} ${size} Tf 1 0 0 1 ${x} ${y} Tm ${win(s)} Tj ET\n`;
+ const TONES=zen?{access:['0.961 0.941 0.882','0.451 0.341 0.133'],alert:['1 0.976 0.949','0.553 0.227 0.255'],care:[PALE,VIOLET],plain:[CARD,VIOLET]}:{access:['0.215 0.165 0.095','1 0.78 0.34'],alert:['0.255 0.090 0.130','1 0.50 0.52'],care:['0.110 0.165 0.290','0.53 0.76 1'],plain:[CARD,VIOLET]};
+ const t=(x,y,s,size,color=INK,heavy=false,kind)=>`BT ${color} rg /F${face(heavy,kind)} ${size} Tf 1 0 0 1 ${x} ${y} Tm ${win(s)} Tj ET\n`;
+ const line=(x,y,X,Y,color,weight=.5)=>`${weight} w ${color} RG ${x} ${y} m ${X} ${Y} l S\n`;
+ // The original photorealistic lake fills the sheet, while opaque warm paper
+ // protects the clinical text. Only the decorative image flows outside it.
+ function natureBackdrop(){const a=ZEN_ASSETS.nature,w=Math.max(W,H*a.width/a.height),h=w*a.height/a.width;return `q 0 0 ${W} ${H} re W n\n`+draw('Nature',(W-w)/2,(H-h)/2,w,h)+'Q\n'}
+ function paperSurface(airy=false){const top=airy?H-84:H-5;return `${BG} rg 14 32 m 16 14 34 8 53 8 c ${W-47} 8 l ${W-22} 8 ${W-14} 24 ${W-14} 47 c ${W-14} ${top} l ${W-16} ${top-14} ${W-49} ${top-15} ${W-73} ${top-11} c 280 ${top+3} 150 ${top-8} 65 ${top-5} c 31 ${top-3} 14 ${top-13} 14 ${top-33} c h f\n`}
+ // Shoreline-inspired continuous outlines, different per block, no double frame or artificial corner marks.
+ function frame(x,y,w,h,body,accent=VIOLET,kind='access'){const X=x+w,Y=y+h,r=Math.min(14,h/4),l=Math.min(30,w/8);let path;
+  if(kind==='care')path=`${x+l} ${y} m ${x+8} ${y} ${x+1} ${y+9} ${x} ${y+r} c ${x} ${Y-r} l ${x} ${Y-5} ${x+6} ${Y} ${x+r} ${Y} c ${x+l} ${Y+1} ${X-40} ${Y} ${X-l} ${Y} c ${X-7} ${Y} ${X} ${Y-11} ${X} ${Y-r} c ${X} ${y+r} l ${X} ${y+4} ${X-20} ${y} ${X-l} ${y} c h`;
+  else if(kind==='plain')path=`${x+r} ${y} m ${x+3} ${y} ${x} ${y+4} ${x} ${y+r} c ${x} ${Y-r} l ${x} ${Y-5} ${x+11} ${Y} ${x+l} ${Y} c ${X-50} ${Y} l ${X-18} ${Y} ${X-3} ${Y-11} ${X} ${Y-r} c ${X} ${y+r} l ${X} ${y+4} ${X-7} ${y} ${X-20} ${y} c h`;
+  else path=`${x+r} ${y} m ${X-r} ${y} l ${X-4} ${y} ${X} ${y+4} ${X} ${y+r} c ${X} ${Y-r} l ${X} ${Y-4} ${X-4} ${Y} ${X-r} ${Y} c ${x+l} ${Y} l ${x+10} ${Y} ${x} ${Y-5} ${x} ${Y-r} c ${x} ${y+r} l ${x} ${y+6} ${x+6} ${y} ${x+r} ${y} c h`;
+  return `0.9 w ${accent} RG ${body} rg ${path} B\n`}
+ function header(h){return rect(12,H-h+3,W-24,h-7,BG,8)}
+ function badge(label){return rect(0,H-44,222,25,FOREST)+t(27,H-35,label,9,CREAM,true)}
+ function textLink(nav,x,y,w,h,label,target,align='center'){nav.push({target,rect:[x,y,x+w,y+h]});const sz=12,width=measure(label,sz,true),xx=align==='left'?x+1:align==='right'?x+w-width-1:x+(w-width)/2,yy=y+h/2-4;return t(xx,yy,label,sz,VIOLET,true)+line(xx,yy-3,xx+width,yy-3,LINE,.55)}
  function rect(x,y,w,h,color,r=0){if(!r)return `${color} rg ${x} ${y} ${w} ${h} re f\n`;r=Math.min(r,h/2,w/2);const k=r*.45,X=x+w,Y=y+h;return `${color} rg ${x+r} ${y} m ${X-r} ${y} l ${X-k} ${y} ${X} ${y+k} ${X} ${y+r} c ${X} ${Y-r} l ${X} ${Y-k} ${X-k} ${Y} ${X-r} ${Y} c ${x+r} ${Y} l ${x+k} ${Y} ${x} ${Y-k} ${x} ${Y-r} c ${x} ${y+r} l ${x} ${y+k} ${x+k} ${y} ${x+r} ${y} c f\n`}
  // Boutons et cartes tactiles : liens internes uniquement, aucune adresse externe ni script.
- function button(nav,x,y,w,h,label,target,{color=NIGHT,fill=VIOLET,size=12}={}){nav.push({target,rect:[x,y,x+w,y+h]});return rect(x,y,w,h,fill,10)+t(x+(w-measure(label,size,true))/2,y+h/2-size*.36,label,size,color,true)}
- function document_(title,blocks,{anchor=null,back=null,subtitle='',prev=null,next=null}={}){let y,cmd,nav,anchors,first=true;const FOOT=back?58:M;
-  function begin(){cmd='';nav=[];anchors=[];const head=lines(title+(first?'':' (suite)'),19,W-2*M,true),under=first&&subtitle?lines(subtitle,11,W-2*M):[],top=back?46:14,h=top+head.length*23+under.length*14+8;cmd+=rect(0,H-h,W,h,CARD)+rect(0,H-h,W,2,VIOLET);if(zen)cmd+=breeze(W-92,back?H-22:H-16);if(back)cmd+=button(nav,M,H-40,170,30,'‹ Retour à la tournée',back,{color:INK,fill:SOFT,size:12});let yy=H-top-17;for(const l of head){cmd+=t(M,yy,l,19,INK,true);yy-=23}for(const l of under){cmd+=t(M,yy+5,l,11,GREY);yy-=14}if(anchor&&first)anchors.push({key:anchor,y:H});y=H-h-10;first=false}
-  // Barre du bas : passer d'un patient à l'autre dans l'ordre de la tournée.
-  const foot=()=>{const w=(W-2*M-16)/3;if(prev)cmd+=button(nav,M,12,w,36,'‹ Précédent',prev,{color:INK,fill:SOFT});if(back)cmd+=button(nav,M+w+8,12,w,36,'Tournée',back);if(next)cmd+=button(nav,M+2*(w+8),12,w,36,'Suivant ›',next,{color:INK,fill:SOFT})};
-  const flush=()=>{foot();page(cmd,null,nav,anchors);begin()};
+ function button(nav,x,y,w,h,label,target,{color=NIGHT,fill=VIOLET,size=12}={}){nav.push({target,rect:[x,y,x+w,y+h]});return rect(x,y,w,h,fill,zen?4:10)+t(zen&&label.startsWith('Voir la photo')?x+14:x+(w-measure(label,size,true))/2,y+h/2-size*.36,label,size,color,true)+(zen&&label.startsWith('Voir la photo')?t(x+w-17,y+h/2-5,'›',18,color,false,3):'')}
+ function document_(title,blocks,{anchor=null,back=null,subtitle='',prev=null,next=null}={}){let y,cmd,nav,anchors,first=true,cardIndex=0;const FOOT=back?58:M;
+  // Spacious magazine header for concise day sheets; dense/multi-day packets use
+  // the existing geometry to preserve all destinations, long text and page breaks.
+  const complexity=blocks.reduce((n,b)=>n+(b.type==='buttons'?Math.ceil(b.items.length/2)*40:b.type==='day'?36:b.type==='card'?64:b.type==='box'?b.rows.reduce((v,r)=>v+37+Math.max(0,lines(r[1],13.5,W-2*M-24).length-1)*17,10):b.type==='wise'?34:lines(b.text,10.5,W-2*M).length*14+6),0);
+  const airy=zen&&g.days.length===1&&complexity<390&&measure(title,24,false,3)<W-2*M;
+  function begin(){cmd='';nav=[];anchors=[];const titleSize=airy?24:19,head=lines(title+(first?'':' (suite)'),titleSize,W-2*M,true,zen?3:undefined),under=first&&subtitle?lines(subtitle,11,W-2*M):[],top=airy?(back?118:100):(back?46:14),step=airy?28:23,h=top+head.length*step+under.length*14+8;
+   if(zen){if(airy)cmd+=badge(back?'TOURNÉE / FICHE':'TOURNÉE / SOMMAIRE');else cmd+=header(h)}else cmd+=rect(0,H-h,W,h,CARD)+rect(0,H-h,W,2,VIOLET);
+   if(back)cmd+=zen?textLink(nav,M,airy?H-115:H-40,170,30,'‹ Retour à la tournée',back,'left'):button(nav,M,H-40,170,30,'‹ Retour à la tournée',back,{color:INK,fill:SOFT,size:12});
+   let yy=H-top-17;for(const l of head){cmd+=t(M,yy,l,titleSize,INK,true,zen?3:undefined);yy-=step}for(const l of under){cmd+=t(M,yy+5,l,11,GREY);yy-=14}if(anchor&&first)anchors.push({key:anchor,y:H});y=H-h-10;first=false}
+  const foot=()=>{const w=(W-2*M-16)/3;if(prev)cmd+=zen?textLink(nav,M,12,w,36,'‹ Précédent',prev,'left'):button(nav,M,12,w,36,'‹ Précédent',prev,{color:INK,fill:SOFT});if(back)cmd+=zen?textLink(nav,M+w+8,12,w,36,'Tournée',back):button(nav,M+w+8,12,w,36,'Tournée',back);if(next)cmd+=zen?textLink(nav,M+2*(w+8),12,w,36,'Suivant ›',next,'right'):button(nav,M+2*(w+8),12,w,36,'Suivant ›',next,{color:INK,fill:SOFT})};
+  const flush=()=>{foot();page(cmd,null,nav,anchors,{airy});begin()};
   const room=h=>{if(y-h<FOOT)flush()};
   begin();
   for(const b of blocks){
-   if(b.type==='buttons'){const w=(W-2*M-(b.items.length>1?8:0))/2;for(let i=0;i<b.items.length;i+=2){room(38);b.items.slice(i,i+2).forEach((item,j)=>cmd+=button(nav,M+j*(w+8),y-34,b.items.length>1?w:W-2*M,34,item.label,item.target,{size:13}));y-=40}}
-   else if(b.type==='day'){room(96);if(b.anchor)anchors.push({key:b.anchor,y:Math.min(H,y+4)});cmd+=t(M,y-18,b.text,17,VIOLET,true)+rect(M,y-25,W-2*M,1.5,SOFT);y-=36}
-   else if(b.type==='card'){const names=lines(b.name,15,W-2*M-84,true),subs=b.sub?lines(b.sub,11.5,W-2*M-84):[];if(subs.length>2){subs.length=2;subs[1]=subs[1].replace(/.{0,3}$/,'…')}const h=Math.max(44,14+names.length*18+subs.length*14);room(h+6);cmd+=rect(M,y-h,W-2*M,h,CARD,12)+t(M+14,y-21,b.time,15,VIOLET,true);nav.push({target:b.target,rect:[M,y-h,W-M,y]});let yy=y-21;for(const l of names){cmd+=t(M+80,yy,l,15,INK,true);yy-=18}for(const l of subs){cmd+=t(M+80,yy+2,l,11.5,GREY);yy-=14}y-=h+6}
-   else if(b.type==='box'){const[fill,accent]=TONES[b.tone||'plain'],rows=[];for(const [label,value] of b.rows){if(label)rows.push({s:label.toUpperCase(),size:9.5,color:accent,heavy:true,step:14,keep:true});const vs=lines(value,13.5,W-2*M-24,b.tone==='access'||b.tone==='alert');vs.forEach((s,i)=>rows.push({s,size:13.5,color:INK,heavy:b.tone==='access'||b.tone==='alert',step:i===vs.length-1?23:17}))}
-    let i=0;while(i<rows.length){let h=10,j=i;while(j<rows.length&&y-h-rows[j].step-(rows[j].keep?17:0)>=FOOT){h+=rows[j].step;j++}if(j===i){flush();continue}cmd+=rect(M,y-h,W-2*M,h,fill,12)+rect(M+5,y-h+9,3,h-18,accent);let yy=y-5;for(;i<j;i++){const r=rows[i];cmd+=t(M+14,yy-r.size,r.s,r.size,r.color,r.heavy);yy-=r.step}y-=h+8}}
-   else if(b.type==='wise'){const[q,v]=sagesse(),ls=lines('« '+q+' »',11.5,W-2*M-60),h=ls.length*15+34;if(y-h-8>=FOOT){let yy=y-22;cmd+=leaf(M+4,y-18,18,-30,wise)+leaf(W-M-20,y-h+20,18,145,wise+1);for(const l of ls){cmd+=t((W-measure(l,11.5))/2,yy,l,11.5,GREY);yy-=15}const ref='Dhammapada, '+v;cmd+=t((W-measure(ref,9))/2,yy-1,ref,9,VIOLET);y-=h}}
+   if(b.type==='buttons'){const w=(W-2*M-(b.items.length>1?8:0))/2;for(let i=0;i<b.items.length;i+=2){room(38);b.items.slice(i,i+2).forEach((item,j)=>cmd+=button(nav,M+j*(w+8),y-34,b.items.length>1?w:W-2*M,34,item.label,item.target,{size:13,...(zen?{fill:FOREST,color:CREAM}:{})}));y-=40}}
+   else if(b.type==='day'){room(96);if(b.anchor)anchors.push({key:b.anchor,y:Math.min(H,y+4)});cmd+=t(M,y-18,b.text,17,zen?FOREST:VIOLET,true,zen?3:undefined)+rect(M,y-25,W-2*M,zen?.65:1.5,zen?LINE:SOFT);y-=36}
+   else if(b.type==='card'){const names=lines(b.name,15,W-2*M-84,true),subs=b.sub?lines(b.sub,11.5,W-2*M-84):[];if(subs.length>2){subs.length=2;subs[1]=subs[1].replace(/.{0,3}$/,'…')}const h=Math.max(airy?72:44,14+names.length*18+subs.length*14);room(h+6);cmd+=(zen?frame(M,y-h,W-2*M,h,CARD,'0.61 0.68 0.62',cardIndex++%2?'plain':'access')+line(M+72,y-h+10,M+72,y-10,LINE,.65):rect(M,y-h,W-2*M,h,CARD,12))+t(M+14,y-21,b.time,15,VIOLET,true,zen?3:undefined);nav.push({target:b.target,rect:[M,y-h,W-M,y]});let yy=y-21;for(const l of names){cmd+=t(M+80,yy,l,15,INK,true);yy-=18}for(const l of subs){cmd+=t(M+80,yy+2,l,11.5,GREY);yy-=14}if(zen&&names.every(l=>measure(l,15,true)<W-2*M-105)&&subs.every(l=>measure(l,11.5)<W-2*M-105))cmd+=t(W-M-17,y-h/2-5,'›',19,VIOLET,false,3);y-=h+6}
+   else if(b.type==='box'){const[fill,accent]=TONES[b.tone||'plain'],rows=[];
+    if(airy&&b.tone==='care'&&b.rows.length===1&&lines(b.rows[0][1],13.2,W-2*M-28).length===1&&measure(b.rows[0][0],11.2,true)<W-2*M-28){const h=67;room(h+8);cmd+=frame(M,y-h,W-2*M,h,fill,accent,'care')+t(M+14,y-17,'SOINS DU JOUR',9.5,VIOLET,true)+t(M+14,y-35,b.rows[0][0],11.2,GREY,true)+t(M+14,y-53,b.rows[0][1],13.2,INK);y-=h+8;continue}
+    const inline=airy&&b.rows.every(([label,value])=>label&&!value.includes('\n')&&measure(label,10.3,true)<72&&measure(value,12.5,b.tone==='alert')<W-2*M-116)&&['access','alert'].includes(b.tone);
+    if(inline){const h=24+b.rows.length*23;room(h+8);cmd+=frame(M,y-h,W-2*M,h,fill,accent,b.tone);const cap=b.tone==='access'?'ACCÈS':'ALERTE / ALLERGIES';if(b.tone==='alert')cmd+=rect(M+4,y-22,W-2*M-8,17,accent,3);cmd+=t(M+14,y-17,cap,9.5,b.tone==='alert'?CREAM:accent,true);for(const [i,[lab,value]] of b.rows.entries()){const yy=y-35-i*23;cmd+=t(M+14,yy,lab,10.3,accent,true)+t(M+91,yy,value,12.5,INK,b.tone==='alert');if(i<b.rows.length-1)cmd+=line(M+14,yy-8,W-M-14,yy-8,LINE,.45)}y-=h+8;continue}
+    for(const [label,value] of b.rows){if(label)rows.push({s:label.toUpperCase(),size:9.5,color:accent,heavy:true,step:14,keep:true});const vs=lines(value,13.5,W-2*M-24,b.tone==='access'||b.tone==='alert');vs.forEach((s,i)=>rows.push({s,size:13.5,color:INK,heavy:b.tone==='access'||b.tone==='alert',step:i===vs.length-1?23:17}))}
+    let i=0;while(i<rows.length){let h=10,j=i;while(j<rows.length&&y-h-rows[j].step-(rows[j].keep?17:0)>=FOOT){h+=rows[j].step;j++}if(j===i){flush();continue}cmd+=(zen?frame(M,y-h,W-2*M,h,fill,accent,b.tone):rect(M,y-h,W-2*M,h,fill,12)+rect(M+5,y-h+9,3,h-18,accent));let yy=y-5;for(;i<j;i++){const r=rows[i];cmd+=t(M+14,yy-r.size,r.s,r.size,r.color,r.heavy);yy-=r.step}y-=h+8}}
+   else if(b.type==='wise'){const[q,v]=sagesse(),ls=lines('« '+q+' »',12.3,W-2*M-60,false,4),h=ls.length*15+34;if(y-h-8>=FOOT){let yy=y-22;cmd+=line(73,y-9,W-73,y-9,LINE,.65);for(const l of ls){cmd+=t((W-measure(l,12.3,false,4))/2,yy,l,12.3,GREY,false,4);yy-=15}const ref='Dhammapada, v. '+v+' · adaptation libre';cmd+=t((W-measure(ref,9))/2,yy-1,ref,9,VIOLET);y-=h}}
    else{for(const l of lines(b.text,10.5,W-2*M)){room(14);cmd+=t(M,y-11,l,10.5,GREY);y-=14}y-=6}
-  }foot();page(cmd,null,nav,anchors)
+  }foot();page(cmd,null,nav,anchors,{airy})
  }
  const count=Object.values(g.photos).reduce((n,a)=>n+a.length,0);
  const byId=new Map(patients.map(p=>[p.id,p]));
@@ -69,16 +102,18 @@ export function makePassationPdf(packet,{now=Date.now(),zen=false}={}){
  for(const d of g.days){index.push({type:'day',text:dayName(d),anchor:'day:'+d});if(!g.on[d].length)index.push({type:'note',text:'Aucun passage prévu.'});for(const id of g.on[d]){const p=byId.get(id);index.push({type:'card',time:hours(d,p),name:p.n,sub:care(d,p).replace(/\n/g,' · '),target:'patient:'+id})}}
  index.push({type:'note',text:`${patients.length} fiche(s), ${count} photo(s) d’accès vérifiée(s). Document confidentiel réservé au professionnel autorisé. À supprimer à la fin du remplacement. Cette copie PDF n’est pas synchronisée ni révocable.`});
  if(zen){index.push({type:'wise'});
-  // Page d'accueil : cercle zen, période, proverbe et entrée dans la tournée.
-  const nav=[],mid=W/2;let cmd='';const center=(s,y,size,color=INK,heavy=false)=>t((W-measure(s,size,heavy))/2,y,s,size,color,heavy);
-  const cy=H-150,R=82,arc=[];for(let i=0;i<=40;i++){const a=(105+i*8.1)*Math.PI/180;arc.push(pt(mid+R*Math.cos(a))+' '+pt(cy+R*Math.sin(a))+(i?' l':' m'))}cmd+=`q 1 J 1 j 7 w ${SOFT} RG ${arc.join(' ')} S 2.5 w ${VIOLET} RG ${arc.slice(0,30).join(' ')} S Q\n`;
-  for(const[x,y,s,d,c]of[[36,H-58,30,-25,0],[70,H-42,20,35,1],[330,H-70,26,-55,2],[368,H-120,18,20,3],[52,H-230,22,50,2],[345,H-240,28,-20,0],[28,190,18,-60,1],[378,205,22,120,3],[60,70,28,20,3],[330,56,32,150,0],[372,100,18,95,1]])cmd+=leaf(x,y,s,d,c);
-  cmd+=wind(20,H-200,130)+wind(270,H-90,130)+wind(250,150,150)+wind(30,120,110);
-  cmd+=center('Passation',cy+4,26,INK,true)+center('de tournée',cy-22,16,GREY);
-  let y=cy-R-48;for(const l of lines(period,15,W-2*M,true)){cmd+=center(l,y,15,INK,true);y-=20}cmd+=center(`${patients.length} patient${patients.length>1?'s':''}`,y-4,12,GREY);
-  const[q,v]=sagesse();y-=52;for(const l of lines('« '+q+' »',14,W-90)){cmd+=center(l,y,14,INK);y-=20}cmd+=center('Dhammapada, '+v,y-2,10,VIOLET);
-  cmd+=button(nav,mid-115,72,230,46,'Commencer la tournée ›','index',{size:14})+center('Belle route, et prends soin de toi.',44,11,GREY);
-  page(cmd,null,nav,[])
+  // Immersion lake cover: full-page photo and high-contrast forest editorial
+  // panel; the personal note uses the selected replacement's existing first name.
+  const nav=[],mid=W/2;let cmd='';const center=(s,y,size,color=INK,heavy=false,kind)=>t((W-measure(s,size,heavy,kind))/2,y,s,size,color,heavy,kind);
+  cmd+=rect(0,529,190,49,FOREST)+t(26,560,'TOURNÉE',12,CREAM,true)+t(27,542,'CARNET DE RELÈVE',9,CREAM,true)+`${FOREST} rg 0 0 m ${W} 0 l ${W} 222 l 322 210 177 238 0 223 c h f\n`;
+  cmd+=t(24,178,'Passation de tournée',27.5,CREAM,false,3);
+  const ps=Math.min(15.8,Math.max(11,(W-52)*15.8/Math.max(1,measure(period,15.8,true))));let y=150;for(const l of lines(period,ps,W-52,true)){cmd+=t(26,y,l,ps,CREAM,true);y-=17}
+  cmd+=t(26,y-3,`${patients.length} patient${patients.length>1?'s':''} · ${g.days.length} jour${g.days.length>1?'s':''}`,11,'0.812 0.867 0.816');
+  cmd+=line(26,119,W-26,119,'0.553 0.682 0.588',.6);
+  const[q,v]=sagesse();let qy=100;for(const l of lines('« '+q+' »',13.5,W-52,false,4)){cmd+=t(26,qy,l,13.5,CREAM,false,4);qy-=15}cmd+=t(26,qy,'Dhammapada, v. '+v+' · adaptation libre',8.4,'0.788 0.851 0.796');
+  nav.push({target:'index',rect:[26,42,W-26,73]});cmd+=rect(26,42,W-52,31,PALE,3)+t(39,51,'Commencer la tournée',13.2,FOREST,true)+t(W-41,51,'›',19,FOREST,false,3);
+  const rawWho=parse(g.state.tidel_who,'');const name=typeof rawWho==='string'?text(rawWho).replace(/\s+/g,' ').trim().slice(0,40):'';const sign=name?'Belle route, '+name+', et prends soin de toi.':'Belle route, et prends soin de toi.';const ss=Math.min(16.5,Math.max(12,(W-52)*16.5/Math.max(1,measure(sign,16.5,false,5))));const signLines=lines(sign,ss,W-52,false,5);for(let i=0;i<signLines.length;i++)cmd+=center(signLines[i],signLines.length>1?25-i*15:19,ss,CREAM,false,5);
+  page(cmd,null,nav,[],{cover:true})
  }
  document_('Passation de tournée',index,{anchor:'index',subtitle:period+' · touche un patient pour ouvrir sa fiche'});
  const order=[...new Set([...g.days.flatMap(d=>g.on[d]),...patients.map(p=>p.id)])].filter(id=>byId.has(id));
@@ -101,7 +136,7 @@ export function makePassationPdf(packet,{now=Date.now(),zen=false}={}){
   if(zen)blocks.push({type:'wise'});
   const born=p.nais||parse(g.state['tidel_nais_'+p.id],null);
   document_(p.n,blocks,{anchor:'patient:'+p.id,back:'index',prev:n?'patient:'+order[n-1]:null,next:n<order.length-1?'patient:'+order[n+1]:null,subtitle:born?'Naissance : '+frDates(pretty(born)):''});
-  for(const [idx,u] of photos.entries()){const j=jpeg(u),im=add(stream(j.bytes,`/Type /XObject /Subtype /Image /Width ${j.width} /Height ${j.height} /ColorSpace /${j.components===1?'DeviceGray':'DeviceRGB'} /BitsPerComponent 8 /Filter /DCTDecode`));const nav=[],names=lines(p.n,15,W-2*M,true),head=62+names.length*18;let cmd=rect(0,H-head,W,head,CARD)+button(nav,M,H-40,182,30,'‹ Retour à la tournée','index',{color:INK,fill:SOFT})+button(nav,W-M-170,H-40,170,30,'‹ Retour à la fiche','patient:'+p.id);let y=H-60;for(const l of names){cmd+=t(M,y,l,15,INK,true);y-=18}cmd+=t(M,y+3,`Photo d’accès ${idx+1}/${photos.length}`,11,GREY);const top=H-head-8,scale=Math.min((W-16)/j.width,(top-8)/j.height);if(scale<=0)throw Error('Mise en page photo impossible.');const w=j.width*scale,h=j.height*scale;cmd+=`q ${w.toFixed(3)} 0 0 ${h.toFixed(3)} ${((W-w)/2).toFixed(3)} ${(top-h).toFixed(3)} cm /Im0 Do Q\n`;page(cmd,im,nav,[{key:'photo:'+p.id+':'+idx,y:H}]);photoCount++;photoDigests.push({id:p.id,bytes:j.bytes})}
+  for(const [idx,u] of photos.entries()){const j=jpeg(u),im=add(stream(j.bytes,`/Type /XObject /Subtype /Image /Width ${j.width} /Height ${j.height} /ColorSpace /${j.components===1?'DeviceGray':'DeviceRGB'} /BitsPerComponent 8 /Filter /DCTDecode`));const nav=[],names=lines(p.n,15,W-2*M,true),head=62+names.length*18;let cmd=(zen?rect(10,H-head+1,W-20,head-3,BG,7):rect(0,H-head,W,head,CARD))+button(nav,M,H-40,182,30,'‹ Retour à la tournée','index',{color:INK,fill:SOFT})+button(nav,W-M-170,H-40,170,30,'‹ Retour à la fiche','patient:'+p.id);let y=H-60;for(const l of names){cmd+=t(M,y,l,15,INK,true);y-=18}cmd+=t(M,y+3,`Photo d’accès ${idx+1}/${photos.length}`,11,GREY);const top=H-head-8,scale=Math.min((W-16)/j.width,(top-8)/j.height);if(scale<=0)throw Error('Mise en page photo impossible.');const w=j.width*scale,h=j.height*scale;cmd+=`q ${w.toFixed(3)} 0 0 ${h.toFixed(3)} ${((W-w)/2).toFixed(3)} ${(top-h).toFixed(3)} cm /Im0 Do Q\n`;page(cmd,im,nav,[{key:'photo:'+p.id+':'+idx,y:H}]);photoCount++;photoDigests.push({id:p.id,bytes:j.bytes})}
  }
  for(const link of links){const dest=destinations.get(link.target);if(!dest)throw Error('Lien interne non résolu. Aucun PDF créé.');objs[link.ref]=enc(`<< /Type /Annot /Subtype /Link /Rect [${link.rect.join(' ')}] /Border [0 0 0] /H /I /Dest [${dest.page} 0 R /XYZ null ${dest.y} null] >>`)}
  if(photoCount!==count)throw Error('Contrôle photo incomplet. Aucun PDF créé.');objs[1]=enc('<< /Type /Catalog /Pages 2 0 R >>');objs[2]=enc(`<< /Type /Pages /Count ${pages.length} /Kids [${pages.map(x=>x+' 0 R').join(' ')}] >>`);let size=0;const chunks=[],offsets=[0];function push(b){size+=b.length;if(size>MAX)throw Error('Document trop volumineux (25 Mo) ; aucune photo retirée.');chunks.push(b)}push(enc('%PDF-1.4\n'));for(let i=1;i<objs.length;i++){offsets.push(size);push(enc(`${i} 0 obj\n`));for(const b of Array.isArray(objs[i])?objs[i]:[objs[i]])push(b);push(enc('\nendobj\n'))}const xref=size;push(enc(`xref\n0 ${objs.length}\n0000000000 65535 f \n${offsets.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<< /Size ${objs.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`));const bytes=new Uint8Array(size);let offset=0;for(const b of chunks){bytes.set(b,offset);offset+=b.length}return{bytes,filename:`tournee-${g.days[0]}-${g.days.at(-1)}.pdf`,patients:patients.length,photos:photoCount,pages:pages.length,photoDigests};
