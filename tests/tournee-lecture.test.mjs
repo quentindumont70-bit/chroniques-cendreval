@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {makeCode,readerKey,workedDays,makeUpdate,openUpdate,photoRefs,asLink,asFile,readBox,keepText,keepPhoto,readPhoto,MAX_LINK} from '../big-cthu-beta/tournee-lecture-core.js';
+import {makeCode,readerKey,workedDays,makeUpdate,openUpdate,photoRefs,asLink,asFile,readBox,keepText,keepPhoto,readPhoto,MAX_LINK,pairLink,readPair,readCode} from '../big-cthu-beta/tournee-lecture-core.js';
 const D='2030-01-07',at=Date.parse(D+'T08:00:00Z'),JPG='data:image/jpeg;base64,/9j/AAAA';
 const packet=(x={})=>({version:3,days:[D],exp:Date.parse('2030-01-08T11:00:00Z'),on:{[D]:["f1"]},photos:{},state:{tidel_Pl:JSON.stringify([{id:'f1',n:'CANARI',a:'1 rue Fictive',h:'8h',soins:'Soin fictif'}])},...x});
 const planning={n:'Camille',c:'#e0457b',days:[D]};
@@ -30,3 +30,8 @@ test('jours travaillés : seulement ceux de la personne, 14 jours au plus',()=>{
  assert.deepEqual(workedDays(plan,'b',D),[D,'2030-01-10','2030-01-20']);
 });
 test('le code de lecture ne part jamais dans la Tournée à deux',async()=>{const C=await import('../big-cthu-beta/tournee-partage-core.js');assert.equal(C.isShared('tidel_lecture_v1'),false);assert.equal(C.isShared('tidel_pn_p1'),true)});
+test('code court de 12 signes, lien de liaison, anciens codes de 20 signes acceptés',async()=>{
+ const code=makeCode();assert.match(code,/^[0-9A-Z]{4}(-[0-9A-Z]{4}){2}$/);const l=pairLink(code,url);assert.equal(readPair(new URL(l).hash),readCode(code));assert.equal(readPair(new URL(l).hash.slice(0,-1)),null);
+ const c=readCode(code),bad=c.slice(0,5)+(c[5]==='A'?'B':'A')+c.slice(6);assert.equal(readCode(bad),null);
+ const {makeCode:long}=await import('../big-cthu-beta/tournee-partage-lien.js'),old=long(),k=await readerKey(old);assert.equal((await openUpdate(await readerKey(old.toLowerCase()),await makeUpdate(k,{packet:bare(),planning,at}),{now:at})).planning.n,'Camille');
+});

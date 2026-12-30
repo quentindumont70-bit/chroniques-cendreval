@@ -1,19 +1,34 @@
 // Lecture seule : copie à sens unique, limitée aux jours travaillés, chiffrée avec un code gardé d'un envoi à l'autre.
 // Aucun réseau ici. Réutilise sans les modifier le filtre de la passation et le chiffrement de la Tournée à deux.
 import {checkPassation} from './tournee-passation-scope-v4.js';
-import {makeCode, readCode, seal, unseal, b64, unb64} from './tournee-partage-lien.js';
-export {makeCode, readCode};
+import {readCode as readLong, seal, unseal, b64, unb64} from './tournee-partage-lien.js';
 export const FORMAT = 'bigcthu-tournee-lecture-v1', MAX_FILE = 35 * 1024 * 1024, MAX_LINK = 60000;
 const enc = new TextEncoder(), DAY = /^\d{4}-\d{2}-\d{2}$/, HASH = /^[0-9a-f]{24}$/, JPEG = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/;
 const pipe = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
 
+// Code court (12 signes : 55 bits aléatoires et 1 signe de contrôle), ralenti par PBKDF2 pour rester hors de portée d'un essai
+// systématique. Les codes de 20 signes de la version précédente restent acceptés.
+const ABC = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', ROUNDS = 600000;
+const control = s => ABC[[...s].reduce((n, c, i) => (n + ABC.indexOf(c) * (2 * i + 1)) % 32, 11)];
+export function makeCode() { const s = Array.from(crypto.getRandomValues(new Uint8Array(11)), x => ABC[x & 31]).join(''); return (s + control(s)).match(/.{4}/g).join('-'); }
+export function readCode(text) {
+  const s = String(text).toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1').replace(/[^0-9A-Z]/g, '');
+  return s.length === 12 ? ([...s].every(c => ABC.includes(c)) && control(s.slice(0, 11)) === s[11] ? s : null) : readLong(text);
+}
 // Clé non extractible : le téléphone peut s'en servir, une page ne peut pas la relire en clair.
 export async function readerKey(text) {
   const code = readCode(text);
   if (!code) throw Error('Ce code est incomplet ou mal recopié.');
+  if (code.length === 12) {
+    const short = await crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(FORMAT), iterations: ROUNDS}, short, {name: 'AES-GCM', length: 256}, false, ['encrypt', 'decrypt']);
+  }
   const base = await crypto.subtle.importKey('raw', enc.encode(code), 'HKDF', false, ['deriveKey']);
   return crypto.subtle.deriveKey({name: 'HKDF', hash: 'SHA-256', salt: enc.encode(FORMAT), info: enc.encode('lecture')}, base, {name: 'AES-GCM', length: 256}, false, ['encrypt', 'decrypt']);
 }
+// Liaison : le code voyage dans un lien envoyé par SMS (ou un QR code), jamais dans la même conversation que les fiches.
+export const pairLink = (code, base) => base + '#k1.' + readCode(code);
+export const readPair = hash => { const m = /^#k1\.([0-9A-Za-z]{12}|[0-9A-Za-z]{20})$/.exec(hash); return m ? readCode(m[1]) : null; };
 // Jours travaillés de la personne, à partir d'aujourd'hui, sur 14 jours de calendrier (limite de la passation).
 export const nextDays = (today, n = 14) => Array.from({length: n}, (_, i) => new Date(Date.parse(today + 'T00:00:00Z') + i * 864e5).toISOString().slice(0, 10));
 export function workedDays(plan, id, today, span = 14) {
