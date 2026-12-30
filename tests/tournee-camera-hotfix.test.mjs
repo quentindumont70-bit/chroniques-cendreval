@@ -57,5 +57,5 @@ test('The native photo UI uses separate camera/gallery and persistent aria-live 
 
 test('Cache shell bump preserves local data and refreshes the same existing decoder',()=>{
  const w=readFileSync(new URL('../big-cthu-beta/sw.js',import.meta.url),'utf8'),d=readFileSync(new URL('../big-cthu-beta/tournee-controle-iphone.html',import.meta.url),'utf8');
- assert.match(w,/const CACHE='big-cthu-public-v2-v392'/);assert.match(d,/const CACHE_NAME='big-cthu-public-v2-v392'/);assert.match(w,/['"]\.\/tournee-photo-store\.js['"]/);assert.doesNotMatch(w,/indexedDB\.deleteDatabase|localStorage\.clear/);
+ const cache=w.match(/const CACHE='(big-cthu-public-v2-v(\d+))'/);assert.ok(cache&&Number(cache[2])>=392);assert.equal(d.match(/const CACHE_NAME='([^']+)'/)?.[1],cache[1]);assert.match(w,/['"]\.\/tournee-photo-store\.js['"]/);assert.doesNotMatch(w,/indexedDB\.deleteDatabase|localStorage\.clear/);
 });

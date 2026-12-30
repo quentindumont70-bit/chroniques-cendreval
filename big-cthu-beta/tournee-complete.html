@@ -579,6 +579,17 @@ body.tournee-locked #tour-save-strip{display:none}
 .tq-week .tq-status{margin-top:8px;font-size:12px;white-space:pre-wrap;color:var(--ink)}
 .tq-guide{font-size:12px;color:var(--mut);line-height:1.5}
 @media(max-width:520px){.tq-week-grid{grid-template-columns:1fr}.tq-chat-form input{flex-basis:100%}.tq-week .tq-actions button{flex-basis:100%}}
+
+/* Patients V393 : lecture quotidienne sur mobile, état visible même hors tournée. */
+.tq-patient-date{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0;color:var(--ink);font-size:13px}
+.tq-patient-date button{min-height:44px}
+.tq-patient-sort-actions .tq-patient-sort-btn{flex:1;min-width:0;padding:9px 7px;min-height:48px}
+.tq-patient-more-sort{margin:0 0 12px;color:var(--mut);font-size:12px}
+.tq-patient-more-sort summary{padding:7px 0;cursor:pointer}
+#pl .li[data-tq-patient-id],#pl .li[data-tq-patient-id] .x b{color:var(--ink)!important;text-align:left}
+.tq-patient-effective-hour{color:var(--ink);font-size:14px;font-weight:850;font-variant-numeric:tabular-nums}
+.tq-patient-status{font-size:11px;font-weight:800;border:1px solid var(--line);border-radius:8px;padding:2px 6px;color:var(--ink);display:inline-block}
+.tq-patient-status.away{background:var(--soft);border-color:var(--acc)}
 </style>
 <link rel="stylesheet" href="./tournee-medical-ops.css">
 <link rel="stylesheet" href="./tournee-v262-mobile.css">
@@ -1393,22 +1404,57 @@ function openTourLabBatch(){
  draw();selectionCount();document.getElementById("pk").classList.add("on");
 }
 function viewPat(){return `<section class="tq-patient-create" aria-label="Gestion des patients"><button type="button" class="tq-patient-create-button" onclick="editP()">＋ Nouveau patient</button><p>Créer une fiche complète : premier passage, horaire, accès et soins.</p>${typeof tqLocalPhotosUsable==="function"&&tqLocalPhotosUsable()&&typeof secureConflictDetected!=="undefined"&&!secureConflictDetected?`<button class="btn ghost" style="min-height:44px" type="button" onclick="openTourPhotoLot()">📷 Ajouter plusieurs photos</button>`:""}<button class="btn ghost" style="min-height:44px" type="button" onclick="openTourLabBatch()">🧪 Renseigner les labos</button></section><input type="search" placeholder="Nom, labo, rue, soin…" aria-label="Rechercher dans toutes les fiches" value="${esc(q)}" oninput="q=this.value;document.getElementById('pl').innerHTML=patList()"><div class="filters">${FL.map(([k,l])=>`<button class="${flt===k?"on":""}" onclick="flt='${k}';render()">${l}</button>`).join("")}</div><div id="pl">${patList()}</div>`}
-function psortOf(){return st.get("psort","manual")}
-function psortSet(v){st.set("psort",v);render()}
+// Tri de consultation seulement : ne touche ni les passages, ni le coffre, ni l'ordre manuel enregistré.
+let tqPatientSortMode="hour";
+function psortOf(){return tqPatientSortMode}
+function psortSet(v){if(["hour","az","za","manual","age_asc","age_desc"].includes(v)){tqPatientSortMode=v;render()}}
 function ageDays(p){const b=naisOf(p);if(!b)return null;return (Date.now()-new Date(b+"T12:00:00").getTime())/864e5}
-function sortPats(L){const m=psortOf();if(m==="manual")return L;const c=L.slice();if(m==="az"||m==="za"){c.sort((a,b)=>a[0].n.localeCompare(b[0].n,"fr",{sensitivity:"base"})*(m==="za"?-1:1))}else{c.sort((a,b)=>{const x=ageDays(a[0]),y=ageDays(b[0]);if(x===null&&y===null)return 0;if(x===null)return 1;if(y===null)return -1;return m==="age_asc"?x-y:y-x})}return c}
+function tqPatientHourMinutes(value){
+ const m=String(value??"").trim().match(/^(\d{1,2})\s*(?:h\s*(\d{2})?|:\s*(\d{2}))(?=\s|[-–—/,;]|$)/i);
+ if(!m)return Infinity;const h=Number(m[1]),n=Number(m[2]||m[3]||0);
+ return h<24&&n<60?h*60+n:Infinity;
+}
+function tqPatientDayProjection(d,rows,route,overrides,absent){
+ const rank=new Map(route.map((p,i)=>[p.id,i])),away=new Set(absent);
+ return rows.map(([p,i])=>{
+  const scheduled=rank.has(p.id),effective=overrides[p.id]||p.h||"",suspended=!!suspOf(p,d);
+  const state=away.has(p.id)||suspended?"away":!scheduled?"outside":Number.isFinite(tqPatientHourMinutes(effective))?"timed":"unscheduled";
+  return {p,i,rank:scheduled?rank.get(p.id):Infinity,state,effective,scheduled};
+ });
+}
+function tqPatientGroups(entries,mode){
+ const groups={timed:[],unscheduled:[],away:[],outside:[]},alpha=(a,b)=>a.p.n.localeCompare(b.p.n,"fr",{sensitivity:"base"})||a.i-b.i;
+ if(mode==="hour"){
+  for(const entry of entries)groups[entry.state].push(entry);
+  for(const k of ["timed","unscheduled","away"])groups[k].sort((a,b)=>a.rank===b.rank?a.i-b.i:a.rank-b.rank);
+  groups.outside.sort(alpha);
+  return [{key:"timed",label:"Passages programmés",rows:groups.timed},{key:"unscheduled",label:"Horaire à préciser",rows:groups.unscheduled},{key:"away",label:"Absents ou suspendus",rows:groups.away},{key:"outside",label:"Hors tournée ce jour",rows:groups.outside}];
+ }
+ const ordered=entries.slice();
+ if(mode==="az"||mode==="za")ordered.sort((a,b)=>a.p.n.localeCompare(b.p.n,"fr",{sensitivity:"base"})*(mode==="za"?-1:1)||a.i-b.i);
+ else if(mode==="age_asc"||mode==="age_desc")ordered.sort((a,b)=>{const x=ageDays(a.p),y=ageDays(b.p);if(x===null&&y===null)return a.i-b.i;if(x===null)return 1;if(y===null)return -1;return (mode==="age_asc"?x-y:y-x)||a.i-b.i});
+ return [{key:"all",label:"Toutes les fiches",rows:ordered}];
+}
 function sortRow(){
- const m=psortOf();
- return '<div class="tq-patient-sort-actions" role="group" aria-label="Tri alphabétique rapide">'+
-  '<button type="button" class="tq-patient-sort-btn'+(m==="az"?' is-active':'')+'" aria-pressed="'+(m==="az")+'" onclick="psortSet(\''+(m==="az"?'manual':'az')+'\')" title="Trier les patients de A à Z">▲ A-Z</button>'+
-  '<button type="button" class="tq-patient-sort-btn'+(m==="za"?' is-active':'')+'" aria-pressed="'+(m==="za")+'" onclick="psortSet(\''+(m==="za"?'manual':'za')+'\')" title="Trier les patients de Z à A">▼ Z-A</button>'+
- '</div>';
+ const m=psortOf(),button=(key,label)=>'<button type="button" class="tq-patient-sort-btn'+(m===key?' is-active':'')+'" aria-pressed="'+(m===key)+'" onclick="psortSet(\''+key+'\')">'+label+'</button>';
+ return '<div class="tq-patient-sort-actions" role="group" aria-label="Ordre de consultation">'+button("hour","🕒 Horaire")+button("az","🔤 Alphabétique")+'</div>'+
+ '<details class="tq-patient-more-sort"><summary>Autres tris et ordre manuel</summary><select aria-label="Trier les patients" onchange="psortSet(this.value)" style="width:100%;margin:8px 0"><option value="hour" '+(m==="hour"?"selected":"")+'>Horaire de la journée</option><option value="az" '+(m==="az"?"selected":"")+'>Nom A → Z</option><option value="za" '+(m==="za"?"selected":"")+'>Nom Z → A</option><option value="manual" '+(m==="manual"?"selected":"")+'>Ordre manuel des fiches</option><option value="age_asc" '+(m==="age_asc"?"selected":"")+'>Âge croissant</option><option value="age_desc" '+(m==="age_desc"?"selected":"")+'>Âge décroissant</option></select></details>';
+}
+function tqPatientTile(entry){
+ const {p,state,effective,scheduled}=entry,ph=photosOf(p);
+ const when=scheduled?String(effective).replace(" fin",""):"",known=scheduled&&Number.isFinite(tqPatientHourMinutes(effective));
+ const status=state==="away"?"Absent / suspendu":state==="outside"?"Hors tournée":state==="unscheduled"?"Horaire à préciser":"";
+ return (EDIT&&!q&&flt==="all"&&psortOf()==="manual"?'<div class="mv"><button onclick="mvP(\''+p.id+'\',-1)" aria-label="Monter">▲</button><button onclick="mvP(\''+p.id+'\',1)" aria-label="Descendre">▼</button></div>':"")+
+ '<button class="li" data-tq-patient-id="'+esc(p.id)+'" data-tq-patient-state="'+state+'" onclick="fiche(\''+p.id+'\')"><span class="av">'+(ph.length?'<img src="'+ph[0]+'" alt="">':initials(p.n))+'</span><span class="x"><div><b>'+esc(p.n)+'</b> '+picts(p)+'</div><div class="sub">'+(known?'<strong class="tq-patient-effective-hour">'+esc(when)+'</strong> · ':"")+ (status?'<span class="tq-patient-status '+state+'">'+status+'</span> · ':"")+esc(String(p.soins||"").replace(/<[^>]+>/g," "))+'</div></span><span class="ar">›</span></button>';
 }
 function patList(){
- const terms=sTerms(q),L=sortPats(P.map((p,i)=>[p,i]).filter(([p])=>match(p)));
- if(terms.length)L.sort(([a],[b])=>sNameRank(b,terms)-sNameRank(a,terms));
- const hint=terms.length?'<p class="sub">'+L.length+(L.length===1?" fiche trouvée":" fiches trouvées")+' · Recherche sur toutes les fiches'+(flt==="all"?".":" ; filtre temporairement ignoré.")+'</p>':"";
- return hint+`<select aria-label="Trier les patients" onchange="psortSet(this.value)" style="width:100%;margin-bottom:10px"><option value="manual" ${psortOf()==="manual"?"selected":""}>Ordre de tournée</option><option value="az" ${psortOf()==="az"?"selected":""}>Nom A → Z</option><option value="za" ${psortOf()==="za"?"selected":""}>Nom Z → A</option><option value="age_asc" ${psortOf()==="age_asc"?"selected":""}>Âge croissant (plus jeunes d'abord)</option><option value="age_desc" ${psortOf()==="age_desc"?"selected":""}>Âge décroissant (plus âgés d'abord)</option></select>`+sortRow()+(L.map(([p,i])=>{const ph=photosOf(p);return `${EDIT&&!q&&flt==="all"?`<div class="mv"><button onclick="mvP('${p.id}',-1)" aria-label="Monter">▲</button><button onclick="mvP('${p.id}',1)" aria-label="Descendre">▼</button></div>`:""}<button class="li" onclick="fiche('${p.id}')"><span class="av">${ph.length?`<img src="${ph[0]}" alt="">`:initials(p.n)}</span><span class="x"><div><b>${p.n}</b> ${picts(p)}</div><div class="sub">${p.h.replace(" fin","")} · ${p.soins.replace(/<[^>]+>/g," ")}</div></span><span class="ar">›</span></button>`}).join("")||`<div class="empty"><b>🔍</b>Aucune fiche correspondante</div>`);
+ const terms=sTerms(q),rows=P.map((p,i)=>[p,i]).filter(([p])=>match(p)),route=list(day,true),entries=tqPatientDayProjection(day,rows,route,hxGet(day),absSet(day));
+ const groups=tqPatientGroups(entries,psortOf());
+ const dayLabel=dateFor(day).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
+ const title='<div class="tq-patient-date"><strong>Journée : '+esc(dayLabel)+'</strong>'+(day!==TODAY?'<button type="button" class="btn ghost" onclick="day=TODAY;render()">Aujourd’hui</button>':"")+'</div>';
+ const hint=terms.length?'<p class="sub">'+entries.length+(entries.length===1?" fiche trouvée":" fiches trouvées")+' · Recherche sur toutes les fiches'+(flt==="all"?".":" ; filtre temporairement ignoré.")+'</p>':"";
+ const count=groups.filter(g=>g.rows.length).map(g=>'<section aria-label="'+g.label+'"><div class="grp">'+g.label+' · '+g.rows.length+'</div>'+g.rows.map(tqPatientTile).join("")+'</section>').join("");
+ return title+sortRow()+hint+(count||'<div class="empty"><b>🔍</b>Aucune fiche correspondante</div>');
 }
 function viewNotes(){
  const g=st.get("notes_gen",""),withN=P.filter(p=>st.get("pn_"+p.id,""));
@@ -3735,7 +3781,7 @@ const NEWSL=[["🕯️","Pense-bête : une bougie sur chaque ligne copie le pens
 function newsOpen(){document.getElementById("pki").innerHTML=`<div class="grab"></div><h3>Quoi de neuf</h3>${NEWSL.map(([i,t])=>`<div class="nw1"><b>${i}</b><span>${t}</span></div>`).join("")}<button class="btn" style="width:100%;justify-content:center;margin-top:12px" onclick="st.set('news',NEWS);closePk()">Compris</button>`;document.getElementById("pk").classList.add("on")}
 
 function render(){oBsiPulse();if(tab!=="tour")tqWeekTargetIndex=null;header();document.getElementById("app").innerHTML=tab==="tour"?viewTour():tab==="pat"?viewPat():tab==="notes"?viewNotes():tab==="ordo"?viewOrdo():tab==="pb"?viewPb():tab==="remp"?viewRem():viewInfo();navBadge();pbBadge();syncUI();chipFix();absBadge();infoNav()}
-document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll("nav.tabs button").forEach(x=>x.classList.toggle("on",x===b));window.scrollTo(0,0);render()});
+document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>{if(b.dataset.t==="pat"&&tab!=="pat")tqPatientSortMode="hour";tab=b.dataset.t;document.querySelectorAll("nav.tabs button").forEach(x=>x.classList.toggle("on",x===b));window.scrollTo(0,0);render()});
 (function(){const fs=st.get("fs",100);if(fs!==100)setFs(fs)})();
 function tqOpenRequestedView(hash){
  const target=hash==="#ordos"?'nav.tabs button[data-t="ordo"]':hash==="#remplacements"?'nav.tabs button[data-t="remp"]':hash==="#controle-absences"?'nav.tabs button[data-t="notes"]':null;
