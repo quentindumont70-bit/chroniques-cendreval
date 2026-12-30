@@ -80,6 +80,9 @@ function attach(root){
 function render(){
  const today=dayParis(new Date()),c=current(),mode=c.known?c.pref.mode:'invalid';
  const future=upcoming(mode==='manual'?manualSchedule(c.pref.manual,today):mode==='off'||mode==='invalid'?[]:schedule,today);
+ const compact=document.getElementById?.('compactCollectes');if(compact){const local=document.body?.dataset?.cockpitView==='local';let allowed=!local;try{allowed=allowed||JSON.parse(document.body.dataset.localPulseScope||'null')?.includes('maison')===true}catch{}compact.hidden=!allowed||mode==='off';const title=document.getElementById('compactCollecteCount'),detail=document.getElementById('compactCollecteNext');
+  if(!allowed||mode==='off'){title.textContent='';detail.textContent=''}else if(mode==='invalid'){title.textContent='Réglage à vérifier';detail.textContent='Aucune date confirmée'}else if(mode==='unset'){title.textContent='À configurer';detail.textContent='Pas de collecte attribuée'}else{const next=['ordures','tri'].map(k=>future.find(e=>e.kind===k)).filter(Boolean).sort((a,b)=>a.date.localeCompare(b.date));const label=x=>x.kind==='ordures'?'Ordures':'Tri';const first=next[0];const urgent=next.filter(x=>x.date===today||x.evening===today);title.textContent=urgent.length?urgent.map(x=>label(x)+(x.date===today?' auj.':' ce soir')).join(' · '):first?label(first)+' '+fmt(first.date):'Aucune date confirmée';detail.textContent=next.length?next.map(x=>label(x)+' '+fmt(x.date)).join(' · ')+(mode==='manual'?' · prévision':''):'Ouvrir Maison';}}
+
  for(const root of document.querySelectorAll('[data-cthu-collectes]')){
   attach(root);const host=root.querySelector('[data-collectes-next]');if(!host)continue;
   const source=root.querySelector('[data-collectes-source]');
@@ -99,5 +102,5 @@ function render(){
   const manualList=root.querySelector('[data-collectes-manual-list]');if(manualList){manualList.replaceChildren();if(mode==='manual')for(const x of future.filter(e=>e.date<=shift(today,90)))manualList.append(el('li','',fmt(x.date)+' · '+names[x.kind]+' — prévision manuelle'));}
  }
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',render,{once:true});else render();window.addEventListener('pageshow',render);window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null)render()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});setInterval(()=>{if(!document.hidden)render()},60000);
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',render,{once:true});else render();window.addEventListener('pageshow',render);document.addEventListener('bigcthu:pulse-scope',render);window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null)render()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});setInterval(()=>{if(!document.hidden)render()},60000);
 })();

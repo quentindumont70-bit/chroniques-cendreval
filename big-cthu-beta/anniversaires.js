@@ -29,6 +29,10 @@ function matchesName(name,query){
  const words=searchWords(query), haystack=searchWords(name).join(' ');
  return words.every(word=>haystack.includes(word));
 }
+function birthdayDigest(raw,today=now()){
+ if(raw===null)return {state:'ready',today:[],upcoming:[]};
+ try{const rows=JSON.parse(raw);if(!Array.isArray(rows)||rows.length>MAX)throw Error();const valid=rows.map(x=>clean(x,today));if(valid.some(x=>!x))throw Error();const all=ordered([...new Map(valid.map(x=>[key(x),x])).values()],today);return {state:'ready',today:all.filter(x=>x.distance===0).map(x=>x.x.name),upcoming:all.filter(x=>x.distance>0&&x.distance<=7).map(x=>({name:x.x.name,distance:x.distance,date:x.date.toISOString().slice(0,10)}))};}catch{return {state:'error',today:[],upcoming:[]}}
+}
 function birthdayNamesForDay(raw,today=now()){
  try{
   const list=JSON.parse(raw);
@@ -87,21 +91,22 @@ function merge(list,incoming){
  if(added.length+list.length>MAX)throw Error('Le carnet est plein.');
  return [...list,...added];
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={clean,nextFor,ordered,importCandidates,parseHash,parsePaste,formatBackup,parseBackup,merge,key,matchesName,birthdayNamesForDay};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={clean,nextFor,ordered,importCandidates,parseHash,parsePaste,formatBackup,parseBackup,merge,key,matchesName,birthdayNamesForDay,birthdayDigest};return;}
 const $=id=>document.getElementById(id);
-const cockpit=$('cockpit-birthdays');
-if(cockpit){
+const cockpit=$('cockpit-birthdays'),compact=$('compactBirthdays');
+if(cockpit||compact){
  const names=$('cockpit-birthday-names');
  const refresh=()=>{
-  let found=[];
-  try{found=birthdayNamesForDay(localStorage.getItem(KEY));}catch{}
-  const label=found.join(' · ');
-  if(names.textContent!==label)names.textContent=label;
-  cockpit.hidden=!found.length;
+  const local=document.body?.dataset?.cockpitView==='local';let allowed=!local;try{allowed=allowed||JSON.parse(document.body.dataset.localPulseScope||'null')?.includes('agenda')===true}catch{}
+  if(compact)compact.hidden=!allowed;
+  if(!allowed){if(cockpit)cockpit.hidden=true;if(names)names.textContent='';if(compact){$('compactBirthdayCount').textContent='';$('compactBirthdayNext').textContent=''}return}
+  let digest;try{digest=birthdayDigest(localStorage.getItem(KEY))}catch{digest={state:'error',today:[],upcoming:[]}}
+  const found=digest.today,label=found.join(' · ');if(names&&names.textContent!==label)names.textContent=label;if(cockpit)cockpit.hidden=!found.length;
+  if(compact){const short=a=>a.slice(0,2).join(' · ')+(a.length>2?' +'+(a.length-2):'');$('compactBirthdayCount').textContent=digest.state==='error'?'Carnet à vérifier':found.length?found.length+' aujourd’hui'+(digest.upcoming.length?' · '+digest.upcoming.length+' à venir':''):digest.upcoming.length?digest.upcoming.length+' dans 7 jours':'Aucun dans 7 jours';const near=digest.upcoming[0];$('compactBirthdayNext').textContent=found.length?short(found):near?near.name+' · '+(near.distance===1?'demain':'dans '+near.distance+' jours'):'Ouvrir le carnet';}
  };
  refresh();
  window.addEventListener('pageshow',refresh);
- window.addEventListener('focus',refresh);
+ window.addEventListener('focus',refresh);document.addEventListener('bigcthu:pulse-scope',refresh);
  window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null)refresh();});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
  setInterval(()=>{if(!document.hidden)refresh();},60000);
