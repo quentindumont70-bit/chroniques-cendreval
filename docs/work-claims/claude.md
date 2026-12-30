@@ -125,4 +125,4 @@ Branche : `claude/project-thread-2nc4ir`. Périmètre : `big-cthu-beta/tournee-p
 `tournee-complete.html` et `sw.js` (cache v405). Les clés de stockage existantes sont conservées.
 
 Lecture seule (30 décembre) : `big-cthu-beta/tournee-lecture*`, `tests/tournee-lecture*`, `tests/tournee-existant-lecture-browser.cjs`,
-`docs/TOURNEE-LECTURE.md`, bouton dans Remplas (`tournee-complete.html`), `sw.js` (cache v409).
+`docs/TOURNEE-LECTURE.md`, `tournee-qr.js` (qrcode-generator 2.0.4, MIT), bouton dans Remplas (`tournee-complete.html`), `sw.js` (cache v410).

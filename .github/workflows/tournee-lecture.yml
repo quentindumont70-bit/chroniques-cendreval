@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-save --no-package-lock --prefix /tmp/pw playwright@1.57 && cd /tmp/pw && npx playwright install --with-deps ${{ matrix.moteur }}
+      - run: npm install --no-save --no-package-lock --prefix /tmp/pw playwright@1.57 jsqr@1.4.0 && cd /tmp/pw && npx playwright install --with-deps ${{ matrix.moteur }}
       - run: node --test tests/tournee-lecture.test.mjs
       - run: node tests/tournee-existant-lecture-browser.cjs
         env: {NODE_PATH: /tmp/pw/node_modules, MOTEUR: '${{ matrix.moteur }}'}
