@@ -7,6 +7,28 @@ const enc = new TextEncoder(), dec = new TextDecoder("utf-8", {fatal: true});
 const ABC = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 export const RELAYS = Object.freeze(["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt", "wss://test.mosquitto.org:8081/mqtt"]);
 const ICE = [{urls: ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302"]}];
+// Relais de secours (TURN) : utilisé seulement si la liaison directe échoue. Il transporte le flux chiffré entre les deux
+// téléphones sans pouvoir l'ouvrir. L'accès vient du compte du titulaire. Il n'est jamais dans la page : gardé sur son téléphone, il est
+// joint, chiffré, à l'offre envoyée au téléphone relié, car certains opérateurs exigent un relais des deux côtés.
+export function readTurn(text) {
+  const s = String(text || "").slice(0, 8000), pick = names => new RegExp("(?:" + names + ")[\"']?\\s*[:=]\\s*[\"']?([^\\s\"',}]{4,300})", "i").exec(s)?.[1];
+  const urls = [...new Set(s.match(/\bturns?:[a-z0-9.-]+(?::\d{1,5})?(?:\?transport=(?:udp|tcp))?/gi) || [])];
+  const username = pick("username|user name|utilisateur|identifiant"), credential = pick("credential|password|mot de passe");
+  if (!urls.length || !username || !credential) return null;
+  // Un accès par famille (UDP, TCP, TLS) suffit et évite de ralentir la mise en relation.
+  const kind = u => /^turns:/i.test(u) ? "tls" : /tcp$/i.test(u) ? "tcp" : "udp", kept = {};
+  for (const u of urls) kept[kind(u)] ||= u;
+  return {urls: Object.values(kept), username, credential};
+}
+const okTurn = t => t && Array.isArray(t.urls) && t.urls.length < 5 && t.urls.every(u => /^turns?:[a-z0-9.:?=-]+$/i.test(u)) && typeof t.username === "string" && typeof t.credential === "string" ? {urls: t.urls, username: t.username, credential: t.credential} : null;
+export async function checkTurn(turn, RTC = globalThis.RTCPeerConnection, wait = 12_000) {
+  const pc = new RTC({iceServers: [turn], iceTransportPolicy: "relay"});
+  try {
+    pc.createDataChannel("essai");
+    const found = new Promise(ok => { pc.addEventListener("icecandidate", e => { if (e.candidate && / typ relay /.test(e.candidate.candidate)) ok(true); }); setTimeout(() => ok(false), wait); });
+    await pc.setLocalDescription(await pc.createOffer()); return await found;
+  } finally { pc.close(); }
+}
 const MAX_MESSAGE = 80 * 1024 * 1024, CHUNK = 16 * 1024;
 
 export const b64 = b => { let s = ""; b = new Uint8Array(b); for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); };
@@ -84,7 +106,7 @@ export function openRelay(url, topic, {onMessage, onState, WebSocketApi = global
 // ---------- Liaison ----------
 // device : identité de ce téléphone ; peer : identité déjà connue de l'autre, ou null au premier rendez-vous.
 // onEnd : le titulaire a coupé l'accès. onChannel({send, close}) puis onData(message) une fois reliés.
-export function openLink({topic, key, device, role, peer = null, ended = false, relays = RELAYS, onStatus, onChannel, onData, onDown, onEnd, onStranger, RTC = globalThis.RTCPeerConnection, now = Date.now}) {
+export function openLink({topic, key, device, role, peer = null, ended = false, relays = RELAYS, turn = null, onStatus, onChannel, onData, onDown, onEnd, onStranger, RTC = globalThis.RTCPeerConnection, now = Date.now}) {
   let stopped = false, session = null, channel = null, timer, tries = 0, blocked = false; const seen = new Set();
   const lines = relays.map(url => openRelay(url, topic, {onMessage: b => receive(b).catch(() => {}), onState: () => { status(); if (!channel) hello(); }}));
   const status = () => onStatus?.({relays: lines.filter(x => x.ready).length, connected: !!channel, blocked});
@@ -102,14 +124,14 @@ export function openLink({topic, key, device, role, peer = null, ended = false, 
     if (session === s) session = null;
     if (channel === s.api) { channel = null; if (tell) onDown?.(); status(); tries = 0; beat(); }
   }
-  function begin(id, to) {
+  function begin(id, to, turn) {
     drop(session);
-    const pc = new RTC({iceServers: ICE}), s = {id, to, pc, api: null, dead: false};
-    session = s; s.limit = setTimeout(() => { if (!s.api) { refused(s); drop(s); } }, 25_000);
+    const pc = new RTC({iceServers: turn ? [...ICE, turn] : ICE}), s = {id, to, pc, turn, api: null, dead: false};
+    session = s; s.limit = setTimeout(() => { if (!s.api) { refused(s); drop(s); } }, 30_000);
     pc.onconnectionstatechange = () => { if (["failed", "closed"].includes(pc.connectionState)) { refused(s); drop(s); } else if (pc.connectionState === "disconnected") setTimeout(() => { if (pc.connectionState === "disconnected") drop(s); }, 6000); };
     return s;
   }
-  const gathered = pc => pc.iceGatheringState === "complete" ? Promise.resolve() : new Promise(ok => { const t = setTimeout(ok, 3500); pc.addEventListener("icegatheringstatechange", () => { if (pc.iceGatheringState === "complete") { clearTimeout(t); ok(); } }); });
+  const gathered = ({pc, turn}) => pc.iceGatheringState === "complete" ? Promise.resolve() : new Promise(ok => { let t = setTimeout(ok, turn ? 7000 : 3500); if (turn) pc.addEventListener("icecandidate", e => { if (e.candidate && / typ relay /.test(e.candidate.candidate)) { clearTimeout(t); t = setTimeout(ok, 700); } }); pc.addEventListener("icegatheringstatechange", () => { if (pc.iceGatheringState === "complete") { clearTimeout(t); ok(); } }); });
   function wire(s, dc) {
     dc.binaryType = "arraybuffer"; let parts = [], size = 0, total = -1, queue = Promise.resolve();
     const send = message => queue = queue.catch(() => {}).then(async () => {
@@ -149,13 +171,13 @@ export function openLink({topic, key, device, role, peer = null, ended = false, 
     if (m.k === "ici") {
       if (role === "remplacant") { if (!session && !channel) await post({k: "ici"}); return; }
       if (session && !session.api) return;
-      const s = begin(randomId(), m.from); wire(s, s.pc.createDataChannel("tournee", {ordered: true}));
-      await s.pc.setLocalDescription(await s.pc.createOffer()); await gathered(s.pc);
-      if (!s.dead) await post({k: "offre", s: s.id, to: m.from, sdp: s.pc.localDescription.sdp});
+      const s = begin(randomId(), m.from, turn); wire(s, s.pc.createDataChannel("tournee", {ordered: true}));
+      await s.pc.setLocalDescription(await s.pc.createOffer()); await gathered(s);
+      if (!s.dead) await post({k: "offre", s: s.id, to: m.from, sdp: s.pc.localDescription.sdp, ...(turn ? {turn} : {})});
     } else if (m.k === "offre" && role === "remplacant" && m.to === device) {
-      const s = begin(m.s, m.from); s.pc.ondatachannel = e => wire(s, e.channel);
+      const s = begin(m.s, m.from, okTurn(m.turn)); s.pc.ondatachannel = e => wire(s, e.channel);
       await s.pc.setRemoteDescription({type: "offer", sdp: m.sdp});
-      await s.pc.setLocalDescription(await s.pc.createAnswer()); await gathered(s.pc);
+      await s.pc.setLocalDescription(await s.pc.createAnswer()); await gathered(s);
       if (!s.dead) await post({k: "reponse", s: s.id, to: m.from, sdp: s.pc.localDescription.sdp});
     } else if (m.k === "reponse" && role === "titulaire" && m.to === device && session?.id === m.s && session.pc.signalingState === "have-local-offer") {
       await session.pc.setRemoteDescription({type: "answer", sdp: m.sdp});

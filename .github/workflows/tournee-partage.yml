@@ -15,7 +15,8 @@ jobs:
       fail-fast: false
       matrix:
         moteur: [chromium, webkit]
-        passage: [1, 2, 3, 4]
+        passage: [1, 2]
+        chemin: [direct, relais]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,9 +25,16 @@ jobs:
       - run: npm install --no-save --no-package-lock --prefix /tmp/pw playwright@1.57 && cd /tmp/pw && npx playwright install --with-deps ${{ matrix.moteur }}
       # Noms « .local » : comme deux téléphones sur le même wifi, même si le routeur bloque les détours.
       - run: sudo apt-get install -y avahi-daemon libnss-mdns && sudo systemctl start avahi-daemon && systemctl is-active avahi-daemon
+      # Relais local, passage direct retiré : le cas de deux téléphones en 4G/5G. Identifiants d'essai sans valeur.
+      - if: matrix.chemin == 'relais'
+        run: |
+          sudo apt-get install -y coturn && sudo systemctl stop coturn || true
+          turnserver -n --listening-ip=127.0.0.1 --relay-ip=127.0.0.1 --listening-port=3479 --lt-cred-mech --user=essai:motdepasse --realm=essai.test --allow-loopback-peers --cli-password=x --no-tls --no-dtls --log-file=/tmp/turn.log --pidfile=/tmp/turn.pid &
+          sleep 2
       - run: node tests/tournee-partage-browser.cjs
         env:
           NODE_PATH: /tmp/pw/node_modules
           RELAIS: reel
           MOTEUR: ${{ matrix.moteur }}
           LOG: '1'
+          RELAI: ${{ matrix.chemin == 'relais' && '1' || '' }}
