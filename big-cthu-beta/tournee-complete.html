@@ -3025,24 +3025,28 @@ async function remGuestPreviewOpen(){
 }
 function importPassationLink(){return import("./tournee-passation-scope-v4.js")}
 function importPassationFileUi(){return import("./tournee-passation-file-ui.mjs")}
-async function remGuestCompletePdfOpen(){
- const record=REMPS[RSEL], dates=remLinkDays(record);
- const blocage= !dates?"Choisis un remplacement de 1 à 14 jours."
-  :CFG.ref?"Ce lien ne peut être créé que depuis ta Tournée titulaire."
-  :secureConflictDetected?"Conflit de sauvegarde : ne ferme pas la page et ne supprime rien. Vérifie le bandeau de sauvegarde avant de créer un lien."
+async function remGuestCompletePdfOpen(selection=null){
+ const record=REMPS[RSEL], full=remLinkDays(record);
+ const dates=selection?remLinkDays(selection):full;
+ const outside=!!selection&&(!record||!dates||selection.a<record.a||selection.z>record.z);
+
+ const blocage= outside?"Choisis 1 à 14 jours compris dans ce remplacement."
+  :!dates?"Choisis un remplacement de 1 à 14 jours."
+  :CFG.ref?"Ce dossier ne peut être créé que depuis ta Tournée titulaire."
+  :secureConflictDetected?"Conflit de sauvegarde : ne ferme pas la page et ne supprime rien. Vérifie le bandeau de sauvegarde avant de créer un PDF."
   :!secureBooted||!secureKey?"Le coffre de la Tournée n’est pas disponible. Vérifie que tu es bien dans ta Tournée titulaire déverrouillée. Ne réinitialise rien."
   :"";
  if(blocage){
   const host=document.getElementById("pki");
-  host.innerHTML='<div class="grab"></div><h3 id="rem-preview-title" tabindex="-1">Lien remplaçant indisponible</h3><div id="rem-guest-content" role="alert"></div><button type="button" class="btn ghost" onclick="closePk()">Fermer</button>';
-  document.getElementById("rem-guest-content").textContent=blocage+" Aucun lien n’a été créé.";
+  host.innerHTML='<div class="grab"></div><h3 id="rem-preview-title" tabindex="-1">PDF remplaçant indisponible</h3><div id="rem-guest-content" role="alert"></div><button type="button" class="btn ghost" onclick="closePk()">Fermer</button>';
+  document.getElementById("rem-guest-content").textContent=blocage+" Aucun document n’a été créé.";
   document.getElementById("pk").classList.add("on");
   document.getElementById("rem-preview-title").focus();
   return;
  }
  const generation=secureGen, key=secureKey;
  const host=document.getElementById("pki");
- host.innerHTML='<div class="grab"></div><h3 id="rem-preview-title" tabindex="-1">Passation remplaçant</h3><div id="rem-guest-content"></div><button type="button" class="btn ghost" onclick="closePk()">Fermer</button>';
+ host.innerHTML='<div class="grab"></div><h3 id="rem-preview-title" tabindex="-1">PDF remplaçant</h3><div id="rem-guest-content"></div><button type="button" class="btn ghost" onclick="closePk()">Fermer</button>';
  document.getElementById("pk").classList.add("on");
  document.getElementById("rem-preview-title").focus();
  const pane=document.getElementById("rem-guest-content");
@@ -3058,13 +3062,20 @@ async function remGuestCompletePdfOpen(){
   const span=dates.length===1?fmt(dates[0]):fmt(dates[0])+" → "+fmt(dates[dates.length-1]);
   const who=record.qui||"Ton remplaçant";
   put(pane,"p",who+" verra ta Tournée du "+span+" en lecture seule : "+patients.length+" patient"+(patients.length>1?"s":"")+", fiches complètes (accès, soins, contacts, traitements, notes, ordonnances en cours). Pas la facturation, ni les autres jours, ni les autres patients. Ne transmets le dossier qu’au professionnel autorisé par un canal sécurisé." ).className="sub";
-  put(pane,"p","Un lien ordinaire ne peut pas contenir toutes les photos en sécurité. Prépare ici un document unique à ouvrir directement dans la messagerie professionnelle sécurisée ou un dossier chiffré à code séparé. Aucun envoi automatique.").className="warnbox";
+  put(pane,"p","Le PDF contient les fiches et les photos d’accès vérifiées des jours choisis. Le remplaçant peut l’ouvrir dans un lecteur PDF sans ChatGPT. Le fichier n’est pas protégé par lui-même : privilégie une messagerie professionnelle sécurisée, comme MonSisra/MSSanté. Aucun envoi automatique.").className="warnbox";
+  const picker=put(pane,"details","");picker.className="blk";
+  put(picker,"summary","Choisir seulement certains jours (1 à 14)");
+  const fromLabel=put(picker,"label","Premier jour du PDF");const from=document.createElement("input");from.type="date";from.min=record.a;from.max=record.z;from.value=dates[0];fromLabel.append(from);
+  const toLabel=put(picker,"label","Dernier jour du PDF");const to=document.createElement("input");to.type="date";to.min=record.a;to.max=record.z;to.value=dates[dates.length-1];toLabel.append(to);
+  const periodError=put(picker,"p","");periodError.setAttribute("role","status");
+  const choose=put(picker,"button","Générer le PDF pour ces dates");choose.type="button";choose.className="btn ghost";
+  choose.addEventListener("click",()=>{if(!stillOpen())return;const requested={a:from.value,z:to.value};if(!remLinkDays(requested)||requested.a<record.a||requested.z>record.z){periodError.textContent="Vérifie les dates : 1 à 14 jours dans le remplacement sélectionné.";return}void remGuestCompletePdfOpen(requested)});
   const status=put(pane,"p","");status.setAttribute("role","status");status.className="sub";
   const out=put(pane,"div","");
   const filePane=put(pane,"section","");filePane.className="blk";filePane.hidden=true;
   const current=()=>{
    const ok=stillOpen();
-   if(!ok&&pane.isConnected){out.replaceChildren();filePane.replaceChildren();filePane.hidden=true;status.textContent="La Tournée ou le remplacement a changé. Aucun lien utilisable ici : ferme cette fenêtre et recommence après avoir vérifié la sauvegarde."}
+   if(!ok&&pane.isConnected){out.replaceChildren();filePane.replaceChildren();filePane.hidden=true;status.textContent="La Tournée ou le remplacement a changé. Aucun PDF utilisable ici : ferme cette fenêtre et recommence après avoir vérifié la sauvegarde."}
    return ok;
   };
   const prepare=async()=>{
@@ -3100,7 +3111,7 @@ async function remGuestCompletePdfOpen(){
   const packet={version:3,days:dates,exp,on,state,photos:second};checkPassation(packet);
   const ui=await importPassationFileUi();if(!current())return;
   const count=Object.values(second).reduce((n,L)=>n+L.length,0);
-  status.textContent="✓ Inventaire vérifié · "+patients.length+" fiche(s) · "+count+" photo(s). Aucun lien au porteur généré. Aucun envoi effectué.";
+  status.textContent="✓ Inventaire vérifié · "+patients.length+" fiche(s) · "+count+" photo(s). Aucun envoi effectué. Les photos enregistrées sur l’appareil ne sont pas supprimées.";
   filePane.hidden=false;
   const validateFresh=async()=>{
    if(!current())return false;
@@ -3110,13 +3121,13 @@ async function remGuestCompletePdfOpen(){
    return JSON.stringify(freshSource)===JSON.stringify(source);
   };
   await ui.mountPassationFileExport(filePane,{packet,valid:current,partial:false,validateFresh});
- }catch(e){if(pane.isConnected){pane.textContent=(e?.message||"Passation indisponible.")+" Rien n’a été envoyé ni supprimé.";const retry=put(pane,"button","Réessayer");retry.type="button";retry.addEventListener("click",()=>{if(stillOpen())void remGuestCompletePdfOpen()})}}
+ }catch(e){if(pane.isConnected){pane.textContent=(e?.message||"Passation indisponible.")+" Rien n’a été envoyé ni supprimé.";const retry=put(pane,"button","Réessayer");retry.type="button";retry.addEventListener("click",()=>{if(stillOpen())void remGuestCompletePdfOpen(selection)})}}
 }
 function remStat(r){const R=mkPer(r.a,r.z);let tot=0,vu=0;R.forEach(d=>{const L=list(d);tot+=L.length;vu+=st.get("done_"+d,[]).filter(id=>L.some(p=>p.id===id)).length});return{tot,vu,st:r.z<TODAY?"fini":r.a>TODAY?"à venir":"en cours"}}
 function viewRem(){const S=REMPS.map((r,i)=>[r,i]).sort((x,y)=>x[0].a<y[0].a?1:-1);
  return `${S.map(([r,i])=>{const s=remStat(r),pc=s.tot?Math.round(s.vu/s.tot*100):0;return `<button class="rc ${i===RSEL?"on":""}" onclick="useRem(${i});render()"><div class="rch"><b>${remLabel(r)}</b><span class="ob ${s.st==="en cours"?"ok":s.st==="à venir"?"due":""}">${s.st}</span></div><div class="sub">${r.qui?"Remplaçant(e) : "+esc(r.qui)+" · ":""}${mkPer(r.a,r.z).length} jours · ${s.vu}/${s.tot} passages validés</div><div class="svb" style="margin-top:6px"><i class="ok" style="width:${pc}%"></i></div></button>`}).join("")}
  ${EDIT||!CFG.ref?`<details class="hst blk"><summary>＋ Nouveau remplacement</summary><label class="fl">Premier jour<input type="date" id="ra"></label><label class="fl">Dernier jour<input type="date" id="rz"></label><label class="fl">Remplaçant(e)<input type="search" id="rq" placeholder="Prénom"></label><button class="btn" onclick="remAdd()">Créer</button></details>`:""}
- ${REMPS[RSEL]?`<div class="grp">Remplacement sélectionné · ${remLabel(REMPS[RSEL])}</div><div class="acts" style="margin-bottom:12px"><button class="btn" onclick="day=PER[0];document.querySelector('[data-t=tour]').click()">Voir la tournée du ${short(PER[0])}</button>${remPreviewDays(REMPS[RSEL])?`<button type="button" class="btn ghost" onclick="remPreviewOpen()">Vérifier la semaine · aperçu privé</button>`:""}${!CFG.ref&&remLinkDays(REMPS[RSEL])?`<button type="button" class="btn" onclick="remGuestPreviewOpen()">🔗 Générer un lien remplaçant</button><button type="button" class="btn ghost" onclick="remGuestCompletePdfOpen()">📄 Semaine complète (PDF à transmettre en messagerie santé)</button><p class="sub" style="width:100%">Le lien historique peut ne pas inclure toutes les photos ; ne l’utilise pas pour transmettre des secrets d’accès. Le PDF complet est destiné uniquement à la messagerie professionnelle sécurisée.</p>`:""}${!CFG.ref&&remEditable(REMPS[RSEL],TODAY)?`<button type="button" class="btn ghost" onclick="remEditOpen()">Modifier les dates</button>`:""}${!CFG.ref?`<button type="button" class="btn ghost" onclick="remDelOpen()">Supprimer le remplacement</button>`:EDIT&&REMPS.length>1?`<button class="btn ghost" id="rdel" onclick="remDel(this)">Supprimer</button>`:""}</div>${suivi()}${viewPlan()}<div class="blk"><div class="lab">Jours particuliers · ${perLabel()}</div>${P.filter(p=>perDays(p).length<PER.length).map(p=>`<div style="margin:7px 0;display:flex;justify-content:space-between;gap:10px"><b>${p.n}</b><span class="sub" style="text-align:right">${perDays(p).map(short).join(", ")||"aucun passage"}</span></div>`).join("")}</div>${statsBlock()}`:""}
+ ${REMPS[RSEL]?`<div class="grp">Remplacement sélectionné · ${remLabel(REMPS[RSEL])}</div><div class="acts" style="margin-bottom:12px"><button class="btn" onclick="day=PER[0];document.querySelector('[data-t=tour]').click()">Voir la tournée du ${short(PER[0])}</button>${remPreviewDays(REMPS[RSEL])?`<button type="button" class="btn ghost" onclick="remPreviewOpen()">Vérifier la période · aperçu privé</button>`:""}${!CFG.ref&&remLinkDays(REMPS[RSEL])?`<button type="button" class="btn" onclick="remGuestCompletePdfOpen()">📄 Générer le PDF remplaçant</button><p class="sub" style="width:100%">Période de 1 à 14 jours, photos d’accès vérifiées incluses. Le PDF s’ouvre sans ChatGPT ; privilégie une messagerie professionnelle sécurisée.</p>`:""}${!CFG.ref&&remEditable(REMPS[RSEL],TODAY)?`<button type="button" class="btn ghost" onclick="remEditOpen()">Modifier les dates</button>`:""}${!CFG.ref?`<button type="button" class="btn ghost" onclick="remDelOpen()">Supprimer le remplacement</button>`:EDIT&&REMPS.length>1?`<button class="btn ghost" id="rdel" onclick="remDel(this)">Supprimer</button>`:""}</div>${suivi()}${viewPlan()}<div class="blk"><div class="lab">Jours particuliers · ${perLabel()}</div>${P.filter(p=>perDays(p).length<PER.length).map(p=>`<div style="margin:7px 0;display:flex;justify-content:space-between;gap:10px"><b>${p.n}</b><span class="sub" style="text-align:right">${perDays(p).map(short).join(", ")||"aucun passage"}</span></div>`).join("")}</div>${statsBlock()}`:""}
  ${ARCH.length?`<div class="grp">Anciennes archives</div>${ARCH.map(a=>`<button class="li" onclick="showArch('${a.id}')"><span class="av">📁</span><span class="x"><div><b>${perOf(a)}</b></div></span><span class="ar">›</span></button>`).join("")}`:""}`}
 async function remSave(msg){st.set("remps",REMPS);if(CFG.ref)await cfgSave(msg);else toast(msg)}
 async function remAdd(){const a=document.getElementById("ra").value,z=document.getElementById("rz").value,q=document.getElementById("rq").value.trim();if(!a||!z||z<a){toast("Vérifie les dates");return}REMPS=REMPS.concat({a,z,qui:q});useRem(REMPS.length-1);await remSave("Remplacement créé");render()}
