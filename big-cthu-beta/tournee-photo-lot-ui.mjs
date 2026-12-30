@@ -6,7 +6,7 @@ export function mountPhotoLot(host,{getPatients,contextValid,decode,write,onClos
  const add=(p,t,v)=>{const n=document.createElement(t);if(v!==undefined)n.textContent=v;p.append(n);return n};
  const root=add(host,'section');root.className='blk';
  const heading=add(root,'h3','Ajouter plusieurs photos');heading.id='tour-photo-lot-title';heading.tabIndex=-1;
- add(root,'p','Choisis les images depuis Photos ou Fichiers. Elles restent ici, sur cet appareil. Vérifie la fiche pour chaque image. Aucun nom ne sera deviné.');
+ add(root,'p','Choisis uniquement les photos d’accès et de lieux depuis Photos ou Fichiers. Elles restent ici, sur cet appareil, et seront proposées aux remplaçants autorisés de la période. Ne sélectionne pas une plaie ou un dossier médical. Vérifie la fiche pour chaque image. Aucun nom ne sera deviné.');
  add(root,'p','Le JPEG réduit de la Tournée est enregistré; les fichiers d’origine restent dans Photos/Fichiers.');
  const sel=add(root,'label','Sélectionner plusieurs images');const input=add(sel,'input');input.type='file';input.multiple=true;input.accept='image/*';input.style.display='block';input.style.maxWidth='100%';
  const status=add(root,'p','Aucun fichier sélectionné.');status.setAttribute('role','status');
