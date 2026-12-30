@@ -12,6 +12,13 @@ Deux téléphones, la même Tournée. Aucun patient dans l'adresse, dans ce dép
 - `tournee-planning.js` : onglet Planning (`planning_inf_v1`, `planning_v1`). Prénoms saisis dans l'appareil, jamais ici.
 - `tournee-rejoindre.html`, `tournee.webmanifest` : page à envoyer à la personne remplaçante.
 
+## Usage principal : le fichier
+
+Depuis le 30/12 au soir (demande de l'utilisateur), le fichier chiffré est le chemin mis en avant, dès le premier partage
+et sans liaison préalable. « Envoyer la mise à jour » contient tout ce que l'autre n'a pas confirmé (fiches, planning,
+photos) ; « Ouvrir une mise à jour reçue » fusionne. Un fichier sauté ou rouvert ne fait rien reculer. La liaison directe
+reste active en fond quand les deux Tournées sont ouvertes.
+
 ## Chemin des données
 
 1. Le code est donné de vive voix. Il produit la clé et le sujet du rendez-vous. Il ne sert qu'à un téléphone.
@@ -29,7 +36,7 @@ Le guide pas à pas (`guideView`) vit dans l’écran « Tournée à deux » ; i
 
 ## Limites
 
-- Les deux Tournées doivent être ouvertes en même temps ; sinon, le fichier.
+- Liaison directe : les deux Tournées doivent être ouvertes en même temps ; sinon, le fichier.
 - L'accès a une date de fin. Couper l'accès efface l'autre téléphone à sa prochaine ouverture en ligne, ou à la date de
   fin ; cela ne reprend pas ce qui a été lu ou copié.
 - Les anciennes photos sans provenance vérifiée ne partent pas ; leur nombre est affiché.
@@ -41,5 +48,6 @@ Le guide pas à pas (`guideView`) vit dans l’écran « Tournée à deux » ; i
 
 - `node --test tests/tournee-partage-core.test.mjs tests/tournee-planning.test.mjs`
 - `node tests/tournee-partage-browser.cjs` : deux navigateurs, relais simulé, patients fictifs.
+- `FICHIER=1` : aucune liaison du début à la fin, tout par fichier.
 - `RELAI=1` avec un serveur TURN local (voir le workflow) : tout passage direct est retiré, photos comprises.
 - `RELAIS=reel` : mêmes étapes avec les relais publics (workflow « Tournée à deux — essai sur Internet »).

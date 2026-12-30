@@ -14,7 +14,7 @@ const MAX_FILE_PHOTOS = 40 * 1024 * 1024, MAX_JOURNAL = 300;
 const enc = new TextEncoder(), dec = new TextDecoder();
 const $ = id => document.getElementById(id);
 let pair = null, meta = null, journal = [], rev = 0, link = null, channel = null, status = {relays: 0, connected: false};
-let notice = "", lastGen = -1, inflight = false, incoming = [], working = Promise.resolve(), photoWait = null, skipPhotos = new Set(), massOk = false, prepared = null, fileBox = null, checked = new Map(), stranger = false, turn = null, turnText = "", refused = false;
+let notice = "", lastGen = -1, inflight = false, incoming = [], working = Promise.resolve(), photoWait = null, skipPhotos = new Set(), massOk = false, prepared = null, fileBox = null, checked = new Map(), stranger = false, turn = null, turnText = "", refused = false, partSent = new Set();
 
 // ---------- Rangement ----------
 let opened;
@@ -244,36 +244,55 @@ async function erase() {
 
 // ---------- Fichier ----------
 async function prepareFile() {
+  prepared = null;
   return run(async () => {
     await follow(); if (massDeletion()) { notice = "mass"; return; }
+    const gen = H.gen(), have = await shareablePhotos();
     const rows = C.delta(meta, H.state()), list = []; let size = 0, more = 0;
-    for (const id of await shareablePhotos()) {
-      if (meta.peerPhotos?.[id]) continue;
+    for (const id of have) {
+      if (meta.peerPhotos?.[id] || partSent.has(id)) continue;
       if (size > MAX_FILE_PHOTOS) { more++; continue; }
       const p = await loadPhoto(id); if (p) { list.push(p); size += p.url.length; }
     }
-    const text = await L.sealFile(pair.key, {v: 1, role: pair.role, name: pair.myName, until: pair.until, known: meta.seq, rows, photos: list});
+    const text = await L.sealFile(pair.key, {v: 1, role: pair.role, name: pair.myName, until: pair.until, known: meta.seq, rows, photos: list, have, device: pair.device});
     const now = new Date(), stamp = now.toLocaleDateString("sv-SE") + "-" + now.toTimeString().slice(0, 5).replace(":", "h");
-    prepared = {file: new File([text], "tournee-synchro-" + stamp + ".txt", {type: "text/plain"}), photos: list.length, more};
+    prepared = {file: new File([text], "Tournee-mise-a-jour-" + stamp + ".txt", {type: "text/plain"}), photos: list.length, more, gen, ids: list.map(x => x.id)};
   });
 }
-async function sendFile() {
-  const {file} = prepared;
-  if (navigator.canShare?.({files: [file]})) { try { await navigator.share({files: [file]}); } catch (e) { if (e.name === "AbortError") return; throw e; } }
-  else { const a = document.createElement("a"), url = URL.createObjectURL(file); a.href = url; a.download = file.name; document.body.append(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 30_000); }
-  prepared.sent = true;
+// Un seul bouton : prépare puis ouvre la feuille de partage. Si la préparation a été trop longue pour le téléphone
+// (il exige un geste récent), le fichier est gardé et un second appui suffit.
+async function sendUpdate() {
+  if (!prepared?.wait || prepared.gen !== H.gen()) { say("Préparation du fichier…"); await prepareFile(); }
+  if (!prepared) return;
+  const {file, photos: n, more} = prepared;
+  if (navigator.canShare?.({files: [file]})) {
+    try { await navigator.share({files: [file]}); }
+    catch (e) {
+      if (e.name === "AbortError") { notice = ""; return; }
+      if (e.name !== "NotAllowedError") throw e;
+      prepared.wait = true; notice = "Le fichier est prêt. Touche encore le bouton pour l’envoyer."; return;
+    }
+  } else { const a = document.createElement("a"), url = URL.createObjectURL(file); a.href = url; a.download = file.name; document.body.append(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 30_000); }
+  prepared.wait = false; prepared.sent = true;
+  // Trop de photos pour un seul fichier : le prochain contient la suite.
+  if (more) prepared.ids.forEach(id => partSent.add(id)); else partSent = new Set();
+  notice = "Fichier prêt" + (n ? ", avec " + n + " photo(s)" : "") + ". Une fois reçu, " + other() + " touche « Ouvrir une mise à jour reçue »." + (more ? " Il reste " + more + " photo(s) : touche encore le bouton pour envoyer un second fichier." : "");
 }
 async function readFile(file) {
   if (file.size > 90 * 1024 * 1024) throw new Error("Fichier trop volumineux.");
   const x = await L.openFile(pair.key, await file.text());
   if (x.v !== 1 || x.role === pair.role) throw new Error("Ce fichier vient de ce téléphone : c’est à l’autre de l’ouvrir.");
+  if (typeof x.device === "string" && pair.peer && x.device !== pair.peer) throw new Error("Ce fichier vient d’un autre téléphone que celui relié. Rien n’a été modifié.");
   await run(async () => {
+    if (!pair.peer && typeof x.device === "string" && /^[\w-]{8,80}$/.test(x.device)) { pair.peer = x.device; link?.setPeer(pair.peer); delete pair.code; }
     if (pair.role === "remplacant") { pair.peerName ||= String(x.name || "").slice(0, 40); if (Number.isSafeInteger(x.until)) setUntil(x.until); delete pair.code; }
+    const first = pair.role === "remplacant" && !meta.seq[0];
     await absorb(x.rows, x.known);
+    if (Array.isArray(x.have)) meta.peerPhotos = Object.fromEntries(x.have.slice(0, 5000).map(p => [String(p), 1]));
     let n = 0; for (const p of Array.isArray(x.photos) ? x.photos : []) if (typeof p?.id === "string") { await storePhoto(p); n++; }
     await saveMeta(); await done(); if (n) H.refreshPhotos();
     const left = C.pending(meta);
-    notice = "Fichier de " + (pair.peerName || "l’autre téléphone") + " intégré" + (n ? ", avec " + n + " photo(s)" : "") + "." + (left ? " Tu as aussi des changements à lui envoyer." : "");
+    notice = "✓ Mise à jour de " + (pair.peerName || "l’autre téléphone") + " reçue" + (n ? ", avec " + n + " photo(s)" : "") + "." + (left && !first ? " Tu as aussi des changements à lui envoyer." : "");
   });
 }
 
@@ -295,7 +314,7 @@ function stateLine() {
   if (channel) return ["ok", n ? "Relié à " + other() + " · " + n + " photo(s) en route" : inflight ? "Relié à " + other() + " · envoi en cours" : "Relié à " + other() + " · à jour"];
   if (!navigator.onLine) return ["off", "Hors ligne · tes changements partiront plus tard"];
   if (!status.relays) return ["wait", "Connexion…"];
-  if (refused) return ["off", "Votre réseau bloque la liaison directe · " + (turn ? "nouvel essai par le relais" : pair.role === "titulaire" ? "touche ici pour régler la 4G" : "la 4G se règle sur le téléphone de " + other())];
+  if (refused) return ["off", "Votre réseau bloque la liaison directe · " + (turn ? "nouvel essai par le relais" : pair.role === "titulaire" ? "envoie un fichier, ou règle la 4G" : "passe par un fichier")];
   return ["wait", "En attente de " + other()];
 }
 function paint(final) {
@@ -305,7 +324,7 @@ function paint(final) {
     if (pair) {
       const [s, text] = pair.status === "ferme" ? ["off", "Accès de " + other() + " coupé"] : ended() ? ["off", "Partage terminé"] : stateLine(); chip.dataset.state = s;
       const old = pair.lastSync && Date.now() - pair.lastSync > DAY;
-      chip.textContent = "🔄 " + text + (s !== "ok" && !ended() ? pair.lastSync ? " · dernière synchro " + when(pair.lastSync) : "" : "") + (old && !channel ? " ⚠" : "");
+      chip.textContent = "🔄 " + (s !== "ok" && !ended() ? "Tournée à deux avec " + other() : text) + (s !== "ok" && !ended() ? pair.lastSync ? " · mise à jour reçue " + when(pair.lastSync) : "" : "") + (old && !channel ? " ⚠" : "");
     }
   }
   const box = $("tour-partage"), end = document.body.classList.contains("tournee-fin");
@@ -331,7 +350,7 @@ function createForm(after) {
     button("Créer le code d’accès", async () => { const a = me.value.trim(), b = peer.value.trim(); if (!a || !b) throw new Error("Il manque un prénom."); if (!until.value || dayEnd(until.value) < Date.now()) throw new Error("Choisis une date à venir."); document.activeElement?.blur(); await createShare(a, b, dayEnd(until.value)); form = after; notice = ""; })];
 }
 // Guide pas à pas, côté titulaire. L'étape est gardée : on peut quitter l'appli pour envoyer le lien et revenir.
-const GUIDE_KEY = "tournee_partage_guide_etape_3", GUIDE_LAST = 5;
+const GUIDE_KEY = "tournee_partage_guide_etape_4", GUIDE_LAST = 6;
 const guideStep = () => { try { return Math.min(GUIDE_LAST, Math.max(0, Number(localStorage.getItem(GUIDE_KEY)) || 0)); } catch (_) { return 0; } };
 const guideGo = n => { try { localStorage.setItem(GUIDE_KEY, String(n)); } catch (_) { /* stockage refusé */ } notice = ""; form = "guide"; delete $("tour-partage").dataset.view; $("tour-partage").scrollTop = 0; };
 async function copyText(text) {
@@ -362,12 +381,13 @@ function relayPanel() {
 function guideView() {
   const n = guideStep(), who = pair ? other() : "ton ou ta remplaçant·e", linked = !!pair?.lastSync || !!channel, code = pair?.code;
   const steps = [
-    ["Avant de commencer", () => [p("Il te faut :"), list("ton téléphone, avec Tournée ouverte", "le téléphone de " + who + ", si possible à côté de toi", "du réseau sur les deux : 4G, 5G ou wifi"), p("Tu vas créer un code, envoyer un lien, puis donner le code. À faire une seule fois.")]],
+    ["Avant de commencer", () => [p("Il te faut :"), list("ton téléphone, avec Tournée ouverte", "le téléphone de " + who, "du réseau, 4G ou wifi, peu importe"), p("Tu vas créer un code, envoyer un lien, donner le code, puis envoyer un fichier. Ensuite, chaque mise à jour se fait avec un seul bouton.")]],
     ["Crée le code", () => pair ? [p(code || linked ? "✓ C’est fait. Passe à la suite." : "Le code a déjà servi. Passe à la suite.", "tp-state")] : [p("Remplis ces trois lignes, puis touche le bouton."), createForm("guide")]],
     ["Envoie le lien", () => [p("Touche « Copier le lien », ouvre tes messages, colle, envoie à " + who + "."), el("code", {className: "tp-link", id: "tp-guide-link", textContent: address()}), copyLink(), noticeLine(), p("Ce lien ne contient aucun patient. N’écris pas le code dans le même message.")]],
     ["Sur l’autre téléphone", () => [p("À faire par " + who + " sur iPhone :"), list("Ouvrir le lien dans Safari.", "Toucher les trois points ··· en bas, puis « Partager ». Sur un iPhone plus ancien, toucher directement le carré avec une flèche.", "Choisir « Sur l’écran d’accueil », puis « Ajouter ».", "Fermer Safari et ouvrir la nouvelle icône Tournée."), p("Sur Android : ouvrir le lien dans Chrome, menu ⋮, « Ajouter à l’écran d’accueil », puis ouvrir l’icône.")]],
-    ["Donne le code", () => !pair ? [p("Il n’y a pas encore de code.", "tp-state"), button("Créer le code", () => guideGo(1))] : code ? [p("Lis ce code à " + who + ", de vive voix :"), el("code", {className: "tp-big", textContent: code}), p("Il se tape dans l’icône Tournée, avec le prénom, puis « Rejoindre ». Il ne sert qu’à un seul téléphone. Garde Tournée ouverte ici.")] : [p("✓ Le code a servi. Passe à la suite.", "tp-state")]],
-    ["Vérifie que ça marche", () => !pair ? [p("Il n’y a pas encore de code.", "tp-state"), button("Créer le code", () => guideGo(1))] : [el("p", {className: "tp-state", role: "status", textContent: linked ? "✓ Ça marche ! " + stateLine()[1] : stateLine()[1]}), linked ? p("Les changements passent tout seuls quand Tournée est ouverte sur les deux téléphones en même temps.") : [p("Laisse Tournée ouverte sur les deux téléphones pendant une minute. Rien ne vient ?"), !turn && refused ? button("📶 Régler la 4G", openRelay) : "", list("Vérifie que le code a été tapé dans l’icône Tournée, pas dans Safari.", "Ferme et rouvre Tournée sur les deux.", ...(turn ? [] : ["Toujours rien ? Touche « Fermer », puis « Tournée à deux » et « Régler la 4G »."]))]].flat()]
+    ["Donne le code", () => !pair ? [p("Il n’y a pas encore de code.", "tp-state"), button("Créer le code", () => guideGo(1))] : code ? [p("Lis ce code à " + who + ", de vive voix :"), el("code", {className: "tp-big", textContent: code}), p("Il se tape dans l’icône Tournée, avec le prénom, puis « Rejoindre ». Il ne sert qu’à un seul téléphone.")] : [p("✓ Le code a servi. Passe à la suite.", "tp-state")]],
+    ["Envoie le fichier", () => !pair ? [p("Il n’y a pas encore de code.", "tp-state"), button("Créer le code", () => guideGo(1))] : [p("Touche le bouton. Côte à côte, choisis AirDrop. À distance, passe par une messagerie sécurisée de santé."), sendButton(), p("À faire par " + who + " :"), list("Enregistrer le fichier reçu dans « Fichiers ».", "Ouvrir l’icône Tournée.", "Toucher « Ouvrir une mise à jour reçue » et choisir le fichier.")]],
+    ["Et ensuite ?", () => !pair ? [p("Il n’y a pas encore de code.", "tp-state"), button("Créer le code", () => guideGo(1))] : [p("Tu as changé quelque chose : envoie une mise à jour. " + who[0].toUpperCase() + who.slice(1) + " l’ouvre, c’est tout. Un fichier oublié n’est pas grave, le suivant le remplace."), sendButton(), p("Dans l’autre sens, c’est pareil : " + who + " t’envoie son fichier, et tu l’ouvres ici."), fileInput(), p("Le bouton est toujours dans « Remplas », « Tournée à deux ».")]]
   ];
   const [title, content] = steps[n], need = n === 1 && !pair;
   return [head("Guide : Tournée à deux"),
@@ -381,7 +401,7 @@ function startView() {
   if (form === "join" || params) {
     const [code, l1] = field("Code d’accès", {id: "tp-code", placeholder: "XXXX-XXXX-XXXX-XXXX-XXXX", maxLength: 40, autocomplete: "off", spellcheck: false, autocapitalize: "characters"}), [me, l2] = field("Ton prénom", {id: "tp-me", maxLength: 40, autocomplete: "given-name"});
     return [head("Rejoindre une Tournée"), p("Le code s’affiche sur le téléphone de la personne qui partage sa tournée. Il ne sert que pour un seul téléphone."), l1, l2, noticeLine(),
-      button("Rejoindre", async () => { if (!me.value.trim()) throw new Error("Il manque ton prénom."); const a = code.value, b = me.value.trim(); document.activeElement?.blur(); await join(a, b); form = ""; notice = ""; })];
+      button("Rejoindre", async () => { if (!me.value.trim()) throw new Error("Il manque ton prénom."); const a = code.value, b = me.value.trim(); document.activeElement?.blur(); await join(a, b); form = ""; notice = "✓ Code accepté. Ouvre maintenant le fichier reçu."; })];
   }
   return [head("Tournée à deux"), p("Une autre personne a la même Tournée que toi sur son téléphone : fiches, codes, photos, passages, transmissions et planning. Ce que l’un change arrive chez l’autre."), noticeLine(),
     guideButton(), button("Partager ma Tournée", () => { form = "create"; notice = ""; }), button("J’ai reçu un code", () => { form = "join"; notice = ""; }, "btn ghost")];
@@ -389,39 +409,37 @@ function startView() {
 function mainView() {
   const [s, text] = stateLine(), owner = pair.role === "titulaire", out = [head("Tournée à deux")], over = ended();
   if (over) out.push(p(pair.status === "ferme" ? "L’accès de " + other() + " est coupé depuis " + when(pair.closed) + "." : "Le partage avec " + other() + " s’est terminé " + when(pair.until) + ".", "tp-state"), p("Son téléphone efface Tournée dès qu’il l’ouvre avec du réseau, ou à la date de fin même sans réseau. Ce qui a déjà été lu ou recopié ne peut pas être repris. Pense à changer les codes sensibles si besoin."));
-  else out.push(el("p", {className: "tp-state", textContent: text}), p(pair.lastSync ? "Dernière synchro " + when(pair.lastSync) + "." : "Pas encore de synchro."));
+  else out.push(el("p", {className: "tp-state", textContent: channel ? text : "Avec " + other()}), p(pair.lastSync ? "Dernière mise à jour reçue " + when(pair.lastSync) + "." : owner ? "Rien reçu pour l’instant." : "Il manque les fiches : ouvre le fichier reçu."));
   if (stranger && !over) out.push(p("Un autre téléphone a essayé d’utiliser ce code. Il a été refusé.", "tp-warn"));
   if (notice === "mass") { const d = C.patientDeletions(meta); out.push(p("La synchro attend ton accord : elle supprimerait " + d.gone + " fiches chez " + other() + ".", "tp-warn"), twice("Oui, supprimer aussi là-bas", "Confirmer la suppression", async () => { massOk = true; notice = ""; await run(push); })); }
   else out.push(noticeLine());
-  if (owner && !over) out.push(refused && !turn ? button("📶 Régler la 4G", openRelay) : "", guideButton());
+  if (!over) out.push(el("div", {className: "tp-code"}, !owner && !meta.seq[0] ? "" : sendButton(), fileInput(), p("Le fichier est chiffré : seuls vos deux téléphones peuvent l’ouvrir. Il contient tout ce qui a changé, photos comprises.")));
+  else out.push(fileInput());
   if (pair.code && !over) out.push(el("div", {className: "tp-code"}, el("b", {textContent: "1. Envoie ce lien à " + other()}), el("code", {textContent: address()}), copyLink(), button("Envoyer le lien", async () => { const text2 = "Tournée partagée : ouvre ce lien et suis les étapes. Je te donne le code à part."; if (navigator.share) { try { await navigator.share({title: "Tournée", text: text2, url: address()}); } catch (e) { if (e.name !== "AbortError") throw e; } } else { await copyText(address()); say("Lien copié."); } }, "btn ghost"),
     el("b", {textContent: "2. Donne ce code de vive voix"}), el("code", {className: "tp-big", id: "tp-show-code", textContent: pair.code}), p("Pas dans le même message que le lien. Il ouvre toute ta Tournée et ne sert qu’à un seul téléphone.")));
+  if (owner && !over) out.push(guideButton());
   if (!over) {
-    out.push(button("🔄 Synchroniser maintenant", async () => { if (channel) { await run(push); await pause(600); if (notice !== "mass") notice = "C’est à jour."; return; } if (!link) start(); link?.knock(); say("Recherche de " + other() + "…"); for (let i = 0; i < 40 && !channel; i++) await pause(500); if (channel) { notice = ""; return; } notice = "Pas trouvé. Il faut que " + other() + " ait Tournée ouverte au même moment."; }));
-    out.push(p("La synchro part toute seule dès que Tournée est ouverte sur les deux téléphones en même temps."));
+    const live = el("details", {className: "hst", open: fileBox ?? refused}, el("summary", {textContent: "Sans fichier : synchro directe"}));
+    live.ontoggle = () => { fileBox = live.open; };
+    live.append(channel ? "" : p(text, "tp-state"), p("Quand Tournée est ouverte sur les deux téléphones en même temps, tout passe tout seul, si le réseau le permet."),
+      button("🔄 Synchroniser maintenant", async () => { if (channel) { await run(push); await pause(600); if (notice !== "mass") notice = "C’est à jour."; return; } if (!link) start(); link?.knock(); say("Recherche de " + other() + "…"); for (let i = 0; i < 40 && !channel; i++) await pause(500); if (channel) { notice = ""; return; } notice = "Pas trouvé. Envoie plutôt un fichier."; }, "btn ghost"));
+    if (owner) live.append(button(turn ? "📶 4G réglée" : "📶 Régler la 4G", openRelay, "btn ghost"));
+    out.push(live);
   }
-  const file = el("details", {className: "hst", open: !!prepared || fileBox}, el("summary", {textContent: over ? "Récupérer ses derniers changements" : "Pas ouvert en même temps ? Passer par un fichier"}));
-  file.ontoggle = () => { fileBox = file.open; };
-  if (!over) {
-    file.append(p("Le fichier est chiffré : seul le téléphone de " + other() + " peut l’ouvrir. Passe par AirDrop ou une messagerie sécurisée de santé, pas par WhatsApp."));
-    if (!prepared || prepared.sent) file.append(button(prepared?.sent ? "Préparer un autre fichier" : "Préparer le fichier", prepareFile, "btn ghost"));
-    if (prepared && !prepared.sent) file.append(button("📤 Envoyer le fichier" + (prepared.photos ? " (" + prepared.photos + " photos)" : ""), sendFile), prepared.more ? p(prepared.more + " photo(s) ne tiennent pas dans ce fichier. Elles passeront en direct.") : "");
-  }
-  file.append(fileInput()); out.push(file);
   if (pair.oldPhotos) out.push(p(pair.oldPhotos + " ancienne(s) photo(s) restent sur ce téléphone : Tournée ne peut pas vérifier à quelle fiche elles appartiennent. Reprends-les depuis la fiche pour les partager."));
   if (Object.keys(meta.want).length && skipPhotos.size) out.push(p(skipPhotos.size + " photo(s) ne sont pas passées. Nouvel essai à la prochaine synchro."));
   out.push(journalView());
   if (owner) {
     if (!over) { const [until, l] = field("Accès jusqu’au (inclus)", {type: "date", value: isoDay(pair.until), min: isoDay(Date.now()), max: isoDay(Date.now() + 365 * DAY)}); until.onchange = async () => { if (until.value && dayEnd(until.value) > Date.now()) { pair.until = dayEnd(until.value); await savePair(); until.blur(); say("Date changée. Le téléphone de " + other() + " la recevra à la prochaine synchro."); if (channel) channel.send({t: "bonjour", v: 1, name: pair.myName, until: pair.until, known: meta.seq, photos: Object.keys(meta.atoms).filter(x => x.startsWith(C.PHOTO_PREFIX) && meta.atoms[x][3]).map(x => x.slice(C.PHOTO_PREFIX.length))}).catch(failed); } }; out.push(l, twice("Couper l’accès de " + other(), "Confirmer : couper l’accès", cut)); }
     else out.push(button("Nouveau partage", async () => { await put("ancien", {topic: pair.topic, key: pair.key, device: pair.device, at: Date.now()}); stop(); await del("pair"); pair = null; form = "create"; notice = ""; }));
-    if (!over && (turn || !refused)) out.push(button(turn ? "📶 4G réglée" : "📶 Régler la 4G", openRelay, "btn ghost"));
   } else out.push(p("Accès ouvert jusqu’au " + new Date(pair.until).toLocaleDateString("fr-FR", {day: "numeric", month: "long", year: "numeric"}) + ". Ensuite, Tournée s’efface de ce téléphone."));
   return out;
 }
+const sendButton = () => button("📤 Envoyer la mise à jour" + (pair.peerName ? " à " + pair.peerName : ""), sendUpdate);
 function fileInput() {
   const i = el("input", {type: "file", id: "tp-file", accept: ".txt,text/plain"});
   i.onchange = async () => { const f = i.files[0]; if (!f) return; say("Lecture du fichier…"); try { await readFile(f); } catch (e) { notice = e?.message || "Fichier illisible. Rien n’a été modifié."; } i.value = ""; paint(); };
-  return el("label", {className: "fl"}, "Ouvrir un fichier reçu", i);
+  return el("label", {className: "btn tp-open" + (pair.role === "remplacant" && !meta.seq[0] ? "" : " ghost")}, "📥 Ouvrir une mise à jour reçue", i);
 }
 const human = v => { if (v === null || v === undefined) return "(vide)"; let x; try { x = JSON.parse(v); } catch (_) { x = v; } if (x && typeof x === "object") x = x.t || x.txt || x.n || JSON.stringify(x); return String(x).replace(/<br\s*\/?>/g, "\n").replace(/<[^>]+>/g, "").slice(0, 400) || "(vide)"; };
 function journalView() {
@@ -442,7 +460,7 @@ function journalView() {
 function endView(final) {
   if (final === "fini" || !pair) return [el("h2", {textContent: "Accès terminé"}), p("Le partage est fini. Les fiches, les photos et les notes ont été effacées de ce téléphone."), p("Tu peux supprimer l’icône Tournée.")];
   return [el("h2", {textContent: "Accès terminé"}), p("Il reste " + C.pending(meta) + " changement(s) que " + other() + " n’a pas reçus. Envoie-les, puis Tournée s’efface de ce téléphone."), noticeLine(),
-    !prepared ? button("Préparer le fichier", prepareFile) : button("📤 Envoyer le fichier", sendFile), prepared?.sent && button("C’est envoyé, effacer Tournée", erase), twice("Effacer sans envoyer", "Confirmer : ces changements seront perdus", erase)];
+    sendButton(), prepared?.sent && button("C’est envoyé, effacer Tournée", erase), twice("Effacer sans envoyer", "Confirmer : ces changements seront perdus", erase)];
 }
 
 // ---------- Démarrage ----------
