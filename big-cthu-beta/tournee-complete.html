@@ -670,7 +670,7 @@ body.tournee-guest .sheet{z-index:70}
 <p id="tour-error" role="status"></p>
 <p class="tour-backup-legal">Version privée en développement : cette version n'est pas un hébergement HDS certifié. Conserve des copies indépendantes et protégées.</p>
 </section>
-<div id="tour-save-strip" data-state="saved" aria-label="Sauvegarde locale de Tournée"><div id="tour-save-summary"><span id="tour-save-text" role="status" aria-live="polite">Données chiffrées enregistrées sur cet appareil.</span><button type="button" id="tour-save-details" aria-expanded="false" aria-label="Afficher ou masquer le détail de l’erreur de sauvegarde" onclick="tourSaveDetailsToggle()">Détails</button><button type="button" id="tour-save-retry" hidden>Réessayer</button><button type="button" id="tour-recovery-direct">Mes sauvegardes</button><button type="button" id="tour-save-menu" aria-expanded="false" aria-controls="tour-save-actions" onclick="tourSaveMenuToggle()">⋯ Outils</button></div><div id="tour-photo-quick" hidden><button type="button" id="tour-recovery-photos">📷 Sauvegarder mes photos</button><span id="future-photo-confirmed" role="status" aria-live="polite">Copie photo : non vérifiée dans cette session</span></div><div id="tour-save-actions" hidden><span id="tour-network-state" aria-live="off" title="État réseau, indépendant de la sauvegarde locale">Connexion à déterminer</span><div class="tour-save-buttons"><button type="button" id="tour-absence-open">Absences &amp; modifications</button><button type="button" id="tour-lock">Sauvegarder</button><button type="button" id="tour-partage-open" onclick="window.TOURNEE_PARTAGE?.open()">🔄 Tournée à deux</button><button type="button" id="tour-recovery-launch">Sauvegarder / restaurer</button><button type="button" id="tour-onboarding-open" onclick="window.open('./tournee-demarrage.html','_blank','noopener,noreferrer')">Premiers pas · guide</button></div></div></div>
+<div id="tour-save-strip" data-state="saved" aria-label="Sauvegarde locale de Tournée"><div id="tour-save-summary"><span id="tour-save-text" role="status" aria-live="polite">Données chiffrées enregistrées sur cet appareil.</span><button type="button" id="tour-save-details" aria-expanded="false" aria-label="Afficher ou masquer le détail de l’erreur de sauvegarde" onclick="tourSaveDetailsToggle()">Détails</button><button type="button" id="tour-save-retry" hidden>Réessayer</button><button type="button" id="tour-recovery-direct">Mes sauvegardes</button><button type="button" id="tour-save-menu" aria-expanded="false" aria-controls="tour-save-actions" onclick="tourSaveMenuToggle()">⋯ Outils</button></div><div id="tour-photo-quick" hidden><button type="button" id="tour-recovery-photos">📷 Sauvegarder mes photos</button><span id="future-photo-confirmed" role="status" aria-live="polite">Copie photo : non vérifiée dans cette session</span></div><div id="tour-save-actions" hidden><span id="tour-network-state" aria-live="off" title="État réseau, indépendant de la sauvegarde locale">Connexion à déterminer</span><div class="tour-save-buttons"><button type="button" id="tour-absence-open">Absences &amp; modifications</button><button type="button" id="tour-lock">Sauvegarder</button><button type="button" id="tour-recovery-launch">Sauvegarder / restaurer</button><button type="button" id="tour-onboarding-open" onclick="window.open('./tournee-demarrage.html','_blank','noopener,noreferrer')">Premiers pas · guide</button></div></div></div>
 <section id="tour-absence-panel" hidden aria-label="Absences et modifications de Tournée">
 <div class="ap-inner">
 <div class="ap-closebar"><button id="ap-close" type="button">← Retour à Tournée</button><span class="ap-caption">Journal local chiffré</span></div>
@@ -3182,7 +3182,10 @@ async function tqShareTxMount(host,{dates,on,patients,valid,refresh,afterPrepare
  const list=put(host,"div");list.className="tq-share-tx-list";
  const byId=new Map(patients.map(p=>[p.id,p])),accepted=new Set(scope.included.map(x=>x.id));
  let editing=null,chosen=new Set(),dirty=false,saving=false,blocked=false;
- const form=put(host,"form");form.className="tq-share-tx-form";
+ const prepare=afterPrepare?btn(host,"Préparer le PDF de cette période","btn"):null;
+ const fold=afterPrepare?put(host,"details"):null;
+ if(fold){fold.className="blk";put(fold,"summary","✍️ Ajouter une consigne (facultatif)")}
+ const form=put(fold||host,"form");form.className="tq-share-tx-form";
  const dateLabel=put(form,"label","Date de la transmission");dateLabel.className="fl";
  const date=put(dateLabel,"select");date.setAttribute("aria-label","Date de la transmission");
  for(const d of dates){const o=put(date,"option",dateFor(d).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"}));o.value=d}
@@ -3198,7 +3201,6 @@ async function tqShareTxMount(host,{dates,on,patients,valid,refresh,afterPrepare
  const actions=put(form,"div");actions.className="acts";
  const save=btn(actions,"Enregistrer la transmission","btn");save.type="submit";
  const cancel=btn(actions,"Annuler la saisie");
- const prepare=afterPrepare?btn(host,"Préparer le PDF de cette période","btn"):null;
  const update=()=>{tagCount.textContent=chosen.size+" patient(s) sélectionné(s)";save.disabled=blocked||saving||tqShareTxBusy||!textArea.value.trim()||chosen.size===0;if(prepare)prepare.disabled=blocked||saving||tqShareTxBusy||dirty};
  const mark=()=>{dirty=true;update();if(prepare)feedback.textContent="Enregistre ou annule la saisie avant de préparer le PDF."};
  function renderTags(){
@@ -3215,7 +3217,7 @@ async function tqShareTxMount(host,{dates,on,patients,valid,refresh,afterPrepare
   update();
  }
  const reset=()=>{editing=null;chosen.clear();search.value="";textArea.value="";feedback.textContent="";dirty=false;save.textContent="Enregistrer la transmission";renderTags()};
- date.onchange=()=>{chosen.clear();search.value="";mark();renderTags()};search.oninput=renderTags;textArea.oninput=mark;cancel.onclick=reset;
+ date.onchange=()=>{chosen.clear();search.value="";mark();renderTags()};search.oninput=renderTags;textArea.oninput=mark;cancel.onclick=()=>{reset();if(fold)fold.open=false;else feedback.textContent="Saisie effacée."};
  const visible=rows.filter(r=>dates.includes(r.day)).slice().sort((a,b)=>a.day.localeCompare(b.day)||a.at.localeCompare(b.at));
  for(const row of visible){
   const card=put(list,"article");card.className="blk tq-share-tx-card";
@@ -3277,8 +3279,8 @@ function remPdfPatientScope(dates,excludedIds=[]){
  for(const d of dates){on[d]=baseOn[d].filter(id=>!excluded.has(id));on[d].forEach(id=>ids.add(id))}
  return {on,ids,patients:P.filter(p=>ids.has(p.id)),eligible,excluded:[...excluded]};
 }
-async function remGuestCompletePdfOpen(selection=null,reviewed=false,excludedIds=[]){
- reviewed=reviewed===true;
+async function remGuestCompletePdfOpen(selection=null,reviewed=false,excludedIds=[],sansDouteuses=false){
+ reviewed=reviewed===true;sansDouteuses=sansDouteuses===true;
  const record=REMPS[RSEL], full=remLinkDays(record);
  const dates=selection?remLinkDays(selection):full;
  const outside=!!selection&&(!record||!dates||selection.a<record.a||selection.z>record.z);
@@ -3359,19 +3361,24 @@ async function remGuestCompletePdfOpen(selection=null,reviewed=false,excludedIds
    return;
   }
   const txEdit=put(pane,"button","Modifier les patients inclus ou les transmissions avant envoi");txEdit.className="btn ghost";txEdit.type="button";txEdit.onclick=()=>{if(current())void remGuestCompletePdfOpen(selection,false,exclusionIntent)};
+  let ecartees=0;
   const prepare=async()=>{
    const inv=await remGuestReadLocalPhotos(patients,key,current,true);
    if(!current())return null;
    if(inv.etat!=="ok"||inv.illisibles||inv.nonProuvees){
     const blocked=(inv.etat==="illisible"&&Array.isArray(inv.byPatient))?inv.byPatient.filter(r=>r.nonAttestees||r.identiteDifferente||r.illisibles):[];
-    if(!blocked.length)throw Error("Inventaire incomplet : "+(inv.illisibles||0)+" photo(s) illisible(s), "+(inv.nonProuvees||0)+" sans association prouvée. Vérifie le coffre ; aucun document partiel créé.");
+    if(!blocked.length)throw Error("Photos impossibles à vérifier pour le moment. Ferme puis rouvre la Tournée. Aucun document créé.");
+    ecartees=(inv.illisibles||0)+(inv.nonProuvees||0);
+    if(!sansDouteuses){
     out.replaceChildren();filePane.replaceChildren();filePane.hidden=true;
     status.textContent="PDF bloqué : "+inv.lisibles+" photo(s) vérifiée(s), "+inv.nonProuvees+" sans association prouvée / identité différente, "+inv.illisibles+" illisible(s). Aucun PDF créé ou envoyé ; aucune photo supprimée.";
+    const sans=put(out,"button","Créer le PDF sans ces "+ecartees+" photo(s)");sans.type="button";sans.className="btn";sans.onclick=()=>{if(current())void remGuestCompletePdfOpen(selection,true,exclusionIntent,true)};
     put(out,"h4","Fiches à vérifier sur cet appareil");
     put(out,"p","Ce diagnostic ne lit que les photos des fiches incluses. Une ancienne photo peut rester consultable dans sa fiche, sans être attestée. Ne réinitialise pas le coffre et ne supprime rien. Dans Photos, utilise « Voir les anciennes photos locales » si le bouton est disponible. La vérification visuelle seule ne valide pas automatiquement l’association.").className="sub";
     for(const row of blocked){const p=patients.find(x=>x.id===row.id);if(!p)continue;const card=put(out,"article","");card.className="blk";put(card,"strong",p.n);put(card,"p",row.verifiees+" vérifiée(s) · "+row.nonAttestees+" sans association prouvée · "+row.identiteDifferente+" identité différente · "+row.illisibles+" illisible(s) ou non vérifiable(s)");const open=put(card,"button","Ouvrir cette fiche et vérifier les photos");open.className="btn ghost";open.type="button";open.onclick=()=>{if(!current())return;remPdfPhotoReturn={record,key,selection:selection?{a:selection.a,z:selection.z}:null,excluded:[...exclusionIntent]};closePk();fiche(p.id);const photoBlock=[...document.querySelectorAll("#sheet .blk .lab")].find(el=>el.textContent.trim()==="📷 Photos");photoBlock?.scrollIntoView({block:"start",behavior:"instant"})}}
     const retry=put(out,"button","Réessayer après vérification");retry.type="button";retry.className="btn";retry.onclick=()=>{if(current())void remGuestCompletePdfOpen(selection,true,exclusionIntent)};
     return null;
+    }
    }
    const merged={};
    for(const p of patients){
@@ -3405,7 +3412,7 @@ async function remGuestCompletePdfOpen(selection=null,reviewed=false,excludedIds
   const packet={version:3,days:dates,exp,on,state,photos:second};checkPassation(packet);
   const ui=await importPassationFileUi();if(!current())return;
   const count=Object.values(second).reduce((n,L)=>n+L.length,0);
-  status.textContent="✓ Inventaire vérifié · "+patients.length+" fiche(s) · "+count+" photo(s) · "+txScope.included.length+" transmission(s) incluse(s). "+(txScope.excluded.length?txScope.excluded.length+" transmission(s) hors périmètre non incluse(s). ":"")+"Aucun envoi effectué. Les photos enregistrées sur l’appareil ne sont pas supprimées.";
+  status.textContent="✓ Inventaire vérifié · "+patients.length+" fiche(s) · "+count+" photo(s) · "+txScope.included.length+" transmission(s) incluse(s). "+(txScope.excluded.length?txScope.excluded.length+" transmission(s) hors périmètre non incluse(s). ":"")+"Aucun envoi effectué. Les photos enregistrées sur l’appareil ne sont pas supprimées."+(sansDouteuses&&ecartees?" ⚠ "+ecartees+" ancienne(s) photo(s) non vérifiée(s) laissée(s) de côté.":"");
   filePane.hidden=false;
   const validateFresh=async()=>{
    if(!current())return false;
@@ -3419,7 +3426,7 @@ async function remGuestCompletePdfOpen(selection=null,reviewed=false,excludedIds
 }
 function remStat(r){const R=mkPer(r.a,r.z);let tot=0,vu=0;R.forEach(d=>{const L=list(d);tot+=L.length;vu+=st.get("done_"+d,[]).filter(id=>L.some(p=>p.id===id)).length});return{tot,vu,st:r.z<TODAY?"fini":r.a>TODAY?"à venir":"en cours"}}
 function viewRem(){const S=REMPS.map((r,i)=>[r,i]).sort((x,y)=>x[0].a<y[0].a?1:-1);
- return `<button type="button" class="btn" style="width:100%;justify-content:center;margin-bottom:12px" onclick="window.TOURNEE_PARTAGE?.open()">🔄 Tournée à deux · partager et synchroniser</button><button type="button" class="btn ghost" style="width:100%;justify-content:center;margin-bottom:12px" onclick="window.TOURNEE_PARTAGE?.open('guide')">📖 Guide : connecter l’autre téléphone</button><button type="button" class="btn" style="width:100%;justify-content:center;margin-bottom:12px" onclick="lectureOpen()">👁 Lecture seule · envoyer mes fiches</button>${S.map(([r,i])=>{const s=remStat(r),pc=s.tot?Math.round(s.vu/s.tot*100):0;return `<button class="rc ${i===RSEL?"on":""}" onclick="useRem(${i});render()"><div class="rch"><b>${remLabel(r)}</b><span class="ob ${s.st==="en cours"?"ok":s.st==="à venir"?"due":""}">${s.st}</span></div><div class="sub">${r.qui?"Remplaçant(e) : "+esc(r.qui)+" · ":""}${mkPer(r.a,r.z).length} jours · ${s.vu}/${s.tot} passages validés</div><div class="svb" style="margin-top:6px"><i class="ok" style="width:${pc}%"></i></div></button>`}).join("")}
+ return `${window.tourPartageRelie?`<button type="button" class="btn ghost" style="width:100%;justify-content:center;margin-bottom:12px" onclick="window.TOURNEE_PARTAGE?.open()">Ancienne synchro : couper l’accès de l’autre téléphone</button>`:""}${S.map(([r,i])=>{const s=remStat(r),pc=s.tot?Math.round(s.vu/s.tot*100):0;return `<button class="rc ${i===RSEL?"on":""}" onclick="useRem(${i});render()"><div class="rch"><b>${remLabel(r)}</b><span class="ob ${s.st==="en cours"?"ok":s.st==="à venir"?"due":""}">${s.st}</span></div><div class="sub">${r.qui?"Remplaçant(e) : "+esc(r.qui)+" · ":""}${mkPer(r.a,r.z).length} jours · ${s.vu}/${s.tot} passages validés</div><div class="svb" style="margin-top:6px"><i class="ok" style="width:${pc}%"></i></div></button>`}).join("")}
  ${EDIT||!CFG.ref?`<details class="hst blk"><summary>＋ Nouveau remplacement</summary><label class="fl">Premier jour<input type="date" id="ra"></label><label class="fl">Dernier jour<input type="date" id="rz"></label><label class="fl">Remplaçant(e)<input type="search" id="rq" placeholder="Prénom"></label><button class="btn" onclick="remAdd()">Créer</button></details>`:""}
  ${REMPS[RSEL]?`<div class="grp">Remplacement sélectionné · ${remLabel(REMPS[RSEL])}</div><div class="acts" style="margin-bottom:12px"><button class="btn" onclick="day=PER[0];document.querySelector('[data-t=tour]').click()">Voir la tournée du ${short(PER[0])}</button>${remPreviewDays(REMPS[RSEL])?`<button type="button" class="btn ghost" onclick="remPreviewOpen()">Vérifier la période · aperçu privé</button>`:""}${!CFG.ref&&remLinkDays(REMPS[RSEL])?`<button type="button" class="btn" onclick="remGuestCompletePdfOpen()">📄 Générer le PDF remplaçant</button><button type="button" class="btn ghost" onclick="remGuestPreviewOpen()">🔗 Générer un lien remplaçant</button><p class="sub" style="width:100%">Période de 1 à 14 jours, photos d’accès vérifiées incluses. Le PDF s’ouvre sans ChatGPT ; privilégie une messagerie professionnelle sécurisée. Le lien peut ne pas contenir toutes les photos, et toute personne qui l’a peut le lire jusqu’à la fin de la période.</p>`:""}${!CFG.ref&&remEditable(REMPS[RSEL],TODAY)?`<button type="button" class="btn ghost" onclick="remEditOpen()">Modifier les dates</button>`:""}${!CFG.ref?`<button type="button" class="btn ghost" onclick="remDelOpen()">Supprimer le remplacement</button>`:EDIT&&REMPS.length>1?`<button class="btn ghost" id="rdel" onclick="remDel(this)">Supprimer</button>`:""}</div>${suivi()}${viewPlan()}<div class="blk"><div class="lab">Jours particuliers · ${perLabel()}</div>${P.filter(p=>perDays(p).length<PER.length).map(p=>`<div style="margin:7px 0;display:flex;justify-content:space-between;gap:10px"><b>${p.n}</b><span class="sub" style="text-align:right">${perDays(p).map(short).join(", ")||"aucun passage"}</span></div>`).join("")}</div>${statsBlock()}`:""}
  ${ARCH.length?`<div class="grp">Anciennes archives</div>${ARCH.map(a=>`<button class="li" onclick="showArch('${a.id}')"><span class="av">📁</span><span class="x"><div><b>${perOf(a)}</b></div></span><span class="ar">›</span></button>`).join("")}`:""}`}
@@ -5129,10 +5136,21 @@ window.TOURNEE_PARTAGE_HOST={
 };
 // Accès terminé : cacher les fiches avant même l'ouverture du coffre.
 try{const end=Number(localStorage.getItem('bigcthu_tournee_partage_fin'));if(end&&Date.now()>end)document.body.classList.add('tournee-fin')}catch(e){}
+// La synchro n'est plus proposée. Elle n'est chargée que sur un téléphone déjà relié, pour pouvoir couper l'accès.
+async function tourPartageSiDejaRelie(){
+ try{
+  if(!(await indexedDB.databases()).some(d=>d.name==='bigcthu_tournee_partage_v1')){document.body.classList.remove('tournee-fin');return}
+  const db=await new Promise((ok,ko)=>{const r=indexedDB.open('bigcthu_tournee_partage_v1');r.onsuccess=()=>ok(r.result);r.onerror=ko});
+  const pair=db.objectStoreNames.contains('x')?await new Promise((ok,ko)=>{const r=db.transaction('x').objectStore('x').get('pair');r.onsuccess=()=>ok(r.result);r.onerror=ko}):null;
+  db.close();
+  if(!pair){document.body.classList.remove('tournee-fin');return}
+  await import('./tournee-partage.js');window.tourPartageRelie=true;render();
+ }catch(_){document.body.classList.remove('tournee-fin')}
+}
 const guestFragment=typeof tourneeGuestFragment==='function'?tourneeGuestFragment():null;
 if(typeof location!=='undefined'&&typeof URLSearchParams==='function'&&new URLSearchParams(location.search).get('passation-fichier')==='1')tourneeGuestOpenFile();
 else if(guestFragment)tourneeGuestBoot(guestFragment);
-else autoOpenTournee().then(opened=>{if(opened&&location.hash==='#import-json')openTourRecovery();if(opened&&!(window.claude&&window.claude.use))import('./tournee-partage.js').catch(()=>{document.body.classList.remove('tournee-fin')})});
+else autoOpenTournee().then(opened=>{if(opened&&location.hash==='#import-json')openTourRecovery();if(opened&&!(window.claude&&window.claude.use))void tourPartageSiDejaRelie()});
 </script>
 </body>
 </html>

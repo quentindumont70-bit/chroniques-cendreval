@@ -126,3 +126,8 @@ Branche : `claude/project-thread-2nc4ir`. Périmètre : `big-cthu-beta/tournee-p
 
 Lecture seule (30 décembre) : `big-cthu-beta/tournee-lecture*`, `tests/tournee-lecture*`, `tests/tournee-existant-lecture-browser.cjs`,
 `docs/TOURNEE-LECTURE.md`, `tournee-qr.js` (qrcode-generator 2.0.4, MIT), bouton dans Remplas (`tournee-complete.html`), `sw.js` (cache v410).
+
+Partage simplifié (30 décembre, soir, demande de l'utilisateur) : branche `claude/tournee-pdf-lien-simple`. Seuls le lien
+remplaçant et le PDF restent proposés. « Tournée à deux » et « Lecture seule » sont retirés de l'écran (fichiers conservés ;
+la synchro n'est chargée que sur un téléphone déjà relié, pour couper l'accès). PDF possible sans les photos non vérifiées, sur
+choix explicite. Cache v411. Ne pas remettre ces boutons sans demande de l'utilisateur.
