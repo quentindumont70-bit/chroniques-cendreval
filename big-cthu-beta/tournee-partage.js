@@ -1,4 +1,4 @@
-// Tournée partagée : stockage du partage, déroulé de la synchro et écran « Partage ».
+// Tournée partagée : stockage du partage, déroulé de la synchro et écran « Partage ».
 // La fusion est dans tournee-partage-core.js, la liaison dans tournee-partage-lien.js.
 import * as C from "./tournee-partage-core.js";
 import * as L from "./tournee-partage-lien.js";
@@ -295,7 +295,7 @@ function stateLine() {
   if (channel) return ["ok", n ? "Relié à " + other() + " · " + n + " photo(s) en route" : inflight ? "Relié à " + other() + " · envoi en cours" : "Relié à " + other() + " · à jour"];
   if (!navigator.onLine) return ["off", "Hors ligne · tes changements partiront plus tard"];
   if (!status.relays) return ["wait", "Connexion…"];
-  if (status.blocked) return ["off", "Ce réseau empêche la liaison avec " + other() + " · " + (turn ? "réessaie ailleurs, ou passe par un fichier" : pair.role === "titulaire" ? "touche « Activer la 4G/5G »" : "la 4G/5G doit être activée sur l’autre téléphone")];
+  if (status.blocked) return ["off", "Ce réseau empêche la liaison avec " + other() + " · " + (turn ? "réessaie ailleurs, ou passe par un fichier" : pair.role === "titulaire" ? "touche « Activer la 4G/5G »" : "la 4G/5G doit être activée sur l’autre téléphone")];
   return ["wait", "En attente de " + other()];
 }
 function paint(final) {
@@ -349,10 +349,10 @@ function relayPanel() {
   const [box, label] = field("Colle ici ce que tu as copié", {id: "tp-turn", value: turnText, autocomplete: "off", spellcheck: false, autocapitalize: "off"});
   box.oninput = () => { turnText = box.value; };
   return [p("Pour marcher hors du même wifi, Tournée a besoin d’un relais gratuit. Il fait passer les données chiffrées sans pouvoir les lire."),
-    list("Ouvre metered.ca avec le bouton ci-dessous et crée un compte gratuit. Aucune carte bancaire n’est demandée.", "Touche « TURN Server », puis « Credentials », puis « Create Credential ».", "Sur la ligne créée, touche « Get credential », puis « Show ICE Servers Array ».", "Copie tout le texte affiché, reviens ici et colle-le."),
+    list("Ouvre metered.ca avec le bouton ci-dessous et crée un compte gratuit. Aucune carte bancaire n’est demandée.", "Touche « TURN Server », puis « Credentials », puis « Create Credential ».", "Sur la ligne créée, touche « Get credential », puis « Show ICE Servers Array ».", "Copie tout le texte affiché, reviens ici et colle-le."),
     el("a", {className: "btn ghost", href: "https://dashboard.metered.ca/signup", target: "_blank", rel: "noopener noreferrer", textContent: "Ouvrir metered.ca"}), label,
     button("Vérifier et activer", async () => {
-      const t = L.readTurn(box.value); if (!t) throw new Error("Il manque une partie. Copie tout le texte, avec « username » et « credential ».");
+      const t = L.readTurn(box.value); if (!t) throw new Error("Il manque une partie. Copie tout le texte, avec « username » et « credential ».");
       box.blur(); say("Vérification… (12 secondes au plus)");
       if (!await L.checkTurn(t)) throw new Error("Le relais n’a pas répondu. Vérifie le texte copié et ton réseau, puis réessaie.");
       await put("relais", t); turn = t; turnText = ""; notice = ""; if (pair) restart();
