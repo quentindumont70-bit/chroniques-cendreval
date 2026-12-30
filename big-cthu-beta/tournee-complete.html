@@ -3035,10 +3035,21 @@ async function remGuestPreviewOpen(){
     const box=document.createElement("textarea");box.readOnly=true;box.id="rem-guest-link";box.value=result.link;box.rows=3;box.style.width="100%";box.setAttribute("aria-label","Lien remplaçant");out.append(box);
     const acts=put(out,"div","");acts.className="acts";
     const copy=put(acts,"button","Copier le lien");copy.type="button";copy.className="btn";
+    // Copie fiable sur iPhone : « copy » place le texte entier, puis repli presse-papiers. Vrai seulement si réussi.
+    const copierTexte=async texte=>{
+     let ok=false;
+     const poser=e=>{e.clipboardData.setData("text/plain",texte);e.preventDefault();ok=true};
+     const zone=document.createElement("textarea");zone.value=texte;zone.style.cssText="position:fixed;top:0;left:0;opacity:0;font-size:16px";
+     try{document.body.append(zone);zone.focus();zone.setSelectionRange(0,texte.length);document.addEventListener("copy",poser);if(!document.execCommand("copy"))ok=false}
+     catch(_){ok=false}
+     finally{document.removeEventListener?.("copy",poser);zone.remove?.()}
+     try{await navigator.clipboard.writeText(texte);ok=true}catch(_){}
+     return ok;
+    };
     copy.addEventListener("click",async()=>{
      if(!current()||mine!==ticket)return;
-     try{await navigator.clipboard.writeText(result.link);toast("Lien copié")}
-     catch(_){box.focus();box.select();try{document.execCommand("copy");toast("Lien copié")}catch(e){toast("Sélectionne le lien puis copie-le")}}
+     if(await copierTexte(result.link)){toast("Lien copié en entier");copy.textContent="✓ Lien copié"}
+     else toast("Copie refusée par ce navigateur : utilise « Partager… »");
     });
     if(navigator.share){
      const share=put(acts,"button","Partager…");share.type="button";share.className="btn ghost";

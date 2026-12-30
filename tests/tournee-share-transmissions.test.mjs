@@ -72,7 +72,7 @@ test('Vrai PDF et dossier chiffré : texte daté exact sur fiches autorisées, p
  const photo='data:image/jpeg;base64,'+photoBytes.toString('base64');
  const packet={version:3,days:[d1],exp:Date.parse(d2+'T12:00:00Z'),on:{[d1]:[A.id,B.id]},state,photos:{[A.id]:[photo]}};
  const p=makePassationPdf(packet,{now}),txt=[...Buffer.from(p.bytes).toString('latin1').matchAll(/<([a-f0-9]+)> Tj/g)].map(m=>Buffer.from(m[1],'hex').toString('latin1')).join('\n');
- assert.equal((txt.match(/TRANS_FICTIF_A_30/g)||[]).length,1);assert.equal((txt.match(/TRANS_FICTIF_AB_30/g)||[]).length,2);assert.match(txt,/Naissance : 1911-11-11/);assert.doesNotMatch(txt,/HORS_|TRANS_FICTIF_BC_31|1901-01-01/);
+ assert.equal((txt.match(/TRANS_FICTIF_A_30/g)||[]).length,1);assert.equal((txt.match(/TRANS_FICTIF_AB_30/g)||[]).length,2);assert.match(txt,/Naissance : 11\/11\/1911/);assert.doesNotMatch(txt,/HORS_|TRANS_FICTIF_BC_31|1901-01-01|01\/01\/1901/);
  assert.equal(p.photos,1);assert.deepEqual(Buffer.from(p.photoDigests[0].bytes),photoBytes);assert.notEqual(Buffer.from(p.bytes).indexOf(photoBytes),-1,'exact JPEG stream embedded in PDF');
  const encrypted=await makePassationFile(packet,{now}),opened=await openPassationFile(encrypted.bytes,encrypted.code,{now});
  assert.equal(opened.state['tidel_pn_fic-a'],checkPassation(packet).state['tidel_pn_fic-a']);assert.deepEqual(opened.photos[A.id],[photo]);assert.ok(!JSON.stringify(opened).includes(key));

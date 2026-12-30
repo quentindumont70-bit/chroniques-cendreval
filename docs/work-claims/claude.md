@@ -131,3 +131,5 @@ Partage simplifié (30 décembre, soir, demande de l'utilisateur) : branche `cla
 remplaçant et le PDF restent proposés. « Tournée à deux » et « Lecture seule » sont retirés de l'écran (fichiers conservés ;
 la synchro n'est chargée que sur un téléphone déjà relié, pour couper l'accès). PDF possible sans les photos non vérifiées, sur
 choix explicite. Cache v411. Ne pas remettre ces boutons sans demande de l'utilisateur.
+
+- 30/12 (suite) : PDF de passation remis en page (cartes lisibles) et copie du lien réparée sur iPhone ; cache v412.

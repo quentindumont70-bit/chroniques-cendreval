@@ -19,7 +19,7 @@ function view(g){
  assert.deepEqual(patients.map(p=>[p.id,p.nais]),[[A.id,'1911-11-11'],[B.id,'1902-02-02'],[C.id,undefined]]);
  assert.ok(!Object.keys(g.state).some(k=>k.startsWith('tidel_nais_')));
  const serial=JSON.stringify(g);
- for(const absent of ['1901-01-01','1903-03-03','1904-04-04','1914-04-04','fic-x','06h30'])assert.ok(!serial.includes(absent),absent);
+ for(const absent of ['1901-01-01','01/01/1901','1903-03-03','03/03/1903','1904-04-04','04/04/1904','1914-04-04','04/04/1914','fic-x','06h30'])assert.ok(!serial.includes(absent),absent);
 }
 test('Période sélectionnée : date saisie exacte, ancien champ remplacé, effacement explicite, aucun patient/jour hors scope',()=>{
  const {source,packet}=fixture(),before=JSON.stringify({source,packet});
@@ -44,8 +44,8 @@ test('Deux modules de compatibilité scellent et ouvrent une seule date sans dou
 test('PDF réellement généré : une date exacte par fiche, pas de date ancienne ou hors période',()=>{
  const {packet}=fixture(),pdf=makePassationPdf(packet,{now});
  const text=[...Buffer.from(pdf.bytes).toString('latin1').matchAll(/<([a-f0-9]+)> Tj/g)].map(m=>Buffer.from(m[1],'hex').toString('latin1')).join('\n');
- assert.equal((text.match(/Naissance : 1911-11-11/g)||[]).length,1);assert.equal((text.match(/Naissance : 1902-02-02/g)||[]).length,1);
- for(const x of ['1901-01-01','1903-03-03','1904-04-04','1914-04-04','fic-x','06h30'])assert.ok(!text.includes(x),x);
+ assert.equal((text.match(/Naissance : 11\/11\/1911/g)||[]).length,1);assert.equal((text.match(/Naissance : 02\/02\/1902/g)||[]).length,1);
+ for(const x of ['1901-01-01','01/01/1901','1903-03-03','03/03/1903','1904-04-04','04/04/1904','1914-04-04','04/04/1914','fic-x','06h30'])assert.ok(!text.includes(x),x);
  assert.equal(pdf.patients,3);assert.equal(pdf.photos,0);
  if(process.env.DOB_PDF_OUT)writeFileSync(process.env.DOB_PDF_OUT,pdf.bytes);
 });
