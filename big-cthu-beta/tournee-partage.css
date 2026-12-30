@@ -12,6 +12,8 @@ body.tournee-fin #tour-partage{display:block}
 .tp-in input:not([type=file]){width:100%;box-sizing:border-box;font-size:17px;min-height:46px}#tp-code{font-family:ui-monospace,Menlo,monospace;text-transform:uppercase}
 .tp-code{display:grid;gap:9px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px}
 .tp-code code{overflow-wrap:anywhere;font-size:14px}.tp-code .tp-big{font-size:clamp(14px,4.3vw,20px);white-space:nowrap;font-weight:800;background:var(--soft);padding:12px;border-radius:10px;text-align:center}
+.tp-guide{gap:12px;padding:18px 16px}.tp-guide h3{margin:0;font-size:22px;line-height:1.2}.tp-guide .tp-sub{color:var(--ink);font-size:16.5px}.tp-guide .tp-count{color:var(--mut);font-size:14px;font-weight:700}.tp-link{background:var(--soft);padding:12px;border-radius:10px;-webkit-user-select:all;user-select:all}
+.tp-steps{margin:0;padding-left:26px;display:grid;gap:9px;font-size:16.5px;line-height:1.4}.tp-steps li::marker{font-weight:800}.tp-nav{display:flex;gap:10px}.tp-nav .btn{flex:1;justify-content:center;min-height:50px}
 .tp-in details{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}.tp-in details[open]{display:grid;gap:10px}.tp-in summary{font-weight:700;min-height:30px;cursor:pointer}
 .tp-row{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:5px;justify-items:start}.tp-row p{white-space:pre-line;overflow-wrap:anywhere}.tp-conflict{border-left:4px solid var(--warn);padding-left:10px}
 .tp-danger{color:color-mix(in srgb,var(--warn) 50%,var(--ink))!important}

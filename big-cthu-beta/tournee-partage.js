@@ -313,31 +313,61 @@ function paint(final) {
   if (box.contains(document.activeElement) && /INPUT/.test(document.activeElement.tagName) && document.activeElement.type !== "file" && !end) { const n = $("tp-notice"); if (n) n.textContent = notice === "mass" ? "" : notice; return; }
   box.hidden = false;
   // Formulaire déjà affiché : ne changer que le message, pour garder ce qui est tapé.
-  const view = !pair && !end ? "form:" + form + location.search : "";
+  const view = !pair && !end ? "form:" + form + (form === "guide" ? guideStep() : "") + location.search : "";
   if (view && box.dataset.view === view) { $("tp-notice").textContent = notice; return; }
   box.dataset.view = view;
-  const body = end ? endView(final) : !pair ? startView() : mainView();
+  const body = end ? endView(final) : form === "guide" && (!pair || (pair.role === "titulaire" && !ended())) ? guideView() : !pair ? startView() : mainView();
   box.replaceChildren(el("div", {className: "tp-in"}, ...body.flat().filter(Boolean)));
 }
 const noticeLine = () => el("p", {id: "tp-notice", className: "tp-notice", role: "status", textContent: notice === "mass" ? "" : notice});
 const head = title => [el("div", {className: "tp-head"}, el("h2", {textContent: title}), button("Fermer", () => { $("tour-partage").hidden = true; delete $("tour-partage").dataset.view; form = ""; notice = notice === "mass" ? notice : ""; }, "btn ghost"))];
 
+function createForm(after) {
+  const rem = H.replacement();
+  const [me, l1] = field("Ton prénom", {value: H.me(), maxLength: 40, autocomplete: "off"}), [peer, l2] = field("Prénom de la personne", {value: rem?.qui || "", maxLength: 40, autocomplete: "off"});
+  const [until, l3] = field("Accès jusqu’au (inclus)", {type: "date", value: rem && dayEnd(rem.z) > Date.now() ? rem.z : isoDay(Date.now() + 30 * DAY), min: isoDay(Date.now()), max: isoDay(Date.now() + 365 * DAY)});
+  return [l1, l2, l3, p("Tu pourras prolonger la date ou couper l’accès à tout moment."), noticeLine(),
+    button("Créer le code d’accès", async () => { const a = me.value.trim(), b = peer.value.trim(); if (!a || !b) throw new Error("Il manque un prénom."); if (!until.value || dayEnd(until.value) < Date.now()) throw new Error("Choisis une date à venir."); document.activeElement?.blur(); await createShare(a, b, dayEnd(until.value)); form = after; notice = ""; })];
+}
+// Guide pas à pas, côté titulaire. L'étape est gardée : on peut quitter l'appli pour envoyer le lien et revenir.
+const GUIDE_KEY = "tournee_partage_guide_etape", GUIDE_LAST = 5;
+const guideStep = () => { try { return Math.min(GUIDE_LAST, Math.max(0, Number(localStorage.getItem(GUIDE_KEY)) || 0)); } catch (_) { return 0; } };
+const guideGo = n => { try { localStorage.setItem(GUIDE_KEY, String(n)); } catch (_) { /* stockage refusé */ } notice = ""; form = "guide"; delete $("tour-partage").dataset.view; $("tour-partage").scrollTop = 0; };
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (_) { /* repli ci-dessous */ }
+  const t = el("textarea", {value: text, readOnly: true}); t.style.cssText = "position:fixed;top:0;opacity:0;font-size:16px";
+  document.body.append(t); t.select(); t.setSelectionRange(0, text.length);
+  try { return document.execCommand("copy"); } catch (_) { return false; } finally { t.remove(); }
+}
+const copyLink = () => button("📋 Copier le lien", async () => { say(await copyText(address()) ? "✓ Lien copié. Colle-le dans ton message." : "La copie est bloquée. Appuie longtemps sur le lien pour le copier."); });
+const guideButton = () => button("📖 Guide étape par étape", () => guideGo(guideStep()), "btn ghost");
+const list = (...items) => el("ol", {className: "tp-steps"}, ...items.map(textContent => el("li", {textContent})));
+function guideView() {
+  const n = guideStep(), who = pair ? other() : "ton ou ta remplaçant·e", linked = !!pair?.lastSync || !!channel, code = pair?.code;
+  const steps = [
+    ["Avant de commencer", () => [p("Il te faut :"), list("ton téléphone, avec Tournée ouverte", "le téléphone de " + who + ", si possible à côté de toi", "du réseau sur les deux ; le même wifi, c’est le plus sûr"), p("Tu vas créer un code, envoyer un lien, puis donner le code. À faire une seule fois.")]],
+    ["Crée le code", () => pair ? [p(code || linked ? "✓ C’est fait. Passe à la suite." : "Le code a déjà servi. Passe à la suite.", "tp-state")] : [p("Remplis ces trois lignes, puis touche le bouton."), createForm("guide")]],
+    ["Envoie le lien", () => [p("Touche « Copier le lien », ouvre tes messages, colle, envoie à " + who + "."), el("code", {className: "tp-link", id: "tp-guide-link", textContent: address()}), copyLink(), noticeLine(), p("Ce lien ne contient aucun patient. N’écris pas le code dans le même message.")]],
+    ["Sur l’autre téléphone", () => [p("À faire par " + who + " sur iPhone :"), list("Ouvrir le lien dans Safari.", "Toucher les trois points ··· en bas, puis « Partager ». Sur un iPhone plus ancien, toucher directement le carré avec une flèche.", "Choisir « Sur l’écran d’accueil », puis « Ajouter ».", "Fermer Safari et ouvrir la nouvelle icône Tournée."), p("Sur Android : ouvrir le lien dans Chrome, menu ⋮, « Ajouter à l’écran d’accueil », puis ouvrir l’icône.")]],
+    ["Donne le code", () => !pair ? [p("Il n’y a pas encore de code.", "tp-state"), button("Créer le code", () => guideGo(1))] : code ? [p("Lis ce code à " + who + ", de vive voix :"), el("code", {className: "tp-big", textContent: code}), p("Il se tape dans l’icône Tournée, avec le prénom, puis « Rejoindre ». Il ne sert qu’à un seul téléphone. Garde Tournée ouverte ici.")] : [p("✓ Le code a servi. Passe à la suite.", "tp-state")]],
+    ["Vérifie que ça marche", () => !pair ? [p("Il n’y a pas encore de code.", "tp-state"), button("Créer le code", () => guideGo(1))] : [el("p", {className: "tp-state", role: "status", textContent: linked ? "✓ Ça marche ! " + stateLine()[1] : stateLine()[1]}), linked ? p("Les changements passent tout seuls quand Tournée est ouverte sur les deux téléphones en même temps.") : [p("Laisse Tournée ouverte sur les deux téléphones pendant une minute. Rien ne vient ?"), list("Mettez les deux téléphones sur le même wifi.", "Vérifie que le code a été tapé dans l’icône Tournée, pas dans Safari.", "Ferme et rouvre Tournée sur les deux.")]].flat()]
+  ];
+  const [title, content] = steps[n], need = n === 1 && !pair;
+  return [head("Guide : Tournée à deux"),
+    el("div", {className: "tp-code tp-guide"}, p("Étape " + (n + 1) + " sur " + steps.length, "tp-count"), el("h3", {textContent: title}), ...content().flat(), n === 2 || need ? "" : noticeLine()),
+    el("div", {className: "tp-nav"}, n ? button("Retour", () => guideGo(n - 1), "btn ghost") : "", n < GUIDE_LAST ? button(need ? "Plus tard" : "Suivant", () => guideGo(n + 1), need ? "btn ghost" : "btn") : button("Terminé", () => { guideGo(0); form = ""; }))];
+}
+
 function startView() {
   const params = !H.patients().length && new URLSearchParams(location.search).get("partage") === "1";
-  if (form === "create") {
-    const rem = H.replacement();
-    const [me, l1] = field("Ton prénom", {value: H.me(), maxLength: 40, autocomplete: "off"}), [peer, l2] = field("Prénom de la personne", {value: rem?.qui || "", maxLength: 40, autocomplete: "off"});
-    const [until, l3] = field("Accès jusqu’au (inclus)", {type: "date", value: rem && dayEnd(rem.z) > Date.now() ? rem.z : isoDay(Date.now() + 30 * DAY), min: isoDay(Date.now()), max: isoDay(Date.now() + 365 * DAY)});
-    return [head("Partager Tournée"), l1, l2, l3, p("Tu pourras prolonger la date ou couper l’accès à tout moment."), noticeLine(),
-      button("Créer le code d’accès", async () => { const a = me.value.trim(), b = peer.value.trim(); if (!a || !b) throw new Error("Il manque un prénom."); if (!until.value || dayEnd(until.value) < Date.now()) throw new Error("Choisis une date à venir."); document.activeElement?.blur(); await createShare(a, b, dayEnd(until.value)); form = ""; notice = ""; })];
-  }
+  if (form === "create") return [head("Partager Tournée"), createForm("")];
   if (form === "join" || params) {
     const [code, l1] = field("Code d’accès", {id: "tp-code", placeholder: "XXXX-XXXX-XXXX-XXXX-XXXX", maxLength: 40, autocomplete: "off", spellcheck: false, autocapitalize: "characters"}), [me, l2] = field("Ton prénom", {id: "tp-me", maxLength: 40, autocomplete: "given-name"});
     return [head("Rejoindre une Tournée"), p("Le code s’affiche sur le téléphone de la personne qui partage sa tournée. Il ne sert que pour un seul téléphone."), l1, l2, noticeLine(),
       button("Rejoindre", async () => { if (!me.value.trim()) throw new Error("Il manque ton prénom."); const a = code.value, b = me.value.trim(); document.activeElement?.blur(); await join(a, b); form = ""; notice = ""; })];
   }
   return [head("Tournée à deux"), p("Une autre personne a la même Tournée que toi sur son téléphone : fiches, codes, photos, passages, transmissions et planning. Ce que l’un change arrive chez l’autre."), noticeLine(),
-    button("Partager ma Tournée", () => { form = "create"; notice = ""; }), button("J’ai reçu un code", () => { form = "join"; notice = ""; }, "btn ghost")];
+    guideButton(), button("Partager ma Tournée", () => { form = "create"; notice = ""; }), button("J’ai reçu un code", () => { form = "join"; notice = ""; }, "btn ghost")];
 }
 function mainView() {
   const [s, text] = stateLine(), owner = pair.role === "titulaire", out = [head("Tournée à deux")], over = ended();
@@ -346,7 +376,8 @@ function mainView() {
   if (stranger && !over) out.push(p("Un autre téléphone a essayé d’utiliser ce code. Il a été refusé.", "tp-warn"));
   if (notice === "mass") { const d = C.patientDeletions(meta); out.push(p("La synchro attend ton accord : elle supprimerait " + d.gone + " fiches chez " + other() + ".", "tp-warn"), twice("Oui, supprimer aussi là-bas", "Confirmer la suppression", async () => { massOk = true; notice = ""; await run(push); })); }
   else out.push(noticeLine());
-  if (pair.code && !over) out.push(el("div", {className: "tp-code"}, el("b", {textContent: "1. Envoie ce lien à " + other()}), el("code", {textContent: address()}), button("Envoyer le lien", async () => { const text2 = "Tournée partagée : ouvre ce lien et suis les étapes. Je te donne le code à part."; if (navigator.share) { try { await navigator.share({title: "Tournée", text: text2, url: address()}); } catch (e) { if (e.name !== "AbortError") throw e; } } else { await navigator.clipboard.writeText(address()); say("Lien copié."); } }, "btn ghost"),
+  if (owner && !over) out.push(guideButton());
+  if (pair.code && !over) out.push(el("div", {className: "tp-code"}, el("b", {textContent: "1. Envoie ce lien à " + other()}), el("code", {textContent: address()}), copyLink(), button("Envoyer le lien", async () => { const text2 = "Tournée partagée : ouvre ce lien et suis les étapes. Je te donne le code à part."; if (navigator.share) { try { await navigator.share({title: "Tournée", text: text2, url: address()}); } catch (e) { if (e.name !== "AbortError") throw e; } } else { await copyText(address()); say("Lien copié."); } }, "btn ghost"),
     el("b", {textContent: "2. Donne ce code de vive voix"}), el("code", {className: "tp-big", id: "tp-show-code", textContent: pair.code}), p("Pas dans le même message que le lien. Il ouvre toute ta Tournée et ne sert qu’à un seul téléphone.")));
   if (!over) {
     out.push(button("🔄 Synchroniser maintenant", async () => { if (channel) { await run(push); await pause(600); if (notice !== "mass") notice = "C’est à jour."; return; } if (!link) start(); link?.knock(); say("Recherche de " + other() + "…"); for (let i = 0; i < 40 && !channel; i++) await pause(500); if (channel) { notice = ""; return; } notice = "Pas trouvé. Il faut que " + other() + " ait Tournée ouverte au même moment. Si vous l’avez ouverte tous les deux, le réseau bloque : mettez-vous sur le même wifi ou envoyez un fichier."; }));
