@@ -52,6 +52,26 @@ function scopedKinds(){
  if(known)for(const id of ids){if(mapping[id])kinds.add(mapping[id])}
  return {kinds,unknown:!known,sport:known&&ids.includes('sport')};
 }
+// Compact direct-link qualification mirrors the target modules' data constraints.
+// It never reads a second storage key or repairs invalid rows; the detailed
+// Pulse keeps its existing tolerant projection. A target that cannot read its
+// list is shown as a list fallback, never promised as an exact fiche.
+function compactTargetReadable(kind,rows){
+ const limits={Stock:1000,Agenda:1000,Captures:500,Priorités:500,Maison:1000,Musique:1500,Jeux:100};
+ if(rows.length>(limits[kind]||0)||new Set(rows.map(x=>x?.id)).size!==rows.length)return false;
+ const str=(v,n,nonempty=false)=>typeof v==='string'&&v.length<=n&&(!nonempty||v.length>0);
+ return rows.every(x=>{
+  if(!x||typeof x.id!=='string')return false;
+  if(kind==='Agenda')return str(x.title,120,true)&&validDate(x.date)&&(!x.time||/^([01]\d|2[0-3]):[0-5]\d$/.test(x.time))&&['perso','maison','musique','sport','travail','autre'].includes(x.category)&&(!x.notes||String(x.notes).length<=800);
+  if(kind==='Priorités')return x.id.length<=120&&str(x.text,160)&&(x.done===undefined||typeof x.done==='boolean');
+  if(kind==='Maison')return str(x.name,120)&&['todo','doing','done'].includes(x.status)&&Number.isFinite(Number(x.amount))&&Number(x.amount)>=0&&Number(x.amount)<=100000000;
+  if(kind==='Captures')return x.id.length>0&&str(x.title,140,true)&&['inbox','task','maison','agenda','nutrition','sport','musique','gaming'].includes(x.target)&&(!x.notes||str(x.notes,1000))&&(!x.due||typeof x.due==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.due))&&['new','sent','done'].includes(x.status);
+  if(kind==='Stock')return str(x.name,90,true)&&str(x.quantity,40)&&['frigo','congelateur','placard','autre'].includes(x.place)&&['DLC','DDM','inconnue'].includes(x.kind)&&typeof x.date==='string'&&(!x.date||validDate(x.date));
+  if(kind==='Musique')return str(x.id,120,true)&&['nutrition','muscu','escalade','musique','gaming'].includes(x.mode)&&str(x.title,140,true)&&!!x.title.trim()&&typeof x.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&str(x.metric,60)&&str(x.note,1200)&&['planned','active','done'].includes(x.status);
+  if(kind==='Jeux')return str(x.id,80,true)&&str(x.game,60,true)&&!!x.game.trim()&&str(x.text,180,true)&&!!x.text.trim()&&typeof x.done==='boolean';
+  return false;
+ });
+}
 function collect(expanded=false,limit=8,kind='all',term='',pinned=[],scope=null){
  const favorites=new Set(pinned);
  const favoriteKey=(source,item)=>item.id?source.kind+':'+item.id:'';
@@ -67,7 +87,8 @@ function collect(expanded=false,limit=8,kind='all',term='',pinned=[],scope=null)
  const near=[nearDate.getFullYear(),String(nearDate.getMonth()+1).padStart(2,'0'),String(nearDate.getDate()).padStart(2,'0')].join('-');
  const results=[],pinnedItems=[],summaryItems=[],dailyGroups={today:[],late:[],future:[],undated:[],captures:[]};
  let warnings=0,total=0,compactVisible=0,urgentCompact=0,urgentTotal=0;
- const counts={},matchCounts={},compactDay={agenda:null,priority:null,late:0,agendaError:false,priorityError:false};
+ const counts={},matchCounts={},compactDay={agenda:null,priority:null,late:0,agendaError:false,priorityError:false,otherTotal:0,nextOther:null,targetPartial:false};
+ const compactOrder=(a,b)=>Number(b.timeGroup==='late')-Number(a.timeGroup==='late')||a.rank-b.rank||String(a.due||a.date||'9999-12-31').localeCompare(String(b.due||b.date||'9999-12-31'));
  const isActive=(source,item)=>(source.kind==='Maison'||source.kind==='Musique')&&item.status==='doing'||source.kind==='Musique'&&item.status==='active';
  const period=(source,item)=>{
   if(source.kind==='Priorités')return 'today';
@@ -126,6 +147,20 @@ function collect(expanded=false,limit=8,kind='all',term='',pinned=[],scope=null)
   matchedUrgent+=shown.filter(item=>item.rank<=2).length;
   matchedUrgentCompact+=shown.slice(0,source.limit).filter(item=>item.rank<=2).length;
   const toCard=item=>({...item,timeGroup:period(source,item),kind:source.kind,favoriteKey:favoriteKey(source,item),favorite:pinnedItem(source,item),url:source.kind==='Maison'&&item.id?'./maison.html#job='+encodeURIComponent(item.id):source.kind==='Agenda'&&item.id?'./agenda.html#event='+encodeURIComponent(item.id):source.kind==='Captures'&&item.id?'./capture.html#capture='+encodeURIComponent(item.id):source.kind==='Priorités'&&item.id?'#priority-'+encodeURIComponent(item.id):source.kind==='Musique'&&item.id?'./musique.html#studio='+encodeURIComponent(item.id):source.kind==='Stock'&&item.id?'./garde-manger.html#food='+encodeURIComponent(item.id):source.kind==='Jeux'&&item.id?'#session='+encodeURIComponent(item.id):source.url});
+  // The compact shortcuts are derived from the same parsed rows, not from filtered
+  // or pinned output. If a native ID is missing, malformed or ambiguous, open the
+  // source list rather than claiming an exact destination.
+  const readable=compactTargetReadable(source.kind,rows);if(!readable&&rows.length)compactDay.targetPartial=true;
+  const compactCard=item=>{const card=toCard(item),safe=readable&&typeof item.id==='string'&&/^[A-Za-z0-9._-]{1,120}$/.test(item.id);return {...card,url:safe?card.url:source.url,exactTarget:!!safe&&card.url!==source.url}};
+  if(source.kind==='Agenda'||source.kind==='Priorités'){
+   const summary=source.kind==='Agenda'?compactDay.agenda:compactDay.priority;
+   const candidate=summary.next?compactCard(summary.next):null;summary.targetIssue=!readable;summary.shortcut=candidate?{url:candidate.url,exactTarget:candidate.exactTarget}:null;
+  }else{
+   compactDay.otherTotal+=selected.length;
+   // Find the next other action using the native ranks; overdue first, then
+   // priority/date, and preserve native order on exact ties.
+   for(const item of selected){const base={...item,timeGroup:period(source,item)};if(!compactDay.nextOther||compactOrder(base,compactDay.nextOther)<0)compactDay.nextOther=compactCard(item)}
+  }
   pinnedItems.push(...selected.filter(item=>pinnedItem(source,item)).map(toCard));
   if(scope){
    summaryItems.push(...selected.slice().sort((a,b)=>a.rank-b.rank).slice(0,2).map(toCard));
@@ -180,6 +215,24 @@ function scheduleSearchRender(){
  searchFrame=true;
  requestAnimationFrame(()=>{searchFrame=false;render()});
 }
+function renderCompactDay(compactDay,warnings,scope){
+ const dayDate=$('compactDayDate');if(dayDate){const date=new Date();dayDate.textContent=new Intl.DateTimeFormat('fr-FR',{weekday:'short',day:'numeric',month:'short',timeZone:'Europe/Paris'}).format(date);}
+ const text=(id,value)=>{const n=$(id);if(n)n.textContent=value};
+ const setLink=(node,shortcut,title,fallback,label)=>{
+  if(!node)return;node.href=shortcut?.url||fallback;
+  node.setAttribute?.('aria-label',label+(title?' · '+title+' · '+(shortcut?.exactTarget?'Ouvrir cette fiche':'Ouvrir la liste source'):' · Ouvrir la liste'));
+ };
+ const agendaBox=$('compactAgenda');if(agendaBox){const hidden=!!scope&&!scope.kinds.has('Agenda'),a=hidden?null:compactDay.agenda;agendaBox.hidden=hidden;
+  const count=hidden?'':(compactDay.agendaError||a?.targetIssue)?'À vérifier':a?a.today+' RDV restant(s) aujourd’hui':'—';
+  text('compactAgendaCount',count);text('compactAgendaNext',a?.next?(a.next.next||'')+' · '+a.next.title:'');setLink(agendaBox,a?.shortcut,a?.next?.title,'./agenda.html#events','Agenda local · '+count);
+ }
+ const priorityBox=$('compactPriority'),p=compactDay.priority,pCount=(compactDay.priorityError||p?.targetIssue)?'À vérifier':p?p.count+' à faire':'—';
+ text('compactPriorityCount',pCount);text('compactPriorityNext',p?.next?.title||'');setLink(priorityBox,p?.shortcut,p?.next?.title,'#priorities','Priorités locales · '+pCount);
+ const partial=!!scope?.unknown||warnings>0||compactDay.targetPartial,next=compactDay.nextOther;
+ const count=compactDay.late+' en retard · '+compactDay.otherTotal+' autre(s)'+(partial?' · partiel':'');
+ const detail=next?next.kind+' · '+next.title:scope?.unknown?'Choix des outils illisible.':warnings?'Certaines données sont illisibles.':compactDay.targetPartial?'Certaines données sont à vérifier.':'Aucun autre rappel local repéré';
+ text('compactActionCount',count);text('compactActionDetail',detail);setLink($('compactAction'),next,next?next.kind+' · '+next.title:'','#activePulse','Autres actions locales · '+count);
+}
 function render(){
  const root=$('activePulseList');if(!root)return;
  const pins=window.BigCthuActionFavorites;
@@ -190,10 +243,7 @@ function render(){
  const {compactDay,dailyGroups,items,pinnedItems,warnings,total,compactVisible,counts,urgentCompact,matchCounts,matchedTotal,matchedCompact,matchedUrgent,matchedUrgentCompact,matchedToday,matchedWeek,matchedUndated,compactToday,compactWeek,compactUndated,matchedActive,compactActive}=collect(expanded,pageSize,selectedKind,searchTerm,pinState.ids,scope);
  renderLocalNow(scope,dailyGroups,counts.Priorités||0,warnings);
  // Compact home projection from the existing action pass; no extra storage read or new state.
- const dayDate=$('compactDayDate');if(dayDate){const date=new Date();dayDate.textContent=new Intl.DateTimeFormat('fr-FR',{weekday:'short',day:'numeric',month:'short',timeZone:'Europe/Paris'}).format(date);}
- const agendaBox=$('compactAgenda');if(agendaBox){agendaBox.hidden=!!scope&&!scope.kinds.has('Agenda');const a=compactDay.agenda;$('compactAgendaCount').textContent=compactDay.agendaError?'À vérifier':a?a.today+' RDV restant(s) aujourd’hui':'—';$('compactAgendaNext').textContent=a?.next?(a.next.next||'')+' · '+a.next.title:'';}
- if($('compactPriorityCount')){$('compactPriorityCount').textContent=compactDay.priorityError?'À vérifier':compactDay.priority?compactDay.priority.count+' à faire':'—';$('compactPriorityNext').textContent=compactDay.priority?.next?.title||'';}
- if($('compactActionCount')){$('compactActionCount').textContent=compactDay.late+' en retard · '+total+' à reprendre';$('compactActionDetail').textContent=scope?.unknown?'Choix des outils illisible.':warnings?'Certaines données sont illisibles.':total?'Voir les actions locales':'Aucun rappel local repéré';}
+ renderCompactDay(compactDay,warnings,scope);
 
  const visible=(selectedKind==='all'?items:selectedKind==='Urgentes'?items.filter(item=>item.rank<=2):selectedKind==='Aujourd’hui'?items.filter(item=>['late','today'].includes(item.timeGroup)):selectedKind==='Semaine'?items.filter(item=>['late','today','week'].includes(item.timeGroup)):selectedKind==='Sans date'?items.filter(item=>item.timeGroup==='undated'):selectedKind==='Actifs'?items.filter(item=>['Maison','Musique'].includes(item.kind)&&['doing','active'].includes(item.status)):items.filter(item=>item.kind===selectedKind)).slice().sort((a,b)=>(a.rank<=2?0:1)-(b.rank<=2?0:1)||(a.rank<=2&&b.rank<=2?a.rank-b.rank:0)||Number(b.favorite)-Number(a.favorite)||a.rank-b.rank);
  const available=selectedKind==='all'?matchedTotal:selectedKind==='Urgentes'?matchedUrgent:selectedKind==='Aujourd’hui'?matchedToday:selectedKind==='Semaine'?matchedWeek:selectedKind==='Sans date'?matchedUndated:selectedKind==='Actifs'?matchedActive:(matchCounts[selectedKind]||0);
