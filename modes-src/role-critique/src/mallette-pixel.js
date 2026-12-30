@@ -1,0 +1,18 @@
+// Maquettes de la Mallette : table, boîte de dés, autre côté de la table, question du dé.
+import {placeFor} from './mallette-data.js';
+const W=320,H=180;const palette={night:['#171525','#22253a','#30374e','#43536b'],wood:['#493143','#684647','#986944','#b38b57'],brass:['#876240','#bf9259','#f1cb85']};
+function rect(c,x,y,w,h,col){c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)))}
+function poly(c,p,col){c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fillStyle=col;c.fill()}
+function glow(c,x,y,r,col){const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,'#0000');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)}
+function kite(c,x,y,s,light='#d1b987'){poly(c,[[x,y-s],[x+s*.83,y-s*.45],[x+s*.62,y+s*.58],[x,y+s],[x-s*.62,y+s*.58],[x-s*.83,y-s*.45]],'#544452');poly(c,[[x,y-s],[x+s*.83,y-s*.45],[x,y+s*.15]],light);poly(c,[[x,y-s],[x,y+s*.15],[x-s*.83,y-s*.45]],'#9e8f91');poly(c,[[x,y+s*.15],[x+s*.83,y-s*.45],[x+s*.62,y+s*.58],[x,y+s]],'#70607b');poly(c,[[x,y+s*.15],[x,y+s],[x-s*.62,y+s*.58],[x-s*.83,y-s*.45]],'#877d8f');rect(c,x-1,y-s*.5,2,2,'#efe3c1')}
+function candle(c,x,y){rect(c,x-6,y+5,12,3,'#9b7955');rect(c,x-3,y-10,6,16,'#e5c998');poly(c,[[x,y-22],[x+4,y-15],[x+2,y-10],[x-3,y-12]],'#ffcc77');glow(c,x,y-15,44,'#ffc07538')}
+function backdrop(c){for(let y=0;y<180;y++)rect(c,0,y,W,1,palette.night[Math.min(3,Math.floor(y/48))]);for(let i=0;i<5;i++){let x=i*69-8;rect(c,x,0,9,92,'#161928');rect(c,x+2,0,3,92,'#6a5e63')}for(let i=0;i<8;i++){let x=i*43-5;rect(c,x,80,40,5,'#202333')}for(let x=0;x<W;x+=12)rect(c,x,174,10,6,'#151826')}
+function table(c){poly(c,[[49,75],[271,75],[317,166],[3,166]],'#685045');poly(c,[[46,72],[274,72],[311,157],[9,157]],'#9b754d');for(let x=52;x<=269;x+=31){poly(c,[[x,74],[x+1,74],[(x-160)*1.45+160,158],[(x-160)*1.45+162,158]],'#6f4a40')}rect(c,9,158,302,5,'#bf965f');for(let x of [25,290])rect(c,x,164,9,16,'#49333d')}
+function caseBox(c,x,y,s=1){let R=(a,b,w,h,col)=>rect(c,x+a*s,y+b*s,w*s,h*s,col);poly(c,[[x-64*s,y-53*s],[x+64*s,y-53*s],[x+73*s,y-3*s],[x-73*s,y-3*s]],'#49374a');R(-63,-50,126,46,'#775449');R(-59,-46,118,39,'#3b3046');R(-58,-45,116,2,'#c59b63');poly(c,[[x-73*s,y-2*s],[x+73*s,y-2*s],[x+63*s,y+32*s],[x-63*s,y+32*s]],'#423245');R(-60,3,120,23,'#302b42');for(let a of [-33,0,33])R(a-1,4,2,21,'#8e6e52');R(-64,29,128,6,'#9a724e');R(-8,28,16,6,'#e1ba7b')}
+function chair(c,x,y,s=1){rect(c,x-12*s,y-16*s,24*s,22*s,'#704e45');rect(c,x-9*s,y-13*s,18*s,16*s,'#3c344b');rect(c,x-14*s,y+6*s,28*s,4*s,'#987454')}
+export function drawMallette(canvas,node){canvas.width=W;canvas.height=H;const c=canvas.getContext('2d',{alpha:false});c.imageSmoothingEnabled=false;const k=placeFor(node);backdrop(c);chair(c,80,65);chair(c,160,63);chair(c,240,65);table(c);candle(c,40,100);candle(c,280,100);
+ if(k==='table'){rect(c,108,84,104,50,'#3f4e62');rect(c,110,86,100,46,'#526278');for(let i=0;i<6;i++)rect(c,114+i*15,90,10,3,'#98a4a4');kite(c,160,108,12);glow(c,160,108,35,'#c3d6e33a')}
+ else if(k==='mallette'){caseBox(c,160,107,1.08);for(let i=0;i<5;i++)kite(c,108+i*26,119,9,node==='blancs'&&i>=3?'#f0ebdc':'#c6a878');glow(c,160,117,43,'#a8c0eb2e')}
+ else if(k==='bascule'){rect(c,90,85,140,51,'#524870');rect(c,94,88,132,46,'#73658a');for(let i=0;i<10;i++)rect(c,98+i*12,98+(i*17)%24,3,3,'#bbaa9b');kite(c,160,106,18,'#d7c7ed');glow(c,160,106,65,'#a6b0f24c');chair(c,160,153,.85)}
+ else{poly(c,[[112,115],[160,91],[208,115],[160,139]],'#514862');poly(c,[[125,115],[160,98],[195,115],[160,132]],'#8b7b9b');kite(c,160,113,22,'#f3d9b7');glow(c,160,113,75,'#abc8f24d');}
+ return k}

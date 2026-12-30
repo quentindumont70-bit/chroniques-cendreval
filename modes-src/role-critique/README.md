@@ -63,3 +63,7 @@ Une aventure de plus = une fonction comme `course(S, A, ui, opt)`, ses maquettes
 ## Aventure V, « La Dernière Tournée du Tonneau Percé »
 
 15 scènes, trois décisions finales du prototype original (source IV–VI SHA256 2460c1d1a8386daf63f2861249e21f95f42f166760d261c2e30f7a35e63e1feb ; graphe SHA256 ddba617574235753c8756cc29d7cbdceb47413dfb7ebce93c2f4bb1c2e85275d). Jet D20 brut avec résultat source, pas de bonus ajouté. Reprise propre à V, journal des jets, rejeu au début du troisième acte; aucune issue écrite au-delà de celles du texte. Quatre nouveaux motifs de décor (auberge, comptoir, souvenirs, médiation) sans nouveau personnage. Repli CPU Canvas2D sur le même graphe si WebGL2 absent. Test : `node --test test/tonneau.test.mjs`.
+
+## Aventure VI, « La Mallette Ouverte »
+
+14 scènes du prototype original (source IV–VI SHA256 2460c1d1a8386daf63f2861249e21f95f42f166760d261c2e30f7a35e63e1feb ; graphe SHA256 01a8fc839d496ce04ec373d9d3a80258b698162ad3bb0525486c04622b80a8d3). Trois réponses explicitement non engageantes, un seul épilogue commun. D20 brut source; reprise et rejeu act IV (`v6/r6`), réponse dédupliquée séparément de l'unique marqueur d'épilogue. Quatre nouveaux motifs de décor; aucun nouveau personnage ni import du roster/portrait de la version privée. Le contexte du prototype est limité à ses quatre ID fictionnels par défaut, sans importer son ancien sélecteur privé; la table publique conserve son propre choix de personnages déjà disponible. Repli CPU Canvas2D sur le même graphe si WebGL2 absent. Test : `node --test test/mallette.test.mjs`.
