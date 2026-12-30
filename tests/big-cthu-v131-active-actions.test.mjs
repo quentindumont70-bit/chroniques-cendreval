@@ -165,7 +165,7 @@ test('V151: la scène cinématographique affiche le nombre réel sans autre stoc
  assert.equal(active.network(),0);
  const html=await read('index.html');
  assert.match(html,/<span\b(?=[^>]*\bid="cinemaPulseCount")(?=[^>]*\baria-live="polite")[^>]*>/);
- assert.match(html,/<a\b[^>]*\bhref="#activePulse"[^>]*>\s*À reprendre\s*<\/a>/);
+ assert.match(html,/<a\b(?=[^>]*\bid="compactPriority")(?=[^>]*\bhref="#priorities")[^>]*>/);assert.doesNotMatch(html,/<a\b[^>]*\bhref="#activePulse"[^>]*>\s*À reprendre\s*<\/a>/);
  assert.match(html,/<a\b[^>]*\bhref="\.\/musique\.html"[^>]*>/);
 });
 

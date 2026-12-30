@@ -85,7 +85,7 @@ function collect(expanded=false,limit=8,kind='all',term='',pinned=[],scope=null)
  const stop=[end.getFullYear(),String(end.getMonth()+1).padStart(2,'0'),String(end.getDate()).padStart(2,'0')].join('-');
  const nearDate=new Date(now);nearDate.setDate(nearDate.getDate()+2);
  const near=[nearDate.getFullYear(),String(nearDate.getMonth()+1).padStart(2,'0'),String(nearDate.getDate()).padStart(2,'0')].join('-');
- const results=[],pinnedItems=[],summaryItems=[],dailyGroups={today:[],late:[],future:[],undated:[],captures:[]};
+ const results=[],pinnedItems=[],summaryItems=[],todoActions=[],dailyGroups={today:[],late:[],future:[],undated:[],captures:[]};
  let warnings=0,total=0,compactVisible=0,urgentCompact=0,urgentTotal=0;
  const counts={},matchCounts={},compactDay={agenda:null,priority:null,late:0,agendaError:false,priorityError:false,otherTotal:0,nextOther:null,targetPartial:false};
  const compactOrder=(a,b)=>Number(b.timeGroup==='late')-Number(a.timeGroup==='late')||a.rank-b.rank||String(a.due||a.date||'9999-12-31').localeCompare(String(b.due||b.date||'9999-12-31'));
@@ -151,7 +151,7 @@ function collect(expanded=false,limit=8,kind='all',term='',pinned=[],scope=null)
   // or pinned output. If a native ID is missing, malformed or ambiguous, open the
   // source list rather than claiming an exact destination.
   const readable=compactTargetReadable(source.kind,rows);if(!readable&&rows.length)compactDay.targetPartial=true;
-  const compactCard=item=>{const card=toCard(item),safe=readable&&typeof item.id==='string'&&/^[A-Za-z0-9._-]{1,120}$/.test(item.id);return {...card,url:safe?card.url:source.url,exactTarget:!!safe&&card.url!==source.url}};
+  const compactCard=item=>{const card=toCard(item),safe=readable&&typeof item.id==='string'&&/^[A-Za-z0-9._-]{1,120}$/.test(item.id);return {...card,url:safe?card.url:source.url,exactTarget:!!safe&&card.url!==source.url}};if(!['Agenda','Priorités'].includes(source.kind))todoActions.push(...shown.map(compactCard));
   if(source.kind==='Agenda'||source.kind==='Priorités'){
    const summary=source.kind==='Agenda'?compactDay.agenda:compactDay.priority;
    const candidate=summary.next?compactCard(summary.next):null;summary.targetIssue=!readable;summary.shortcut=candidate?{url:candidate.url,exactTarget:candidate.exactTarget}:null;
@@ -176,7 +176,7 @@ function collect(expanded=false,limit=8,kind='all',term='',pinned=[],scope=null)
  if(scope?.kinds.has('Stock')){const shop=shoppingDigest();if(shop.bad)warnings++;else if(shop.remaining>0)dailyGroups.undated.unshift({kind:'Courses',title:'Reprendre mes courses',next:shop.remaining+' restant(s) · '+shop.checked+' / '+shop.total+' cochés',url:'./kitchen.html#courses',rank:4,timeGroup:'undated'})}
  if(scope?.sport){const sport=sportDigest();if(sport.bad)warnings++;else if(sport.card)dailyGroups.undated.unshift(sport.card)}
  for(const group of ['today','late','future'])dailyGroups[group].sort((a,b)=>Number(!!a.passed)-Number(!!b.passed)||String(a.date||a.due||'').localeCompare(String(b.date||b.due||''))||String(a.time||'99:99').localeCompare(String(b.time||'99:99'))||a.rank-b.rank);
- return {compactDay,dailyGroups,summaryItems:summaryItems.sort((a,b)=>a.rank-b.rank).slice(0,2),items:results.sort((a,b)=>a.rank-b.rank),pinnedItems:pinnedItems.sort((a,b)=>(a.rank<=2?0:1)-(b.rank<=2?0:1)||a.rank-b.rank),warnings,total,compactVisible,counts,urgentCompact,matchCounts,matchedTotal,matchedCompact,matchedUrgent,matchedUrgentCompact,matchedToday,matchedWeek,matchedUndated,compactToday,compactWeek,compactUndated,matchedActive,compactActive};
+ return {compactDay,dailyGroups,todoActions:todoActions.sort((a,b)=>a.rank-b.rank||Number(b.favorite)-Number(a.favorite)),summaryItems:summaryItems.sort((a,b)=>a.rank-b.rank).slice(0,2),items:results.sort((a,b)=>a.rank-b.rank),pinnedItems:pinnedItems.sort((a,b)=>(a.rank<=2?0:1)-(b.rank<=2?0:1)||a.rank-b.rank),warnings,total,compactVisible,counts,urgentCompact,matchCounts,matchedTotal,matchedCompact,matchedUrgent,matchedUrgentCompact,matchedToday,matchedWeek,matchedUndated,compactToday,compactWeek,compactUndated,matchedActive,compactActive};
 }
 function node(tag,text,className){
  const x=document.createElement(tag);
@@ -215,7 +215,7 @@ function scheduleSearchRender(){
  searchFrame=true;
  requestAnimationFrame(()=>{searchFrame=false;render()});
 }
-function renderCompactDay(compactDay,warnings,scope){
+function renderCompactDay(compactDay,warnings,scope,todoActions=[]){
  const dayDate=$('compactDayDate');if(dayDate){const date=new Date();dayDate.textContent=new Intl.DateTimeFormat('fr-FR',{weekday:'short',day:'numeric',month:'short',timeZone:'Europe/Paris'}).format(date);}
  const text=(id,value)=>{const n=$(id);if(n)n.textContent=value};
  const setLink=(node,shortcut,title,fallback,label)=>{
@@ -226,13 +226,15 @@ function renderCompactDay(compactDay,warnings,scope){
   const count=hidden?'':(compactDay.agendaError||a?.targetIssue)?'À vérifier':a?a.today+' RDV restant(s) aujourd’hui':'—';
   text('compactAgendaCount',count);text('compactAgendaNext',a?.next?(a.next.next||'')+' · '+a.next.title:'');setLink(agendaBox,a?.shortcut,a?.next?.title,'./agenda.html#events','Agenda local · '+count);
  }
- const priorityBox=$('compactPriority'),p=compactDay.priority,pCount=(compactDay.priorityError||p?.targetIssue)?'À vérifier':p?p.count+' à faire':'—';
- text('compactPriorityCount',pCount);text('compactPriorityNext',p?.next?.title||'');setLink(priorityBox,p?.shortcut,p?.next?.title,'#priorities','To-do locale · '+pCount);
+ const priorityBox=$('compactPriority'),p=compactDay.priority,pCount=(compactDay.priorityError||p?.targetIssue)?'À vérifier':p?p.count+compactDay.otherTotal+' à faire':'—';
+ text('compactPriorityCount',pCount);text('compactPriorityNext',p?.next?.title||compactDay.nextOther?.title||'');setLink(priorityBox,null,null,'#priorities','To-do locale · '+pCount);
  const partial=!!scope?.unknown||warnings>0||compactDay.targetPartial,next=compactDay.nextOther;
  const count=compactDay.late+' en retard · '+compactDay.otherTotal+' autre(s)'+(partial?' · partiel':'');
  const detail=next?next.kind+' · '+next.title:scope?.unknown?'Choix des outils illisible.':warnings?'Certaines données sont illisibles.':compactDay.targetPartial?'Certaines données sont à vérifier.':'Aucun autre rappel local repéré';
  text('compactActionCount',count);text('compactActionDetail',detail);setLink($('compactAction'),next,next?next.kind+' · '+next.title:'','#activePulse','Autres actions locales · '+count);
 }
+let todoLimit=20;let todoSignature='';
+function renderUnifiedTodo(actions,summary,scope,warnings){const host=$('tasklist');if(!host||!host.querySelectorAll)return;for(const old of host.querySelectorAll('.todo-source-row'))old.remove();const shown=actions.slice(0,todoLimit);for(const item of shown){const row=node('div','','task todo-source-row'),a=node('a','');a.href=item.url;const title=node('strong',item.title),label=node('small',item.kind+' · Ouvrir la fiche source','todo-source-badge');a.append(title,label);if(item.next)a.append(node('small',item.next));row.append(a);const open=node('a','↗','tag');open.href=item.url;open.setAttribute('aria-label','Ouvrir '+item.kind+' : '+item.title);row.append(open);host.append(row)}const more=$('todoMore');if(more){more.hidden=actions.length<=todoLimit;more.textContent='Afficher '+Math.min(20,Math.max(0,actions.length-todoLimit))+' rappels de plus';more.onclick=()=>{todoLimit+=20;render()}}const count=$('count');if(count){const p=summary.priority;count.textContent=(summary.priorityError||p?.targetIssue?'Tâches à vérifier':(p?.count||0)+' tâche(s)')+' · '+summary.otherTotal+' rappel(s)'+(warnings||scope?.unknown?' · partiel':'')}const empty=$('empty');if(empty)empty.hidden=actions.length>0||host.querySelectorAll('.task:not(.todo-source-row)').length>0}
 function render(){
  const root=$('activePulseList');if(!root)return;
  const pins=window.BigCthuActionFavorites;
@@ -240,10 +242,10 @@ function render(){
  const scope=scopedKinds();
  if(scope&&SOURCES.some(source=>source.kind===selectedKind)&&!scope.kinds.has(selectedKind)){selectedKind='all';expanded=false;pageSize=8}
  const pinState=scope?{...allPins,ids:allPins.ids.filter(reference=>scope.kinds.has(String(reference).split(':')[0]))}:allPins;
- const {compactDay,dailyGroups,items,pinnedItems,warnings,total,compactVisible,counts,urgentCompact,matchCounts,matchedTotal,matchedCompact,matchedUrgent,matchedUrgentCompact,matchedToday,matchedWeek,matchedUndated,compactToday,compactWeek,compactUndated,matchedActive,compactActive}=collect(expanded,pageSize,selectedKind,searchTerm,pinState.ids,scope);
+ const {compactDay,dailyGroups,todoActions,items,pinnedItems,warnings,total,compactVisible,counts,urgentCompact,matchCounts,matchedTotal,matchedCompact,matchedUrgent,matchedUrgentCompact,matchedToday,matchedWeek,matchedUndated,compactToday,compactWeek,compactUndated,matchedActive,compactActive}=collect(expanded,pageSize,selectedKind,searchTerm,pinState.ids,scope);
  renderLocalNow(scope,dailyGroups,counts.Priorités||0,warnings);
  // Compact home projection from the existing action pass; no extra storage read or new state.
- renderCompactDay(compactDay,warnings,scope);
+ renderCompactDay(compactDay,warnings,scope,todoActions);renderUnifiedTodo(todoActions,compactDay,scope,warnings);
 
  const visible=(selectedKind==='all'?items:selectedKind==='Urgentes'?items.filter(item=>item.rank<=2):selectedKind==='Aujourd’hui'?items.filter(item=>['late','today'].includes(item.timeGroup)):selectedKind==='Semaine'?items.filter(item=>['late','today','week'].includes(item.timeGroup)):selectedKind==='Sans date'?items.filter(item=>item.timeGroup==='undated'):selectedKind==='Actifs'?items.filter(item=>['Maison','Musique'].includes(item.kind)&&['doing','active'].includes(item.status)):items.filter(item=>item.kind===selectedKind)).slice().sort((a,b)=>(a.rank<=2?0:1)-(b.rank<=2?0:1)||(a.rank<=2&&b.rank<=2?a.rank-b.rank:0)||Number(b.favorite)-Number(a.favorite)||a.rank-b.rank);
  const available=selectedKind==='all'?matchedTotal:selectedKind==='Urgentes'?matchedUrgent:selectedKind==='Aujourd’hui'?matchedToday:selectedKind==='Semaine'?matchedWeek:selectedKind==='Sans date'?matchedUndated:selectedKind==='Actifs'?matchedActive:(matchCounts[selectedKind]||0);
@@ -309,7 +311,7 @@ function render(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',render,{once:true});else render();
 window.addEventListener('pageshow',render);
 window.addEventListener('focus',render);
-document.addEventListener('bigcthu:changes',render);
+document.addEventListener('bigcthu:changes',render);document.addEventListener('bigcthu:todo-render',render);
 document.addEventListener('bigcthu:pulse-scope',render);
 window.addEventListener('storage',e=>{if(e.key===null||e.key===SHOP_KEY||e.key===SPORT_KEY||SOURCES.some(s=>s.key===e.key))render()});
 })();
