@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b6e69">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tournée">
+<title>Installer Tournée</title>
+<link rel="manifest" href="./tournee.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<script>if(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)location.replace('./tournee-complete.html?partage=1')</script>
+<script src="./mobile-boot.js" defer></script>
+<style>
+body{margin:0;background:#edf3f4;color:#12212b;font:17px/1.5 system-ui,sans-serif}main{max-width:34rem;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) 20px 40px}
+h1{font-size:28px;line-height:1.2;margin:0 0 8px}ol{padding:0;margin:22px 0;list-style:none;counter-reset:n;display:grid;gap:12px}li{counter-increment:n;background:#fff;border:1px solid #d8e2e8;border-radius:16px;padding:14px 16px 14px 56px;position:relative}
+li::before{content:counter(n);position:absolute;left:14px;top:14px;width:28px;height:28px;border-radius:50%;background:#0b6e69;color:#fff;font-weight:800;display:grid;place-items:center}
+a{color:#0b6e69;font-weight:700}.small{color:#5f6e7b;font-size:15px}
+@media (prefers-color-scheme:dark){body{background:#0a0f15;color:#e6edf4}li{background:#141d27;border-color:#223040}a{color:#6fd6cf}.small{color:#9babb9}}
+</style>
+</head>
+<body><main>
+<h1>Installer Tournée</h1>
+<p>Trois étapes, une seule fois. Il te faut le code d’accès donné par la personne qui partage sa tournée.</p>
+<ol id="ios"><li>Ouvre cette page dans <b>Safari</b> (pas depuis WhatsApp).</li><li>Touche <b>Partager</b>, puis <b>Sur l’écran d’accueil</b>, puis <b>Ajouter</b>.</li><li>Ouvre <b>Tournée</b> depuis la nouvelle icône et tape le code.</li></ol>
+<ol id="autre" hidden><li>Ouvre cette page dans <b>Chrome</b>.</li><li>Touche le menu <b>⋮</b>, puis <b>Ajouter à l’écran d’accueil</b> ou <b>Installer</b>.</li><li>Ouvre <b>Tournée</b> depuis la nouvelle icône et tape le code.</li></ol>
+<p>Ouvre toujours Tournée depuis l’icône : c’est là que seront les fiches.</p>
+<p class="small">Cette page ne contient aucune donnée. Protège ton téléphone avec un code ou Face ID avant de commencer.</p>
+<p class="small"><a href="./tournee-complete.html?partage=1">Continuer sans installer</a></p>
+</main>
+<script>if(/Android|Windows|Linux/.test(navigator.userAgent)){document.getElementById('ios').hidden=true;document.getElementById('autre').hidden=false}</script>
+</body></html>
