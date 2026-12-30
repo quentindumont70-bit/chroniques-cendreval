@@ -1508,6 +1508,7 @@ function viewInfo(){
  return `<div class="blk" id="tq-info-index"><p class="sub" style="margin:0 0 10px">Choisis ce que tu veux faire.</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:8px">${TQ_INFO_GROUPS.map(([key,title,desc])=>`<button id="tq-info-${key}" type="button" class="btn ${tqInfoCurrent===key?"":"ghost"}" aria-expanded="${tqInfoCurrent===key}" aria-controls="tq-info-panel" style="display:grid;gap:3px;text-align:left;min-height:60px;white-space:normal" onclick="tqInfoPick('${key}')"><span>${title}</span><small style="font-weight:500">${desc}</small></button>`).join("")}</div></div><section id="tq-info-panel" ${tqInfoCurrent?'aria-labelledby="tq-info-'+tqInfoCurrent+'"':"hidden"}>${make[tqInfoCurrent]?make[tqInfoCurrent]():""}</section>`;
 }
 
+var remPdfPhotoReturn=null;
 function fiche(id,keep){curF=id;document.getElementById('sheet').classList.remove('fm');
  const p=P.find(x=>x.id===id);if(!p){closeF();return}const ph=photosOf(p),rhythm=tourRhythmDisplay(p,day),datedRhythm=tqDatedRhythmBlock(p),n=st.get("pn_"+p.id,"");
  const sh=document.getElementById("sheet");
@@ -1524,10 +1525,10 @@ function fiche(id,keep){curF=id;document.getElementById('sheet').classList.remov
  ${histBlock(p)}${photosBlock(p)}
  <div class="pn"><button class="btn ghost" onclick="navF('${p.id}',-1)">‹ Précédent</button><button class="btn ghost" onclick="navF('${p.id}',1)">Suivant ›</button></div>
  </div>`;
- ficheNav();if(!keep){sh.scrollTop=0;sh.classList.add("on");try{history.pushState({f:1},"")}catch(e){}}
+ ficheNav();if(remPdfPhotoReturn){const back=document.createElement("button");back.type="button";back.className="btn ghost";back.textContent="Retour au PDF · même période";back.onclick=()=>closeF();sh.querySelector(".sh")?.prepend(back)}if(!keep){sh.scrollTop=0;sh.classList.add("on");try{history.pushState({f:1},"")}catch(e){}}
 }
 function zoom(s){document.getElementById("lbi").src=s;document.getElementById("lb").classList.add("on")}
-function closeF(){if(!document.getElementById("sheet").classList.contains("on"))return;wakeOff();document.getElementById("sheet").classList.remove("fm","ed");document.getElementById("sheet").classList.remove("on");render()}
+function closeF(){if(!document.getElementById("sheet").classList.contains("on"))return;const back=remPdfPhotoReturn;remPdfPhotoReturn=null;wakeOff();document.getElementById("sheet").classList.remove("fm","ed");document.getElementById("sheet").classList.remove("on");render();if(back&&REMPS[RSEL]===back.record&&secureBooted&&secureKey===back.key&&!CFG.ref&&!window.TOURNEE_GUEST_MODE&&!secureConflictDetected)void remGuestCompletePdfOpen(back.selection,false,back.excluded)}
 window.onpopstate=()=>{if(document.getElementById("sheet").classList.contains("on"))closeF()};
 /* ===== V4 : rappels, mode tournée, copie codes, retard ===== */
 function isoWeek(d){const x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=x.getUTCDay()||7;x.setUTCDate(x.getUTCDate()+4-n);const y=new Date(Date.UTC(x.getUTCFullYear(),0,1));return x.getUTCFullYear()+"W"+Math.ceil(((x-y)/864e5+1)/7)}
@@ -2826,8 +2827,9 @@ function remLinkDays(r){
 }
 let remGuestPhotoBackend=null;
 function importPassationPhotoStore(){return import("./tournee-photo-store.js")}
-async function remGuestReadLocalPhotos(patients,key,autorise){
+async function remGuestReadLocalPhotos(patients,key,autorise,diagnostic=false){
  const map=new Map(),res={etat:"ok",map,inscrites:0,lisibles:0,illisibles:0,nonProuvees:0};
+ if(diagnostic)res.byPatient=[];
  if(!autorise())return {...res,etat:"perime"};
  if(!tqLocalPhotosUsable())return {...res,etat:"indisponible"};
  try{
@@ -2849,6 +2851,7 @@ async function remGuestReadLocalPhotos(patients,key,autorise){
    const urls=local.filter(x=>x&&identifiants.has(prefix+x.id)&&!vus.has(x.id)&&typeof x.url==="string"&&x.url.startsWith("data:image/jpeg;base64,")&&(vus.add(x.id),true)).map(x=>x.url);
    const nonProuvees=verified.counts.unproven+verified.counts.mismatch;
    res.inscrites+=avant.length;res.lisibles+=urls.length;res.nonProuvees+=nonProuvees;res.illisibles+=avant.length-urls.length-nonProuvees;
+   if(diagnostic)res.byPatient.push({id:p.id,inscrites:avant.length,verifiees:urls.length,nonAttestees:verified.counts.unproven,identiteDifferente:verified.counts.mismatch,illisibles:avant.length-urls.length-nonProuvees});
    if(urls.length)map.set(p.id,urls);
   }
   if(res.illisibles||res.nonProuvees)res.etat="illisible";
@@ -3145,13 +3148,14 @@ async function tqShareTxMount(host,{dates,on,patients,valid,refresh,afterPrepare
  overview.className=scope.excluded.length?"warnbox":"sub";overview.setAttribute("role","status");
  const list=put(host,"div");list.className="tq-share-tx-list";
  const byId=new Map(patients.map(p=>[p.id,p])),accepted=new Set(scope.included.map(x=>x.id));
- let editing=null,chosen=new Set(),dirty=false,saving=false;
+ let editing=null,chosen=new Set(),dirty=false,saving=false,blocked=false;
  const form=put(host,"form");form.className="tq-share-tx-form";
  const dateLabel=put(form,"label","Date de la transmission");dateLabel.className="fl";
  const date=put(dateLabel,"select");date.setAttribute("aria-label","Date de la transmission");
  for(const d of dates){const o=put(date,"option",dateFor(d).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"}));o.value=d}
  date.value=dates.includes(day)?day:dates[0];
  const tagLabel=put(form,"p","Patients à tagger");tagLabel.className="lab";
+ put(form,"p","Ces tags concernent uniquement cette transmission ; le PDF inclut tous les patients de la période, sauf exclusions choisies.").className="sub";
  const search=put(form,"input");search.type="search";search.placeholder="Chercher un patient du jour";search.setAttribute("aria-label","Chercher un patient à tagger");
  const tagList=put(form,"div");tagList.className="tq-share-tx-tags";tagList.setAttribute("role","group");tagList.setAttribute("aria-label","Patients du jour à tagger");
  const tagCount=put(form,"p","0 patient sélectionné");tagCount.className="sub";
@@ -3162,7 +3166,7 @@ async function tqShareTxMount(host,{dates,on,patients,valid,refresh,afterPrepare
  const save=btn(actions,"Enregistrer la transmission","btn");save.type="submit";
  const cancel=btn(actions,"Annuler la saisie");
  const prepare=afterPrepare?btn(host,"Préparer le PDF de cette période","btn"):null;
- const update=()=>{tagCount.textContent=chosen.size+" patient(s) sélectionné(s)";save.disabled=saving||tqShareTxBusy||!textArea.value.trim()||chosen.size===0;if(prepare)prepare.disabled=saving||tqShareTxBusy||dirty};
+ const update=()=>{tagCount.textContent=chosen.size+" patient(s) sélectionné(s)";save.disabled=blocked||saving||tqShareTxBusy||!textArea.value.trim()||chosen.size===0;if(prepare)prepare.disabled=blocked||saving||tqShareTxBusy||dirty};
  const mark=()=>{dirty=true;update();if(prepare)feedback.textContent="Enregistre ou annule la saisie avant de préparer le PDF."};
  function renderTags(){
   tagList.replaceChildren();
@@ -3187,19 +3191,19 @@ async function tqShareTxMount(host,{dates,on,patients,valid,refresh,afterPrepare
   put(card,"p",accepted.has(row.id)?"✓ Incluse dans cette passation":"Non incluse : vérifie les tags").className="sub";
   const controls=put(card,"div");controls.className="acts";
   const edit=btn(controls,"Modifier");edit.onclick=()=>{
-   if(!valid()||saving||tqShareTxBusy)return;
+   if(blocked||!valid()||saving||tqShareTxBusy)return;
    if(dirty&&!confirm("Abandonner la saisie non enregistrée ?"))return;
    editing=row.id;date.value=row.day;chosen=new Set(row.tags.map(t=>t.id));search.value="";textArea.value=row.text;save.textContent="Enregistrer la modification";mark();renderTags();textArea.focus();
   };
   const del=btn(controls,"Supprimer");del.onclick=async()=>{
-   if(!valid()||saving||tqShareTxBusy||!confirm("Supprimer cette transmission du coffre local ? Les PDF déjà envoyés ne changent pas."))return;
+   if(blocked||!valid()||saving||tqShareTxBusy||!confirm("Supprimer cette transmission du coffre local ? Les PDF déjà envoyés ne changent pas."))return;
    if(dirty&&!confirm("Abandonner aussi la saisie non enregistrée ?"))return;
    del.disabled=true;
    try{await tqShareTxCommit(raw,rows.filter(x=>x.id!==row.id),valid);toast("Transmission supprimée du coffre local.");if(host.isConnected)refresh()}catch(e){if(host.isConnected)feedback.textContent=e.message}finally{del.disabled=false}
   };
  }
  form.onsubmit=async e=>{
-  e.preventDefault();if(!valid()||tqShareTxBusy||save.disabled)return;
+  e.preventDefault();if(blocked||!valid()||tqShareTxBusy||save.disabled)return;
   const targetDay=date.value,contents=textArea.value.trim(),ids=[...chosen];
   const allowed=new Set(on[targetDay]||[]);
   if(!dates.includes(targetDay)||!contents||contents.length>1000||!ids.length||ids.some(id=>!allowed.has(id)||!byId.has(id))){feedback.textContent="Vérifie la date, le texte et les tags.";return}
@@ -3214,9 +3218,9 @@ async function tqShareTxMount(host,{dates,on,patients,valid,refresh,afterPrepare
    if(host.isConnected)refresh();
   }catch(e){if(host.isConnected)feedback.textContent=e.message}finally{saving=false;for(const field of Array.from(form.elements))field.disabled=false;update()}
  };
- if(prepare)prepare.onclick=()=>{if(valid()&&!dirty&&!saving&&!tqShareTxBusy)afterPrepare()};
+ if(prepare)prepare.onclick=()=>{if(valid()&&!blocked&&!dirty&&!saving&&!tqShareTxBusy)afterPrepare()};
  renderTags();
- return {dirty:()=>dirty,valid};
+ return {dirty:()=>dirty,valid,setBlocked:value=>{blocked=!!value;host.inert=blocked;update()}};
 }
 async function tqShareTxOpen(){
  if(!secureBooted||!secureKey||secureConflictDetected||CFG.ref||window.TOURNEE_GUEST_MODE){toast("Transmissions locales indisponibles ici.");return}
@@ -3231,8 +3235,17 @@ async function tqShareTxOpen(){
  }catch(e){toast(e.message||"Transmissions indisponibles.")}
 }
 
-async function remGuestCompletePdfOpen(selection=null){
- const reviewed=arguments[1]===true;
+// Projette uniquement le PDF de cette fenêtre : aucune écriture du planning ou du coffre.
+function remPdfPatientScope(dates,excludedIds=[]){
+ const baseOn={},baseIds=new Set();
+ for(const d of dates){baseOn[d]=list(d,true).map(p=>p.id);baseOn[d].forEach(id=>baseIds.add(id))}
+ const eligible=P.filter(p=>baseIds.has(p.id)),excluded=new Set((Array.isArray(excludedIds)?excludedIds:[]).filter(id=>baseIds.has(id)));
+ const on={},ids=new Set();
+ for(const d of dates){on[d]=baseOn[d].filter(id=>!excluded.has(id));on[d].forEach(id=>ids.add(id))}
+ return {on,ids,patients:P.filter(p=>ids.has(p.id)),eligible,excluded:[...excluded]};
+}
+async function remGuestCompletePdfOpen(selection=null,reviewed=false,excludedIds=[]){
+ reviewed=reviewed===true;
  const record=REMPS[RSEL], full=remLinkDays(record);
  const dates=selection?remLinkDays(selection):full;
  const outside=!!selection&&(!record||!dates||selection.a<record.a||selection.z>record.z);
@@ -3262,21 +3275,21 @@ async function remGuestCompletePdfOpen(selection=null){
  try{
   tqWeeks(true);
   tourCommandReadRules();
-  const on={}, ids=new Set();
-  for(const d of dates){on[d]=list(d,true).map(p=>p.id);on[d].forEach(id=>ids.add(id))}
-  const patients=P.filter(p=>ids.has(p.id));
+  const exclusionIntent=[...new Set((Array.isArray(excludedIds)?excludedIds:[]).filter(id=>P.some(p=>p.id===id)))];
+  const {on,ids,patients,eligible,excluded}=remPdfPatientScope(dates,exclusionIntent);
+  const outsideIntent=exclusionIntent.filter(id=>!eligible.some(p=>p.id===id));
   const fmt=d=>DT(d).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
   const span=dates.length===1?fmt(dates[0]):fmt(dates[0])+" → "+fmt(dates[dates.length-1]);
   const who=record.qui||"Ton remplaçant";
-  put(pane,"p",who+" verra ta Tournée du "+span+" en lecture seule : "+patients.length+" patient"+(patients.length>1?"s":"")+", fiches complètes (accès, soins, contacts, traitements, notes, ordonnances en cours). Pas la facturation, ni les autres jours, ni les autres patients. Ne transmets le dossier qu’au professionnel autorisé par un canal sécurisé." ).className="sub";
+  put(pane,"p",who+" verra ta Tournée du "+span+" en lecture seule : "+patients.length+" patient"+(patients.length>1?"s":"")+" inclus sur "+eligible.length+" ("+excluded.length+" exclu(s)), fiches complètes (accès, soins, contacts, traitements, notes, ordonnances en cours). Pas la facturation, ni les autres jours, ni les autres patients. Ne transmets le dossier qu’au professionnel autorisé par un canal sécurisé." ).className="sub";
   put(pane,"p","Le PDF contient les fiches et les photos d’accès vérifiées des jours choisis. Le remplaçant peut l’ouvrir dans un lecteur PDF sans ChatGPT. Le fichier n’est pas protégé par lui-même : privilégie une messagerie professionnelle sécurisée, comme MonSisra/MSSanté. Aucun envoi automatique.").className="warnbox";
   const picker=put(pane,"details","");picker.className="blk";
   put(picker,"summary","Choisir seulement certains jours (1 à 14)");
   const fromLabel=put(picker,"label","Premier jour du PDF");const from=document.createElement("input");from.type="date";from.min=record.a;from.max=record.z;from.value=dates[0];fromLabel.append(from);
   const toLabel=put(picker,"label","Dernier jour du PDF");const to=document.createElement("input");to.type="date";to.min=record.a;to.max=record.z;to.value=dates[dates.length-1];toLabel.append(to);
   const periodError=put(picker,"p","");periodError.setAttribute("role","status");
-  const choose=put(picker,"button","Choisir ces dates");choose.type="button";choose.className="btn ghost";let reviewController=null;
-  choose.addEventListener("click",()=>{if(!stillOpen()||tqShareTxBusy)return;if(reviewController?.dirty()&&!confirm("Abandonner la saisie non enregistrée ?"))return;const requested={a:from.value,z:to.value};if(!remLinkDays(requested)||requested.a<record.a||requested.z>record.z){periodError.textContent="Vérifie les dates : 1 à 14 jours dans le remplacement sélectionné.";return}void remGuestCompletePdfOpen(requested)});
+  const choose=put(picker,"button","Choisir ces dates");choose.type="button";choose.className="btn ghost";let reviewController=null,exclusionsPending=()=>false;
+  choose.addEventListener("click",()=>{if(!stillOpen()||tqShareTxBusy)return;if(exclusionsPending()){periodError.textContent="Applique ou annule les exclusions avant de changer les dates.";return}if(reviewController?.dirty()&&!confirm("Abandonner la saisie non enregistrée ?"))return;const requested={a:from.value,z:to.value};if(!remLinkDays(requested)||requested.a<record.a||requested.z>record.z){periodError.textContent="Vérifie les dates : 1 à 14 jours dans le remplacement sélectionné.";return}void remGuestCompletePdfOpen(requested,false,exclusionIntent)});
   const status=put(pane,"p","");status.setAttribute("role","status");status.className="sub";
   const out=put(pane,"div","");
   const filePane=put(pane,"section","");filePane.className="blk";filePane.hidden=true;
@@ -3285,17 +3298,48 @@ async function remGuestCompletePdfOpen(selection=null){
    if(!ok&&pane.isConnected){out.replaceChildren();filePane.replaceChildren();filePane.hidden=true;status.textContent="La Tournée ou le remplacement a changé. Aucun PDF utilisable ici : ferme cette fenêtre et recommence après avoir vérifié la sauvegarde."}
    return ok;
   };
-  if(!reviewed){
+  if(!reviewed||!patients.length){
+   const panel=put(pane,"details","");panel.className="blk";panel.open=excluded.length>0||!patients.length;
+   const summary=put(panel,"summary","Patients inclus : "+patients.length+" / "+eligible.length+" · exclusions facultatives");
+   put(panel,"p","Tous les patients prévus sont inclus par défaut. Décoche seulement ceux à exclure de ce PDF, puis applique la sélection. Aucun passage du planning ni aucune photo du coffre ne change. Les exclusions restent mémorisées pendant cette préparation même si tu changes les dates.").className="sub";
+   const draft=new Set(excluded),checks=new Map(),initial=new Set(excluded);
+   exclusionsPending=()=>draft.size!==initial.size||[...draft].some(id=>!initial.has(id));
+   const listBox=put(panel,"div","");listBox.className="tq-share-tx-tags";listBox.setAttribute("role","group");listBox.setAttribute("aria-label","Patients inclus dans le PDF");
+   for(const p of eligible){const label=put(listBox,"label","");label.className="tq-share-tx-tag";const check=document.createElement("input");check.type="checkbox";check.checked=!draft.has(p.id);check.setAttribute("aria-label",p.n+" inclus dans le PDF");label.append(check);put(label,"span",p.n);checks.set(p.id,check)}
+   const feedback=put(panel,"p","");feedback.className="sub";feedback.setAttribute("role","status");
+   const actions=put(panel,"div","");actions.className="acts";
+   const all=put(actions,"button","Tout inclure");all.type="button";all.className="btn ghost";
+   const apply=put(actions,"button","Appliquer la sélection");apply.type="button";apply.className="btn";
+   const cancel=put(actions,"button","Annuler les changements");cancel.type="button";cancel.className="btn ghost";
+   const canChange=()=>{if(!current()||tqShareTxBusy)return false;if(reviewController?.dirty()){feedback.textContent="Enregistre ou annule la transmission en cours avant de changer les patients inclus.";return false}return true};
+   const updateSelection=()=>{const pending=exclusionsPending(),n=eligible.length-draft.size;summary.textContent="Patients inclus : "+n+" / "+eligible.length+" · exclusions facultatives"+(pending?" (à appliquer)":"");feedback.textContent=n===0?"Aucun patient sélectionné : aucun PDF ne pourra être créé. Inclure au moins une fiche.":pending?"Applique ou annule la sélection avant de préparer le PDF.":"Sélection appliquée : "+n+" inclus, "+draft.size+" exclu(s).";apply.disabled=!pending;cancel.disabled=!pending;for(const [id,check] of checks)check.checked=!draft.has(id);reviewController?.setBlocked(pending)};
+   for(const [id,check] of checks)check.onchange=()=>{if(!canChange()){check.checked=!draft.has(id);return}if(check.checked)draft.delete(id);else draft.add(id);updateSelection()};
+   all.onclick=()=>{if(!canChange())return;draft.clear();updateSelection()};
+   cancel.onclick=()=>{if(!current())return;draft.clear();for(const id of initial)draft.add(id);updateSelection()};
+   apply.onclick=()=>{if(!canChange()||!exclusionsPending())return;void remGuestCompletePdfOpen(selection,false,[...new Set([...outsideIntent,...draft])])};
+   updateSelection();
+   if(!patients.length){status.textContent="Aucun patient inclus. Réintègre au moins une fiche : aucun PDF n’a été créé.";return}
    const txPane=put(pane,"section");txPane.className="blk tq-share-tx-review";
    reviewController=await tqShareTxMount(txPane,{dates,on,patients,valid:current,
-     refresh:()=>void remGuestCompletePdfOpen(selection),afterPrepare:()=>void remGuestCompletePdfOpen(selection,true)});
+     refresh:()=>void remGuestCompletePdfOpen(selection,false,exclusionIntent),afterPrepare:()=>{if(!exclusionsPending())void remGuestCompletePdfOpen(selection,true,exclusionIntent)}});
+   reviewController?.setBlocked(exclusionsPending());
    return;
   }
-  const txEdit=put(pane,"button","Modifier les transmissions avant envoi");txEdit.className="btn ghost";txEdit.type="button";txEdit.onclick=()=>{if(current())void remGuestCompletePdfOpen(selection)};
+  const txEdit=put(pane,"button","Modifier les patients inclus ou les transmissions avant envoi");txEdit.className="btn ghost";txEdit.type="button";txEdit.onclick=()=>{if(current())void remGuestCompletePdfOpen(selection,false,exclusionIntent)};
   const prepare=async()=>{
-   const inv=await remGuestReadLocalPhotos(patients,key,current);
+   const inv=await remGuestReadLocalPhotos(patients,key,current,true);
    if(!current())return null;
-   if(inv.etat!=="ok"||inv.illisibles||inv.nonProuvees)throw Error("Inventaire incomplet : "+(inv.illisibles||0)+" photo(s) illisible(s), "+(inv.nonProuvees||0)+" sans association prouvée. Vérifie le coffre ; aucun document partiel créé.");
+   if(inv.etat!=="ok"||inv.illisibles||inv.nonProuvees){
+    const blocked=(inv.etat==="illisible"&&Array.isArray(inv.byPatient))?inv.byPatient.filter(r=>r.nonAttestees||r.identiteDifferente||r.illisibles):[];
+    if(!blocked.length)throw Error("Inventaire incomplet : "+(inv.illisibles||0)+" photo(s) illisible(s), "+(inv.nonProuvees||0)+" sans association prouvée. Vérifie le coffre ; aucun document partiel créé.");
+    out.replaceChildren();filePane.replaceChildren();filePane.hidden=true;
+    status.textContent="PDF bloqué : "+inv.lisibles+" photo(s) vérifiée(s), "+inv.nonProuvees+" sans association prouvée / identité différente, "+inv.illisibles+" illisible(s). Aucun PDF créé ou envoyé ; aucune photo supprimée.";
+    put(out,"h4","Fiches à vérifier sur cet appareil");
+    put(out,"p","Ce diagnostic ne lit que les photos des fiches incluses. Une ancienne photo peut rester consultable dans sa fiche, sans être attestée. Ne réinitialise pas le coffre et ne supprime rien. Dans Photos, utilise « Voir les anciennes photos locales » si le bouton est disponible. La vérification visuelle seule ne valide pas automatiquement l’association.").className="sub";
+    for(const row of blocked){const p=patients.find(x=>x.id===row.id);if(!p)continue;const card=put(out,"article","");card.className="blk";put(card,"strong",p.n);put(card,"p",row.verifiees+" vérifiée(s) · "+row.nonAttestees+" sans association prouvée · "+row.identiteDifferente+" identité différente · "+row.illisibles+" illisible(s) ou non vérifiable(s)");const open=put(card,"button","Ouvrir cette fiche et vérifier les photos");open.className="btn ghost";open.type="button";open.onclick=()=>{if(!current())return;remPdfPhotoReturn={record,key,selection:selection?{a:selection.a,z:selection.z}:null,excluded:[...exclusionIntent]};closePk();fiche(p.id);const photoBlock=[...document.querySelectorAll("#sheet .blk .lab")].find(el=>el.textContent.trim()==="📷 Photos");photoBlock?.scrollIntoView({block:"start",behavior:"instant"})}}
+    const retry=put(out,"button","Réessayer après vérification");retry.type="button";retry.className="btn";retry.onclick=()=>{if(current())void remGuestCompletePdfOpen(selection,true,exclusionIntent)};
+    return null;
+   }
    const merged={};
    for(const p of patients){
     const legacy=(EXTRA[p.id]||[]).filter(x=>x&&x.ok&&(!x.c||x.c==="acces"));
@@ -3338,7 +3382,7 @@ async function remGuestCompletePdfOpen(selection=null){
    return JSON.stringify(freshSource)===JSON.stringify(source);
   };
   await ui.mountPassationFileExport(filePane,{packet,valid:current,partial:false,validateFresh});
- }catch(e){if(pane.isConnected){pane.textContent=(e?.message||"Passation indisponible.")+" Rien n’a été envoyé ni supprimé.";const retry=put(pane,"button","Réessayer");retry.type="button";retry.addEventListener("click",()=>{if(stillOpen())void remGuestCompletePdfOpen(selection)})}}
+ }catch(e){if(pane.isConnected){pane.textContent=(e?.message||"Passation indisponible.")+" Rien n’a été envoyé ni supprimé.";const retry=put(pane,"button","Réessayer");retry.type="button";retry.addEventListener("click",()=>{if(stillOpen())void remGuestCompletePdfOpen(selection,false,excludedIds)})}}
 }
 function remStat(r){const R=mkPer(r.a,r.z);let tot=0,vu=0;R.forEach(d=>{const L=list(d);tot+=L.length;vu+=st.get("done_"+d,[]).filter(id=>L.some(p=>p.id===id)).length});return{tot,vu,st:r.z<TODAY?"fini":r.a>TODAY?"à venir":"en cours"}}
 function viewRem(){const S=REMPS.map((r,i)=>[r,i]).sort((x,y)=>x[0].a<y[0].a?1:-1);
