@@ -408,7 +408,7 @@ body{min-height:100vh}
 
 /* Big Cthu dark shell */
 [data-theme=lagon],[data-theme=nuit]{--bg:#100e22;--bg2:#16132a;--card:#211b36;--ink:#f7f2ff;--mut:#c1b6d7;--acc:#a78bfa;--acc-ink:#130d26;--soft:#33264c;--line:#54476f;--hdr:linear-gradient(135deg,#211b36,#0e4649);--hdr-ink:#f7f2ff;--tl:#594a72}
-body.tournee-locked>:not(#tour-security-gate):not(script){display:none!important}
+body.tournee-locked>:not(#tour-security-gate):not(#tour-guest-file-open):not(script){display:none!important}
 body.tournee-checking #tour-security-gate{visibility:hidden}
 #tour-security-gate[hidden]{display:none!important}
 body:not(.tournee-locked) #tour-security-gate:not([hidden]){position:fixed;inset:12px;z-index:10003;overflow:auto;max-height:calc(100dvh - 24px);box-shadow:0 0 0 9999px #000b}
@@ -3024,11 +3024,99 @@ async function remGuestPreviewOpen(){
  }catch(_){if(pane.isConnected)pane.textContent="Lien indisponible. Aucune donnée n’a été partagée."}
 }
 function importPassationLink(){return import("./tournee-passation-scope-v4.js")}
+function importPassationFileUi(){return import("./tournee-passation-file-ui.mjs")}
+async function remGuestCompletePdfOpen(){
+ const record=REMPS[RSEL], dates=remLinkDays(record);
+ const blocage= !dates?"Choisis un remplacement de 1 à 14 jours."
+  :CFG.ref?"Ce lien ne peut être créé que depuis ta Tournée titulaire."
+  :secureConflictDetected?"Conflit de sauvegarde : ne ferme pas la page et ne supprime rien. Vérifie le bandeau de sauvegarde avant de créer un lien."
+  :!secureBooted||!secureKey?"Le coffre de la Tournée n’est pas disponible. Vérifie que tu es bien dans ta Tournée titulaire déverrouillée. Ne réinitialise rien."
+  :"";
+ if(blocage){
+  const host=document.getElementById("pki");
+  host.innerHTML='<div class="grab"></div><h3 id="rem-preview-title" tabindex="-1">Lien remplaçant indisponible</h3><div id="rem-guest-content" role="alert"></div><button type="button" class="btn ghost" onclick="closePk()">Fermer</button>';
+  document.getElementById("rem-guest-content").textContent=blocage+" Aucun lien n’a été créé.";
+  document.getElementById("pk").classList.add("on");
+  document.getElementById("rem-preview-title").focus();
+  return;
+ }
+ const generation=secureGen, key=secureKey;
+ const host=document.getElementById("pki");
+ host.innerHTML='<div class="grab"></div><h3 id="rem-preview-title" tabindex="-1">Passation remplaçant</h3><div id="rem-guest-content"></div><button type="button" class="btn ghost" onclick="closePk()">Fermer</button>';
+ document.getElementById("pk").classList.add("on");
+ document.getElementById("rem-preview-title").focus();
+ const pane=document.getElementById("rem-guest-content");
+ const stillOpen=()=>pane.isConnected&&secureBooted&&secureKey===key&&!secureConflictDetected&&secureGen===generation&&REMPS[RSEL]===record;
+ const put=(parent,tag,content)=>{const node=document.createElement(tag);node.textContent=content;parent.append(node);return node};
+ try{
+  tqWeeks(true);
+  tourCommandReadRules();
+  const on={}, ids=new Set();
+  for(const d of dates){on[d]=list(d,true).map(p=>p.id);on[d].forEach(id=>ids.add(id))}
+  const patients=P.filter(p=>ids.has(p.id));
+  const fmt=d=>DT(d).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
+  const span=dates.length===1?fmt(dates[0]):fmt(dates[0])+" → "+fmt(dates[dates.length-1]);
+  const who=record.qui||"Ton remplaçant";
+  put(pane,"p",who+" verra ta Tournée du "+span+" en lecture seule : "+patients.length+" patient"+(patients.length>1?"s":"")+", fiches complètes (accès, soins, contacts, traitements, notes, ordonnances en cours). Pas la facturation, ni les autres jours, ni les autres patients. Ne transmets le dossier qu’au professionnel autorisé par un canal sécurisé." ).className="sub";
+  put(pane,"p","Un lien ordinaire ne peut pas contenir toutes les photos en sécurité. Prépare ici un document unique à ouvrir directement dans la messagerie professionnelle sécurisée ou un dossier chiffré à code séparé. Aucun envoi automatique.").className="warnbox";
+  const status=put(pane,"p","");status.setAttribute("role","status");status.className="sub";
+  const out=put(pane,"div","");
+  const filePane=put(pane,"section","");filePane.className="blk";filePane.hidden=true;
+  const current=()=>{
+   const ok=stillOpen();
+   if(!ok&&pane.isConnected){out.replaceChildren();filePane.replaceChildren();filePane.hidden=true;status.textContent="La Tournée ou le remplacement a changé. Aucun lien utilisable ici : ferme cette fenêtre et recommence après avoir vérifié la sauvegarde."}
+   return ok;
+  };
+  const prepare=async()=>{
+   const inv=await remGuestReadLocalPhotos(patients,key,current);
+   if(!current())return null;
+   if(inv.etat!=="ok"||inv.illisibles||inv.nonProuvees)throw Error("Inventaire incomplet : "+(inv.illisibles||0)+" photo(s) illisible(s), "+(inv.nonProuvees||0)+" sans association prouvée. Vérifie le coffre ; aucun document partiel créé.");
+   const merged={};
+   for(const p of patients){
+    const legacy=(EXTRA[p.id]||[]).filter(x=>x&&x.ok&&(!x.c||x.c==="acces"));
+    // Legacy images may be used only when already local valid JPEG, no external fetch.
+    if(legacy.some(x=>typeof x.u!=="string"||!x.u.startsWith("data:image/jpeg;base64,")))throw Error("Une ancienne photo d’accès n’est pas disponible localement en JPEG. Vérifie sa fiche ; aucun document créé.");
+    const all=[...new Set([...(inv.map.get(p.id)||[]),...legacy.sort((a,b)=>b.at-a.at).map(x=>x.u)])];
+    if(all.length>12)throw Error("Plus de 12 photos sur une fiche : aucune photo supprimée, aucun dossier créé. Réduis le périmètre ou vérifie la fiche.");
+    if(all.some(u=>typeof u!=="string"||!u.startsWith("data:image/jpeg;base64,")))throw Error("Une photo est illisible. Aucun document créé.");
+    if(all.length)merged[p.id]=all;
+   }
+   return merged;
+  };
+  status.textContent="Vérification de toutes les photos de la période…";
+  const first=await prepare();if(!first||!current())return;
+  const {pickState,pickPatient,defaultExpiry,checkPassation}=await importPassationLink();
+  const source={};for(const k of TOUR_STORE.keys())if(k.startsWith("tidel_"))source[k]=TOUR_STORE.getItem(k);
+  const state=pickState(source,dates,[...ids]);
+  for(const d of dates)state["tidel_ord_"+d]=JSON.stringify(on[d]);
+  const careOn=(p,d)=>cyk(p,d)==="gr"&&p.soinsG?p.soinsG:(p.soins||"");
+  state.tidel_Pl=JSON.stringify(patients.map(p=>{const byDay={};for(const d of dates)if(on[d].includes(p.id))byDay[d]=careOn(p,d);return pickPatient(p,byDay)}));
+  const ordos=st.get("ordos",[]);state.tidel_ordos=JSON.stringify(Array.isArray(ordos)?ordos.filter(o=>o&&ids.has(o.pid)&&!o.done):[]);
+  if(record.qui)state.tidel_who=JSON.stringify(String(record.qui).slice(0,40));
+  const exp=defaultExpiry(dates[dates.length-1]);
+  // Re-read and compare before any export: source changes cannot produce stale partial packet.
+  const second=await prepare();if(!second||!current())return;
+  if(JSON.stringify(first)!==JSON.stringify(second))throw Error("Les photos ont changé pendant la préparation. Aucun dossier créé ; réessaie.");
+  const packet={version:3,days:dates,exp,on,state,photos:second};checkPassation(packet);
+  const ui=await importPassationFileUi();if(!current())return;
+  const count=Object.values(second).reduce((n,L)=>n+L.length,0);
+  status.textContent="✓ Inventaire vérifié · "+patients.length+" fiche(s) · "+count+" photo(s). Aucun lien au porteur généré. Aucun envoi effectué.";
+  filePane.hidden=false;
+  const validateFresh=async()=>{
+   if(!current())return false;
+   const fresh=await prepare();
+   if(!fresh||!current()||JSON.stringify(fresh)!==JSON.stringify(second))return false;
+   const freshSource={};for(const k of TOUR_STORE.keys())if(k.startsWith("tidel_"))freshSource[k]=TOUR_STORE.getItem(k);
+   return JSON.stringify(freshSource)===JSON.stringify(source);
+  };
+  await ui.mountPassationFileExport(filePane,{packet,valid:current,partial:false,validateFresh});
+ }catch(e){if(pane.isConnected){pane.textContent=(e?.message||"Passation indisponible.")+" Rien n’a été envoyé ni supprimé.";const retry=put(pane,"button","Réessayer");retry.type="button";retry.addEventListener("click",()=>{if(stillOpen())void remGuestCompletePdfOpen()})}}
+}
 function remStat(r){const R=mkPer(r.a,r.z);let tot=0,vu=0;R.forEach(d=>{const L=list(d);tot+=L.length;vu+=st.get("done_"+d,[]).filter(id=>L.some(p=>p.id===id)).length});return{tot,vu,st:r.z<TODAY?"fini":r.a>TODAY?"à venir":"en cours"}}
 function viewRem(){const S=REMPS.map((r,i)=>[r,i]).sort((x,y)=>x[0].a<y[0].a?1:-1);
  return `${S.map(([r,i])=>{const s=remStat(r),pc=s.tot?Math.round(s.vu/s.tot*100):0;return `<button class="rc ${i===RSEL?"on":""}" onclick="useRem(${i});render()"><div class="rch"><b>${remLabel(r)}</b><span class="ob ${s.st==="en cours"?"ok":s.st==="à venir"?"due":""}">${s.st}</span></div><div class="sub">${r.qui?"Remplaçant(e) : "+esc(r.qui)+" · ":""}${mkPer(r.a,r.z).length} jours · ${s.vu}/${s.tot} passages validés</div><div class="svb" style="margin-top:6px"><i class="ok" style="width:${pc}%"></i></div></button>`}).join("")}
  ${EDIT||!CFG.ref?`<details class="hst blk"><summary>＋ Nouveau remplacement</summary><label class="fl">Premier jour<input type="date" id="ra"></label><label class="fl">Dernier jour<input type="date" id="rz"></label><label class="fl">Remplaçant(e)<input type="search" id="rq" placeholder="Prénom"></label><button class="btn" onclick="remAdd()">Créer</button></details>`:""}
- ${REMPS[RSEL]?`<div class="grp">Remplacement sélectionné · ${remLabel(REMPS[RSEL])}</div><div class="acts" style="margin-bottom:12px"><button class="btn" onclick="day=PER[0];document.querySelector('[data-t=tour]').click()">Voir la tournée du ${short(PER[0])}</button>${remPreviewDays(REMPS[RSEL])?`<button type="button" class="btn ghost" onclick="remPreviewOpen()">Vérifier la semaine · aperçu privé</button>`:""}${!CFG.ref&&remLinkDays(REMPS[RSEL])?`<button type="button" class="btn" onclick="remGuestPreviewOpen()">🔗 Générer un lien remplaçant</button>`:""}${!CFG.ref&&remEditable(REMPS[RSEL],TODAY)?`<button type="button" class="btn ghost" onclick="remEditOpen()">Modifier les dates</button>`:""}${!CFG.ref?`<button type="button" class="btn ghost" onclick="remDelOpen()">Supprimer le remplacement</button>`:EDIT&&REMPS.length>1?`<button class="btn ghost" id="rdel" onclick="remDel(this)">Supprimer</button>`:""}</div>${suivi()}${viewPlan()}<div class="blk"><div class="lab">Jours particuliers · ${perLabel()}</div>${P.filter(p=>perDays(p).length<PER.length).map(p=>`<div style="margin:7px 0;display:flex;justify-content:space-between;gap:10px"><b>${p.n}</b><span class="sub" style="text-align:right">${perDays(p).map(short).join(", ")||"aucun passage"}</span></div>`).join("")}</div>${statsBlock()}`:""}
+ ${REMPS[RSEL]?`<div class="grp">Remplacement sélectionné · ${remLabel(REMPS[RSEL])}</div><div class="acts" style="margin-bottom:12px"><button class="btn" onclick="day=PER[0];document.querySelector('[data-t=tour]').click()">Voir la tournée du ${short(PER[0])}</button>${remPreviewDays(REMPS[RSEL])?`<button type="button" class="btn ghost" onclick="remPreviewOpen()">Vérifier la semaine · aperçu privé</button>`:""}${!CFG.ref&&remLinkDays(REMPS[RSEL])?`<button type="button" class="btn" onclick="remGuestPreviewOpen()">🔗 Générer un lien remplaçant</button><button type="button" class="btn ghost" onclick="remGuestCompletePdfOpen()">📄 Semaine complète (PDF à transmettre en messagerie santé)</button><p class="sub" style="width:100%">Le lien historique peut ne pas inclure toutes les photos ; ne l’utilise pas pour transmettre des secrets d’accès. Le PDF complet est destiné uniquement à la messagerie professionnelle sécurisée.</p>`:""}${!CFG.ref&&remEditable(REMPS[RSEL],TODAY)?`<button type="button" class="btn ghost" onclick="remEditOpen()">Modifier les dates</button>`:""}${!CFG.ref?`<button type="button" class="btn ghost" onclick="remDelOpen()">Supprimer le remplacement</button>`:EDIT&&REMPS.length>1?`<button class="btn ghost" id="rdel" onclick="remDel(this)">Supprimer</button>`:""}</div>${suivi()}${viewPlan()}<div class="blk"><div class="lab">Jours particuliers · ${perLabel()}</div>${P.filter(p=>perDays(p).length<PER.length).map(p=>`<div style="margin:7px 0;display:flex;justify-content:space-between;gap:10px"><b>${p.n}</b><span class="sub" style="text-align:right">${perDays(p).map(short).join(", ")||"aucun passage"}</span></div>`).join("")}</div>${statsBlock()}`:""}
  ${ARCH.length?`<div class="grp">Anciennes archives</div>${ARCH.map(a=>`<button class="li" onclick="showArch('${a.id}')"><span class="av">📁</span><span class="x"><div><b>${perOf(a)}</b></div></span><span class="ar">›</span></button>`).join("")}`:""}`}
 async function remSave(msg){st.set("remps",REMPS);if(CFG.ref)await cfgSave(msg);else toast(msg)}
 async function remAdd(){const a=document.getElementById("ra").value,z=document.getElementById("rz").value,q=document.getElementById("rq").value.trim();if(!a||!z||z<a){toast("Vérifie les dates");return}REMPS=REMPS.concat({a,z,qui:q});useRem(REMPS.length-1);await remSave("Remplacement créé");render()}
@@ -3378,7 +3466,7 @@ function localPhotoManage(p){
 }
 try{tqEnsureLocalPhotos()}catch(_){}
 function shrink(file,max,q){max=max||1000;q=q||.72;return new Promise((ok,ko)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):ko(),"image/jpeg",q)};img.onerror=ko;img.src=u})}
-function photoAdd(p){return ASSETS&&PHREF?`<button class="btn ghost upl" onclick="PNOTE='';photoPick('${p.id}')">📷 Ajouter une photo ou un document</button>`:tqLocalPhotosUsable()?`<div class="acts"><label class="btn upl" style="flex:1;justify-content:center">📷 Prendre<input type="file" accept="image/*" capture="environment" hidden onchange="addLocalPhotos('${p.id}',this)"></label><label class="btn ghost upl" style="flex:1;justify-content:center">🖼 Galerie<input type="file" accept="image/*" multiple hidden onchange="addLocalPhotos('${p.id}',this)"></label></div><div class="sub" style="margin-top:6px">Nouvelles photos vérifiées, gardées chiffrées sur ce téléphone (12 max). Elles sont proposées automatiquement dans le lien remplaçant. Les anciennes photos sans association prouvée restent locales ; tu peux choisir des photos explicitement pour le lien. Les photos déjà validées via partage restent proposées.</div>`:`<div class="sub">Ajout de photos : disponible depuis le lien de l'appli.</div>`}
+function photoAdd(p){return ASSETS&&PHREF?`<button class="btn ghost upl" onclick="PNOTE='';photoPick('${p.id}')">📷 Ajouter une photo ou un document</button>`:tqLocalPhotosUsable()?`<div class="acts"><label class="btn upl" style="flex:1;justify-content:center">📷 Prendre<input type="file" accept="image/*" capture="environment" hidden onchange="addLocalPhotos('${p.id}',this)"></label><label class="btn ghost upl" style="flex:1;justify-content:center">🖼 Galerie<input type="file" accept="image/*" multiple hidden onchange="addLocalPhotos('${p.id}',this)"></label></div><div class="sub" style="margin-top:6px">Nouvelles photos d’accès et de lieux, gardées chiffrées sur ce téléphone (12 max). Elles sont proposées automatiquement dans le lien remplaçant et le dossier chiffré. Ne photographie pas une plaie ou un dossier médical avec cette rubrique. Les anciennes photos sans association prouvée restent locales ; tu peux choisir des photos explicitement pour le lien. Les photos déjà validées via partage restent proposées.</div>`:`<div class="sub">Ajout de photos : disponible depuis le lien de l'appli.</div>`}
 function photoPick(pid,c){if(c)PC=c;const p=P.find(x=>x.id===pid);document.getElementById("pki").innerHTML=`<div class="grab"></div><h3>Photo · ${esc(p.n.split(" ")[0])}</h3><div class="chips" style="flex-wrap:wrap;padding-bottom:8px">${PCAT.map(([k,e,l])=>`<button class="chip ${PC===k?"on":""}" style="flex:1 1 45%;padding:11px 0;flex-direction:row;gap:6px;justify-content:center" onclick="photoPick('${pid}','${k}')">${e} ${l}</button>`).join("")}</div>
  <label class="fl">${PC==="soin"?"Localisation et dimensions":"Légende (facultatif)"}<input type="search" id="phn" value="${esc(PNOTE)}" oninput="PNOTE=this.value" placeholder="${PC==="soin"?"Ex. talon droit, 3×2 cm, fibrine":PC==="doc"?"Ex. CR d'hospitalisation, ordonnance":"Ex. matériel, environnement"}"></label>
  <div class="acts" style="margin-top:10px"><label class="btn upl" style="flex:1;justify-content:center">📷 Prendre<input type="file" accept="image/*" capture="environment" hidden onchange="addPhoto('${pid}',this)"></label><label class="btn ghost upl" style="flex:1;justify-content:center">🖼 Galerie<input type="file" accept="image/*" multiple hidden onchange="addPhoto('${pid}',this)"></label></div>
@@ -4506,6 +4594,8 @@ function tourneeGuestFragment(){
 function tourneeGuestStop(message,withPaste){
  try{sessionStorage.removeItem(GUEST_TAB_KEY)}catch(e){}
  secureState=Object.create(null);
+ // Best effort: release the active guest dossier after closing/expiry, never touch a titular vault.
+ if(window.TOURNEE_GUEST_MODE){try{for(const k of Object.keys(window.TOURNEE_GUEST?.photos||{}))delete window.TOURNEE_GUEST.photos[k];if(typeof P!=='undefined')P=[];if(typeof PH!=='undefined')for(const k of Object.keys(PH))delete PH[k]}catch(_){}}
  const box=document.createElement('main');box.className='tournee-guest-stop';
  const title=document.createElement('h1');title.textContent='Tournée · passation';
  const text=document.createElement('p');text.textContent=message;
@@ -4608,8 +4698,25 @@ document.addEventListener('freeze',saveIfPending);
 window.addEventListener('blur',saveIfPending);
 window.addEventListener('pageshow',resumeTournee);
 window.addEventListener('focus',resumeTournee);
+async function tourneeGuestOpenFile(){
+ window.TOURNEE_GUEST_MODE=true;
+ document.body.classList.add('tournee-guest');
+ try{sessionStorage.removeItem(GUEST_TAB_KEY)}catch(_){}
+ const host=document.createElement('main');host.className='tournee-guest-stop';host.id='tour-guest-file-open';
+ host.style.cssText='position:fixed;inset:0;max-width:none;overflow:auto;z-index:99999;background:#f7faf9;color:#152523';
+ document.body.append(host);
+ try{
+  const {mountPassationFileOpen}=await import('./tournee-passation-file-ui.mjs');
+  mountPassationFileOpen(host,{onOpen:g=>{
+   // Code and payload stay in memory only. Reopening/reload requires the file and separate code.
+   host.remove();
+   try{tourneeGuestStart(g);const exp=g.exp;setTimeout(()=>{if(window.TOURNEE_GUEST?.exp===exp&&Date.now()>=exp)tourneeGuestStop(GUEST_EXPIRED)},Math.max(1,exp-Date.now()+1))}catch(_){tourneeGuestStop('Dossier non ouvert. Aucun coffre local modifié.')}
+  }});
+ }catch(_){host.textContent='Dossier chiffré indisponible. Recharge la page en ligne. Aucun coffre local ouvert.'}
+}
 const guestFragment=typeof tourneeGuestFragment==='function'?tourneeGuestFragment():null;
-if(guestFragment)tourneeGuestBoot(guestFragment);
+if(typeof location!=='undefined'&&typeof URLSearchParams==='function'&&new URLSearchParams(location.search).get('passation-fichier')==='1')tourneeGuestOpenFile();
+else if(guestFragment)tourneeGuestBoot(guestFragment);
 else autoOpenTournee().then(opened=>{if(opened&&location.hash==='#import-json')openTourRecovery();});
 </script>
 </body>
