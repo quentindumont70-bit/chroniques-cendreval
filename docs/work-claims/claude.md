@@ -124,5 +124,5 @@ Branche : `claude/project-thread-2nc4ir`. Périmètre : `big-cthu-beta/tournee-p
 `tournee-rejoindre.html`, `tournee.webmanifest`, leurs tests, `docs/TOURNEE-PARTAGE.md`, et les points d'accroche dans
 `tournee-complete.html` et `sw.js` (cache v405). Les clés de stockage existantes sont conservées.
 
-Prototype séparé (30 décembre, non publié) : `prototypes/tournee-consultation/`, `tests/tournee-consultation*`,
-`tests/tournee-existant-lecture-browser.cjs`, `.github/workflows/tournee-consultation.yml`. Aucun fichier de l'appli modifié.
+Lecture seule (30 décembre) : `big-cthu-beta/tournee-lecture*`, `tests/tournee-lecture*`, `tests/tournee-existant-lecture-browser.cjs`,
+`docs/TOURNEE-LECTURE.md`, bouton dans Remplas (`tournee-complete.html`), `sw.js` (cache v409).

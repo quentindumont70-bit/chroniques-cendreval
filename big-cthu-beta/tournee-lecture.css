@@ -3,9 +3,9 @@
 *{box-sizing:border-box}[hidden]{display:none!important}
 html,body{height:100%;margin:0}body{display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font:17px/1.45 system-ui,sans-serif}
 header{padding:max(10px,env(safe-area-inset-top)) 14px 10px;background:var(--card);border-bottom:1px solid var(--line);display:grid;gap:8px}
-#age{margin:0;font-weight:700}#age.old{background:var(--warn);color:var(--warnfg);padding:8px 10px;border-radius:10px}
+#age{margin:0;font-weight:700}#miss{margin:0}#age.old,#miss{background:var(--warn);color:var(--warnfg);padding:8px 10px;border-radius:10px}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 auto}
-button,.pick{min-height:46px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);font:inherit;font-weight:700;text-align:center;cursor:pointer}
+button,.pick{min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);font:inherit;font-weight:700;text-align:center;cursor:pointer}
 .main{background:var(--main);border-color:var(--main);color:#fff}button[aria-pressed=true]{border-color:var(--main);box-shadow:inset 0 0 0 1px var(--main)}
 .pick input{position:absolute;opacity:0;width:1px;height:1px}.pick:focus-within{outline:3px solid var(--main);outline-offset:2px}
 main{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column}iframe{flex:1;width:100%;border:0;display:block}

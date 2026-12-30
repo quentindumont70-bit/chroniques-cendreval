@@ -1,8 +1,8 @@
-name: Prototype consultation (patients fictifs)
+name: Tournée en lecture seule (patients fictifs)
 on:
   push:
     branches: ['claude/project-thread-2nc4ir']
-    paths: ['prototypes/tournee-consultation/**', 'tests/tournee-consultation*', 'tests/tournee-existant-lecture-browser.cjs', '.github/workflows/tournee-consultation.yml']
+    paths: ['big-cthu-beta/tournee-lecture*', 'big-cthu-beta/tournee-passation*', 'tests/tournee-lecture*', 'tests/tournee-existant-lecture-browser.cjs', '.github/workflows/tournee-lecture.yml']
 permissions:
   contents: read
 jobs:
@@ -19,9 +19,9 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-save --no-package-lock --prefix /tmp/pw playwright@1.57 && cd /tmp/pw && npx playwright install --with-deps ${{ matrix.moteur }}
-      - run: node --test tests/tournee-consultation.test.mjs
+      - run: node --test tests/tournee-lecture.test.mjs
       - run: node tests/tournee-existant-lecture-browser.cjs
         env: {NODE_PATH: /tmp/pw/node_modules, MOTEUR: '${{ matrix.moteur }}'}
       - if: always()
-        run: node tests/tournee-consultation-browser.cjs
+        run: node tests/tournee-lecture-browser.cjs
         env: {NODE_PATH: /tmp/pw/node_modules, MOTEUR: '${{ matrix.moteur }}'}

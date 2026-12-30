@@ -153,7 +153,7 @@ test("photo sans association et inventaire changeant : arrêt complet, aucun doc
  }finally{remGuestReadLocalPhotos=saved}
 });
 
-test("legacy reader/generator source retained; primary UI now PDF",()=>{const a=source.indexOf("async function remGuestPreviewOpen()"),b=source.indexOf("function importPassationLink()",a);assert.equal(createHash("sha256").update(source.slice(a,b)).digest("hex"),"5317e0533fa311f67e2267c0336997d638a35a87655ed21bf0242f2e22b6a592");assert(!source.includes('onclick="remGuestPreviewOpen()">🔗 Générer un lien remplaçant'));assert(source.includes('onclick="remGuestCompletePdfOpen()">📄 Générer le PDF remplaçant'));assert(source.includes('Période de 1 à 14 jours'));});
+test("legacy reader/generator source retained; PDF first, link kept",()=>{const a=source.indexOf("async function remGuestPreviewOpen()"),b=source.indexOf("function importPassationLink()",a);assert.equal(createHash("sha256").update(source.slice(a,b)).digest("hex"),"5317e0533fa311f67e2267c0336997d638a35a87655ed21bf0242f2e22b6a592");assert(source.includes('onclick="remGuestPreviewOpen()">🔗 Générer un lien remplaçant'));assert(source.includes('onclick="remGuestCompletePdfOpen()">📄 Générer le PDF remplaçant'));assert(source.includes('Période de 1 à 14 jours'));});
 
 test("same-day and 2–3 day PDF subset, exact passage bounds, period unchanged; invalid and >14 refused",async()=>{
  const prev=remLinkDays,oldRecord=records[0],oldList=list;const iso=d=>d.toISOString().slice(0,10),addD=(d,n)=>iso(new Date(DT(d).valueOf()+n*86400000)),mkPer=(a,z)=>{const arr=[];for(let d=a;d<=z;d=addD(d,1))arr.push(d);return arr};
