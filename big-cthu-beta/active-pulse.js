@@ -67,7 +67,7 @@ function collect(expanded=false,limit=8,kind='all',term='',pinned=[],scope=null)
  const near=[nearDate.getFullYear(),String(nearDate.getMonth()+1).padStart(2,'0'),String(nearDate.getDate()).padStart(2,'0')].join('-');
  const results=[],pinnedItems=[],summaryItems=[],dailyGroups={today:[],late:[],future:[],undated:[],captures:[]};
  let warnings=0,total=0,compactVisible=0,urgentCompact=0,urgentTotal=0;
- const counts={},matchCounts={};
+ const counts={},matchCounts={},compactDay={agenda:null,priority:null,late:0,agendaError:false,priorityError:false};
  const isActive=(source,item)=>(source.kind==='Maison'||source.kind==='Musique')&&item.status==='doing'||source.kind==='Musique'&&item.status==='active';
  const period=(source,item)=>{
   if(source.kind==='Priorités')return 'today';
@@ -83,7 +83,7 @@ function collect(expanded=false,limit=8,kind='all',term='',pinned=[],scope=null)
  for(const source of SOURCES){
   if(scope&&!scope.kinds.has(source.kind))continue;
   const {rows,bad}=read(source.key);
-  if(bad){warnings++;continue}
+  if(bad){warnings++;if(source.kind==='Agenda')compactDay.agendaError=true;if(source.kind==='Priorités')compactDay.priorityError=true;continue}
   let selected=[];
   if(source.kind==='Stock')selected=rows.filter(x=>x&&typeof x.name==='string'&&x.name.trim()&&x.name.length<=90&&validDate(x.date)&&x.date<=stop&&['DLC','DDM'].includes(x.kind)&&(x.kind==='DLC'||x.date>=oldestDDM)).sort((a,b)=>(a.kind==='DLC'?0:1)-(b.kind==='DLC'?0:1)||a.date.localeCompare(b.date)).map(x=>({id:typeof x.id==='string'&&x.id.length>0&&x.id.length<=120?x.id:'',title:x.name,date:x.date,rank:x.kind==='DLC'?(x.date<=today?0:x.date<=near?1:5):8,next:x.kind+' · '+(x.date<today?(x.kind==='DLC'?'Date limite dépassée : ':'DDM dépassée, qualité à vérifier : '):'Échéance : ')+x.date}));
   if(source.kind==='Agenda')selected=rows.filter(x=>x&&typeof x.title==='string'&&x.title.trim()&&x.title.length<=120&&validDate(x.date)&&x.date>=today&&x.date<=stop&&(!x.time||/^([01]\d|2[0-3]):[0-5]\d$/.test(x.time))&&(x.date>today||!x.time||x.time>=clock)).sort((a,b)=>(a.date+' '+(a.time||'00:00')).localeCompare(b.date+' '+(b.time||'00:00'))).map(x=>({id:typeof x.id==='string'&&x.id.length>0&&x.id.length<=120?x.id:'',title:x.title,date:x.date,rank:x.date===today?1:4,next:'Le '+x.date+(x.time?' · '+x.time:'')}));
@@ -98,6 +98,9 @@ function collect(expanded=false,limit=8,kind='all',term='',pinned=[],scope=null)
   if(source.kind==='Musique')selected=rows.filter(x=>x&&x.mode==='musique'&&['active','planned'].includes(x.status)&&typeof x.title==='string'&&x.title.trim()&&x.title.length<=140) .sort((a,b)=>(a.status==='active'?0:1)-(b.status==='active'?0:1)||String(b.date||'').localeCompare(String(a.date||''))).map(x=>({id:typeof x.id==='string'&&x.id.length>0&&x.id.length<=120?x.id:'',title:x.title,status:x.status,rank:x.status==='active'?5:7,next:typeof x.note==='string'?x.note.slice(0,180):''}));
   if(source.kind==='Jeux')selected=rows.filter(x=>x&&x.done===false&&typeof x.game==='string'&&x.game.length<=60&&typeof x.text==='string'&&x.text.trim()&&x.text.length<=180).map(x=>({id:typeof x.id==='string'&&x.id.length>0&&x.id.length<=80?x.id:'',title:x.game,rank:9,next:x.text}));
   counts[source.kind]=selected.length;
+  if(source.kind==='Agenda')compactDay.agenda={today:selected.filter(x=>x.date===today).length,next:selected[0]||null};
+  if(source.kind==='Priorités')compactDay.priority={count:selected.length,next:selected[0]||null};
+  compactDay.late+=selected.filter(item=>period(source,item)==='late').length;
   activeTotal+=selected.filter(item=>isActive(source,item)).length;
   todayTotal+=selected.filter(item=>['late','today'].includes(period(source,item))).length;
   weekTotal+=selected.filter(item=>['late','today','week'].includes(period(source,item))).length;
@@ -138,7 +141,7 @@ function collect(expanded=false,limit=8,kind='all',term='',pinned=[],scope=null)
  if(scope?.kinds.has('Stock')){const shop=shoppingDigest();if(shop.bad)warnings++;else if(shop.remaining>0)dailyGroups.undated.unshift({kind:'Courses',title:'Reprendre mes courses',next:shop.remaining+' restant(s) · '+shop.checked+' / '+shop.total+' cochés',url:'./kitchen.html#courses',rank:4,timeGroup:'undated'})}
  if(scope?.sport){const sport=sportDigest();if(sport.bad)warnings++;else if(sport.card)dailyGroups.undated.unshift(sport.card)}
  for(const group of ['today','late','future'])dailyGroups[group].sort((a,b)=>Number(!!a.passed)-Number(!!b.passed)||String(a.date||a.due||'').localeCompare(String(b.date||b.due||''))||String(a.time||'99:99').localeCompare(String(b.time||'99:99'))||a.rank-b.rank);
- return {dailyGroups,summaryItems:summaryItems.sort((a,b)=>a.rank-b.rank).slice(0,2),items:results.sort((a,b)=>a.rank-b.rank),pinnedItems:pinnedItems.sort((a,b)=>(a.rank<=2?0:1)-(b.rank<=2?0:1)||a.rank-b.rank),warnings,total,compactVisible,counts,urgentCompact,matchCounts,matchedTotal,matchedCompact,matchedUrgent,matchedUrgentCompact,matchedToday,matchedWeek,matchedUndated,compactToday,compactWeek,compactUndated,matchedActive,compactActive};
+ return {compactDay,dailyGroups,summaryItems:summaryItems.sort((a,b)=>a.rank-b.rank).slice(0,2),items:results.sort((a,b)=>a.rank-b.rank),pinnedItems:pinnedItems.sort((a,b)=>(a.rank<=2?0:1)-(b.rank<=2?0:1)||a.rank-b.rank),warnings,total,compactVisible,counts,urgentCompact,matchCounts,matchedTotal,matchedCompact,matchedUrgent,matchedUrgentCompact,matchedToday,matchedWeek,matchedUndated,compactToday,compactWeek,compactUndated,matchedActive,compactActive};
 }
 function node(tag,text,className){
  const x=document.createElement(tag);
@@ -184,8 +187,14 @@ function render(){
  const scope=scopedKinds();
  if(scope&&SOURCES.some(source=>source.kind===selectedKind)&&!scope.kinds.has(selectedKind)){selectedKind='all';expanded=false;pageSize=8}
  const pinState=scope?{...allPins,ids:allPins.ids.filter(reference=>scope.kinds.has(String(reference).split(':')[0]))}:allPins;
- const {dailyGroups,items,pinnedItems,warnings,total,compactVisible,counts,urgentCompact,matchCounts,matchedTotal,matchedCompact,matchedUrgent,matchedUrgentCompact,matchedToday,matchedWeek,matchedUndated,compactToday,compactWeek,compactUndated,matchedActive,compactActive}=collect(expanded,pageSize,selectedKind,searchTerm,pinState.ids,scope);
+ const {compactDay,dailyGroups,items,pinnedItems,warnings,total,compactVisible,counts,urgentCompact,matchCounts,matchedTotal,matchedCompact,matchedUrgent,matchedUrgentCompact,matchedToday,matchedWeek,matchedUndated,compactToday,compactWeek,compactUndated,matchedActive,compactActive}=collect(expanded,pageSize,selectedKind,searchTerm,pinState.ids,scope);
  renderLocalNow(scope,dailyGroups,counts.Priorités||0,warnings);
+ // Compact home projection from the existing action pass; no extra storage read or new state.
+ const dayDate=$('compactDayDate');if(dayDate){const date=new Date();dayDate.textContent=new Intl.DateTimeFormat('fr-FR',{weekday:'short',day:'numeric',month:'short',timeZone:'Europe/Paris'}).format(date);}
+ const agendaBox=$('compactAgenda');if(agendaBox){agendaBox.hidden=!!scope&&!scope.kinds.has('Agenda');const a=compactDay.agenda;$('compactAgendaCount').textContent=compactDay.agendaError?'À vérifier':a?a.today+' RDV restant(s) aujourd’hui':'—';$('compactAgendaNext').textContent=a?.next?(a.next.next||'')+' · '+a.next.title:'';}
+ if($('compactPriorityCount')){$('compactPriorityCount').textContent=compactDay.priorityError?'À vérifier':compactDay.priority?compactDay.priority.count+' à faire':'—';$('compactPriorityNext').textContent=compactDay.priority?.next?.title||'';}
+ if($('compactActionCount')){$('compactActionCount').textContent=compactDay.late+' en retard · '+total+' à reprendre';$('compactActionDetail').textContent=scope?.unknown?'Choix des outils illisible.':warnings?'Certaines données sont illisibles.':total?'Voir les actions locales':'Aucun rappel local repéré';}
+
  const visible=(selectedKind==='all'?items:selectedKind==='Urgentes'?items.filter(item=>item.rank<=2):selectedKind==='Aujourd’hui'?items.filter(item=>['late','today'].includes(item.timeGroup)):selectedKind==='Semaine'?items.filter(item=>['late','today','week'].includes(item.timeGroup)):selectedKind==='Sans date'?items.filter(item=>item.timeGroup==='undated'):selectedKind==='Actifs'?items.filter(item=>['Maison','Musique'].includes(item.kind)&&['doing','active'].includes(item.status)):items.filter(item=>item.kind===selectedKind)).slice().sort((a,b)=>(a.rank<=2?0:1)-(b.rank<=2?0:1)||(a.rank<=2&&b.rank<=2?a.rank-b.rank:0)||Number(b.favorite)-Number(a.favorite)||a.rank-b.rank);
  const available=selectedKind==='all'?matchedTotal:selectedKind==='Urgentes'?matchedUrgent:selectedKind==='Aujourd’hui'?matchedToday:selectedKind==='Semaine'?matchedWeek:selectedKind==='Sans date'?matchedUndated:selectedKind==='Actifs'?matchedActive:(matchCounts[selectedKind]||0);
  const compact=selectedKind==='all'?matchedCompact:selectedKind==='Urgentes'?matchedUrgentCompact:selectedKind==='Aujourd’hui'?compactToday:selectedKind==='Semaine'?compactWeek:selectedKind==='Sans date'?compactUndated:selectedKind==='Actifs'?compactActive:Math.min(available,2);
