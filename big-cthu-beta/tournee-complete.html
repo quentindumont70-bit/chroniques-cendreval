@@ -5036,6 +5036,21 @@ function tourneeGuestStart(g){
  launch();
  tourneeGuestApply();
 }
+// Feuilles portées par le vent sur la page du remplaçant : décor seul, jamais cliquable, désactivable.
+function tourneeFeuilles(host){
+ try{
+  const KEY='cendreval-tournee-feuilles';
+  let on=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  try{const v=localStorage.getItem(KEY);if(v!==null)on=v==='1'}catch(e){}
+  const style=document.createElement('style');style.textContent='.zen-ciel{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:40}.zen-ciel i{position:absolute;top:-8vh;font-style:normal;opacity:.55;animation:zen-vent linear infinite}@keyframes zen-vent{0%{transform:translate(0,0) rotate(0)}35%{transform:translate(14vw,38vh) rotate(150deg)}65%{transform:translate(6vw,70vh) rotate(250deg)}100%{transform:translate(28vw,115vh) rotate(420deg)}}';
+  const sky=document.createElement('div');sky.className='zen-ciel';sky.setAttribute('aria-hidden','true');
+  for(let i=0;i<11;i++){const f=document.createElement('i');f.textContent=['🍃','🍂','🍃','🌿'][i%4];f.style.left=((i*29)%97-12)+'%';f.style.fontSize=(14+(i*5)%12)+'px';f.style.animationDuration=(13+(i*7)%11)+'s';f.style.animationDelay='-'+((i*13)%19)+'s';sky.append(f)}
+  const b=document.createElement('button');b.type='button';b.style.cssText='display:inline-block;margin:6px 0 0 8px;font-size:14px;padding:6px 12px;border-radius:999px;border:1px solid #fff;background:#0f2a22;color:#fff';
+  const show=()=>{sky.hidden=!on;b.textContent=on?'🍃 Couper les feuilles':'🍃 Remettre les feuilles';b.setAttribute('aria-pressed',String(on))};
+  b.addEventListener('click',()=>{on=!on;try{localStorage.setItem(KEY,on?'1':'0')}catch(e){}show()});
+  show();document.head.append(style);document.body.append(sky);host.append(b);
+ }catch(e){}
+}
 function tourneeGuestApply(){
  const G=window.TOURNEE_GUEST,days=G.days;
  for(const [id,url] of Object.entries(G.photos))PH[id]=Array.isArray(url)?url:[url];
@@ -5073,6 +5088,7 @@ function tourneeGuestApply(){
  const banner=document.createElement('div');banner.id='tour-guest-banner';banner.setAttribute('role','note');
  banner.textContent='Lecture seule · '+(days.length===1?fmt(days[0]):fmt(days[0])+' → '+fmt(days[days.length-1]))+' · valable jusqu’au '+new Date(G.exp).toLocaleString('fr-FR',{weekday:'long',hour:'2-digit',minute:'2-digit'})+'. Rien n’est enregistré ni envoyé.';
  document.body.prepend(banner);
+ if(typeof tourneeFeuilles==='function')tourneeFeuilles(banner);
  render();
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()>G.exp)tourneeGuestStop(GUEST_EXPIRED)});
 }

@@ -9,12 +9,16 @@ export function mountPassationFileExport(host,{packet,valid,partial=false,valida
  const pdfTitle=node(host,'h4','PDF daté · prêt à ouvrir');
  node(host,'p','Le PDF s’ouvre dans un lecteur PDF, sans ChatGPT. Il n’est pas chiffré par lui-même : privilégie la messagerie professionnelle sécurisée (MonSisra/MSSanté) et vérifie le destinataire autorisé. Évite les liens publics, messageries ordinaires et sauvegardes non sécurisées.');
  const pdfState=node(host,'p','Vérification du document…');pdfState.setAttribute('role','status');
- try{const pdf=makePassationPdf(packet);pdfState.textContent='PDF prêt · '+pdf.patients+' fiche(s) · '+pdf.photos+' photo(s) · '+pdf.pages+' pages. Aucun envoi effectué.';
+ // Décor désactivable avant d'enregistrer.
+ let zen=true;
+ const zenLabel=node(host,'label'),zenBox=node(zenLabel,'input');zenBox.type='checkbox';zenBox.checked=zen;node(zenLabel,'span',' 🍃 Ambiance zen (accueil, feuilles, proverbes)');
+ try{let pdf;const build=()=>{pdf=makePassationPdf(packet,{zen});pdfState.textContent='PDF prêt · '+pdf.patients+' fiche(s) · '+pdf.photos+' photo(s) · '+pdf.pages+' pages. Aucun envoi effectué.'};build();
+  zenBox.onchange=()=>{zen=zenBox.checked;try{build()}catch(e){pdfState.textContent=e.message||'PDF non créé.'}};
   const freshPdf=async()=>{try{if(!host.isConnected||!valid()||!await validateFresh())throw Error('Source modifiée : ferme et génère à nouveau. Aucun PDF transmis.');return host.isConnected&&valid()}catch(e){pdfState.textContent=e.message;return false}};
   const savePdf=button(host,'Enregistrer le PDF');savePdf.onclick=async()=>{if(!await freshPdf())return;const u=URL.createObjectURL(new Blob([pdf.bytes],{type:'application/pdf'}));const a=document.createElement('a');a.href=u;a.download=pdf.filename;a.rel='noopener';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)};
   // Native share requires a live user gesture; use saved PDF in MonSisra when the
   // device does not allow an async verification before navigator.share.
-  if(typeof File==='function'&&navigator.share&&navigator.canShare){const file=new File([pdf.bytes],pdf.filename,{type:'application/pdf'});if(navigator.canShare({files:[file]})){const share=button(host,'Partager le PDF vers la messagerie sécurisée…');share.onclick=async()=>{if(!await freshPdf())return;try{await navigator.share({files:[file],title:'Passation de tournée'})}catch{pdfState.textContent='Partage non confirmé. Enregistre le PDF puis joins-le dans la messagerie professionnelle.'}}}}
+  if(typeof File==='function'&&navigator.share&&navigator.canShare){const makeFile=()=>new File([pdf.bytes],pdf.filename,{type:'application/pdf'});if(navigator.canShare({files:[makeFile()]})){const share=button(host,'Partager le PDF vers la messagerie sécurisée…');share.onclick=async()=>{if(!await freshPdf())return;try{await navigator.share({files:[makeFile()],title:'Passation de tournée'})}catch{pdfState.textContent='Partage non confirmé. Enregistre le PDF puis joins-le dans la messagerie professionnelle.'}}}}
  }catch(e){pdfState.textContent=e.message||'PDF non créé.'}
  const title=node(host,'h4','Alternative · dossier chiffré');
  node(host,'p','Ce dossier conserve les '+count+' photo(s) sélectionnée(s), sans les réduire une seconde fois. '+(partial?'La sélection est partielle ; des photos restent exclues. ':'')+'Le fichier chiffré et son code doivent être transmis séparément à la personne autorisée, par un canal adapté. Le lien d’ouverture seul ne contient aucune donnée. Ce n’est ni un accès nominatif, ni une synchronisation, ni un hébergement HDS.');
