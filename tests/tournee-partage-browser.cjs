@@ -13,7 +13,8 @@ function relay(ws){let topic=null;const me={send:b=>ws.send(b)};
   else if(t===8){const l=body.readUInt16BE(2);topic=body.subarray(4,4+l).toString();me.topic=topic;subs.add(me);ws.send(Buffer.from([0x90,3,0,1,0]));const r=retained.get(topic);if(r)ws.send(r)}
   else if(t===3){seen.push(Buffer.from(b));const l=body.readUInt16BE(0),tt=body.subarray(2,2+l).toString();if(b[0]&1)retained.set(tt,b);for(const s of subs)if(s.topic===tt)try{s.send(b)}catch{}}});
  ws.onClose(()=>subs.delete(me))}
-const RELAI=!!process.env.RELAI,ACCES=process.env.ACCES||`[ { urls: "stun:stun.exemple.test:80" }, { urls: "turn:127.0.0.1:3479", username: "essai", credential: "motdepasse", }, { urls: "turn:127.0.0.1:3479?transport=tcp", username: "essai", credential: "motdepasse" } ]`;
+// FICHIER=1 : aucune liaison entre les téléphones, du premier partage à la fin. Tout passe par le fichier.
+const FICHIER=!!process.env.FICHIER,RELAI=!!process.env.RELAI,ACCES=process.env.ACCES||`[ { urls: "stun:stun.exemple.test:80" }, { urls: "turn:127.0.0.1:3479", username: "essai", credential: "motdepasse", }, { urls: "turn:127.0.0.1:3479?transport=tcp", username: "essai", credential: "motdepasse" } ]`;
 const S=JSON.stringify,step=n=>console.log('✓',n);
 const until=async(f,what,ms=30000)=>{const t=Date.now();for(;;){let v;try{v=await f()}catch(e){v=false}if(v)return v;if(Date.now()-t>ms)throw Error('Attente dépassée : '+what);await new Promise(r=>setTimeout(r,250))}};
 (async()=>{
@@ -22,7 +23,7 @@ const until=async(f,what,ms=30000)=>{const t=Date.now();for(;;){let v;try{v=awai
  const args=engine===chromium?['--disable-features=WebRtcHideLocalIpsWithMdns','--allow-loopback-in-peer-connection']:[];
  const browser=await engine.launch({args});const errors=[];
  async function phone(name){const c=await browser.newContext({...devices['iPhone 13'],...(engine===chromium?{defaultBrowserType:undefined}:{}),serviceWorkers:'block',acceptDownloads:true});
-  if(!real)await c.routeWebSocket(/^wss:/,relay);
+  if(FICHIER)await c.routeWebSocket(/^wss:/,w=>w.close());else if(!real)await c.routeWebSocket(/^wss:/,relay);
   await c.route(u=>!u.href.startsWith('http://localhost'),r=>r.abort());
   if(process.env.LOG)await c.addInitScript(()=>{const t0=Date.now(),log=(...x)=>console.log('[diag]',((Date.now()-t0)/1000).toFixed(1),...x);
    const W=WebSocket;window.WebSocket=class extends W{constructor(u,q){super(u,q);const n=new URL(u).host,at=Date.now();let k=0;this.addEventListener('open',()=>log(n,'ouvert en',Date.now()-at,'ms'));this.addEventListener('close',e=>log(n,'fermé',e.code));this.addEventListener('message',m=>{const b=new Uint8Array(m.data);if(b[0]>>4!==13&&k++<40)log(n,'reçu type',b[0]>>4,b.length,'o')});const send=this.send.bind(this);this.send=b=>{const x=new Uint8Array(b.buffer||b);if(x[0]>>4!==12)log(n,'envoi type',x[0]>>4,x.length,'o');send(b)}}};
@@ -44,23 +45,37 @@ const until=async(f,what,ms=30000)=>{const t=Date.now();for(;;){let v;try{v=awai
   await tqEnsureLocalPhotos(true);const I=await import('./tournee-photo-identity.mjs');for(const p of [P[0],P[0],P[1]])await I.addVerifiedLocalPhoto({cryptoKey:secureKey,patient:p,url:jpg});render()},{jpg:JPG});
  // Appairage par l'écran.
  await A.evaluate(()=>document.querySelector('[data-t=remp]').click());await A.getByRole('button',{name:/Tournée à deux · partager/}).click();
- await A.getByRole('button',{name:/Guide étape par étape/}).click();await A.getByText('Étape 1 sur 7').waitFor();await shot(A,'g1');await A.locator('#tour-partage').getByRole('button',{name:'Suivant'}).click();await A.getByText('Étape 2 sur 7').waitFor();
- if(RELAI){await A.getByLabel(/Colle ici/).fill('rien');await A.getByRole('button',{name:'Vérifier et activer'}).click();await A.getByText(/Il manque une partie/).waitFor();await A.getByLabel(/Colle ici/).fill(ACCES);await shot(A,'g2');await A.getByRole('button',{name:'Vérifier et activer'}).click();await A.getByText('✓ La 4G/5G est activée.').waitFor();step('relais vérifié et activé');await A.locator('#tour-partage').getByRole('button',{name:'Suivant'}).click()}
- else await A.locator('#tour-partage').getByRole('button',{name:'Plus tard'}).click();
-
+ await A.getByRole('button',{name:/Guide étape par étape/}).click();await A.getByText('Étape 1 sur 7').waitFor();await shot(A,'g1');await A.locator('#tour-partage').getByRole('button',{name:'Suivant'}).click();
  await A.getByLabel('Ton prénom').fill('Alix');await A.getByLabel('Prénom de la personne').fill('Camille');await A.getByRole('button',{name:'Créer le code d’accès'}).click();await A.getByText('✓ C’est fait').waitFor();await A.locator('#tour-partage').getByRole('button',{name:'Suivant'}).click();
  // Bouton copier : presse-papiers normal, puis bloqué (repli).
  await A.evaluate(()=>{window.__c='';Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{window.__c=t}}})});await A.getByRole('button',{name:/Copier le lien/}).click();await A.getByText(/Lien copié/).waitFor();assert.equal(await A.evaluate(()=>window.__c),url.replace('complete','rejoindre'));await shot(A,'g3');
  await A.evaluate(()=>{window.__e='';navigator.clipboard.writeText=async()=>{throw Error('refus')};document.execCommand=()=>{window.__e=document.activeElement.value;return true}});await A.getByRole('button',{name:/Copier le lien/}).click();await until(()=>A.evaluate(()=>/tournee-rejoindre\.html$/.test(window.__e)),'copie de repli');
- await A.locator('#tour-partage').getByRole('button',{name:'Suivant'}).click();await A.getByText('Étape 5 sur 7').waitFor();await shot(A,'g4');await A.locator('#tour-partage').getByRole('button',{name:'Suivant'}).click();await A.getByText('Étape 6 sur 7').waitFor();await shot(A,'g5');
- await A.getByRole('button',{name:'Fermer',exact:true}).click();await A.evaluate(()=>closePk()/* accueil du premier lancement */);await A.getByRole('button',{name:/Guide : connecter/}).click();await A.getByText('Étape 6 sur 7').waitFor();await A.locator('#tour-partage').getByRole('button',{name:'Suivant'}).click();await shot(A,'g6');await A.locator('#tour-partage').getByRole('button',{name:'Terminé'}).click();step('guide pas à pas et copie du lien');
+ await A.locator('#tour-partage').getByRole('button',{name:'Suivant'}).click();await A.getByText('Étape 4 sur 7').waitFor();await shot(A,'g4');await A.locator('#tour-partage').getByRole('button',{name:'Suivant'}).click();await A.getByText('Étape 5 sur 7').waitFor();await shot(A,'g5');
+ await A.getByRole('button',{name:'Fermer',exact:true}).click();await A.evaluate(()=>closePk()/* accueil du premier lancement */);await A.getByRole('button',{name:/Guide : connecter/}).click();await A.getByText('Étape 5 sur 7').waitFor();await A.locator('#tour-partage').getByRole('button',{name:'Suivant'}).click();await A.getByText('Étape 6 sur 7').waitFor();await shot(A,'g6');await A.locator('#tour-partage').getByRole('button',{name:'Suivant'}).click();await shot(A,'g7');await A.locator('#tour-partage').getByRole('button',{name:'Terminé'}).click();step('guide pas à pas et copie du lien');
+ if(RELAI){await A.locator('summary',{hasText:/Sans fichier/}).click();await A.getByRole('button',{name:/Régler la 4G/}).click();await A.getByLabel(/Colle ici/).fill('rien');await A.getByRole('button',{name:/Vérifier et activer/}).click();await A.getByText(/Il manque une partie/).waitFor();await A.getByLabel(/Colle ici/).fill(ACCES);await A.getByRole('button',{name:/Vérifier et activer/}).click();await A.getByText('✓ La 4G est réglée.').waitFor();step('relais vérifié et activé');await A.evaluate(()=>TOURNEE_PARTAGE.open())}
  const code=await A.locator('#tp-show-code').textContent();await shot(A,'1-code');step('code créé');
  await B.goto(url+'?partage=1');await ready(B);await B.getByLabel('Code d’accès').fill('AAAA-BBBB-CCCC-DDDD-EEEE');await B.getByLabel('Ton prénom').fill('Camille');await shot(B,'2-rejoindre');await B.getByRole('button',{name:'Rejoindre'}).click();
  await until(()=>B.getByText('Ce code n’est pas bon').isVisible(),'code refusé');
  // BLOQUE=1 : réseau sans passage direct. Les téléphones se trouvent, l'écran doit le dire au lieu d'« attendre ».
  if(process.env.BLOQUE)await B.evaluate(()=>{const R=RTCPeerConnection,cut=d=>d&&{type:d.type,sdp:d.sdp.replace(/a=candidate.*\r\n/g,'')};window.RTCPeerConnection=class extends R{get localDescription(){return cut(super.localDescription)}setRemoteDescription(d){return super.setRemoteDescription(cut(d))}}});
  await B.getByLabel('Code d’accès').fill(code.toLowerCase().replaceAll('-',' '));await B.getByRole('button',{name:'Rejoindre'}).click();
- if(process.env.BLOQUE){for(const p of [A,B])await until(()=>p.locator('#tour-partage').getByText(/Ce réseau empêche la liaison/).isVisible(),'réseau bloqué signalé',45000);assert.equal(await B.evaluate(()=>P.length),0);console.log('RÉSEAU BLOQUÉ SIGNALÉ');return}
+ const file=async p=>{await p.evaluate(()=>TOURNEE_PARTAGE.open());const d=p.waitForEvent('download');await p.getByRole('button',{name:/Envoyer la mise à jour/}).click();const f=path.join(require('node:os').tmpdir(),'synchro-'+Math.random().toString(36).slice(2)+'.txt');await (await d).saveAs(f);return f};
+ if(FICHIER){
+  const open=async(p,f,who)=>{await p.evaluate(()=>TOURNEE_PARTAGE.open());await p.locator('#tp-file').setInputFiles(f);await until(()=>p.getByText(new RegExp('Mise à jour de '+who+' reçue')).isVisible(),'fichier de '+who)};
+  await until(()=>B.getByText(/Code accepté/).isVisible(),'code accepté sans réseau');await shot(B,'f1');assert.equal(await B.getByRole('button',{name:/Envoyer la mise à jour/}).count(),0);
+  await A.evaluate(()=>{TOURNEE_PARTAGE.open()});await shot(A,'f2');
+  // Le téléphone refuse la feuille de partage au premier appui : le fichier est gardé, le second suffit.
+  await A.evaluate(()=>{window.__n=0;navigator.canShare=()=>true;navigator.share=async()=>{if(!window.__n++)throw new DOMException('geste','NotAllowedError')}});
+  await A.getByRole('button',{name:/Envoyer la mise à jour/}).click();await A.getByText(/Touche encore le bouton/).waitFor();await A.getByRole('button',{name:/Envoyer la mise à jour/}).click();await A.getByText(/Une fois reçu/).waitFor();assert.equal(await A.evaluate(()=>window.__n),2);await A.evaluate(()=>{navigator.canShare=undefined});step('second appui après refus du partage');
+  const a1=await file(A);assert.ok(!/CANARI/.test(fs.readFileSync(a1,'utf8')));await open(B,a1,'Alix');
+  assert.equal(await B.evaluate(()=>P.length),3);assert.equal(await B.evaluate(()=>st.get('pn_p1')),'note du titulaire');await until(()=>B.evaluate(()=>(PH.p1||[]).length===2&&(PH.p2||[]).length===1),'photos par fichier');await shot(B,'f3');step('premier fichier : fiches, notes et photos chez B');
+  await B.evaluate(async()=>{P=P.map(p=>p.id==='p1'?{...p,acces:'CODE-NEUF'}:p).concat({id:'p9',n:'CANARI-NEUF',a:'2 rue Fictive',h:'11h',soins:'Injection',acces:'',taches:[],tel:[]});await cfgSave();const id=LOCALPH.p1[0].id;await localPhotoDel('p1',id);closeF()});
+  await B.evaluate(async j=>{const I=await import('./tournee-photo-identity.mjs');await I.addVerifiedLocalPhoto({cryptoKey:secureKey,patient:P.find(p=>p.id==='p9'),url:j})},JPG);
+  await open(A,await file(B),'Camille');assert.equal((await pat(A,'p1')).acces,'CODE-NEUF');assert.ok(await pat(A,'p9'));await until(()=>A.evaluate(()=>(PH.p1||[]).length===1&&(PH.p9||[]).length===1),'photos de retour');step('fichier retour : patient, code, photo ajoutée et photo supprimée chez A');
+  const small=await file(A);assert.ok(fs.statSync(small).size<fs.statSync(a1).size);await A.evaluate(async()=>{P=P.map(p=>p.id==='p2'?{...p,h:'9h45'}:p);await cfgSave()});const last=await file(A);
+  await open(B,last,'Alix');await open(B,small,'Alix');await open(B,a1,'Alix');assert.equal((await pat(B,'p2')).h,'9h45');assert.equal((await pat(B,'p1')).acces,'CODE-NEUF');assert.equal(await B.evaluate(()=>P.length),4);step('fichier sauté, anciens fichiers rouverts : rien ne recule');
+  assert.deepEqual(errors,[]);console.log('FICHIER OK');return}
+ if(process.env.BLOQUE){for(const p of [A,B])await until(()=>p.locator('#tour-partage').getByText(/Votre réseau bloque la liaison/).isVisible(),'réseau bloqué signalé',45000);assert.equal(await B.evaluate(()=>P.length),0);await shot(A,'bloque');await A.getByRole('button',{name:/Régler la 4G/}).click();await A.getByText(/À faire seulement si/).waitFor();await shot(A,'regler');assert.equal(await B.getByRole('button',{name:/Régler la 4G/}).count(),0);console.log('RÉSEAU BLOQUÉ SIGNALÉ');return}
  await until(()=>B.evaluate(()=>P.length===3),'fiches reçues',real?90000:40000);step('premier partage en direct');
  await until(()=>B.evaluate(()=>(PH.p1||[]).length===2&&(PH.p2||[]).length===1),'photos reçues');step('photos reçues et vérifiées');
  assert.equal(await B.evaluate(()=>st.get('pn_p1')),'note du titulaire');assert.equal(await B.evaluate(()=>st.get('theme','auto')),'auto');
@@ -93,9 +108,8 @@ const until=async(f,what,ms=30000)=>{const t=Date.now();for(;;){let v;try{v=awai
  await A.evaluate(async()=>{P=P.map(p=>p.id==='p1'?{...p,acces:'CODE-A'}:p);await cfgSave();st.set('pn_p1','note du titulaire\nligne A')});await A.waitForTimeout(300);
  await B.evaluate(async()=>{P=P.map(p=>p.id==='p1'?{...p,acces:'CODE-B'}:p);await cfgSave();st.set('pn_p1','note du titulaire\nligne B')});
  for(const p of [A,B])await p.evaluate(()=>{delete Navigator.prototype.share;delete Navigator.prototype.canShare});
- const file=async p=>{await p.evaluate(()=>TOURNEE_PARTAGE.open());await p.locator('summary',{hasText:/fichier|changements/i}).first().click();await p.getByRole('button',{name:/Préparer (le|un autre) fichier/}).click();const d=p.waitForEvent('download');await p.getByRole('button',{name:/Envoyer le fichier/}).click();const f=path.join(require('node:os').tmpdir(),'synchro-'+Math.random().toString(36).slice(2)+'.txt');await (await d).saveAs(f);return f};
  const f1=await file(A);assert.ok(!/CANARI|CODE-A/.test(fs.readFileSync(f1,'utf8')),'fichier illisible sans clé');
- await B.evaluate(()=>TOURNEE_PARTAGE.open());await B.locator('#tp-file').setInputFiles(f1);await until(()=>B.getByText(/Fichier de Alix intégré/).isVisible(),'fichier intégré');
+ await B.evaluate(()=>TOURNEE_PARTAGE.open());await B.locator('#tp-file').setInputFiles(f1);await until(()=>B.getByText(/Mise à jour de Alix reçue/).isVisible(),'fichier intégré');
  assert.equal((await pat(B,'p1')).acces,'CODE-B');await until(()=>B.getByText('Autre version : CODE-A').isVisible(),'désaccord affiché');await shot(B,'6-desaccord');
  assert.deepEqual((await B.evaluate(()=>st.get('pn_p1'))).split('\n').sort(),['ligne A','ligne B','note du titulaire']);step('fichier chiffré : désaccord visible, notes des deux gardées');
  await A.locator('#tp-file').setInputFiles(f1);await until(()=>A.getByText(/vient de ce téléphone/).isVisible(),'son propre fichier refusé');
@@ -110,7 +124,7 @@ const until=async(f,what,ms=30000)=>{const t=Date.now();for(;;){let v;try{v=awai
  await away(B,true);await B.evaluate(async()=>{P=P.map(p=>p.id==='p9'?{...p,h:'11h45'}:p);await cfgSave()});
  await A.evaluate(()=>TOURNEE_PARTAGE.open());await A.getByRole('button',{name:/Couper l’accès/}).click();await A.getByRole('button',{name:/Confirmer : couper/}).click();await until(()=>A.getByText(/L’accès de Camille est coupé/).isVisible(),'coupé');await shot(A,'7-coupe');
  await away(B,false);await until(()=>B.getByText(/n’a pas reçus/).isVisible(),'fin chez B');await shot(B,'8-fin');assert.equal(await B.locator('#app').isVisible(),false);
- await B.getByRole('button',{name:'Préparer le fichier'}).click();const d=B.waitForEvent('download');await B.getByRole('button',{name:/Envoyer le fichier/}).click();const f2=f1+'.fin';await (await d).saveAs(f2);
+ const d=B.waitForEvent('download');await B.getByRole('button',{name:/Envoyer la mise à jour/}).click();const f2=f1+'.fin';await (await d).saveAs(f2);
  await B.getByRole('button',{name:'C’est envoyé, effacer Tournée'}).click();await until(()=>B.getByText(/ont été effacées/).isVisible(),'effacé');
  await B.reload();await until(()=>B.evaluate(()=>secureBooted),'relance');assert.equal(await B.evaluate(()=>P.length),0);assert.equal(await B.evaluate(async()=>(await (await import('./tournee-photo-store.js')).indexedDbBackend().keys('')).length),0);
  await A.locator('#tp-file').setInputFiles(f2);await until(async()=>(await pat(A,'p9')).h==='11h45','derniers changements récupérés');step('accès coupé : derniers changements récupérés, téléphone effacé');
