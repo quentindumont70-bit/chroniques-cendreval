@@ -590,6 +590,16 @@ body.tournee-locked #tour-save-strip{display:none}
 .tq-patient-effective-hour{color:var(--ink);font-size:14px;font-weight:850;font-variant-numeric:tabular-nums}
 .tq-patient-status{font-size:11px;font-weight:800;border:1px solid var(--line);border-radius:8px;padding:2px 6px;color:var(--ink);display:inline-block}
 .tq-patient-status.away{background:var(--soft);border-color:var(--acc)}
+
+/* Transmissions préparées : grands tags tactiles et notes sur une colonne. */
+.tq-share-tx-review,.tq-share-tx-form{display:grid;gap:8px}
+.tq-share-tx-review h3,.tq-share-tx-form p{margin:4px 0}
+.tq-share-tx-tags{display:grid;gap:5px;max-height:220px;overflow:auto;padding:3px}
+.tq-share-tx-tag{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px;border:1px solid var(--line);border-radius:8px;color:var(--ink)}
+.tq-share-tx-tag input{margin:0;width:22px;height:22px;flex-shrink:0;accent-color:var(--acc)}
+.tq-share-tx-form textarea{min-height:94px;width:100%;margin:0}
+.tq-share-tx-card p{overflow-wrap:anywhere;white-space:pre-wrap}
+.tq-share-tx-review button,.tq-share-tx-form button,.tq-share-tx-card button{min-height:44px}
 </style>
 <link rel="stylesheet" href="./tournee-medical-ops.css">
 <link rel="stylesheet" href="./tournee-v262-mobile.css">
@@ -1247,7 +1257,7 @@ function openPk(){renderPk();document.getElementById("pk").classList.add("on")}
 (function(){let x0=0,y0=0,on=0;const el=document.getElementById("pk");
 el.addEventListener("touchstart",e=>{on=el.classList.contains("on")&&el.querySelector(".gd .dots")&&typeof gi==="number";if(!on)return;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
 el.addEventListener("touchend",e=>{if(!on)return;on=0;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(dy>70&&dy>Math.abs(dx)*1.2){closePk();return}if(Math.abs(dx)<45||Math.abs(dx)<Math.abs(dy)*1.3)return;if(dx<0&&gi<GUIDE.length-1)guide(gi+1);else if(dx>0&&gi>0)guide(gi-1)},{passive:true})})();
-function closePk(){const k=document.getElementById("pk");if(k.querySelector("#tour-photo-lot-title")){if(tourPhotoLotController?.isBusy()){toast("Enregistrement des photos en cours.");return}tourPhotoLotController?.dispose();tourPhotoLotController=null;document.getElementById("pki").replaceChildren()}if(k.classList.contains("on")&&k.querySelector(".gd .dots")){st.set("guided",1);st.set("news",NEWS)}k.classList.remove("on");if(k.querySelector("#rem-edit-title"))remEditTarget=null;if(k.querySelector("#rem-preview-title,#rem-edit-title"))document.getElementById("pki").replaceChildren()}
+function closePk(){const k=document.getElementById("pk");if(k.querySelector("#tq-share-tx-title")&&tqShareTxBusy){toast("Enregistrement des transmissions en cours.");return}if(k.querySelector("#tour-photo-lot-title")){if(tourPhotoLotController?.isBusy()){toast("Enregistrement des photos en cours.");return}tourPhotoLotController?.dispose();tourPhotoLotController=null;document.getElementById("pki").replaceChildren()}if(k.classList.contains("on")&&k.querySelector(".gd .dots")){st.set("guided",1);st.set("news",NEWS)}k.classList.remove("on");if(k.querySelector("#rem-edit-title"))remEditTarget=null;if(k.querySelector("#rem-preview-title,#rem-edit-title,#tq-share-tx-title"))document.getElementById("pki").replaceChildren()}
 function renderPk(){
  const cur=st.get("theme","auto"), fs=st.get("fs",100);
  document.getElementById("pki").innerHTML=`<div class="grab"></div><h3>Ambiance</h3><p class="tq-theme-help">Medical Ops est une présentation facultative. Tu peux revenir à Lagon ou Nuit à tout moment, sans déplacer les dossiers.</p><div class="tg">${THEMES.map(([id,n,d,bg,ac,cd])=>`<button type="button" class="tc ${id===cur?"on":""}" aria-pressed="${id===cur}" onclick="setTheme('${id}')"><div class="pv" style="background:${bg}"><i style="background:${cd};--x:${ac};box-shadow:0 0 0 1px rgba(127,127,127,.2)"></i><b style="position:absolute;top:8px;left:8px;width:18px;height:18px;border-radius:50%;background:${ac}"></b></div><span>${n}<em>${d}</em></span></button>`).join("")}</div>
@@ -1458,7 +1468,7 @@ function patList(){
 }
 function viewNotes(){
  const g=st.get("notes_gen",""),withN=P.filter(p=>st.get("pn_"+p.id,""));
- return `<div id="sy" class="sy"></div>${absBlock()}${ardRecap()}<div class="blk"><div class="lab">Transmissions générales</div><textarea placeholder="Changements, rendez-vous, matériel à commander, appels médecin…" oninput="st.set('notes_gen',this.value);ok('sg')">${esc(g)}</textarea><div class="saved" id="sg"></div></div>
+ return `<div id="sy" class="sy"></div>${!CFG.ref&&!window.TOURNEE_GUEST_MODE?`<div class="blk"><div class="lab">📝 Transmissions à partager</div><p class="sub">Prépare les consignes datées et taguées avant la prochaine passation. Stockage local uniquement.</p><button class="btn" type="button" onclick="tqShareTxOpen()">＋ Préparer des transmissions</button></div>`:""}${absBlock()}${ardRecap()}<div class="blk"><div class="lab">Transmissions générales</div><textarea placeholder="Changements, rendez-vous, matériel à commander, appels médecin…" oninput="st.set('notes_gen',this.value);ok('sg')">${esc(g)}</textarea><div class="saved" id="sg"></div></div>
  <div class="blk"><div class="lab">Aperçu du compte-rendu · ${rel(day)}</div><pre class="cr">${esc(notesText())}</pre></div>
  ${weekBlock()}${ROUT()?"":facBlock()+suivi()}
  <div class="grp">Notes par patient · ${withN.length}</div>
@@ -3071,7 +3081,158 @@ async function remGuestPreviewOpen(){
 }
 function importPassationLink(){return import("./tournee-passation-scope-v4.js")}
 function importPassationFileUi(){return import("./tournee-passation-file-ui.mjs")}
+// Nouveau journal de transmissions UNIQUEMENT local, dans le coffre chiffré existant.
+// Une date cible et au moins un patient sont obligatoires. Pas de transmission globale implicite.
+const TQ_SHARE_TX_KEY="tidel_share_transmissions_v1",TQ_SHARE_TX_MAX=250;
+let tqShareTxBusy=false;
+function tqShareTxDay(s){return typeof s==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s+"T00:00:00Z"))&&new Date(Date.parse(s+"T00:00:00Z")).toISOString().slice(0,10)===s}
+function tqShareTxRead(raw){
+ if(raw===null)return [];
+ let rows;try{rows=JSON.parse(raw)}catch{throw Error("Journal de transmissions illisible. Rien ne sera écrasé.")}
+ const idOK=s=>typeof s==="string"&&/^[A-Za-z0-9_-]{1,60}$/.test(s),stamp=s=>typeof s==="string"&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(s)&&Number.isFinite(Date.parse(s));
+ if(!Array.isArray(rows)||rows.length>TQ_SHARE_TX_MAX||new Set(rows.map(r=>r?.id)).size!==rows.length||rows.some(r=>!r||Object.keys(r).sort().join()!=="at,day,id,tags,text"||!idOK(r.id)||!tqShareTxDay(r.day)||!stamp(r.at)||typeof r.text!=="string"||!r.text.trim()||r.text.length>1000||!Array.isArray(r.tags)||!r.tags.length||r.tags.length>20||new Set(r.tags.map(t=>t?.id)).size!==r.tags.length||r.tags.some(t=>!t||Object.keys(t).sort().join()!=="binding,id"||!idOK(t.id)||typeof t.binding!=="string"||!/^[a-f0-9]{64}$/.test(t.binding))))throw Error("Journal de transmissions illisible. Rien ne sera écrasé.");
+ return rows;
+}
+async function tqShareTxBinding(p){
+ const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify([p.id,p.n,p.a])));
+ return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,"0")).join("");
+}
+async function tqShareTxScope(rows,dates,on,patients){
+ // All-or-nothing for a tagged text: never disclose a note mentioning another out-of-scope patient.
+ const daySet=new Set(dates),byId=new Map(patients.map(p=>[p.id,p])),bindings=new Map(),included=[],excluded=[];
+ for(const row of rows){
+  if(!daySet.has(row.day))continue; // unrelated dates not shown or included
+  const allowed=new Set(on[row.day]||[]);let ok=true;
+  for(const tag of row.tags){
+   const p=byId.get(tag.id);if(!p||!allowed.has(tag.id)){ok=false;break}
+   if(!bindings.has(tag.id))bindings.set(tag.id,await tqShareTxBinding(p));
+   if(bindings.get(tag.id)!==tag.binding){ok=false;break}
+  }
+  (ok?included:excluded).push(row);
+ }
+ return {included:included.sort((a,b)=>a.day.localeCompare(b.day)||a.at.localeCompare(b.at)||a.id.localeCompare(b.id)),excluded};
+}
+function tqShareTxProject(state,included){
+ const next={...state};
+ for(const row of included)for(const tag of row.tags){
+  const key="tidel_pn_"+tag.id;let previous="";
+  if(Object.hasOwn(next,key)){
+   try{previous=JSON.parse(next[key])}catch{throw Error("Note patient illisible. Aucun document créé.")}
+   if(typeof previous!=="string")throw Error("Note patient illisible. Aucun document créé.");
+  }
+  const line="Transmission à partager du "+row.day+" : "+row.text;
+  next[key]=JSON.stringify(previous?previous+"\n\n"+line:line);
+ }
+ return next;
+}
+async function tqShareTxCommit(raw,rows,valid){
+ if(tqShareTxBusy||!valid()||TOUR_STORE.getItem(TQ_SHARE_TX_KEY)!==raw||localStorage.getItem(SECURE_KEY)!==secureLastWrittenRecord)throw Error("Le coffre ou la période a changé. Ferme et rouvre les transmissions.");
+ const next=JSON.stringify(rows);tqShareTxRead(next);
+ tqShareTxBusy=true;
+ try{
+  await tqCommitVaultKey(TQ_SHARE_TX_KEY,next,raw);
+  if(TOUR_STORE.getItem(TQ_SHARE_TX_KEY)!==next)throw Error("Enregistrement non confirmé. Vérifie le coffre avant de répéter.");
+ }finally{tqShareTxBusy=false}
+}
+async function tqShareTxMount(host,{dates,on,patients,valid,refresh,afterPrepare=null}){
+ const put=(parent,tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;parent.append(n);return n};
+ const btn=(parent,text,cls="btn ghost")=>{const b=put(parent,"button",text);b.type="button";b.className=cls;return b};
+ const heading=put(host,"h3","Transmissions à partager");heading.id="tq-share-tx-title";
+ put(host,"p","Ajoute une consigne pour un jour précis et coche le ou les patients concernés. Seules les transmissions entièrement rattachées à la période et aux patients de ce jour sont ajoutées au PDF. Les notes habituelles restent intactes.").className="sub";
+ const raw=TOUR_STORE.getItem(TQ_SHARE_TX_KEY),rows=tqShareTxRead(raw);
+ const scope=await tqShareTxScope(rows,dates,on,patients);if(!valid())return null;
+ const overview=put(host,"p",scope.included.length+" transmission(s) incluse(s) pour cette période."+ (scope.excluded.length?" "+scope.excluded.length+" transmission(s) non incluse(s) : date, identité ou patient à revérifier.":""));
+ overview.className=scope.excluded.length?"warnbox":"sub";overview.setAttribute("role","status");
+ const list=put(host,"div");list.className="tq-share-tx-list";
+ const byId=new Map(patients.map(p=>[p.id,p])),accepted=new Set(scope.included.map(x=>x.id));
+ let editing=null,chosen=new Set(),dirty=false,saving=false;
+ const form=put(host,"form");form.className="tq-share-tx-form";
+ const dateLabel=put(form,"label","Date de la transmission");dateLabel.className="fl";
+ const date=put(dateLabel,"select");date.setAttribute("aria-label","Date de la transmission");
+ for(const d of dates){const o=put(date,"option",dateFor(d).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"}));o.value=d}
+ date.value=dates.includes(day)?day:dates[0];
+ const tagLabel=put(form,"p","Patients à tagger");tagLabel.className="lab";
+ const search=put(form,"input");search.type="search";search.placeholder="Chercher un patient du jour";search.setAttribute("aria-label","Chercher un patient à tagger");
+ const tagList=put(form,"div");tagList.className="tq-share-tx-tags";tagList.setAttribute("role","group");tagList.setAttribute("aria-label","Patients du jour à tagger");
+ const tagCount=put(form,"p","0 patient sélectionné");tagCount.className="sub";
+ const textLabel=put(form,"label","Transmission");textLabel.className="fl";
+ const textArea=put(textLabel,"textarea");textArea.maxLength=1000;textArea.rows=4;textArea.placeholder="Consigne utile à la prise en charge…";textArea.setAttribute("aria-label","Texte de la transmission");
+ const feedback=put(form,"p","");feedback.setAttribute("role","status");feedback.className="sub";
+ const actions=put(form,"div");actions.className="acts";
+ const save=btn(actions,"Enregistrer la transmission","btn");save.type="submit";
+ const cancel=btn(actions,"Annuler la saisie");
+ const prepare=afterPrepare?btn(host,"Préparer le PDF de cette période","btn"):null;
+ const update=()=>{tagCount.textContent=chosen.size+" patient(s) sélectionné(s)";save.disabled=saving||tqShareTxBusy||!textArea.value.trim()||chosen.size===0;if(prepare)prepare.disabled=saving||tqShareTxBusy||dirty};
+ const mark=()=>{dirty=true;update();if(prepare)feedback.textContent="Enregistre ou annule la saisie avant de préparer le PDF."};
+ function renderTags(){
+  tagList.replaceChildren();
+  const ids=new Set(on[date.value]||[]);chosen=new Set([...chosen].filter(id=>ids.has(id)&&byId.has(id)));
+  const terms=sTerms(search.value),available=[...ids].map(id=>byId.get(id)).filter(Boolean);
+  for(const p of available.filter(p=>!terms.length||sHas(p.n,terms))){
+   const label=put(tagList,"label");label.className="tq-share-tx-tag";
+   const check=put(label,"input");check.type="checkbox";check.checked=chosen.has(p.id);check.setAttribute("aria-label",p.n);
+   const name=put(label,"span",p.n);
+   check.onchange=()=>{if(check.checked){if(chosen.size>=20){check.checked=false;feedback.textContent="20 patients maximum par transmission.";return}chosen.add(p.id)}else chosen.delete(p.id);mark()};
+  }
+  if(!available.length)put(tagList,"p","Aucun passage prévu ce jour.");
+  update();
+ }
+ const reset=()=>{editing=null;chosen.clear();search.value="";textArea.value="";feedback.textContent="";dirty=false;save.textContent="Enregistrer la transmission";renderTags()};
+ date.onchange=()=>{chosen.clear();search.value="";mark();renderTags()};search.oninput=renderTags;textArea.oninput=mark;cancel.onclick=reset;
+ const visible=rows.filter(r=>dates.includes(r.day)).slice().sort((a,b)=>a.day.localeCompare(b.day)||a.at.localeCompare(b.at));
+ for(const row of visible){
+  const card=put(list,"article");card.className="blk tq-share-tx-card";
+  put(card,"strong",row.day+" · "+row.tags.map(t=>byId.get(t.id)?.n||"Patient non inclus").join(", "));
+  put(card,"p",row.text).style.whiteSpace="pre-wrap";
+  put(card,"p",accepted.has(row.id)?"✓ Incluse dans cette passation":"Non incluse : vérifie les tags").className="sub";
+  const controls=put(card,"div");controls.className="acts";
+  const edit=btn(controls,"Modifier");edit.onclick=()=>{
+   if(!valid()||saving||tqShareTxBusy)return;
+   if(dirty&&!confirm("Abandonner la saisie non enregistrée ?"))return;
+   editing=row.id;date.value=row.day;chosen=new Set(row.tags.map(t=>t.id));search.value="";textArea.value=row.text;save.textContent="Enregistrer la modification";mark();renderTags();textArea.focus();
+  };
+  const del=btn(controls,"Supprimer");del.onclick=async()=>{
+   if(!valid()||saving||tqShareTxBusy||!confirm("Supprimer cette transmission du coffre local ? Les PDF déjà envoyés ne changent pas."))return;
+   if(dirty&&!confirm("Abandonner aussi la saisie non enregistrée ?"))return;
+   del.disabled=true;
+   try{await tqShareTxCommit(raw,rows.filter(x=>x.id!==row.id),valid);toast("Transmission supprimée du coffre local.");if(host.isConnected)refresh()}catch(e){if(host.isConnected)feedback.textContent=e.message}finally{del.disabled=false}
+  };
+ }
+ form.onsubmit=async e=>{
+  e.preventDefault();if(!valid()||tqShareTxBusy||save.disabled)return;
+  const targetDay=date.value,contents=textArea.value.trim(),ids=[...chosen];
+  const allowed=new Set(on[targetDay]||[]);
+  if(!dates.includes(targetDay)||!contents||contents.length>1000||!ids.length||ids.some(id=>!allowed.has(id)||!byId.has(id))){feedback.textContent="Vérifie la date, le texte et les tags.";return}
+  saving=true;for(const field of Array.from(form.elements))field.disabled=true;update();
+  try{
+   const tags=[];for(const id of ids)tags.push({id,binding:await tqShareTxBinding(byId.get(id))});
+   if(!valid())throw Error("La période ou les patients ont changé. Rouvre la passation.");
+   const row={id:editing||crypto.randomUUID(),day:targetDay,at:new Date().toISOString(),tags,text:contents};
+   const next=editing?rows.map(x=>x.id===editing?row:x):rows.concat(row);
+   await tqShareTxCommit(raw,next,valid);
+   toast("Transmission enregistrée dans le coffre local.");
+   if(host.isConnected)refresh();
+  }catch(e){if(host.isConnected)feedback.textContent=e.message}finally{saving=false;for(const field of Array.from(form.elements))field.disabled=false;update()}
+ };
+ if(prepare)prepare.onclick=()=>{if(valid()&&!dirty&&!saving&&!tqShareTxBusy)afterPrepare()};
+ renderTags();
+ return {dirty:()=>dirty,valid};
+}
+async function tqShareTxOpen(){
+ if(!secureBooted||!secureKey||secureConflictDetected||CFG.ref||window.TOURNEE_GUEST_MODE){toast("Transmissions locales indisponibles ici.");return}
+ const record=REMPS[RSEL],dates=remLinkDays(record)||[day],on={},ids=new Set();
+ try{for(const d of dates){on[d]=list(d,true).map(p=>p.id);on[d].forEach(id=>ids.add(id))}
+ const patients=P.filter(p=>ids.has(p.id)),generation=secureGen,key=secureKey,host=document.getElementById("pki");
+ host.replaceChildren();const pane=document.createElement("section");pane.className="blk";host.append(pane);
+ document.getElementById("pk").classList.add("on");
+ const valid=()=>pane.isConnected&&secureBooted&&secureKey===key&&!secureConflictDetected&&secureGen===generation;
+ await tqShareTxMount(pane,{dates,on,patients,valid,refresh:()=>void tqShareTxOpen()});
+ const close=document.createElement("button");close.type="button";close.className="btn ghost";close.textContent="Fermer";close.onclick=()=>closePk();host.append(close);
+ }catch(e){toast(e.message||"Transmissions indisponibles.")}
+}
+
 async function remGuestCompletePdfOpen(selection=null){
+ const reviewed=arguments[1]===true;
  const record=REMPS[RSEL], full=remLinkDays(record);
  const dates=selection?remLinkDays(selection):full;
  const outside=!!selection&&(!record||!dates||selection.a<record.a||selection.z>record.z);
@@ -3114,8 +3275,8 @@ async function remGuestCompletePdfOpen(selection=null){
   const fromLabel=put(picker,"label","Premier jour du PDF");const from=document.createElement("input");from.type="date";from.min=record.a;from.max=record.z;from.value=dates[0];fromLabel.append(from);
   const toLabel=put(picker,"label","Dernier jour du PDF");const to=document.createElement("input");to.type="date";to.min=record.a;to.max=record.z;to.value=dates[dates.length-1];toLabel.append(to);
   const periodError=put(picker,"p","");periodError.setAttribute("role","status");
-  const choose=put(picker,"button","Générer le PDF pour ces dates");choose.type="button";choose.className="btn ghost";
-  choose.addEventListener("click",()=>{if(!stillOpen())return;const requested={a:from.value,z:to.value};if(!remLinkDays(requested)||requested.a<record.a||requested.z>record.z){periodError.textContent="Vérifie les dates : 1 à 14 jours dans le remplacement sélectionné.";return}void remGuestCompletePdfOpen(requested)});
+  const choose=put(picker,"button","Choisir ces dates");choose.type="button";choose.className="btn ghost";let reviewController=null;
+  choose.addEventListener("click",()=>{if(!stillOpen()||tqShareTxBusy)return;if(reviewController?.dirty()&&!confirm("Abandonner la saisie non enregistrée ?"))return;const requested={a:from.value,z:to.value};if(!remLinkDays(requested)||requested.a<record.a||requested.z>record.z){periodError.textContent="Vérifie les dates : 1 à 14 jours dans le remplacement sélectionné.";return}void remGuestCompletePdfOpen(requested)});
   const status=put(pane,"p","");status.setAttribute("role","status");status.className="sub";
   const out=put(pane,"div","");
   const filePane=put(pane,"section","");filePane.className="blk";filePane.hidden=true;
@@ -3124,6 +3285,13 @@ async function remGuestCompletePdfOpen(selection=null){
    if(!ok&&pane.isConnected){out.replaceChildren();filePane.replaceChildren();filePane.hidden=true;status.textContent="La Tournée ou le remplacement a changé. Aucun PDF utilisable ici : ferme cette fenêtre et recommence après avoir vérifié la sauvegarde."}
    return ok;
   };
+  if(!reviewed){
+   const txPane=put(pane,"section");txPane.className="blk tq-share-tx-review";
+   reviewController=await tqShareTxMount(txPane,{dates,on,patients,valid:current,
+     refresh:()=>void remGuestCompletePdfOpen(selection),afterPrepare:()=>void remGuestCompletePdfOpen(selection,true)});
+   return;
+  }
+  const txEdit=put(pane,"button","Modifier les transmissions avant envoi");txEdit.className="btn ghost";txEdit.type="button";txEdit.onclick=()=>{if(current())void remGuestCompletePdfOpen(selection)};
   const prepare=async()=>{
    const inv=await remGuestReadLocalPhotos(patients,key,current);
    if(!current())return null;
@@ -3144,7 +3312,10 @@ async function remGuestCompletePdfOpen(selection=null){
   const first=await prepare();if(!first||!current())return;
   const {pickState,pickPatient,defaultExpiry,checkPassation}=await importPassationLink();
   const source={};for(const k of TOUR_STORE.keys())if(k.startsWith("tidel_"))source[k]=TOUR_STORE.getItem(k);
-  const state=pickState(source,dates,[...ids]);
+  let state=pickState(source,dates,[...ids]);
+  const txRows=tqShareTxRead(source[TQ_SHARE_TX_KEY]??null),txScope=await tqShareTxScope(txRows,dates,on,patients);
+  if(!current())return;
+  state=tqShareTxProject(state,txScope.included);
   for(const d of dates)state["tidel_ord_"+d]=JSON.stringify(on[d]);
   const careOn=(p,d)=>cyk(p,d)==="gr"&&p.soinsG?p.soinsG:(p.soins||"");
   state.tidel_Pl=JSON.stringify(patients.map(p=>{const byDay={};for(const d of dates)if(on[d].includes(p.id))byDay[d]=careOn(p,d);return pickPatient(p,byDay)}));
@@ -3157,7 +3328,7 @@ async function remGuestCompletePdfOpen(selection=null){
   const packet={version:3,days:dates,exp,on,state,photos:second};checkPassation(packet);
   const ui=await importPassationFileUi();if(!current())return;
   const count=Object.values(second).reduce((n,L)=>n+L.length,0);
-  status.textContent="✓ Inventaire vérifié · "+patients.length+" fiche(s) · "+count+" photo(s). Aucun envoi effectué. Les photos enregistrées sur l’appareil ne sont pas supprimées.";
+  status.textContent="✓ Inventaire vérifié · "+patients.length+" fiche(s) · "+count+" photo(s) · "+txScope.included.length+" transmission(s) incluse(s). "+(txScope.excluded.length?txScope.excluded.length+" transmission(s) hors périmètre non incluse(s). ":"")+"Aucun envoi effectué. Les photos enregistrées sur l’appareil ne sont pas supprimées.";
   filePane.hidden=false;
   const validateFresh=async()=>{
    if(!current())return false;
