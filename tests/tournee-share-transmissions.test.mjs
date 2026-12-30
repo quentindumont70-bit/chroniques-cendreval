@@ -79,8 +79,8 @@ test('Vrai PDF et dossier chiffré : texte daté exact sur fiches autorisées, p
  if(process.env.TX_PDF_OUT)writeFileSync(process.env.TX_PDF_OUT,p.bytes);
 });
 test('Le parcours réel exige l’étape de revue, bloque une saisie inachevée, vérifie l’état source avant remise du fichier',()=>{
- assert.match(html,/if\(!reviewed\)\{[\s\S]*?tqShareTxMount\(txPane,[\s\S]*?afterPrepare:\(\)=>void remGuestCompletePdfOpen\(selection,true\)\}\);[\s\S]*?return;/);
- assert.match(html,/prepare\.disabled=saving\|\|tqShareTxBusy\|\|dirty/);
+ assert.match(html,/if\(!reviewed\|\|!patients\.length\)\{[\s\S]*?tqShareTxMount\(txPane,[\s\S]*?afterPrepare:\(\)=>\{if\(!exclusionsPending\(\)\)void remGuestCompletePdfOpen\(selection,true,exclusionIntent\)\}\}\);[\s\S]*?return;/);
+ assert.match(html,/prepare\.disabled=blocked\|\|saving\|\|tqShareTxBusy\|\|dirty/);
  assert.match(html,/JSON\.stringify\(freshSource\)===JSON\.stringify\(source\)/);
  assert.match(html,/state=tqShareTxProject\(state,txScope\.included\)/);
  assert.match(html,/onclick="tqShareTxOpen\(\)"/);
