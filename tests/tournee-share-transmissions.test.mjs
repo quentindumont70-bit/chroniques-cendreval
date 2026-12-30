@@ -67,11 +67,13 @@ test('Entrées invalides refusées : date impossible, aucun tag, doublons, texte
 test('Vrai PDF et dossier chiffré : texte daté exact sur fiches autorisées, photo et naissance indépendantes',async()=>{
  const H=setup(),rows=await fixture(H.V),scope=await H.V.tqShareTxScope(rows,[d1],on,[A,B,C]);
  const state=H.V.tqShareTxProject({tidel_Pl:JSON.stringify([A,B]),'tidel_nais_fic-a':'"1911-11-11"'},scope.included);
- const photo='data:image/jpeg;base64,'+readFileSync(new URL('../fixtures/a1.jpg',import.meta.url)).toString('base64');
+ // 16×12 synthetic RGB gradient, valid JPEG; embedded so CI needs no untracked fixture.
+ const photoBytes=Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAcFBQYFBAcGBgYIBwcICxILCwoKCxYPEA0SGhYbGhkWGRgcICgiHB4mHhgZIzAkJiorLS4tGyIyNTEsNSgsLSz/2wBDAQcICAsJCxULCxUsHRkdLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCz/wAARCAAMABADAREAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDz/SfBX3f3X6VjTrnLlucbancaT4K+7+6/Su+nXP0fLc421O40nSrT5f3dfMU5s/mjLcTU01O40nSrT5f3dd9ObP0fLcTU01P/2Q==','base64');
+ const photo='data:image/jpeg;base64,'+photoBytes.toString('base64');
  const packet={version:3,days:[d1],exp:Date.parse(d2+'T12:00:00Z'),on:{[d1]:[A.id,B.id]},state,photos:{[A.id]:[photo]}};
  const p=makePassationPdf(packet,{now}),txt=[...Buffer.from(p.bytes).toString('latin1').matchAll(/<([a-f0-9]+)> Tj/g)].map(m=>Buffer.from(m[1],'hex').toString('latin1')).join('\n');
  assert.equal((txt.match(/TRANS_FICTIF_A_30/g)||[]).length,1);assert.equal((txt.match(/TRANS_FICTIF_AB_30/g)||[]).length,2);assert.match(txt,/Naissance : 1911-11-11/);assert.doesNotMatch(txt,/HORS_|TRANS_FICTIF_BC_31|1901-01-01/);
- assert.equal(p.photos,1);assert.deepEqual(Buffer.from(p.photoDigests[0].bytes),readFileSync(new URL('../fixtures/a1.jpg',import.meta.url)));
+ assert.equal(p.photos,1);assert.deepEqual(Buffer.from(p.photoDigests[0].bytes),photoBytes);assert.notEqual(Buffer.from(p.bytes).indexOf(photoBytes),-1,'exact JPEG stream embedded in PDF');
  const encrypted=await makePassationFile(packet,{now}),opened=await openPassationFile(encrypted.bytes,encrypted.code,{now});
  assert.equal(opened.state['tidel_pn_fic-a'],checkPassation(packet).state['tidel_pn_fic-a']);assert.deepEqual(opened.photos[A.id],[photo]);assert.ok(!JSON.stringify(opened).includes(key));
  if(process.env.TX_PDF_OUT)writeFileSync(process.env.TX_PDF_OUT,p.bytes);
