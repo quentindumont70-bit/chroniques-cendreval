@@ -26,16 +26,17 @@ test('V133: barre masquée sur ordinateur, cibles tactiles sur une grille mobile
  assert.match(css,/\.cthu-mobile-dock a:focus-visible/);
 });
 
-test('V133: seuls les deux espaces privés connus sortent du site et aucun élément métier ne fuit',async()=>{
+test('V133: To-do locale, uniquement Suivi sort du dock, anciennes listes privées séparées et aucun élément métier ne fuit',async()=>{
  const [html,tour,sw]=await Promise.all(['index.html','tournee-complete.html','sw.js'].map(read));
  const dock=html.slice(html.indexOf('<nav class="cthu-mobile-dock"'),html.indexOf('</nav>',html.indexOf('<nav class="cthu-mobile-dock"')));
  const links=[...dock.matchAll(/<a\b[^>]*>/g)].map(([tag])=>({tag,href:tag.match(/\shref="([^"]+)"/)?.[1]}));
  assert.equal(links.length,6);
- const outside=links.filter(({href})=>!href?.startsWith('./'));
+ assert.ok(links.some(({href})=>href==='#priorities'));
+ const outside=links.filter(({href})=>!href?.startsWith('./')&&!href?.startsWith('#'));
  assert.deepEqual(outside.map(({href})=>href).sort(),[
   'https://big-cthu-suivi.quentin-dumont70.chatgpt.site/',
-  'https://big-cthu-todo.quentin-dumont70.chatgpt.site',
  ]);
+ const privateList=html.match(/<details class="todo-secondary">[\s\S]*?<\/details>/)?.[0];assert.match(privateList,/href="https:\/\/big-cthu-todo\.quentin-dumont70\.chatgpt\.site" rel="noreferrer"/);assert.match(privateList,/cthu-full-only/);
  for(const {tag,href} of outside){
   assert.match(tag,/\brel="noreferrer"/);
   const target=new URL(href);
