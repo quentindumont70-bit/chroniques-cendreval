@@ -1,4 +1,4 @@
-# Claude : Brawls, mode de déploiement tactique (passe 2, 30 et 31 décembre 2026)
+# Claude : Brawls, mode de déploiement tactique (passe 2, 30 décembre 2026)
 
 Base : `7f678b83`. Branche : `claude/brawls-deploiement`. Ni fusion ni publication demandées.
 

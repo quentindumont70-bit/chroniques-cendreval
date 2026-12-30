@@ -2,7 +2,7 @@
 
 Prototype navigateur autonome. Ni Ladder, ni Fosse. Une page, aucune dépendance, aucun achat, aucun tirage payant.
 Branche `claude/brawls-deploiement`, base `7f678b83`. `main`, le cockpit et l'artifact privé de la première passe n'ont pas été modifiés.
-Passe 2 (30 et 31 décembre 2026) : possession, douze héros, objectifs. Rien n'a été fusionné ni publié.
+Passe 2 (30 décembre 2026) : possession, douze héros, objectifs. Rien n'a été fusionné ni publié.
 
 ## Lancer, construire, tester
 
