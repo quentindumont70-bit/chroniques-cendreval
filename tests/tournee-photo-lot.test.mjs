@@ -76,7 +76,7 @@ test('lot + vrai écrivain provenance : deux écritures confirmées, ancienne ph
 });
 const readPublic=n=>fs.readFileSync(new URL('../big-cthu-beta/'+n,import.meta.url),'utf8');
 test('vraie entrée titulaire : writer provenance obligatoire, garde transactionnelle et fermeture en cours bloquée; pas de réseau ni stockage des modules',()=>{
- const html=readPublic('tournee-complete.html'),start=html.indexOf('async function openTourPhotoLot(){'),end=html.indexOf('async function addLocalPhotos(pid,inp){',start),handler=html.slice(start,end);
+ const html=readPublic('tournee-complete.html'),start=html.indexOf('async function openTourPhotoLot(){'),end=html.indexOf('const LOCAL_PHOTO_UI=',start);assert.ok(start>=0&&end>start,'Bornes du gestionnaire groupé');const handler=html.slice(start,end);
  assert.match(html,/onclick="openTourPhotoLot\(\)"/);
  assert.match(handler,/import\("\.\/tournee-photo-identity\.mjs"\)/);assert.match(handler,/V\.addVerifiedLocalPhoto\(\{/);assert.match(handler,/isContextValid:\(\)=>guard\(\)&&isContextValid\(\)/);
  assert.match(handler,/await backend\.keys\(patient.id\+/);assert.doesNotMatch(handler,/M\.addLocalPhoto\(|fetch\(|sendBeacon|XMLHttpRequest/);
