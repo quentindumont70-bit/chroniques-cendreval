@@ -1,0 +1,27 @@
+name: Prototype consultation (patients fictifs)
+on:
+  push:
+    branches: ['claude/project-thread-2nc4ir']
+    paths: ['prototypes/tournee-consultation/**', 'tests/tournee-consultation*', 'tests/tournee-existant-lecture-browser.cjs', '.github/workflows/tournee-consultation.yml']
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        moteur: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock --prefix /tmp/pw playwright@1.57 && cd /tmp/pw && npx playwright install --with-deps ${{ matrix.moteur }}
+      - run: node --test tests/tournee-consultation.test.mjs
+      - run: node tests/tournee-existant-lecture-browser.cjs
+        env: {NODE_PATH: /tmp/pw/node_modules, MOTEUR: '${{ matrix.moteur }}'}
+      - if: always()
+        run: node tests/tournee-consultation-browser.cjs
+        env: {NODE_PATH: /tmp/pw/node_modules, MOTEUR: '${{ matrix.moteur }}'}

@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tournée lecture">
+<title>Tournée · lecture seule (prototype)</title><link rel="stylesheet" href="./style.css"></head>
+<body>
+<header id="bar" hidden><p id="age" role="status"></p><p id="msg" role="status"></p>
+<div class="row"><label class="pick main">📥 Ouvrir la mise à jour reçue<input id="file" type="file"></label></div>
+<div class="row"><button id="v-tour" type="button" aria-pressed="true">Tournée</button><button id="v-plan" type="button" aria-pressed="false">Mes jours</button></div></header>
+<main id="main"></main>
+<script type="module" src="./consultation.js"></script>
+</body></html>
