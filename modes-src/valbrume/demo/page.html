@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Valbrume</title>
+<meta name="claude:search" content="Monde ouvert en vue à la première personne : un seuil de nuit et son gardien, puis une vallée où midi ne finit plus, avec un lac, un bois, une tour, un village et une citadelle. On marche, nage, saute, plane et se bat au clavier, à la manette ou au doigt. Rendu pixel peint ou haute définition.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jacquard+24&family=Alegreya+Sans:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--os:#ece4d2;--braise:#ffb067;--nuit:#0f1220;--g:env(safe-area-inset-left,0px);--d:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);--h:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--nuit);color:var(--os);font:500 17px/1.45 'Alegreya Sans',system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#jeu{position:fixed;left:0;top:0;image-rendering:pixelated;display:block;touch-action:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--braise);outline-offset:3px}
+h1,h2{font-family:'Jacquard 24','Alegreya Sans',serif;font-weight:400;line-height:.95;margin:0}
+.voile{position:fixed;inset:0;display:flex;padding:calc(24px + var(--h)) calc(28px + var(--d)) calc(24px + var(--b)) calc(28px + var(--g))}
+#titre{align-items:flex-end;background:linear-gradient(to top,#0a0c18e6,#0a0c1800 62%)}
+#titre>div{max-width:560px}#titre h1{font-size:clamp(46px,8.4vw,92px)}#titre p{margin:12px 0 20px;max-width:46ch}
+.plein{background:var(--os);color:var(--nuit);font-weight:700;font-size:19px;min-height:50px;padding:0 30px}.plein:disabled{opacity:.6;cursor:wait}
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .4s}.joue #hud{opacity:1}
+.barre{height:7px;background:#0a0c18b0;overflow:hidden}.barre i{display:block;height:100%;transform-origin:left;transition:transform .18s}
+#etat{position:absolute;left:calc(22px + var(--g));top:calc(20px + var(--h))}#moi{width:min(190px,28vw)}#souffleB{width:min(150px,22vw)}#vie{background:var(--os)}
+#ennemi{position:absolute;left:50%;top:calc(42px + var(--h));width:min(380px,42vw);transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .5s}#ennemi b{font:400 23px/1 'Jacquard 24',serif;display:block;margin-bottom:5px;text-shadow:0 1px 6px #000}#vieV{background:var(--braise)}
+#mot{position:absolute;left:50%;bottom:17%;transform:translateX(-50%);width:min(560px,56vw);text-align:center;font-size:20px;text-shadow:0 1px 3px #000,0 0 14px #000;opacity:0;transition:opacity .5s}.vu{opacity:1!important}
+#souffleB{margin-top:5px;height:4px;opacity:0;transition:opacity .5s}#souffle{background:#9ccb62}#objectif{margin:9px 0 0 -6px;padding:3px 6px;background:#0a0c1866;font-size:14px;line-height:1.3;opacity:.85;text-shadow:0 1px 3px #000,0 0 8px #000;width:min(250px,34vw)}
+/* dans le cockpit, son bouton Remonter occupe la place sous la vie */.cadre #objectif{margin-top:calc(84px)}
+#boussole{position:absolute;left:50%;top:calc(10px + var(--h));width:min(400px,40vw);height:22px;margin-left:calc(min(400px,40vw)/-2);opacity:0;transition:opacity .5s;border-bottom:1px solid #ece4d255}#boussole i{position:absolute;left:50%;top:0;font:700 15px/20px 'Alegreya Sans',sans-serif;text-shadow:0 1px 3px #000,0 0 6px #000}#boussole .but{color:var(--braise);font-size:14px;top:1px}
+#annonce{position:absolute;left:0;right:0;top:27%;text-align:center;font:400 clamp(34px,6vw,62px)/1 'Jacquard 24',serif;text-shadow:0 2px 4px #000,0 0 22px #000;opacity:0}#annonce.va{animation:va 4.2s ease both}@keyframes va{0%{opacity:0;letter-spacing:.08em}18%,70%{opacity:1;letter-spacing:.02em}100%{opacity:0}}
+#mire{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;background:var(--os);opacity:.7;rotate:45deg}
+#coup{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,#0000 45%,#05060df2)}
+#noir{position:fixed;inset:0;background:#07080f;opacity:0;pointer-events:none;transition:opacity .55s}
+#outils{position:absolute;right:calc(14px + var(--d));top:calc(12px + var(--h));display:flex;gap:8px}#outils button{min-width:48px;min-height:44px;padding:0 12px;pointer-events:auto;background:#0a0c1880}
+.tactile{display:none}@media(pointer:coarse){.tactile{display:grid}}
+#parler{position:absolute;left:50%;bottom:calc(17% + 74px);transform:translateX(-50%);min-height:44px;padding:0 18px;pointer-events:auto;touch-action:none;background:#0a0c18b0;white-space:nowrap}
+#frapper,#esquiver,#sauter{position:absolute;place-items:center;border-radius:50%;pointer-events:auto;touch-action:none;border:2px solid #ece4d2a0;background:#0a0c1870;font-weight:700}
+#frapper{width:88px;height:88px;right:calc(26px + var(--d));bottom:calc(30px + var(--b))}#esquiver{width:68px;height:68px;right:calc(124px + var(--d));bottom:calc(22px + var(--b));font-size:14px}
+#sauter{width:64px;height:64px;right:calc(42px + var(--d));bottom:calc(132px + var(--b));font-size:14px}#frapper:active,#esquiver:active,#sauter:active{background:#ece4d2;color:var(--nuit)}
+#stick{position:absolute;width:104px;height:104px;margin:-52px;border-radius:50%;border:2px solid #ece4d270;opacity:0;display:grid;place-items:center}#stick i{width:42px;height:42px;border-radius:50%;background:#ece4d2b0}
+#neuve{min-height:50px;padding:0 18px;background:#0a0c1880}.fige #hud{opacity:0}#carte{background:#0a0c18e0;align-items:safe center;justify-content:center;gap:22px;overflow:auto}#carte .plan{position:relative;flex:0 1 auto;width:min(62vw,calc((100vh - 60px)*1.667));aspect-ratio:5/3;border:2px solid #ece4d240}#carte canvas{width:100%;height:100%;image-rendering:pixelated;display:block}
+#carte .plan span,#carte .plan b{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:700 13px/1 'Alegreya Sans',sans-serif;text-shadow:0 0 3px #000,0 0 5px #000;pointer-events:none}#carte .plan b{color:var(--braise);font-size:20px}#carte .plan .gauche{transform:translate(-105%,-50%)}#carte .plan .toi{color:#fff}#carte .cote{flex:0 1 230px;max-height:100%;display:flex;flex-direction:column}#carte .feux{overflow:auto;flex:1 1 auto;min-height:0}#carte h2{font-size:38px;margin-bottom:10px}#carte .cote button{display:block;width:100%;text-align:left;min-height:44px;padding:0 14px;margin-bottom:5px;background:#ece4d21f;flex:none}#carte .cote .plein{text-align:center;background:var(--os);margin-top:12px}#carte p{margin:0 0 10px;font-size:15px;opacity:.85}
+@media(max-width:640px) and (orientation:portrait){#carte{flex-direction:column}#carte .plan{width:100%}#carte .cote{flex:none;width:100%}}
+#menu,#fin{background:#0a0c18c4;align-items:safe center;justify-content:center;overflow:auto}
+.carte{width:min(520px,100%)}.carte h2{font-size:44px;margin-bottom:14px}.rang{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.rang span{flex:0 0 100%;opacity:.8}
+.rang button{min-height:46px;padding:0 18px;background:#ece4d21f}.rang button[aria-pressed=true]{background:var(--os);color:var(--nuit);font-weight:700}
+#mesure{font-size:15px;opacity:.85;margin:14px 0 0;font-variant-numeric:tabular-nums}
+@media(max-height:460px){.carte h2{font-size:32px;margin-bottom:6px}.rang{margin-bottom:8px}.rang button{min-height:44px}#titre p{margin:8px 0 14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="jeu"></canvas>
+<div id="hud"><div id="coup"></div><div id="mire"></div>
+<div id="etat"><div id="moi" class="barre" role="img" aria-label="Ta vie"><i id="vie"></i></div><div id="souffleB" class="barre" role="img" aria-label="Ton souffle"><i id="souffle"></i></div><p id="objectif"></p></div>
+<div id="boussole" aria-hidden="true"></div><div id="annonce" role="status"></div>
+<div id="ennemi"><b id="nomV">Veilleur déchu du seuil</b><div class="barre"><i id="vieV"></i></div></div>
+<div id="mot" role="status"></div><button id="parler" hidden></button><div id="outils"><button id="plan">Carte</button><button id="regler">Menu</button></div>
+<div id="stick" class="tactile"><i></i></div><button id="frapper" class="tactile">Frappe</button><button id="esquiver" class="tactile">Esquive</button><button id="sauter" class="tactile">Saut</button></div>
+<div id="noir"></div>
+<section id="titre" class="voile"><div><h1>Valbrume</h1><p>D’un côté la nuit et un serment. De l’autre, une vallée où midi ne finit plus. Mieux avec le téléphone à l’horizontale.</p><button id="entrer" class="plein" disabled>Chargement…</button> <button id="neuve" hidden>Nouvelle partie</button></div></section>
+<section id="carte" class="voile" hidden><div class="plan"><canvas width="300" height="180"></canvas></div><div class="cote"><h2>La vallée</h2><p></p><div class="feux"></div><button id="fermer" class="plein">Fermer</button></div></section>
+<section id="menu" class="voile" hidden><div class="carte"><h2>Pause</h2>
+<div class="rang"><span>Image</span><button data-i="peint">Pixel peint</button><button data-i="hd">Haute définition</button></div>
+<div class="rang"><span>Qualité</span><button data-q="fluide">Fluide</button><button data-q="equilibre">Équilibrée</button><button data-q="detaille">Détaillée</button></div>
+<div class="rang"><button id="son">Son activé</button><button id="relever">Tout recommencer</button></div>
+<button id="continuer" class="plein">Continuer</button><p id="mesure"></p></div></section>
+<section id="fin" class="voile" hidden><div class="carte"><h2>Le jour a fini</h2><p>Derrière la porte, un escalier monte dans l’anneau. En bas, pour la première fois, quelqu’un éteint une lampe et va dormir. La citadelle attendra demain, puisqu’il y a un demain.</p><p>Les braises font maintenant tourner les heures. La vallée n’a pas tout dit.</p><button id="flaner" class="plein">Rester dans la vallée</button></div></section>
+<!--SCRIPTS-->
+</body>
+</html>

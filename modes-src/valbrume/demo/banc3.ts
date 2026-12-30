@@ -1,0 +1,11 @@
+import * as T from 'three';
+import {creerTextures} from '../src/matiere.ts';
+import {textureNuages} from '../src/seuil.ts';
+import {creerVallee} from '../src/vallee.ts';
+import {creerPeinture} from '../src/peinture.ts';
+import * as MO from '../src/monde.ts';
+import {solVallee, axe} from '../src/relief-vallee.ts';
+const W = innerWidth, H = innerHeight, r = new T.WebGLRenderer({antialias: false, preserveDrawingBuffer: true}); r.setPixelRatio(1); r.setSize(W, H); r.toneMapping = T.LinearToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; document.body.append(r.domElement); r.info.autoReset = false;
+const scene = new T.Scene(), cam = new T.PerspectiveCamera(72, W / H, .06, 1200); cam.rotation.order = 'YXZ'; const t0 = performance.now(), q = (new URLSearchParams(location.search).get('q') ?? 'detaille') as any, tex = creerTextures(256, 4), v = await creerVallee(tex, textureNuages(), {qualite: q, modele: './vallee.glb', monde: './monde.glb'}); scene.add(v.group); const p = creerPeinture(r); p.setSize(W, H);
+const compte = () => { const F = new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)), n: Record<string, number> = {}; scene.traverseVisible(o => { if ((o as T.Mesh).isMesh && (!o.frustumCulled || F.intersectsObject(o))) n[o.name || o.parent!.name || '?'] = (n[o.name || o.parent!.name || '?'] ?? 0) + 1; }); return n; };
+Object.assign(window, {compte, v, scene, cam, r, axe, MO, vue(x: number, z: number, yaw = 0, pitch = 0, h = 1.62, y?: number) { cam.position.set(x, (y ?? solVallee(x, z)) + h, z); cam.rotation.set(pitch, yaw, 0); cam.updateMatrixWorld(); for (let i = 0; i < 3; i++) v.update(.05, cam); r.info.reset(); r.shadowMap.needsUpdate = true; p.render(scene, cam); return [r.info.render.calls, Math.round(r.info.render.triangles / 1000)]; }, pret: Math.round(performance.now() - t0)});

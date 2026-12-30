@@ -1,0 +1,12 @@
+import * as T from 'three';
+import {creerSeuil} from '../src/seuil.ts';
+import {creerVeilleur} from '../src/veilleur.ts';
+import {sol} from '../src/terrain.ts';
+import {creerFinition} from '../src/finition.ts';
+import {AMBIANCE} from '../src/ambiance.ts';
+const W = innerWidth, H = innerHeight, r = new T.WebGLRenderer({antialias: true, preserveDrawingBuffer: true}); r.setPixelRatio(1); r.setSize(W, H); r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = AMBIANCE.exposition; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; document.body.append(r.domElement);
+const scene = new T.Scene(), cam = new T.PerspectiveCamera(72, W / H, .06, 420); cam.rotation.order = 'YXZ';
+const t0 = performance.now(); const s = await creerSeuil(r, {qualite: 'detaille', decor: './seuil-decor.glb'}); scene.add(s.group); const f = creerFinition(r, {rais: true, astre: new T.Vector3(...AMBIANCE.astre).normalize()}); f.setSize(W, H); r.info.autoReset = false;
+const v = await creerVeilleur(s, {modele: './veilleur.glb'}); v.racine.position.set(.9, sol(.9, -30.5) + .02, -30.5); v.racine.rotation.y = Math.PI; scene.add(v.racine);
+const pose = (c: string, u: number) => { v.jouer(c, 0, true); for (let i = 0; i < 40; i++) v.avancer(u / 40); };
+Object.assign(window, {v, pose, vue(x: number, y: number, z: number, yaw = 0, pitch = 0, t = 1) { cam.position.set(x, y, z); cam.rotation.set(pitch, yaw, 0); cam.updateMatrixWorld(); s.update(t, cam); r.info.reset(); f.render(scene, cam); return {...r.info.render, prog: r.info.programs!.length}; }, f, s, scene, cam, r, T, pret: performance.now() - t0});
