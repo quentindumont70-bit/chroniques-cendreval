@@ -39,9 +39,18 @@ const source=readFileSync(new URL("../big-cthu-beta/tournee-complete.html",impor
 const start=source.indexOf("async function remGuestCompletePdfOpen(selection=null)");
 const end=source.indexOf("function remStat(r)",start);
 assert(start>=0&&end>start,"le vrai bouton utilise ce gestionnaire");
-const remGuestPreviewOpen=eval("("+source.slice(start,end).trim()+")");
-test("un appui : paquet complet prêt, pas de nouveau t3",async()=>{
- await remGuestPreviewOpen();assert.deepEqual(calls,[day]);
+const remGuestActualOpen=eval("("+source.slice(start,end).trim()+")");
+const TQ_SHARE_TX_KEY="tidel_share_transmissions_v1";
+const txCode=source.slice(source.indexOf("function tqShareTxDay("),source.indexOf("async function tqShareTxCommit("));
+const tx=eval("(()=>{"+txCode+";return {tqShareTxRead,tqShareTxScope,tqShareTxProject}})()");
+const {tqShareTxRead,tqShareTxScope,tqShareTxProject}=tx;
+let reviewProps=null;
+const tqShareTxBusy=false;
+const tqShareTxMount=async(_host,props)=>{reviewProps=props;return {dirty:()=>false}};
+const remGuestPreviewOpen=selection=>remGuestActualOpen(selection??null,true);
+test("révision obligatoire puis préparation explicite : paquet complet prêt, pas de nouveau t3",async()=>{
+ capturedDossier=null;reviewProps=null;calls=[];await remGuestActualOpen();assert.deepEqual(calls,[day]);assert.ok(reviewProps);assert.equal(capturedDossier,null);
+ calls=[];await remGuestPreviewOpen();assert.deepEqual(calls,[day]);
  const all=flatten(pane);assert.match(all.find(x=>x.tag==='p').textContent,/lecture seule : 1 patient/);
  assert(!all.some(x=>x.tag==='textarea'));assert(capturedDossier);const g=link.checkPassation(capturedDossier.packet);
  assert.deepEqual(JSON.parse(g.state.tidel_Pl).map(p=>p.id),['fic-a']);assert(!JSON.stringify(g).includes('SECRET'));
