@@ -1,0 +1,6 @@
+OK Patients > ALPHA > Traitements, 393 px, 4 textes, cases vides, caractères, ancien tableau et pilulier intacts, photo chiffrée vérifiée séparée, rechargement, sauvegarde complète des textes
+OK modification, remplacement confirmé, suppression annulée puis confirmée et relue
+OK panne après écriture image, rollback vérifié après rechargement et nettoyage image provisoire
+OK aller-retour formulaire historique sans reparsing des séparateurs
+OK changement identité pendant édition refusé
+OK isolation deuxième fiche, zéro écriture réseau, requêtes externes bloquées [('GET', 'https://api.open-meteo.com/v1/forecast')]

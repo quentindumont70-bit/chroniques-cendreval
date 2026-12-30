@@ -625,6 +625,28 @@ body.tournee-guest .tq-sticky,body.tournee-guest nav button[data-t=notes],body.t
 body.tournee-guest .sheet{z-index:70}
 .tournee-guest-stop{max-width:34rem;margin:0 auto;padding:2rem 1.2rem;font:17px/1.5 system-ui,sans-serif}
 </style>
+<style>
+#rx-editor{width:min(96vw,530px);max-width:96vw;max-height:94vh;max-height:94dvh;overflow:auto;overscroll-behavior:contain;background:var(--bg);color:var(--ink);border:0;border-radius:20px;font-size:16px;padding:0 16px max(20px,env(safe-area-inset-bottom))}
+#rx-editor::backdrop{background:rgba(0,20,30,.65)}
+#rx-editor .rx-top,#rx-editor .rx-buttons{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#rx-editor .rx-top{position:sticky;top:0;z-index:2;padding:10px 0;background:var(--bg);font-size:19px}
+#rx-editor button{min-height:44px;justify-content:center;white-space:normal}
+#rx-editor [hidden]{display:none!important}
+#rx-editor label{display:block;font-weight:700;margin:10px 0}
+#rx-editor textarea{display:block;width:100%;min-height:64px;margin:5px 0;padding:10px;background:var(--card);color:var(--ink);border:1px solid var(--mut);font:400 16px/1.35 var(--ff);border-radius:12px;resize:vertical}
+#rx-editor section{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:14px;margin-top:18px}
+#rx-editor .sub{font-size:14px;line-height:1.45;margin:9px 0;color:var(--ink)}
+#rx-editor .rx-buttons button{flex:1}
+#rx-editor #rx-image{width:100%;height:auto;border-radius:8px;margin-bottom:10px}
+#rx-editor .rx-scroll{overflow:auto;max-height:52vh}
+#rx-editor #rx-image.rx-large{width:240%;max-width:none}
+#rx-editor #rx-zoom{margin-bottom:10px}
+#rx-editor #rx-remove{margin-top:10px;color:var(--warn)}
+#rx-editor #rx-save{width:100%;margin-top:10px}
+#rx-editor #rx-name{font-weight:700;overflow-wrap:anywhere}
+#rx-editor #rx-status{font-weight:600}
+#rx-editor :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style>
 </head>
 <body class="tournee-locked tournee-checking"><section id="tour-security-gate" hidden role="dialog" aria-modal="true" aria-labelledby="tour-backup-title">
 <h1 id="tour-backup-title">Mes sauvegardes</h1>
@@ -1550,7 +1572,7 @@ function fiche(id,keep){curF=id;document.getElementById('sheet').classList.remov
  <div class="acts" style="margin-top:11px"><a class="btn" href="${maps(p.a)}" target="_blank" rel="noopener">${IC.nav}Itinéraire</a>${(p.tel||[]).map(telBtns).join("")}<button class="btn ghost" onclick="copyTxt('${esc(p.a).replace(/'/g,"\\'")}')">⧉ Adresse</button></div>${p.telNote?`<div class="sub" style="margin-top:7px">Contact : ${p.telNote}</div>`:""}</div>
  ${smsBlock(p)}${naisBlock(p)}${p.acces?`<div class="blk"><div class="lab">🔑 Accès</div>${p.acces}</div>`:""}
  <div class="blk"><div class="lab">🩺 Soins</div>${sx(p)}${p.alerte?`<div><span class="tag">⚠ ${p.alerte}</span></div>`:""}</div>${tqCyclePhaseBlock(p)}${p.hab?`<div class="blk"><div class="lab">💬 À savoir</div><div style="white-space:pre-line">${esc(p.hab)}</div></div>`:""}
- ${ardBlock(p)}<div class="blk"><div class="lab">📌 Pense-bêtes</div>${around(day,7,45).flatMap(s=>memos(s).filter(m=>m.p===p.id).map(m=>`<div class="sub" style="margin:3px 0"><b>${short(s)}</b> · ${esc(m.t)}</div>`)).join("")||`<div class="sub">Aucun pour l'instant.</div>`}<button class="btn ghost" style="margin-top:8px" onclick="memoForm('${p.id}')">＋ Ajouter un pense-bête</button></div>
+ ${rxBlock(p)}${ardBlock(p)}<div class="blk"><div class="lab">📌 Pense-bêtes</div>${around(day,7,45).flatMap(s=>memos(s).filter(m=>m.p===p.id).map(m=>`<div class="sub" style="margin:3px 0"><b>${short(s)}</b> · ${esc(m.t)}</div>`)).join("")||`<div class="sub">Aucun pour l'instant.</div>`}<button class="btn ghost" style="margin-top:8px" onclick="memoForm('${p.id}')">＋ Ajouter un pense-bête</button></div>
  ${cHist(p)}${dossierBlock(p)}${trtBlock(p)}${hospBlock(p)}${rdvBlock(p)}${friseBlock(p)}${typeof fhBlock==="function"?fhBlock(p):""}${ordoFiche(p)}${(p.taches||[]).length?`<div class="blk"><div class="lab">🔔 Rappels périodiques</div>${p.taches.map(tk=>`<button class="rt ${taskDone(p,tk)?"d":""}" onclick="togTask('${p.id}','${tk.k}')"><i class="mini">${IC.chk}</i><span>${tk.txt} <em class="sub">· ${tk.f==="hebdo"?"1×/semaine":"1×/mois"}</em></span></button>`).join("")}</div>`:""}
  ${p.labo?`<div class="blk"><div class="lab">🧪 Laboratoire</div>Suivi chez <b>${p.labo}</b>${CTPRO.filter(c=>c.g===p.labo).map(proRow).join("")}</div>`:""}
  <div class="blk"><div class="lab">📅 Passages · 2 semaines</div>${rhythm?`<p class="sub">${esc(rhythm)}</p>`:""}<div class="cal">${mkPer(wk(day)[0],addD(wk(day)[0],13)).map(s=>`<span class="${onDate(p,s)?"y":""} ${s===day?"cur":""}">${JC[DT(s).getDay()][0]}<b>${DT(s).getDate()}</b></span>`).join("")}</div>${p.exc?`<div class="sub" style="margin-top:7px">${p.exc}</div>`:""}${datedRhythm}<div class="acts" style="margin-top:10px;flex-wrap:wrap">${datedRhythm?"":`<button type="button" class="btn ghost" style="min-height:44px" onclick="editPassageDays()">${p.cyc?"Ouvrir les réglages de passage":"Modifier les jours habituels"}</button>`}<button type="button" class="btn ghost" style="min-height:44px" onclick="editTemporaryPause()">Suspendre les passages</button><button type="button" class="btn ghost" style="min-height:44px" onclick="editEndOfCare()">Fin de prise en charge</button></div></div>
@@ -2413,7 +2435,7 @@ function edGrab(){
  ["n","h","a","etage","telNote","alerte","labo","exc","cot","med","all","atcd","hab"].forEach(k=>{const v=document.getElementById("e_"+k).value.trim();if(v)DR[k]=v;else delete DR[k]});
  DR.acces=toHtml(document.getElementById("e_acces").value);if(!DR.acces)delete DR.acces;DR.soins=toHtml(document.getElementById("e_soins").value);
  const mt=document.getElementById("e_medtel").value.replace(/\D/g,"");if(mt)DR.medtel=mt;else delete DR.medtel;const tl=document.getElementById("e_tel").value.split(/[,;]/).map(x=>x.replace(/\D/g,"")).filter(Boolean);if(tl.length)DR.tel=tl;else delete DR.tel;
- const old=DR.taches||[],tk=document.getElementById("e_taches").value.split("\n").map(l=>l.trim()).filter(Boolean).map((l,i)=>{const m=l.match(/^(hebdo|mensuel)\s*:\s*(.+)$/i);const f=m?m[1].toLowerCase():"hebdo",txt=m?m[2]:l;const o=old.find(x=>x.txt===txt);return{k:o?o.k:"t"+i+Date.now().toString(36),txt,f}});if(tk.length)DR.taches=tk;else delete DR.taches;const et=document.getElementById("e_trt");if(et){const T=trtParse(et.value);if(T.length)DR.trt=T;else delete DR.trt;const pl=document.getElementById("e_pil").value.trim();if(pl)DR.pil=pl;else delete DR.pil;const H=hospParse(document.getElementById("e_hosp").value);if(H.length)DR.hosp=H;else delete DR.hosp}const fi=document.getElementById("e_fin");if(fi){if(fi.value)DR.fin=fi.value;else delete DR.fin}}
+ const old=DR.taches||[],tk=document.getElementById("e_taches").value.split("\n").map(l=>l.trim()).filter(Boolean).map((l,i)=>{const m=l.match(/^(hebdo|mensuel)\s*:\s*(.+)$/i);const f=m?m[1].toLowerCase():"hebdo",txt=m?m[2]:l;const o=old.find(x=>x.txt===txt);return{k:o?o.k:"t"+i+Date.now().toString(36),txt,f}});if(tk.length)DR.taches=tk;else delete DR.taches;const et=document.getElementById("e_trt");if(et){if(et.value!==et.defaultValue){const T=trtParse(et.value);if(T.length)DR.trt=T;else delete DR.trt;}const pl=document.getElementById("e_pil").value.trim();if(pl)DR.pil=pl;else delete DR.pil;const H=hospParse(document.getElementById("e_hosp").value);if(H.length)DR.hosp=H;else delete DR.hosp}const fi=document.getElementById("e_fin");if(fi){if(fi.value)DR.fin=fi.value;else delete DR.fin}}
 function edEveryDay(){edGrab();if(DR.cyc){toast("Un patient avec cycle ne peut pas être converti ici sans vérification.");return}delete DR.only;delete DR.j;edForm()}
 function edDay(d){edGrab();if(DR.only)delete DR.only;if(DR.cyc){DR.j=DR.j||[];delete DR.cyc}let j=DR.j||ALL.slice();j=j.includes(d)?j.filter(x=>x!==d):j.concat(d);if(j.length===7)delete DR.j;else DR.j=j.sort();edForm()}
 function edDate(s){edGrab();const rm=a=>(DR[a]||[]).filter(x=>x!==s);if(DR.only){DR.only=DR.only.includes(s)?rm("only"):DR.only.concat(s)}else{const base=(!DR.cyc&&tourCommandDays(DR,s)||DR.j||ALL).includes(DT(s).getDay());const on=onDate(DR,s);DR.add=rm("add");DR.rm=rm("rm");if(on&&base)DR.rm.push(s);else if(!on&&!base)DR.add.push(s);["add","rm"].forEach(k=>{if(!DR[k].length)delete DR[k]})}edForm()}
@@ -3880,13 +3902,201 @@ function aiApply(pid){const add=[...document.querySelectorAll(".aiadd:checked")]
 function soinCmp(pid,i,j){const p=P.find(x=>x.id===pid),L=xList(p,"soin").slice().reverse();if(L.length<2)return;i=i==null?0:+i;j=j==null?L.length-1:+j;const A=L[i],B=L[j],dd=Math.round((B.at-A.at)/864e5),o=(sel)=>L.map((x,n)=>`<option value="${n}" ${n===sel?"selected":""}>${new Date(x.at).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})}${x.n?" · "+esc(x.n.slice(0,24)):""}</option>`).join("");
  document.getElementById("pki").innerHTML=`<div class="grab"></div><h3>🩹 Suivi de plaie · ${esc(p.n.split(" ")[0])}</h3><div class="cmp"><div><select onchange="soinCmp('${pid}',this.value,${j})" ${SPI}>${o(i)}</select><img src="${A.u}" onclick="zoom(this.src)" alt="Avant"><div class="sub">${A.n?esc(A.n):""}</div></div><div><select onchange="soinCmp('${pid}',${i},this.value)" ${SPI}>${o(j)}</select><img src="${B.u}" onclick="zoom(this.src)" alt="Après"><div class="sub">${B.n?esc(B.n):""}</div></div></div><div class="sub" style="margin-top:8px;text-align:center"><b>${dd} jour${dd>1?"s":""}</b> entre les deux photos</div>`;document.getElementById("pk").classList.add("on")}
 /* traitements / pilulier */
+// RX local-only. The colon is deliberately outside the sharing protocol's key grammar.
+const RX_KEY="tidel_rx:local_v1";
+function rxProof(p){return JSON.stringify([p.id,p.n,p.a])}
+function rxRead(raw){
+ if(raw===null)return [];
+ const list=JSON.parse(raw),seen=new Set();
+ if(!Array.isArray(list))throw Error("Format local invalide");
+ for(const x of list){
+  if(!x||typeof x.pid!=="string"||!x.pid||seen.has(x.pid)||typeof x.proof!=="string"||
+     !Array.isArray(x.slots)||x.slots.length!==4||!x.slots.every(s=>typeof s==="string"&&s.length<=4000)||
+     !(x.photo===null||/^rx-[a-f0-9-]{36}$/.test(x.photo)&&typeof x.photo==="string"))throw Error("Traitements locaux non vérifiables");
+  seen.add(x.pid);
+ }
+ return list;
+}
+function rxEntry(list,p){
+ const row=list.find(x=>x.pid===p.id);
+ if(row&&row.proof!==rxProof(p))throw Error("Identité modifiée. Données locales conservées à part. Vérifier la fiche avant toute reprise.");
+ return row||{pid:p.id,proof:rxProof(p),slots:["","","",""],photo:null};
+}
+function rxNext(raw,p,slots,photo){
+ const list=rxRead(raw),entry=rxEntry(list,p),next=list.filter(x=>x.pid!==p.id);
+ if(slots.some(v=>v!=="")||photo)next.push({...entry,slots,photo});
+ const value=next.length?JSON.stringify(next):null;
+ rxRead(value);return value;
+}
+// End RX data helpers.
+function rxAllowed(){
+ return !window.TOURNEE_GUEST_MODE&&!document.body.classList.contains("tournee-remplacant")&&
+  !CFG.ref&&tqLocalPhotosUsable()&&!secureConflictDetected;
+}
+function rxBlock(p){
+ if(!rxAllowed())return "";
+ const box=document.createElement("section");box.className="blk";box.id="rx-block";
+ box.innerHTML='<div class="lab">💊 Traitements par moment</div>';
+ try{
+  if(P.filter(x=>x.id===p.id).length!==1)throw Error("Identité ambiguë");
+  const row=rxEntry(rxRead(TOUR_STORE.getItem(RX_KEY)),p);
+  if(row.slots.some(Boolean))row.slots.forEach((v,i)=>{
+   const label=document.createElement("strong");label.textContent=MOM[i][0];
+   const value=document.createElement("div");value.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;margin:3px 0 10px";
+   value.textContent=v||"—";box.append(label,value);
+  });
+  const caption=document.createElement("p");caption.className="sub";
+  caption.textContent=(row.photo?"Ordonnance associée":"Sans photo d’ordonnance")+" · Saisie locale indépendante du pilulier et des passations.";
+  box.append(caption);
+  const button=document.createElement("button");
+  button.className="btn";button.type="button";button.id="rx-open";
+  button.style.cssText="min-height:46px;white-space:normal;width:100%;justify-content:center";
+  button.textContent="Traitements et ordonnance";button.setAttribute("onclick","rxOpen()");box.append(button);
+ }catch(e){box.append("Identité ou données non vérifiables. Les traitements locaux sont conservés sans modification.")}
+ return box.outerHTML;
+}
+let rxBackend;
+async function rxPhotos(){
+ const [M,I]=await Promise.all([import("./tournee-photo-store.js"),import("./tournee-photo-identity.mjs")]);
+ // Dedicated namespace. Never list prescriptions as access photos, even on older clients.
+ rxBackend??=M.indexedDbBackend({open:(_,version)=>indexedDB.open("bigcthu_tournee_ordonnance_v1",version)});
+ return {M,I,db:rxBackend};
+}
+async function rxImage(p,key,id){
+ const {db,I}=await rxPhotos(),k=p.id+"\0"+id;
+ const verified=await I.readVerifiedPhoto(await db.get(k),k,key,p);
+ if(verified.status!=="verified")throw Error("Photo absente ou non vérifiable");
+ return verified.url;
+}
+async function rxOpen(){
+ if(!rxAllowed()||document.getElementById("rx-editor"))return;
+ const pid=curF,p=P.find(x=>x.id===pid),key=secureKey,raw=TOUR_STORE.getItem(RX_KEY);
+ if(!p||P.filter(x=>x.id===pid).length!==1)return toast("Identité non vérifiable");
+ const proof=rxProof(p);
+ let row;
+ try{row=rxEntry(rxRead(raw),p)}catch{return toast("Identité ou données non vérifiables")}
+ const d=document.createElement("dialog");d.id="rx-editor";d.setAttribute("aria-labelledby","rx-title");
+ d.innerHTML=`<div class="rx-top"><strong id="rx-title">Traitements</strong><button type="button" class="btn ghost" id="rx-cancel">Fermer</button></div>
+ <div id="rx-name"></div><p class="sub">Saisie manuelle sur cet appareil. Aucun calcul. Le tableau existant et le pilulier restent indépendants.</p>
+ <div id="rx-fields"></div>
+ <section><strong>Photo de l’ordonnance</strong>
+ <p class="sub">Séparée des photos d’accès. Ni envoyée ni incluse dans la sauvegarde des photos. Conserve l’original.</p>
+ <p class="sub" id="rx-photo-state" role="status"></p>
+ <div class="rx-scroll"><img id="rx-image" alt="Ordonnance de la fiche ouverte" hidden></div>
+ <button type="button" id="rx-zoom" class="btn ghost" hidden>Agrandir la photo</button>
+ <div class="rx-buttons"><button type="button" class="btn ghost" id="rx-camera">Appareil photo</button><button type="button" class="btn ghost" id="rx-gallery">Galerie</button></div>
+ <input id="rx-file" type="file" accept="image/*" hidden>
+ <button type="button" class="btn ghost" id="rx-remove" hidden>Retirer la photo</button></section>
+ <p class="sub">Les quatre textes figurent dans la sauvegarde complète du coffre. Aucun ajout aux liens ou PDF.</p>
+ <div id="rx-status" role="status"></div>
+ <button id="rx-save" type="button" class="btn">Enregistrer sur cet appareil</button>`;
+ const at=id=>d.querySelector("#rx-"+id),image=at("image"),input=at("file"),note=at("status");
+ at("name").textContent=p.n;
+ const fields=MOM.map(([title],i)=>{
+  const l=document.createElement("label"),t=document.createElement("textarea");
+  l.textContent=title;t.rows=2;t.maxLength=4000;t.value=row.slots[i];
+  t.autocomplete="off";t.spellcheck=false;t.setAttribute("autocorrect","off");
+  l.append(t);at("fields").append(l);return t
+ });
+ let busy=false,staged=null,remove=false;
+ const values=()=>fields.map(t=>t.value);
+ const dirtyRx=()=>!!staged||remove||values().some((s,i)=>s!==row.slots[i]);
+ const valid=()=>d.open&&rxAllowed()&&curF===pid&&secureKey===key&&
+  document.getElementById("sheet").classList.contains("on")&&
+  P.filter(x=>x.id===pid).length===1&&P.includes(p)&&rxProof(p)===proof&&
+  TOUR_STORE.getItem(RX_KEY)===raw&&localStorage.getItem(SECURE_KEY)===secureLastWrittenRecord;
+ function working(v){
+  busy=v;d.querySelectorAll("button,textarea,input").forEach(e=>e.disabled=v)
+ }
+ function display(url,message){
+  at("zoom").hidden=!url;at("zoom").textContent="Agrandir la photo";image.classList.remove("rx-large");
+  image.hidden=!url;if(url)image.src=url;else image.removeAttribute("src");
+  at("photo-state").textContent=message;
+  at("remove").hidden=!(staged||row.photo&&!remove)
+ }
+ function leave(){if(!busy&&(!dirtyRx()||confirm("Abandonner les modifications non enregistrées ?")))d.close()}
+ d.oncancel=e=>{e.preventDefault();leave()};
+ d.onclose=()=>{image.removeAttribute("src");d.remove()};
+ at("cancel").onclick=leave;
+ at("zoom").onclick=()=>{
+  const large=image.classList.toggle("rx-large");
+  at("zoom").textContent=large?"Réduire la photo":"Agrandir la photo";
+ };
+ for(const mode of ["gallery","camera"])at(mode).onclick=()=>{
+  if(!valid())return note.textContent="Fiche modifiée. Ferme et rouvre la fiche.";
+  input.value="";if(mode==="camera")input.setAttribute("capture","environment");else input.removeAttribute("capture");input.click();
+ };
+ input.onchange=async()=>{
+  const f=input.files?.[0];if(!f||busy)return;
+  working(true);
+  try{
+   const {M}=await rxPhotos(),url=await M.fileToJpegDataUrl(f);
+   if(!valid())throw Error();
+   staged=url;remove=false;display(url,"Aperçu · à enregistrer");note.textContent="";
+  }catch{note.textContent="Image non ajoutée. Vérifie le format et la fiche."}
+  finally{input.value="";working(false)}
+ };
+ at("remove").onclick=()=>{
+  if(!confirm("Retirer la photo de cette fiche lors de l’enregistrement ?"))return;
+  staged=null;remove=!!row.photo;display(null,"Aucune photo après enregistrement")
+ };
+ at("save").onclick=async()=>{
+  if(busy)return;
+  if(!dirtyRx()){d.close();return}
+  const slots=values();
+  if((row.photo&&staged||slots.some((v,i)=>!v.trim()&&row.slots[i].trim()))&&
+     !confirm("Confirmer le remplacement de la photo ou l’effacement des champs vidés ?"))return;
+  working(true);note.textContent="Enregistrement…";
+  let photo=remove?null:row.photo,pending=null,committed=false,started=false;
+  try{
+   if(!valid())throw Error("Fiche modifiée");
+   if(staged){
+    const {I,db}=await rxPhotos();
+    photo="rx-"+crypto.randomUUID();
+    const record=await I.makeVerifiedPhotoRecord({cryptoKey:key,patient:p,id:photo,at:Date.now(),url:staged});
+    if(!valid())throw Error();
+    pending=pid+"\0"+photo;await db.put(pending,record);
+    if(await rxImage(p,key,photo)!==staged)throw Error();
+   }
+   if(!valid()||tqBusy)throw Error();
+   const next=rxNext(raw,p,slots,photo);
+   started=true;await tqCommitVaultKey(RX_KEY,next,raw);committed=true;
+   let warning=false;
+   if(row.photo&&photo!==row.photo){
+    try{const {db}=await rxPhotos();await db.delete(pid+"\0"+row.photo)}catch{warning=true}
+   }
+   d.close();
+   if(curF===pid&&document.getElementById("sheet").classList.contains("on"))fiche(pid,true);
+   toast(warning?"Fiche enregistrée. Ancienne image chiffrée non effacée.":"Traitements enregistrés sur cet appareil");
+  }catch(e){
+   // Never delete an image when the commit outcome is uncertain.
+   if(pending&&!committed){
+    try{
+     if(started)await ensureVaultSaved();
+     if(!started||secureKey===key&&!secureConflictDetected&&TOUR_STORE.getItem(RX_KEY)===raw){
+      await rxBackend.delete(pending);
+     }
+    }catch{/* Keep ciphertext if rollback cannot be verified. */}
+   }
+   note.textContent=committed?"Enregistré. Rouvre la fiche.":started?e.message:"Enregistrement bloqué. Vérifie la fiche, la photo et le stockage.";
+  }finally{working(false)}
+ };
+ document.body.append(d);d.showModal();display(null,row.photo?"Vérification de l’ordonnance…":"Aucune photo");
+ if(row.photo){
+  working(true);
+  try{const url=await rxImage(p,key,row.photo);if(valid())display(url,"Photo conservée sur cet appareil")}
+  catch{display(null,"Photo locale indisponible. Référence conservée.")}
+  finally{working(false)}
+ }
+}
+
 const MOM=[["Matin","🌅"],["Midi","☀️"],["Soir","🌆"],["Coucher","🌙"]];
 function qz(v){return !v||/^0+$/.test(String(v).trim())?"–":String(v).trim()}
 function trtParse(txt){return String(txt||"").split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{const a=l.split("|").map(x=>x.trim()),q=(a[1]||"").split("-").map(x=>x.trim());while(q.length<4)q.push("0");const o={n:a[0],q:q.slice(0,4)};if(a[2])o.r=a[2];return o})}
 function trtTxt(p){return(p.trt||[]).map(t=>t.n+" | "+t.q.join("-")+(t.r?" | "+t.r:"")).join("\n")}
 function pilKey(p){return "tk_"+p.id+"_pil_"+isoWeek(DT(day))}
 function pilTog(pid){const p=P.find(x=>x.id===pid);st.set(pilKey(p),!st.get(pilKey(p),false));if(navigator.vibrate)navigator.vibrate(12);if(document.getElementById("sheet").classList.contains("fm"))focusMode();else fiche(pid,true);render()}
-function trtBlock(p){if(!p.trt&&!p.pil)return EDIT?`<div class="blk"><div class="lab">💊 Traitements</div><div class="sub">Pas encore renseigné · ✏️ ou envoie-moi une photo de l'ordonnance.</div></div>`:"";const T=p.trt||[];
+function trtBlock(p){if(!p.trt&&!p.pil)return EDIT?`<div class="blk"><div class="lab">💊 Traitements</div><div class="sub">Tableau du pilulier non renseigné.</div></div>`:"";const T=p.trt||[];
  return `<div class="blk"><div class="lab">💊 Traitements${T.length?` <button class="lnk" style="margin-left:auto" onclick="pilOpen('${p.id}')">Vue pilulier</button>`:""}</div>${T.length?`<div class="ctab"><table class="trt"><thead><tr><th></th>${MOM.map(m=>`<th>${m[1]}<br>${m[0]}</th>`).join("")}</tr></thead><tbody>${T.map(t=>`<tr><td><b>${esc(t.n)}</b>${t.r?`<br><span class="sub">${esc(t.r)}</span>`:""}</td>${t.q.map(v=>`<td class="${qz(v)==="–"?"z":"q"}">${qz(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`:""}
  ${p.pil?`<div class="pilb"><b>🗓 Préparation du pilulier</b><div style="white-space:pre-line;margin-top:4px">${esc(p.pil)}</div><button class="rt ${st.get(pilKey(p),false)?"d":""}" style="margin-top:8px" onclick="pilTog('${p.id}')"><i class="mini">${IC.chk}</i><span>Pilulier préparé cette semaine</span></button></div>`:""}</div>`}
 function pilText(p){return "PILULIER – "+p.n+"\n"+(p.pil?p.pil+"\n":"")+"\n"+MOM.map((m,i)=>{const L=(p.trt||[]).filter(t=>qz(t.q[i])!=="–");return m[0].toUpperCase()+" : "+(L.length?L.map(t=>t.n+" × "+qz(t.q[i])).join(" ; "):"rien")}).join("\n")}
@@ -4243,7 +4453,7 @@ const PORTABLE_FORMAT='bigcthu-tournee-complete-portable-v1';
 function validPortableState(state){
  if(!validVaultState(state))return false;
  const entries=Object.entries(state);
- if(entries.length>20000||!entries.every(([key,value])=>/^tidel_[A-Za-z0-9_-]{1,160}$/.test(key)&&typeof value==='string'))return false;
+ if(entries.length>20000||!entries.every(([key,value])=> (key==='tidel_rx:local_v1'||/^tidel_[A-Za-z0-9_-]{1,160}$/.test(key))&&typeof value==='string'))return false;
  if(state.tidel_absences_journal_v1!==undefined){
   try{
    const rows=JSON.parse(state.tidel_absences_journal_v1);
