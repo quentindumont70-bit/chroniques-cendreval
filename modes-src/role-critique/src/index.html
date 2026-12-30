@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Rôle Critique</title>
+<meta name="claude:search" content="Rôle Critique, mode table de jeu de rôle d’Outbinched. Quatre aventures complètes, enquête, course, intrigue et combat tactique, douze fins. Jeu narratif 3D en pixel art : on s’assoit à une table avec quatre héros et Verrou, le meneur, et un village, une arène ou une rivière miniature prend vie au centre. On choisit des cartes, on lance un d20, on passe de la vue à la première personne à la vue de dessus. Proche d’un jeu de rôle papier ou d’un Baldur’s Gate de table.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>/*FONTS*//*CSS*/</style></head><body>
+<main id="game"><canvas id="c" aria-label="La table de jeu vue en pixel art"></canvas>
+<div id="cap" role="status"></div><div id="act"><b></b></div><div id="spots"></div><p id="hint" hidden></p>
+<div id="dlg" hidden><img id="face" alt=""><div><p id="who"></p><p id="txt" aria-live="polite"></p></div><span id="more" hidden>▼</span></div>
+<div id="tray" hidden></div><div id="res" hidden></div><p id="pense" role="status" hidden><i></i><span>Verrou fait tourner un dé entre ses doigts…</span></p>
+<div id="bt" hidden><div id="fl" aria-hidden="true"></div><div id="tl"><div id="ini" role="group" aria-label="Ordre des tours"></div><button id="bark" hidden title="Fermer"><img alt="Verrou"><p aria-live="polite"></p></button></div><div id="chip" role="status" hidden></div>
+<div id="cmd" class="panel" hidden><p id="ct"></p><div id="tg"></div><div id="cb"><div id="cu"><img id="cf" alt=""><div><b id="cn"></b><span id="cs"></span><span id="cm" role="img"></span></div></div><div id="ca"></div><div id="cz"><button class="big" id="ce">Fin du tour</button><button id="cl"><b></b></button><button id="cx" aria-pressed="false">Aller vite</button></div></div></div></div>
+<nav id="hud" hidden aria-label="Commandes"><button id="bView" data-i="vue"></button><button id="bSnd" data-i="son"></button><button id="bLog" data-i="carnet"></button><button id="bMenu" data-i="menu"></button></nav><div id="note" role="status" hidden></div>
+<section id="title" hidden><h1>Rôle Critique</h1><p id="ends"></p><div class="go" id="avs"></div><button id="bOpt">Réglages</button></section>
+<section id="pick" hidden><h2>Qui s’assoit ce soir ?</h2><div id="heroes"></div></section>
+<section id="crew" hidden><h2>Qui vous accompagne ?</h2><div id="mates"></div><p id="crewN" role="status"></p><button class="big" id="crewGo">S’attabler</button></section>
+<section id="end" hidden><p id="ea"></p><h2 id="et"></h2><p id="es"></p><ul id="er"></ul><p id="ef"></p><div id="el"></div><div class="rb"><button class="big" id="bRe">Se rasseoir</button><button class="big alt" id="bAct" hidden>Rejouer le dernier choix</button><button class="big alt" id="bUp" hidden>Remonter</button></div></section>
+<div id="log" class="panel" role="dialog" aria-label="Carnet" hidden><div class="tabs" role="tablist"><button role="tab" id="tC">Carnet</button><button role="tab" id="tJ">Ce qui s’est dit</button></div><div id="logb"></div><button id="logx" class="big">Fermer</button></div>
+<div id="menu" role="dialog" aria-label="Pause" hidden><div class="panel mn"><h2>Pause</h2>
+<label>Volume<input type="range" id="rVol" min="0" max="100" step="5"></label><label>Musique<input type="range" id="rMus" min="0" max="100" step="5"></label>
+<div class="ch" id="rVit" role="group" aria-label="Vitesse du texte"><span>Texte</span><button data-v="28">Posé</button><button data-v="46">Normal</button><button data-v="95">Vif</button><button data-v="9999">D’un coup</button></div>
+<div class="ch" id="rFin" role="group" aria-label="Finesse de l’image"><span>Image</span><button data-v="270">Gros pixels</button><button data-v="360">Normale</button><button data-v="540">Fine</button></div>
+<div class="tg"><button id="bAuto" aria-pressed="false">Avance seule</button><button id="bCalm" aria-pressed="false">Effets doux</button><button id="bFull">Plein écran</button></div>
+<div class="rb"><button class="big" id="mGo">Reprendre</button><button class="big alt" id="mQuit">Quitter la partie</button></div>
+<details><summary>Meneur Libre (essai)</summary><fieldset id="mj"><label><input type="radio" name="mj" value="conteur" checked><b>Conteur</b><span>Les cartes. Tourne partout.</span></label><label><input type="radio" name="mj" value="libre"><b>Libre</b><span>Texte libre, dans les trois lieux de Mireval.</span></label><p id="mjn" role="status"></p></fieldset></details>
+<details><summary>Crédits et touches</summary><p>Clavier : Espace pour avancer, 1 à 4 pour les cartes, V la vue, M le son, J le carnet, A l’avance seule, Échap cette page.</p><p>Aventures, monde et personnages : Aethelgard. Règles de dé et de combat adaptées du System Reference Document 5.1 (« SRD 5.1 ») de Wizards of the Coast LLC, disponible sur dnd.wizards.com/resources/systems-reference-document, sous licence Creative Commons Attribution 4.0 International, creativecommons.org/licenses/by/4.0/legalcode.</p></details></div></div>
+<div id="load"><p id="lt">On allume les bougies…</p><div id="bar"><i></i></div></div></main>
+<script>/*JS*/</script></body></html>

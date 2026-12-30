@@ -1,0 +1,22 @@
+{
+  "type": "module",
+  "name": "rc",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource/jacquard-12": "^6.0.0",
+    "@fontsource/jacquard-24": "^6.0.0",
+    "@fontsource/jersey-15": "^6.0.0",
+    "@fontsource/jersey-20": "^6.0.0",
+    "@fontsource/pixelify-sans": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "three": "^0.170.0"
+  }
+}

@@ -1,0 +1,6 @@
+// Vérifie que chaque réplique d'un compagnon, dans les scénarios, existe pour les trois remplaçants.
+import fs from 'fs'; import { LINES, placer, valide, ROLES } from '../src/tablee.js';
+let n = 0, ko = 0; const vus = new Set(); for (const f of ['story', 'tournoi', 'nom', 'course', 'conclave']) { const s = fs.readFileSync(`src/${f}.js`, 'utf8'); for (const m of s.matchAll(/say\('(grimjaw|halgrim|elowen|sanchez)', (F\.memo \? '([^']+)' : )?'([^']+)'/g)) for (const t of [m[3], m[4]]) if (t) { n++; vus.add(t); for (const h of ['ranulf', 'kestrel', 'isolde']) if (!LINES[t]?.[h] && !['Quatre minutes. Après, je descends.', 'Je sais.'].includes(t)) { ko++; console.log('MANQUE', h, t); } } }
+for (const t in LINES) if (!vus.has(t)) console.log('inutilisée', t);
+for (const me of ['ranulf', 'kestrel', 'isolde']) { const l = [...ROLES, 'ranulf', 'kestrel', 'isolde'].filter(x => x !== me); let c = 0; for (let i = 0; i < 64; i++) { const ids = l.filter((_, k) => i >> k & 1); if (!valide(me, ids)) continue; c++; const t = placer(ids); if (new Set(Object.values(t)).size !== 4 || ROLES.some(r => !ids.includes(t[r]))) { ko++; console.log('PLACE', me, ids, t); } } if (c !== 15) ko++, console.log('tablées', c); }
+console.log(n, 'répliques,', ko, 'manques'); process.exit(ko ? 1 : 0);
