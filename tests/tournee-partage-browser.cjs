@@ -23,6 +23,9 @@ const until=async(f,what,ms=30000)=>{const t=Date.now();for(;;){let v;try{v=awai
  async function phone(name){const c=await browser.newContext({...devices['iPhone 13'],...(engine===chromium?{defaultBrowserType:undefined}:{}),serviceWorkers:'block',acceptDownloads:true});
   if(!real)await c.routeWebSocket(/^wss:/,relay);
   await c.route(u=>!u.href.startsWith('http://localhost'),r=>r.abort());
+  if(process.env.LOG)await c.addInitScript(()=>{const t0=Date.now(),log=(...x)=>console.log('[diag]',((Date.now()-t0)/1000).toFixed(1),...x);
+   const W=WebSocket;window.WebSocket=class extends W{constructor(u,q){super(u,q);const n=new URL(u).host,at=Date.now();let k=0;this.addEventListener('open',()=>log(n,'ouvert en',Date.now()-at,'ms'));this.addEventListener('close',e=>log(n,'fermé',e.code));this.addEventListener('message',m=>{const b=new Uint8Array(m.data);if(b[0]>>4!==13&&k++<40)log(n,'reçu type',b[0]>>4,b.length,'o')});const send=this.send.bind(this);this.send=b=>{const x=new Uint8Array(b.buffer||b);if(x[0]>>4!==12)log(n,'envoi type',x[0]>>4,x.length,'o');send(b)}}};
+   const R=RTCPeerConnection;window.RTCPeerConnection=class extends R{constructor(...a){super(...a);log('rtc créé');this.addEventListener('connectionstatechange',()=>log('rtc',this.connectionState));this.addEventListener('iceconnectionstatechange',()=>log('ice',this.iceConnectionState));this.addEventListener('icecandidate',e=>e.candidate&&log('candidat',e.candidate.type,e.candidate.protocol))}}});
   const p=await c.newPage();p.on('pageerror',e=>errors.push(name+': '+e.message));p.on('console',m=>{if(process.env.LOG)console.log(name,m.text())});p.on('dialog',d=>d.accept());return p}
  const ready=p=>p.waitForFunction(()=>window.TOURNEE_PARTAGE&&window.TOURNEE_PARTAGE_HOST.ready());
  const A=await phone('A'),B=await phone('B');
