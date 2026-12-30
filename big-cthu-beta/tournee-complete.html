@@ -457,6 +457,10 @@ body:not(.tournee-locked) #tour-security-gate:not([hidden]){position:fixed;inset
 #future-photo-confirmed{flex:1 1 130px;overflow-wrap:anywhere;font-size:12px}
 #tour-security-gate .tour-photo-priority{border-color:#a1dbbf;background:#183c37}
 #tour-security-gate .tour-photo-copy-indicator{border:1px solid #85b3a3;border-radius:10px;padding:8px;color:#d9fff4}
+#future-photo-setup[hidden]{display:none!important}
+#future-photo-setup{border:1px solid #85b3a3;border-radius:12px;padding:12px;margin:12px 0}
+#future-photo-recovery-code{display:block;overflow-wrap:anywhere;user-select:all;color:#f5fff9;background:#112b27;padding:10px;border-radius:8px}
+#tour-security-gate #future-photo-code-kept{display:inline-block;width:24px;min-height:24px;vertical-align:middle;margin:0 6px 0 0}
 #tour-photo-backup-heading:focus{outline:2px solid #d9fff4;outline-offset:4px}
 #tour-save-strip button[hidden]{display:none}
 body.tournee-locked #tour-save-strip{display:none}
@@ -628,13 +632,20 @@ body.tournee-guest .sheet{z-index:70}
 <div class="tour-backup-grid">
 <section class="tour-backup-card tour-photo-priority" id="tour-photo-backup-card" hidden><h2 id="tour-photo-backup-heading" tabindex="-1">Sauvegarder mes photos</h2>
 <p class="tour-photo-copy-indicator" id="future-photo-confirmed-detail" role="status">Aucune copie chiffrée vérifiée dans cette session.</p>
-<p>Après la tournée, crée une copie indépendante de tes nouvelles photos vérifiées. Celles-ci sont déjà conservées sur cet appareil, mais le fichier protège contre la perte de ce stockage. Garde aussi les originaux dans un emplacement privé.</p>
+<button type="button" id="future-photo-auto-save">Sauvegarder mes photos</button>
+<p id="future-photo-status" role="status" aria-live="polite">Une copie chiffrée, sans ressaisir de phrase à chaque sauvegarde.</p>
+<div role="region" id="future-photo-setup" hidden aria-labelledby="future-photo-setup-heading"><h3 id="future-photo-setup-heading" tabindex="-1">Une seule fois · garder ton code de secours</h3>
+<p>Sans ce code, une copie ne pourra pas être ouverte si tu perds l’iPhone. Conserve-le dans ton gestionnaire de mots de passe, séparément des fichiers. Ne le partage pas.</p><code id="future-photo-recovery-code"></code>
+<button type="button" id="future-photo-copy-code">Copier le code</button><p id="future-photo-copy-result" role="status"></p><label><input type="checkbox" id="future-photo-code-kept"> J’ai conservé ce code indépendamment de l’iPhone.</label><button type="button" id="future-photo-code-activate">Activer une fois pour toutes</button><button type="button" id="future-photo-code-cancel">Annuler</button></div>
+<details><summary>Vérification, anciennes copies et restauration</summary>
+<p>Le fichier généré ne prouve pas sa conservation dans Fichiers. Tu peux vérifier une copie enregistrée à tout moment. Les anciennes photos sans preuve restent locales; elles ne figurent pas dans cette sauvegarde.</p>
 <button type="button" id="tour-photo-diagnostic">Vérifier mes photos locales</button><p id="tour-photo-diagnostic-status" role="status" aria-live="polite">Diagnostic sans images ni noms, en lecture seule. Ne réinitialise rien si une photo manque.</p>
-<p><strong>1 · Crée ton fichier chiffré.</strong> Saisis une phrase secrète indépendante d’au moins 16 caractères, conserve-la hors de l’application, puis télécharge. Dans iOS, enregistre le fichier dans Fichiers privé. Sans la phrase, la copie ne s’ouvre pas.</p><label for="future-photo-pass">Phrase secrète du fichier (uniquement sur cet appareil)</label><input id="future-photo-pass" type="password" autocomplete="off" minlength="16"><button type="button" id="future-photo-export">Télécharger les nouvelles photos chiffrées</button>
-<p><strong>2 · Vérifie la copie après l’avoir enregistrée.</strong> Sélectionne le fichier dans Fichiers, ressaisis la même phrase secrète ci-dessus, puis vérifie. Le téléchargement seul ne prouve pas l’enregistrement.</p><label for="future-photo-file">Sélectionner la copie enregistrée dans Fichiers privé</label><input id="future-photo-file" type="file" accept=".json,application/json"><button type="button" id="future-photo-verify">Vérifier que la copie est à jour</button>
-<p id="future-photo-status" role="status" aria-live="polite">Aucune copie photo extérieure contrôlée dans cette session.</p>
-<p>Les anciennes photos sans preuve historique restent conservées localement, mais ne sont pas associées automatiquement ni ajoutées à cette copie. Une copie photo vérifiée ne remplace pas la sauvegarde séparée des fiches et du suivi.</p>
-<details><summary>Restaurer une copie photo (ajout uniquement)</summary><button type="button" id="future-photo-preview">Prévisualiser les ajouts</button><button type="button" id="future-photo-apply" disabled>Confirmer les ajouts vérifiés</button></details></section>
+<label for="future-photo-file">Sélectionner la copie enregistrée dans Fichiers privé</label><input id="future-photo-file" type="file" accept=".json,application/json">
+<p>Sur cet iPhone, laisse le champ ci-dessous vide. Sur un autre appareil ou pour une ancienne copie, saisis ton code de secours ou l’ancienne phrase secrète indépendante d’au moins 16 caractères.</p><label for="future-photo-pass">Code de secours ou ancienne phrase (facultatif ici)</label><input id="future-photo-pass" type="password" autocomplete="off" minlength="16">
+<button type="button" id="future-photo-verify">Vérifier que la copie est à jour</button><button type="button" id="future-photo-reuse-code">Réutiliser ce code de secours sur ce nouvel appareil</button>
+<details><summary>Restaurer une copie photo (ajout uniquement)</summary><button type="button" id="future-photo-preview">Prévisualiser les ajouts</button><button type="button" id="future-photo-apply" disabled>Confirmer les ajouts vérifiés</button></details>
+<details><summary>Ancien mode · exporter avec une autre phrase</summary><p>Utilise uniquement si nécessaire, avec une phrase indépendante gardée séparément.</p><button type="button" id="future-photo-export">Télécharger avec une autre phrase</button></details>
+<p>La sauvegarde des fiches et du suivi (sans photos) reste séparée.</p></details></section>
 <section class="tour-backup-card"><h2>1 · Cet espace de stockage</h2>
 <p class="tour-backup-status" id="tour-saved-status" role="status">Lecture des données locales…</p>
 <p id="tour-storage-surface" role="status" aria-live="polite">Identification de cet espace…</p>
@@ -4892,9 +4903,12 @@ function openTourRecovery(){
 function openTourPhotoRecovery(){
  if(typeof CFG!=='undefined'&&CFG.ref)return;
  if(!secureBooted||!secureKey||secureConflictDetected){openTourRecovery();return}
+ const gate=document.getElementById('tour-security-gate');
+ if(!gate||!gate.hidden)return; // One activation per opening; the inner button remains explicit.
  openTourRecovery();
- const gate=document.getElementById('tour-security-gate'),heading=document.getElementById('tour-photo-backup-heading');
- if(gate&&heading){gate.scrollTop=0;heading.focus({preventScroll:true});heading.scrollIntoView({block:'start'});}
+ const heading=document.getElementById('tour-photo-backup-heading');
+ if(heading){gate.scrollTop=0;heading.focus({preventScroll:true});heading.scrollIntoView({block:'start'});}
+ document.getElementById('future-photo-auto-save')?.click();
 }
 function tourBackupEquivalent(a,b){
  if(!validPortableState(a)||!validPortableState(b))return false;
