@@ -14,7 +14,7 @@ const assetNames = [...assetList[1].matchAll(/'\.\/([^']+)'/g)].map((match) => m
 // A single reviewed public JSON is served network-only; the worker never caches it.
 const publicNavigation = 'cockpit-navigation.json';
 // Reviewed local photo modules only; do not extend the public extension pattern.
-const reviewedPhotoModules = new Set(['tournee-photo-identity.mjs', 'tournee-photo-future-backup.mjs', 'tournee-photo-lot.mjs', 'tournee-photo-lot-ui.mjs', 'tournee-passation-file-v1.mjs', 'tournee-passation-file-ui.mjs','tournee-passation-pdf.mjs']);
+const reviewedPhotoModules = new Set(['tournee-photo-identity.mjs', 'tournee-photo-future-backup.mjs', 'tournee-photo-backup-code.mjs', 'tournee-photo-lot.mjs', 'tournee-photo-lot-ui.mjs', 'tournee-passation-file-v1.mjs', 'tournee-passation-file-ui.mjs','tournee-passation-pdf.mjs']);
 const allowed = [...new Set([...assetNames, 'sw.js', publicNavigation])];
 if (allowed.length < 30 || !allowed.includes('index.html') || !allowed.includes('manifest.webmanifest')
     || !allowed.includes('icon.svg') || !allowed.includes('apprentissage.html')
