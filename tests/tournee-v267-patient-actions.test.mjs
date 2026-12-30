@@ -44,33 +44,36 @@ test('V267 : créer ouvre le formulaire complet existant, jamais une copie de ba
  assert.equal(ctx.DR._new,true);
  assert.equal(ctx.DR.h,'');
 });
-test('V267 : boutons de tri visibles en mode standard et après une recherche',async()=>{
- const {js}=await source();
- const code=section(js,'function sortRow(){','function patList(){');
- const cases=[['manual',false,false],['az',true,false],['za',false,true]];
- for(const [mode,az,za] of cases){
+test('V393 : boutons Horaire et Alphabétique visibles, modes historiques accessibles',async()=>{
+ const {js}=await source(),code=section(js,'function sortRow(){','function tqPatientTile(');
+ for(const [mode,hour,az] of [['hour',true,false],['az',false,true],['za',false,false],['manual',false,false]]){
   const ctx={psortOf:()=>mode};
   runInNewContext(code+'this.make=sortRow;',ctx,{timeout:1000});
   const html=ctx.make();
   assert.match(html,/tq-patient-sort-btn/);
-  assert.match(html,/▲ A-Z/);
-  assert.match(html,/▼ Z-A/);
-  assert.match(html,/aria-label="Tri alphabétique rapide"/);
-  assert.match(html,new RegExp('aria-pressed="'+az+'"'));
-  assert.match(html,new RegExp('aria-pressed="'+za+'"'));
+  assert.match(html,/Horaire/);
+  assert.match(html,/Alphabétique/);
+  assert.match(html,/aria-label="Ordre de consultation"/);
+  assert.ok(html.includes('aria-pressed="'+hour+'" onclick="psortSet(\'hour\')"'));
+  assert.ok(html.includes('aria-pressed="'+az+'" onclick="psortSet(\'az\')"'));
+  for(const key of ['hour','az','za','manual','age_asc','age_desc'])assert.ok(html.includes('value="'+key+'"'));
   assert.doesNotMatch(html,/disabled|pointer-events:none|opacity:0/);
   assert.doesNotMatch(code,/\bEDIT\b|\bflt\b|\bq\b/);
  }
 });
-test('V267 : tri A-Z/Z-A alterne avec l ordre manuel sans toucher aux fiches',async()=>{
- const {js}=await source(),code=section(js,'function sortRow(){','function patList(){');
- for(const [mode,expected]of [['manual',"psortSet('az')"],['az',"psortSet('manual')"],['za',"psortSet('manual')"]]){
+test('V393 : tri explicite sans toucher aux fiches, mode manuel disponible',async()=>{
+ const {js}=await source(),code=section(js,'function sortRow(){','function tqPatientTile(');
+ for(const mode of ['hour','az','za','manual']){
   const ctx={psortOf:()=>mode};
   runInNewContext(code+'this.make=sortRow;',ctx,{timeout:1000});
   const html=ctx.make();
-  assert.ok(html.includes(expected));
+  assert.ok(html.includes("psortSet('hour')"));
+  assert.ok(html.includes("psortSet('az')"));
+  assert.ok(html.includes('value="manual"'));
   assert.doesNotMatch(code,/TOUR_STORE|localStorage|indexedDB|fetch\s*\(/);
  }
+ const setter=section(js,'function psortSet(v){','function ageDays(');
+ assert.doesNotMatch(setter,/st\.set|TOUR_STORE|localStorage|indexedDB|fetch\s*\(/);
 });
 test('V267 : contrastes explicites des boutons normaux et sélectionnés, sur tous les thèmes',async()=>{
  const css=await read('tournee-v267-patients.css');
@@ -85,7 +88,7 @@ test('V267 : contrastes explicites des boutons normaux et sélectionnés, sur to
 });
 test('V267 : création dédiée n exige pas le mode édition pour pouvoir ouvrir la fiche',async()=>{
  const {js}=await source(),pat=section(js,'function viewPat(){','function psortOf(){');
- const sort=section(js,'function sortRow(){','function patList(){');
+ const sort=section(js,'function sortRow(){','function tqPatientTile(');
  assert.match(pat,/onclick="editP\(\)"/);
  assert.doesNotMatch(sort,/Nouveau patient/,'pas de double bouton de création dans la ligne du tri');
  assert.match(js,/async function edSave\(\)/);
