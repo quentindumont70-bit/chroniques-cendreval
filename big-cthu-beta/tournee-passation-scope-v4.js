@@ -272,10 +272,24 @@ export function checkPassation(p) {
       || list.some(url => typeof url !== "string" || url.length > 400_000 || !PHOTO.test(url))) throw new TypeError("Photo invalide");
     photos[id] = list;
   }
+  // Date de naissance unique dans la copie : privilégier la valeur saisie sur l'appareil.
+  // Une suppression explicite ou une valeur invalide ne doit jamais ressusciter une ancienne date.
+  // Les deux sources étaient autorisées dans les anciens liens : normaliser avant chiffrement,
+  // après ouverture, et avant génération du PDF. Aucun changement dans le coffre titulaire.
+  for(const patient of patients){
+    const key="tidel_nais_"+patient.id;
+    let birth=patient.nais;
+    if(Object.hasOwn(p.state,key)){
+      try{birth=JSON.parse(p.state[key]);}catch(_){birth=undefined;}
+    }
+    if(validDay(birth))patient.nais=birth;
+    else delete patient.nais;
+  }
   // Nettoyage de chaque valeur : JSON nettoyé en profondeur, texte brut nettoyé tel quel.
   const state = Object.create(null);
   for (const [k, v] of Object.entries(p.state)) {
     if (k === "tidel_Pl") { state[k] = JSON.stringify(cleanDeep(patients)); continue; }
+    if(k.startsWith("tidel_nais_"))continue; // déjà canonique dans la fiche autorisée
     if(k.startsWith("tidel_tk_")&&(!tasks.has(k)||!/^(true|false|0|1)$/.test(v)))continue;
     const scoped=scopedDayValue(k,v,ids);
     let parsed, isJson = true;

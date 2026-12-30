@@ -49,7 +49,7 @@ test('Première heure d’une plage et formats 06h45, 6h, 06:45; inconnu/invalid
  const H=setup();for(const [v,n] of [['06h45 / 18h00',405],['6h',360],['06:45–07:00',405],['24h00',Infinity],['06h99',Infinity],['—',Infinity],['fin',Infinity]])assert.equal(H.V.tqPatientHourMinutes(v),n);
 });
 test('V393 recharge le shell seul, contrôle diagnostic aligné et onglet Patients revient au mode horaire',()=>{
- assert.match(read('sw.js'),/const CACHE='big-cthu-public-v2-v393'/);assert.match(read('tournee-controle-iphone.html'),/const CACHE_NAME='big-cthu-public-v2-v393'/);
+ const cache=read('sw.js').match(/const CACHE='(big-cthu-public-v2-v(\d+))'/);assert.ok(cache&&Number(cache[2])>=393);assert.equal(read('tournee-controle-iphone.html').match(/const CACHE_NAME='([^']+)'/)?.[1],cache[1]);
  assert.match(html,/if\(b\.dataset\.t==="pat"&&tab!=="pat"\)tqPatientSortMode="hour"/);
  assert.doesNotMatch(extract('function psortOf(){','function viewNotes(){'),/\bst\.set\(|localStorage|cfgSave\(/);
 });

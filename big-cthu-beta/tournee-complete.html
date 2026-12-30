@@ -3734,7 +3734,7 @@ function checkBlock(){let n=0,sz=0;try{for(let i=0;i<TOUR_STORE.length;i++){cons
  <div class="lab" style="margin-top:10px">Fiches à compléter</div>${inc.length?inc.map(p=>`<div style="margin:4px 0;font-size:13px"><b>${esc(p.n)}</b> <span class="sub">· ${[!(p.tel&&p.tel.length)?"téléphone":"",!p.soins?"soins":"",!p.etage&&!p.acces?"accès / étage":""].filter(Boolean).join(", ")}</span></div>`).join(""):`<div class="sub">Toutes les fiches ont téléphone, soins et accès.</div>`}</div>`}
 function cthuBlocks(){let h="";[veilleBlock,horizonBlock,pstatBlock,endRepBlock,anomBlock,reconBlock,checkBlock].forEach(f=>{try{h+=f()}catch(e){}});return h}
 /* ===== bloc 38 : anniversaires des patients ===== */
-function naisOf(p){const v=st.get("nais_"+p.id,"")||p.nais||"";return /^\d{4}-\d{2}-\d{2}$/.test(v)?v:""}
+function naisOf(p){const saved=st.get("nais_"+p.id,undefined),v=saved===undefined?p.nais:saved;if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v))return "";const t=Date.parse(v+"T00:00:00Z");return Number.isFinite(t)&&new Date(t).toISOString().slice(0,10)===v?v:""}
 function bdayHits(from,n){const out=[];P.forEach(p=>{const b=naisOf(p);if(!b)return;if(p.fin&&from>p.fin)return;for(let k=0;k<=n;k++){const d=addD(from,k);if(d.slice(5)===b.slice(5)){const age=parseInt(d.slice(0,4))-parseInt(b.slice(0,4));out.push({p,d,k,age:age>0&&age<125?age:0});break}}});return out.sort((a,b)=>a.k-b.k||a.p.n.localeCompare(b.p.n))}
 function bdayBanner(){const H=bdayHits(TODAY,7);if(!H.length)return"";const t0=H.filter(x=>x.k===0),w=H.filter(x=>x.k>0);
  const nm=x=>esc(x.p.n)+(x.age?" ("+x.age+" ans)":"");
