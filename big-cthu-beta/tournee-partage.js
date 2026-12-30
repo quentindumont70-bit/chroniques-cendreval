@@ -295,6 +295,7 @@ function stateLine() {
   if (channel) return ["ok", n ? "Relié à " + other() + " · " + n + " photo(s) en route" : inflight ? "Relié à " + other() + " · envoi en cours" : "Relié à " + other() + " · à jour"];
   if (!navigator.onLine) return ["off", "Hors ligne · tes changements partiront plus tard"];
   if (!status.relays) return ["wait", "Connexion…"];
+  if (status.blocked) return ["off", "Ce réseau empêche la liaison avec " + other() + " · mettez-vous sur le même wifi"];
   return ["wait", "En attente de " + other()];
 }
 function paint(final) {

@@ -15,13 +15,15 @@ jobs:
       fail-fast: false
       matrix:
         moteur: [chromium, webkit]
-        passage: [1, 2, 3]
+        passage: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm install --no-save --no-package-lock --prefix /tmp/pw playwright@1.57 && cd /tmp/pw && npx playwright install --with-deps ${{ matrix.moteur }}
+      # Noms « .local » : comme deux téléphones sur le même wifi, même si le routeur bloque les détours.
+      - run: sudo apt-get install -y avahi-daemon libnss-mdns && sudo systemctl start avahi-daemon && systemctl is-active avahi-daemon
       - run: node tests/tournee-partage-browser.cjs
         env:
           NODE_PATH: /tmp/pw/node_modules

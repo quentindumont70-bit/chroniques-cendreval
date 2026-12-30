@@ -85,9 +85,11 @@ export function openRelay(url, topic, {onMessage, onState, WebSocketApi = global
 // device : identité de ce téléphone ; peer : identité déjà connue de l'autre, ou null au premier rendez-vous.
 // onEnd : le titulaire a coupé l'accès. onChannel({send, close}) puis onData(message) une fois reliés.
 export function openLink({topic, key, device, role, peer = null, ended = false, relays = RELAYS, onStatus, onChannel, onData, onDown, onEnd, onStranger, RTC = globalThis.RTCPeerConnection, now = Date.now}) {
-  let stopped = false, session = null, channel = null, timer, tries = 0; const seen = new Set();
+  let stopped = false, session = null, channel = null, timer, tries = 0, blocked = false; const seen = new Set();
   const lines = relays.map(url => openRelay(url, topic, {onMessage: b => receive(b).catch(() => {}), onState: () => { status(); if (!channel) hello(); }}));
-  const status = () => onStatus?.({relays: lines.filter(x => x.ready).length, connected: !!channel});
+  const status = () => onStatus?.({relays: lines.filter(x => x.ready).length, connected: !!channel, blocked});
+  // Les deux téléphones se sont trouvés, mais le réseau refuse la liaison directe.
+  const refused = s => { if (!s.dead && !s.api && s.pc.remoteDescription) { blocked = true; status(); } };
   async function post(message, retain) {
     const box = await seal(key, "rendez-vous", enc.encode(JSON.stringify({...message, id: randomId(), from: device, role, ts: now()})));
     for (const x of lines) x.publish(box, retain);
@@ -103,8 +105,8 @@ export function openLink({topic, key, device, role, peer = null, ended = false, 
   function begin(id, to) {
     drop(session);
     const pc = new RTC({iceServers: ICE}), s = {id, to, pc, api: null, dead: false};
-    session = s; s.limit = setTimeout(() => { if (!s.api) drop(s); }, 25_000);
-    pc.onconnectionstatechange = () => { if (["failed", "closed"].includes(pc.connectionState)) drop(s); else if (pc.connectionState === "disconnected") setTimeout(() => { if (pc.connectionState === "disconnected") drop(s); }, 6000); };
+    session = s; s.limit = setTimeout(() => { if (!s.api) { refused(s); drop(s); } }, 25_000);
+    pc.onconnectionstatechange = () => { if (["failed", "closed"].includes(pc.connectionState)) { refused(s); drop(s); } else if (pc.connectionState === "disconnected") setTimeout(() => { if (pc.connectionState === "disconnected") drop(s); }, 6000); };
     return s;
   }
   const gathered = pc => pc.iceGatheringState === "complete" ? Promise.resolve() : new Promise(ok => { const t = setTimeout(ok, 3500); pc.addEventListener("icegatheringstatechange", () => { if (pc.iceGatheringState === "complete") { clearTimeout(t); ok(); } }); });
@@ -120,7 +122,7 @@ export function openLink({topic, key, device, role, peer = null, ended = false, 
         dc.send(bytes.subarray(i, i + CHUNK));
       }
     });
-    dc.onopen = () => { if (s.dead) return; clearTimeout(s.limit); s.api = {send, close: () => drop(s, false), peer: s.to}; channel = s.api; status(); onChannel?.(channel); };
+    dc.onopen = () => { if (s.dead) return; clearTimeout(s.limit); s.api = {send, close: () => drop(s, false), peer: s.to}; channel = s.api; blocked = false; status(); onChannel?.(channel); };
     dc.onclose = () => drop(s);
     dc.onmessage = e => {
       if (typeof e.data === "string") { total = Number(e.data); parts = []; size = 0; if (!Number.isSafeInteger(total) || total < 2 || total > MAX_MESSAGE) drop(s); return; }

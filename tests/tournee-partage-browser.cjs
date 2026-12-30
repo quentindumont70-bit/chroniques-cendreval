@@ -25,7 +25,7 @@ const until=async(f,what,ms=30000)=>{const t=Date.now();for(;;){let v;try{v=awai
   await c.route(u=>!u.href.startsWith('http://localhost'),r=>r.abort());
   if(process.env.LOG)await c.addInitScript(()=>{const t0=Date.now(),log=(...x)=>console.log('[diag]',((Date.now()-t0)/1000).toFixed(1),...x);
    const W=WebSocket;window.WebSocket=class extends W{constructor(u,q){super(u,q);const n=new URL(u).host,at=Date.now();let k=0;this.addEventListener('open',()=>log(n,'ouvert en',Date.now()-at,'ms'));this.addEventListener('close',e=>log(n,'fermé',e.code));this.addEventListener('message',m=>{const b=new Uint8Array(m.data);if(b[0]>>4!==13&&k++<40)log(n,'reçu type',b[0]>>4,b.length,'o')});const send=this.send.bind(this);this.send=b=>{const x=new Uint8Array(b.buffer||b);if(x[0]>>4!==12)log(n,'envoi type',x[0]>>4,x.length,'o');send(b)}}};
-   const R=RTCPeerConnection;window.RTCPeerConnection=class extends R{constructor(...a){super(...a);log('rtc créé');this.addEventListener('connectionstatechange',()=>log('rtc',this.connectionState));this.addEventListener('iceconnectionstatechange',()=>log('ice',this.iceConnectionState));this.addEventListener('icecandidate',e=>e.candidate&&log('candidat',e.candidate.type,e.candidate.protocol))}}});
+   const R=RTCPeerConnection;window.RTCPeerConnection=class extends R{constructor(...a){super(...a);log('rtc créé');this.addEventListener('connectionstatechange',()=>log('rtc',this.connectionState));this.addEventListener('iceconnectionstatechange',()=>log('ice',this.iceConnectionState));this.addEventListener('icecandidate',e=>e.candidate&&log('candidat',e.candidate.type,e.candidate.protocol,/\.local/.test(e.candidate.candidate)?'mdns':''))}}});
   const p=await c.newPage();p.on('pageerror',e=>errors.push(name+': '+e.message));p.on('console',m=>{if(process.env.LOG)console.log(name,m.text())});p.on('dialog',d=>d.accept());return p}
  const ready=p=>p.waitForFunction(()=>window.TOURNEE_PARTAGE&&window.TOURNEE_PARTAGE_HOST.ready());
  const A=await phone('A'),B=await phone('B');
@@ -51,7 +51,10 @@ const until=async(f,what,ms=30000)=>{const t=Date.now();for(;;){let v;try{v=awai
  const code=await A.locator('#tp-show-code').textContent();await shot(A,'1-code');step('code créé');
  await B.goto(url+'?partage=1');await ready(B);await B.getByLabel('Code d’accès').fill('AAAA-BBBB-CCCC-DDDD-EEEE');await B.getByLabel('Ton prénom').fill('Camille');await shot(B,'2-rejoindre');await B.getByRole('button',{name:'Rejoindre'}).click();
  await until(()=>B.getByText('Ce code n’est pas bon').isVisible(),'code refusé');
+ // BLOQUE=1 : réseau sans passage direct. Les téléphones se trouvent, l'écran doit le dire au lieu d'« attendre ».
+ if(process.env.BLOQUE)await B.evaluate(()=>{const R=RTCPeerConnection,cut=d=>d&&{type:d.type,sdp:d.sdp.replace(/a=candidate.*\r\n/g,'')};window.RTCPeerConnection=class extends R{get localDescription(){return cut(super.localDescription)}setRemoteDescription(d){return super.setRemoteDescription(cut(d))}}});
  await B.getByLabel('Code d’accès').fill(code.toLowerCase().replaceAll('-',' '));await B.getByRole('button',{name:'Rejoindre'}).click();
+ if(process.env.BLOQUE){for(const p of [A,B])await until(()=>p.locator('#tour-partage').getByText(/Ce réseau empêche la liaison/).isVisible(),'réseau bloqué signalé',45000);assert.equal(await B.evaluate(()=>P.length),0);console.log('RÉSEAU BLOQUÉ SIGNALÉ');return}
  await until(()=>B.evaluate(()=>P.length===3),'fiches reçues',real?90000:40000);step('premier partage en direct');
  await until(()=>B.evaluate(()=>(PH.p1||[]).length===2&&(PH.p2||[]).length===1),'photos reçues');step('photos reçues et vérifiées');
  assert.equal(await B.evaluate(()=>st.get('pn_p1')),'note du titulaire');assert.equal(await B.evaluate(()=>st.get('theme','auto')),'auto');
