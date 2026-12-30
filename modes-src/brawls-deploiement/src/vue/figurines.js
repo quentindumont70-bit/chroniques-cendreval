@@ -1,5 +1,7 @@
 // Figurines procédurales : chaque unité a sa silhouette, son arme, son accessoire. Aucune image importée.
 import { UNITES, HEROS, TEINTES } from '../data/roster.js';
+import { FIGURANTS } from '../sim/styles.js';
+import { poseGeste } from './gestes.js';
 import { BOITE, CYL, CONE, BOULE, ANNEAU } from './gl.js';
 export const rgb = (h) => [1, 3, 5].map((i) => (parseInt(h.slice(i, i + 2), 16) / 255) ** 1.25);
 const mel = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), fonce = (a, k) => a.map((v) => v * k);
@@ -35,6 +37,10 @@ const ALLURE = {
   tumba: { a: 'mailloche', g: 'mailloche', t: ['defenses', 'crete'], d: 'tambour', x: '#ff7ac0' }, fenwick: { a: 'cor', t: ['defenses', 'locks'], x: '#ffc04a' }, bulmog: { a: 'poing', g: 'poing', t: ['defenses', 'roche'], e: 1.24, x: '#9ab0c0' }, mc_krash: { a: 'cymbale', g: 'cymbale', t: ['defenses', 'casqueAudio'], x: '#ffd040' },
   sevan_leader: { a: 'epee', g: 'ecu', t: ['bonnet', 'cape'], d: 'corde', h: 1, x: '#ffd070' }, grimjaw_leader: { a: 'grandeHache', t: ['epaulieres', 'crete', 'cape'], h: 1, e: 1.12, x: '#ff5a3a' }, sanchez_leader: { a: 'baton', t: ['casqueAudio', 'cape'], h: 1, x: '#9a6bff' },
   halgrim_leader: { a: 'marteau', g: 'ecu', t: ['barbeBlanche', 'epaulieres', 'cape'], h: 1, e: 1.12, x: '#ffb84a' }, kestrel_leader: { a: 'lance', t: ['plumes', 'cape'], h: 1, x: '#4ae0c0' }, isolde_leader: { a: 'baton', t: ['tiare', 'cheveuxClairs', 'cape'], r: 1, h: 1, x: '#ff7ad0' },
+  // Silhouettes tirées des descriptions du canon (Heros_Mythiques, Nouveaux_Heros).
+  grindlewick_leader: { a: 'fiole', g: 'tuyau', t: ['lunettes', 'crete', 'cape'], d: 'fioles', h: 1, e: 1.18, x: '#ffb52e' }, elowen_leader: { a: 'batonFeuille', t: ['bois', 'cheveux', 'cape'], r: 1, h: 1, x: '#9dff8a' }, ruumba_leader: { a: 'mailloche', g: 'mailloche', t: ['defenses', 'locks', 'cape'], d: 'tambour', h: 1, e: 1.06, x: '#ffb04a' },
+  grum_mythic: { a: 'baton', g: 'bol', t: ['cheveux', 'barbeLongue', 'cape'], r: 1, h: 1, e: 1.42, x: '#a8ff7a' }, sevan_mythic: { a: 'piolet', g: 'piolet', t: ['capucheNeige', 'lunettes'], d: 'corde', h: 1, x: '#bfeaff' }, flo_mythic: { a: 'chope', g: 'poing', t: ['chignon', 'bandeau', 'joues'], d: 'gourdes', h: 1, e: 1.08, x: '#ffb040' },
+  dechu: { a: 'espadon', g: 'ecu', t: ['epaulieres', 'heaume', 'cape'], h: 1, e: 1.7, x: '#7ad0ff' }, spectre: { a: 'rien', t: ['capuche'], r: 1, e: 0.95, x: '#8ad8ff' }, convoi: { a: 'rien', t: [], x: '#ffd45a' },
 };
 // Couleurs des 45 teintes : les noms viennent du Catalogue_Teintes, les valeurs sont proposées ici.
 export const TONS = {
@@ -45,6 +51,7 @@ export const NOMS_TONS = TEINTES;
 const BOIS = rgb('#6b4527'), FER = rgb('#b9c2cc'), FERS = rgb('#5d6672'), OS = rgb('#efe7cc'), CUIR = rgb('#5a3a26'), NOIR = rgb('#1e1a22'), CAMP = [rgb('#3fb6ff'), rgb('#ff4b3a')];
 
 const ARMES = {
+  bol(m, x) { m.c(0, 0.06, 0.16, 0.34, 0.16, 0.34, rgb('#7a4e2c')); m.c(0, 0.13, 0.16, 0.28, 0.05, 0.28, rgb('#d8743a'), 0.3); }, chope(m, x) { m.c(0, 0.08, 0.16, 0.3, 0.36, 0.3, rgb('#8a5a30')); m.c(0, 0.27, 0.16, 0.32, 0.1, 0.32, rgb('#fff4dc'), 0.3); m.b(0.2, 0.08, 0.16, 0.06, 0.2, 0.1, FERS); }, espadon(m, x) { m.b(0, 0, 0.05, 0.08, 0.08, 0.4, CUIR); m.b(0, 0, 0.26, 0.46, 0.1, 0.09, FERS); m.b(0, 0, 1.02, 0.07, 0.2, 1.45, rgb('#8b93a6')); m.b(0, 0, 1, 0.08, 0.05, 1.2, x, 0.9); },
   rien() {}, poing(m, x) { m.b(0, -0.04, 0.02, 0.3, 0.3, 0.32, rgb('#8fa0ac')); },
   hache(m, x) { m.c(0, 0, 0.32, 0.07, 0.07, 0.95, BOIS); m.b(0, 0.16, 0.68, 0.07, 0.42, 0.3, FER); m.b(0, 0.36, 0.68, 0.05, 0.08, 0.38, x); }, grandeHache(m, x) { m.b(0, 0, 0.45, 0.08, 0.08, 1.4, BOIS); m.b(0, 0.22, 0.95, 0.08, 0.5, 0.42, FER); m.b(0, -0.2, 0.95, 0.08, 0.34, 0.34, FERS); m.b(0, 0.47, 0.95, 0.06, 0.07, 0.5, x, 0.5); },
   masse(m, x) { m.b(0, 0, 0.35, 0.09, 0.09, 1, BOIS); m.o(0, 0, 0.88, 0.44, 0.44, 0.44, FERS); m.k(0, 0.27, 0.88, 0.14, 0.2, 0.14, x); }, pioche(m) { m.b(0, 0, 0.3, 0.07, 0.07, 0.95, BOIS); m.b(0, 0.02, 0.74, 0.08, 0.8, 0.11, FER); }, piolet(m, x) { m.b(0, 0, 0.2, 0.06, 0.06, 0.66, x); m.b(0, 0.05, 0.5, 0.06, 0.42, 0.09, FER); },
@@ -73,28 +80,36 @@ function tete(m, k, D, T, X, u, c) {
     case 'plumes': for (let i = -2; i <= 2; i++) m.push().t(i * 0.07, h * 0.62, -h * 0.25).rz(-i * 0.28).rx(-0.3).b(0, 0.18, 0, 0.08, 0.4, 0.03, i % 2 ? OS : X).pop(); m.c(0, h * 0.26, 0, h * 1.12, 0.09, h * 1.12, X); m.b(0, h * 0.1, -h * 0.35, h * 0.95, h * 0.9, h * 0.4, NOIR); break; case 'queue': m.o(0, 0.06, -0.04, h * 1.14, h * 1.12, h * 1.08, NOIR); m.b(0, -h * 0.1, -h * 0.9, 0.14, 0.14, 0.4, NOIR); m.b(0, -h * 0.6, -h * 1.25, 0.13, 0.5, 0.12, NOIR); break; case 'bandeau': m.c(0, h * 0.2, 0, h * 1.2, 0.09, h * 1.2, X); break;
     case 'chapeau': m.c(0, h * 0.4, 0, h * 2.1, 0.06, h * 2.1, CUIR); m.c(0, h * 0.62, 0, h * 1.1, 0.24, h * 1.1, CUIR); m.c(0, h * 0.5, 0, h * 1.16, 0.07, h * 1.16, X); break; case 'tiare': m.b(0, h * 0.42, h * 0.42, h * 0.8, 0.07, 0.05, rgb('#ffd870'), 0.4); m.k(0, h * 0.62, h * 0.42, 0.14, 0.3, 0.06, X, 0.8); break; case 'aureole': m.push().t(0, h * 1.05, -0.04).f(ANNEAU, 0.62, 0.62, 0.62, X, 1).pop(); break; case 'voileFace': m.b(0, -h * 0.25, h * 0.5, h * 0.95, h * 0.55, 0.04, X, 0.25); m.push().t(0, h * 0.5, 0).f(ANNEAU, 0.5, 0.5, 0.5, X, 0.7).pop(); break;
     case 'defenses': for (const s of [-1, 1]) m.push().t(s * h * 0.34, -h * 0.28, h * 0.55).rx(0.7).f(CONE, 0.09, 0.34, 0.09, OS).pop(); m.b(0, -0.02, h * 0.62, 0.13, 0.13, 0.26, D.peau); break; case 'locks': for (let i = -2; i <= 2; i++) m.b(i * 0.1, -h * 0.1, -h * 0.5, 0.08, h * 1.5 - Math.abs(i) * 0.1, 0.09, i % 2 ? X : rgb('#3a2050')); m.b(0, h * 0.48, -0.03, h * 0.95, 0.14, h * 0.9, rgb('#3a2050')); break; case 'roche': m.b(0, h * 0.5, -0.02, h * 1.1, 0.2, h, rgb('#7c8a92')); break;
+    case 'barbeLongue': { const b = rgb('#8a6a48'); m.b(0, -h * 0.5, h * 0.36, h * 0.9, h * 0.9, h * 0.32, b); m.b(0, -h * 1.15, h * 0.34, h * 0.6, h * 0.8, h * 0.24, b); m.b(0, -h * 0.75, h * 0.53, h * 0.3, 0.05, 0.03, X, 0.5); break; }
+    case 'capucheNeige': m.o(0, 0.05, -0.05, h * 1.35, h * 1.35, h * 1.28, rgb('#5a6b7c')); m.b(0, 0, h * 0.42, h * 0.72, h * 0.58, h * 0.3, D.peau); m.push().t(0, 0, h * 0.42).rx(Math.PI / 2).f(ANNEAU, h * 1.2, 1.4, h * 1.2, rgb('#f2f6fa')).pop(); break; case 'chignon': m.o(0, 0.06, -0.03, h * 1.14, h * 1.12, h * 1.1, NOIR); m.o(0, h * 0.72, -0.05, 0.2, 0.2, 0.2, NOIR); m.c(0, h * 0.6, -0.05, 0.14, 0.05, 0.14, X); break; case 'joues': for (const s of [-1, 1]) m.b(s * h * 0.3, -h * 0.12, h * 0.47, 0.09, 0.06, 0.03, rgb('#ff7a6a'), 0.2); break;
+    case 'heaume': m.o(0, 0.03, 0, h * 1.3, h * 1.35, h * 1.3, FERS); m.b(0, h * 0.06, h * 0.6, h * 0.8, 0.06, 0.05, X, 1); m.b(0, -h * 0.2, h * 0.62, 0.05, h * 0.5, 0.04, X, 0.7); for (const s of [-1, 1]) m.push().t(s * h * 0.62, h * 0.4, 0).rz(-s * 0.9).f(CONE, 0.13, 0.5, 0.13, rgb('#c8c2b8')).pop(); break;
     case 'casqueAudio': m.push().t(0, h * 0.2, 0).rx(Math.PI / 2).f(ANNEAU, h * 1.7, 0.6, h * 1.7, NOIR).pop(); for (const s of [-1, 1]) m.b(s * h * 0.62, 0, 0, 0.13, 0.24, 0.22, X, 0.75); break;
   }
 }
 const DOS = {
+  gourdes(m, X) { for (const [x, y, s] of [[-0.18, 0.05, 1], [0.16, -0.1, 0.85], [0.02, 0.24, 0.7]]) { m.o(x, y, -0.12, 0.26 * s, 0.26 * s, 0.26 * s, rgb('#c88a44')); m.o(x, y + 0.19 * s, -0.12, 0.16 * s, 0.18 * s, 0.16 * s, rgb('#c88a44')); } m.push().t(0, -0.02, -0.02).rz(0.75).f(BOITE, 0.95, 0.1, 0.07, X).pop(); },
   sacoche(m, X) { m.b(0, 0, -0.1, 0.5, 0.42, 0.24, CUIR); m.b(0, 0.02, -0.24, 0.1, 0.24, 0.03, rgb('#d83a3a')); m.b(0, 0.02, -0.24, 0.24, 0.1, 0.03, rgb('#d83a3a')); }, fioles(m, X) { m.b(0, 0, -0.08, 0.42, 0.34, 0.16, BOIS); [[-0.13, '#ff5a7a'], [0, '#5affc0'], [0.13, '#ffd23c']].forEach(([x, c]) => m.c(x, 0.2, -0.1, 0.12, 0.26, 0.12, rgb(c), 0.85)); },
   mortier(m, X) { m.push().t(0, 0.34, -0.06).rx(1.05).f(CYL, 0.52, 1.15, 0.52, FERS).t(0, 0.5, 0).f(CYL, 0.6, 0.16, 0.6, X).f(BOULE, 0.36, 0.34, 0.36, rgb('#ffb040'), 1).pop(); }, baril(m, X) { m.c(0, -0.06, 0.18, 0.98, 0.82, 0.86, BOIS); m.c(0, 0.16, 0.18, 1.02, 0.09, 0.9, FERS); m.c(0, -0.28, 0.18, 1.02, 0.09, 0.9, FERS); m.b(0.3, 0.06, 0.6, 0.26, 0.3, 0.05, X); }, corde(m, X) { m.push().t(0, 0, -0.08).rx(Math.PI / 2).f(ANNEAU, 0.62, 2, 0.62, rgb('#e6c884')).t(0, -0.06, 0).f(CYL, 0.4, 0.1, 0.4, rgb('#c8a45c')).pop(); }, carquois(m, X) { m.push().t(0.08, 0.06, -0.1).rz(0.4).f(CYL, 0.18, 0.62, 0.18, CUIR).b(0, 0.4, 0, 0.13, 0.2, 0.13, X).pop(); },
   etendard(m, X) { m.b(0.12, 0.62, -0.1, 0.05, 1.7, 0.05, BOIS); m.b(-0.12, 1.18, -0.1, 0.46, 0.46, 0.04, X); m.b(-0.12, 1.18, -0.13, 0.14, 0.14, 0.03, OS); }, orbes(m, X, t) { for (let i = 0; i < 3; i++) m.push().ry(t * 1.5 + i * 2.09).t(0, 0.32 + Math.sin(t * 2 + i) * 0.08, 0.62).f(BOULE, 0.17, 0.17, 0.17, X, 1).pop(); }, metier(m, X, t) { for (let i = 0; i < 4; i++) m.push().t(0, 0.2, -0.16).rz(i * 0.785 + t * 0.3).f(BOITE, 1.05, 0.03, 0.03, X, 0.8).pop(); }, tambour(m, X) { m.push().t(0, -0.08, 0.5).rx(0.35).f(CYL, 0.72, 0.44, 0.72, BOIS).t(0, 0.24, 0).f(CYL, 0.76, 0.05, 0.76, OS).pop(); m.b(0, -0.08, 0.86, 0.12, 0.3, 0.05, X); },
 };
 /** Pose : p = { t, marche (phase), va (0-1), arme (0-1), coup (0-1), garde, sonne, roule (0-1), geste, chute (0-1) } */
 export function dessinerFigurine(m, id, p, o = {}) {
-  const d = UNITES[id] || HEROS[id], L = ALLURE[id], D = { ...RACE[d.race], peau: rgb(id === 'thornbark' ? '#7a5836' : id === 'bulmog' ? '#67808c' : RACE[d.race].p) }, T = rgb(o.ton || d.color), X = rgb(L.x), T2 = fonce(T, 0.62), c = o.camp ?? 0, e = (L.e || 1) * (L.h ? 1.12 : 1), t = p.t;
+  if (id === 'convoi') return dessinerConvoi(m, p, o);
+  const d = UNITES[id] || HEROS[id] || FIGURANTS[id], L = ALLURE[id], D = { ...RACE[d.race], peau: rgb(id === 'thornbark' ? '#7a5836' : id === 'bulmog' ? '#67808c' : RACE[d.race].p) }, T = rgb(o.ton || d.color), X = rgb(L.x), T2 = fonce(T, 0.62), c = o.camp ?? 0, e = (L.e || 1) * (L.h ? 1.12 : 1), t = p.t;
   m.push();
   if (o.socle !== false) { if (!o.plat) m.c(0, 0.04, 0, L.h ? 1.3 : 1.06, 0.08, L.h ? 1.3 : 1.06, NOIR); m.push().t(0, 0.1, 0).f(ANNEAU, L.h ? 1.42 : 1.14, 1, L.h ? 1.42 : 1.14, CAMP[c], 0.75).pop(); m.t(0, 0.08, 0); }
-  m.s(e);
+  m.s(e); const Q = p.q ? poseGeste(p.q.g, p.q.f, p.q.i) : null;
+  if (p.choc) { const c = p.choc; m.rx(c.z * c.f).rz(-c.x * c.f).s(1 + 0.12 * Math.abs(c.f), 1 - 0.2 * Math.abs(c.f), 1 + 0.12 * Math.abs(c.f)); } // le corps accuse le coup, les pieds restent ancrés
+  if (p.lx || p.lz) m.rx((p.lz || 0) * 0.12).rz(-(p.lx || 0) * 0.14); if (p.dort) m.rz(0.16 + Math.sin(t * 1.6) * 0.05).s(1, 0.86, 1);
   if (p.chute) { m.rx(-1.5 * Math.min(1, p.chute * 1.6)); m.s(1, 1 - p.chute * 0.3, 1); }
   const va = p.va, ph = p.marche, saut = Math.abs(Math.sin(ph)) * 0.09 * va + Math.sin(t * 2.4 + (o.g || 0)) * 0.012, bas = p.garde ? 0.1 : 0; m.t(0, saut - bas, 0);
-  if (p.roule) m.t(0, 0.6, 0).rx(p.roule * 6.28).t(0, -0.6, 0).s(1, 0.86, 1); if (p.sonne) m.rz(Math.sin(t * 9) * 0.1);
+  if (p.roule) { const k = p.roule * p.roule * (3 - 2 * p.roule) * 6.283; m.t(0, 0.55, 0); if (Math.abs(p.rl || 0) > Math.abs(p.ra ?? 1)) m.rz(-Math.sign(p.rl) * k); else m.rx(((p.ra ?? 1) < 0 ? -1 : 1) * k); m.t(0, -0.55, 0).s(1, 0.8, 1); }
+  if (p.pas) { const k = Math.sin(p.pas * Math.PI); m.t(0, -0.16 * k, 0).rz(-(p.rl || 0) * 0.5 * k).rx((p.ra || 0) * 0.45 * k); } if (Q) m.t(0, Q.y * 1.2, 0).ry(Q.tour); if (p.sonne) m.rz(Math.sin(t * 9) * 0.1);
   const jb = Math.sin(ph) * 0.75 * va, hanche = D.j;
   if (L.r) { m.push().t(0, hanche * 0.52, 0).rx(va * 0.08).f(CYL, D.tw * 1.25, hanche * 1.02, D.td * 1.9, T2).pop(); m.k(0, hanche * 0.82, 0, D.tw * 1.6, hanche * 1.15, D.td * 2.3, T); }
   else for (const s of [-1, 1]) m.push().t(s * D.tw * 0.26, hanche, 0).rx(jb * s).b(0, -hanche * 0.45, 0, D.tw * 0.36, hanche * 0.9, D.td * 0.62, id === 'thornbark' || id === 'ossuar' ? D.peau : T2).b(0, -hanche + 0.06, 0.05, D.tw * 0.4, 0.13, D.td * 0.95, id === 'ossuar' ? OS : CUIR).pop();
   const arm = p.arme || 0, cp = p.coup || 0, elan = arm > 0 ? arm : 0, frap = cp > 0 ? Math.sin(Math.min(1, cp * 1.4) * Math.PI) : 0;
-  m.t(0, hanche, 0).rx(0.06 * va + frap * 0.28 - elan * 0.16).ry(elan * 0.5 - frap * 0.6);
+  m.t(0, hanche, 0).rx(0.06 * va + (p.court ? 0.22 : 0) + frap * 0.28 - elan * 0.16 + (Q ? Q.x : 0)).ry(elan * 0.5 - frap * 0.6 + (Q ? Q.r : 0));
   if (id === 'thornbark') { m.c(0, D.th * 0.5, 0, D.tw * 1.5, D.th * 1.15, D.td * 2, D.peau); m.b(0, D.th * 0.5, D.td * 0.95, 0.2, 0.3, 0.05, fonce(D.peau, 0.5)); }
   else if (id === 'ossuar') { m.b(0, D.th * 0.5, 0, 0.12, D.th, 0.12, OS); for (let i = 0; i < 3; i++) m.b(0, D.th * (0.45 + i * 0.2), 0.03, D.tw * (0.9 + i * 0.12), 0.09, D.td, OS); m.b(0, 0.06, 0, D.tw, 0.16, D.td, T); }
   else { m.b(0, D.th * 0.3, 0, D.tw * 0.86, D.th * 0.6, D.td * 0.92, T2); m.b(0, D.th * 0.68, 0.01, D.tw, D.th * 0.62, D.td, T); m.b(0, D.th * 0.06, 0, D.tw * 0.92, 0.11, D.td * 1.02, CUIR); m.b(0, D.th * 0.06, D.td * 0.53, 0.13, 0.12, 0.03, X, L.h ? 0.6 : 0.15); }
@@ -107,11 +122,16 @@ export function dessinerFigurine(m, id, p, o = {}) {
   if (['Elfe', 'Haut-Elfe'].includes(d.race) && id !== 'thornbark') for (const s of [-1, 1]) m.push().t(s * h * 0.62, h * 0.08, 0).rz(-s * 1.15).f(CONE, 0.09, 0.34, 0.07, D.peau).pop(); if (d.race === 'Gobelin') for (const s of [-1, 1]) m.push().t(s * h * 0.78, h * 0.05, 0).rz(-s * 1.4).f(CONE, 0.2, 0.52, 0.08, D.peau).pop(); if (d.race === 'Orc') { m.b(0, -h * 0.34, h * 0.36, h * 0.8, h * 0.3, h * 0.42, D.peau); for (const s of [-1, 1]) m.k(s * h * 0.26, -h * 0.12, h * 0.56, 0.07, 0.16, 0.07, OS); }
   for (const k of L.t) tete(m, k, D, T, X, id, c); m.pop();
   // bras : armement, frappe, garde, marche
-  const by = D.th * 0.88, ax = D.tw * 0.5 + D.tw * 0.14, ep = D.tw * 0.24, bras = (s, a, z, arme) => { m.push().t(s * ax, by, 0).rz(s * z).rx(a).b(0, -D.br * 0.45, 0, ep, D.br * 0.9, ep, id === 'ossuar' ? OS : L.r ? T : D.peau).b(0, -D.br * 0.86, 0, ep * 1.15, ep * 1.1, ep * 1.15, CUIR); if (arme) { m.t(0, -D.br * 0.9, 0.02).rx(-0.35); ARMES[arme](m, X); } m.pop(); };
+  const by = D.th * 0.88, ax = D.tw * 0.5 + D.tw * 0.14, ep = D.tw * 0.24, mix = (v, q) => (Q ? v * (1 - Q.p) + q : v), bras = (s, a, z, arme) => { m.push().t(s * ax, by, 0).rz(s * z).rx(a).b(0, -D.br * 0.45, 0, ep, D.br * 0.9, ep, id === 'ossuar' ? OS : L.r ? T : D.peau).b(0, -D.br * 0.86, 0, ep * 1.15, ep * 1.1, ep * 1.15, CUIR); if (arme) { m.t(0, -D.br * 0.9, 0.02).rx(-0.35 + (Q && s > 0 ? Q.w : 0)); ARMES[arme](m, X); } m.pop(); };
   const dist = ['arc', 'baton', 'batonSoleil', 'batonFeuille', 'batonAile', 'livre', 'fuseau', 'cor', 'longuevue'].includes(L.a);
   const aD = p.garde ? -1.35 : p.geste ? -2.6 : dist ? -0.75 - elan * 0.8 - frap * 0.9 - jb * 0.12 : -0.35 + jb * 0.5 - elan * 2.3 - frap * 1.1, aG = p.garde ? -1.45 : p.geste ? -2.4 : L.g ? -0.55 - jb * 0.4 - (['hache', 'dague', 'piolet', 'mailloche', 'cymbale', 'poing'].includes(L.g) ? elan * 1.9 + frap * 1.3 : 0) : -0.15 - jb * 0.6 - elan * 0.5;
-  if (L.d === 'mortier') { bras(1, -2.4, 0.2); bras(-1, -2.4, 0.2); } else { bras(1, aD, 0.1 + (p.garde ? -0.4 : 0), L.a); bras(-1, aG, 0.12 + (p.garde ? -0.45 : 0), L.g); }
+  if (L.d === 'mortier') { bras(1, -2.4, 0.2); bras(-1, -2.4, 0.2); } else { bras(1, mix(aD, Q?.d), 0.1 + (p.garde ? -0.4 : 0) + (Q ? Q.z : 0), L.a); bras(-1, mix(aG, Q?.g), 0.12 + (p.garde ? -0.45 : 0) + (Q && ['cri', 'tourne', 'leve', 'saut'].includes(p.q.g) ? Q.z : 0), L.g); }
   m.pop();
 }
-export const hauteurFigurine = (id) => { const d = UNITES[id] || HEROS[id], D = RACE[d.race], L = ALLURE[id]; return (D.j + D.th + D.hd * 1.1) * (L.e || 1) * (L.h ? 1.12 : 1) + 0.1; };
+function dessinerConvoi(m, p, o) {
+  const B = rgb('#8a5a34'), B2 = rgb('#5e3c24'), T = rgb('#e8d6a8'), c = CAMP[o.camp ?? 0], r = p.marche * 0.5, y = Math.abs(Math.sin(p.marche * 1.7)) * 0.05 * p.va; m.push().t(0, 0.12 + y, 0);
+  if (p.choc) m.rx(p.choc.z * p.choc.f * 0.4).rz(-p.choc.x * p.choc.f * 0.4); m.b(0, 0.62, 0, 1.25, 0.32, 2.1, B); m.b(0, 0.82, 0, 1.35, 0.1, 2.2, B2); for (const s of [-1, 1]) for (const z of [-0.7, 0.7]) m.push().t(s * 0.72, 0.42, z).rx(r).f(BOITE, 0.12, 0.84, 0.16, B2).f(BOITE, 0.12, 0.16, 0.84, B2).rz(Math.PI / 2).f(CYL, 0.66, 0.13, 0.66, B).pop();
+  m.push().t(0, 1.12, -0.12).rx(Math.PI / 2).f(CYL, 1.28, 1.7, 1.28, T).pop(); for (const z of [-0.85, -0.12, 0.6]) m.push().t(0, 1.12, z).rx(Math.PI / 2).f(ANNEAU, 1.36, 1, 1.36, c, 0.4).pop(); m.b(0.55, 1.95, -0.85, 0.06, 1.3, 0.06, B2); m.b(0.28, 2.3, -0.85, 0.55, 0.42, 0.04, c, 0.3); m.o(0, 1.28, 0.86, 0.24, 0.24, 0.24, rgb('#ffd45a'), 1); m.b(0, 0.55, 1.5, 0.1, 0.1, 1, B2); m.pop();
+}
+export const hauteurFigurine = (id) => { if (id === 'convoi') return 2.5; const d = UNITES[id] || HEROS[id] || FIGURANTS[id], D = RACE[d.race], L = ALLURE[id]; return (D.j + D.th + D.hd * 1.1) * (L.e || 1) * (L.h ? 1.12 : 1) + 0.1; };
 export const couleurAccent = (id) => rgb(ALLURE[id]?.x || '#ffffff');

@@ -2,12 +2,12 @@
 import { UNITES } from '../data/roster.js';
 import { carte } from './cartes.js';
 import { DIFFICULTES, famille } from './regles.js';
-import { alea, deployer, router, optionsOuvertes, herosDe } from './moteur.js';
+import { alea, deployer, router, optionsOuvertes, herosDe, attrait } from './moteur.js';
 const H = Math.hypot;
 export function creerIA(camp, archetype = 'Rush', niveau = 'normal') { return { camp, archetype, niveau, attente: 1.2, heros: 6 }; }
 export function penser(S, ia, dt) {
   if (S.fini) return; const D = DIFFICULTES[ia.niveau], K = S.camps[ia.camp]; ia.attente -= dt; ia.heros -= dt;
-  if (ia.heros <= 0) { ia.heros = 9 + alea(S) * 6; const O = optionsOuvertes(S, ia.camp), h = herosDe(S, ia.camp); if (h && O.length && !(ia.archetype === 'Turtle' && S.t < 45)) { const b = O.map((o) => ({ o, v: pression(S, ia.camp, o).amis * 1.2 - pression(S, ia.camp, o).ennemis * 0.3 + alea(S) * D.bruit })).sort((a, b) => b.v - a.v)[0]; if (h.garde || h.pv > h.pvM * 0.5) router(S, ia.camp, b.o.cle); } }
+  if (ia.heros <= 0) { ia.heros = 9 + alea(S) * 6; const O = optionsOuvertes(S, ia.camp), h = herosDe(S, ia.camp); if (h && O.length && !(ia.archetype === 'Turtle' && S.t < 45)) { const b = O.map((o) => ({ o, v: pression(S, ia.camp, o).amis * 1.2 - pression(S, ia.camp, o).ennemis * 0.3 + attrait(S, ia.camp, o) * 1.5 + alea(S) * D.bruit })).sort((a, b) => b.v - a.v)[0]; if (h.garde || h.pv > h.pvM * 0.5) router(S, ia.camp, b.o.cle); } }
   if (ia.attente > 0) return; ia.attente = D.hesite[0] + alea(S) * (D.hesite[1] - D.hesite[0]);
   const T = carte(S.carteId).noeuds[carte(S.carteId).ix[ia.camp ? 'T1' : 'T0']], danger = S.unites.filter((u) => u.camp !== ia.camp && H(u.x - T.x, u.z - T.z) < 12).length;
   const seuil = danger ? 0 : ia.archetype === 'Rush' ? 3 : ia.archetype === 'Économique' ? 7.5 : 5.5; if (K.mana < seuil) return;
@@ -15,7 +15,7 @@ export function penser(S, ia, dt) {
   K.main.forEach((idx, i) => {
     const d = UNITES[K.unites[idx].id]; if (d.cost > K.mana) return; const f = famille(d.role);
     for (const { o, p } of O) {
-      let v = d.cost * 0.6 + (alea(S) - 0.5) * 2 * D.bruit;
+      let v = d.cost * 0.6 + (alea(S) - 0.5) * 2 * D.bruit + attrait(S, ia.camp, o);
       const auTotem = o.noeud === carte(S.carteId).ix[ia.camp ? 'T1' : 'T0'];
       if (danger) v += (auTotem ? 3 : -2) + p.pres * 1.4; else v += (auTotem ? 0 : 1.6) + p.libres * (d.spd > 26 ? 1.5 : 1);
       if (f === 'tank') v += p.tanks ? -0.8 : 2 + p.ennemis * 0.3; if (f === 'dps') v += p.tanks ? 1.8 : -0.2; if (d.splash) v += Math.min(4, p.ennemis) * 0.7;

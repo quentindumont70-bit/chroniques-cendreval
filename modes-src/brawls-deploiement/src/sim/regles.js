@@ -16,6 +16,10 @@ export const R = {
   invulnerable: 0.3, dureeEsquive: 0.42,
   fenetre: 30, fenetres: 2,             // [doc] possession des Rares et plus : 30 s de bascule libre, 1 à 2 fois
   retourHeros: 16,
+  capacite: 1.5,                        // [calage] les fiches historiques visaient des ennemis à 60 PV, ici les unités en ont le double
+  ivresseMax: 6, ivresseDegats: 0.07, ivresseEsquive: 0.045, // [calage] Ivresse Martiale, jamais chiffrée dans le canon
+  chaine: 0.35, chaineDegats: 26,       // [calage] Réaction en Chaîne, jamais chiffrée dans le canon
+  horizon: 0.09, horizonMax: 4,         // [calage] Horizon Sans Fin, jamais chiffré dans le canon
   dot: 3, ralenti: 2.5,                 // [doc] dot 3 s dans le HTML ; ralenti non chiffré -> [calage]
 };
 /** Écarts assumés avec les fiches d'origine, mesurés sur des duels d'IA (outils/duels.mjs). Les fiches, elles, ne bougent pas. */
@@ -74,14 +78,22 @@ export const PROPRE = {
   mc_krash: 'Frappe régulière à distance.', skarn: 'Aucun artifice : il cogne.', grubnak: 'Aucun artifice : il encaisse.', bulmog: 'Le plus lourd. C’est tout.',
 };
 
-/** Héros branchés. Stats de possession et kits [doc] : Phase 4 (Ranulf, Grimjaw, Sanchez), roster v2, 9_Legendaires, Ultimes ; chiffres des capacités [calage]. */
+/** Les douze héros. Noms, effets et stats [doc] : Phase 4, roster v2, 9_Legendaires, Ultimes, Heros_Mythiques, BRIEFING_CODEX §72 à 198.
+ *  Recharges [doc] pour Ranulf q/e, Sanchez, Grimjaw et Ruumba q ; le reste, et les stats des trois Mythiques, [calage].
+ *  Format stable : q/e/r = [nom, texte, recharge, geste, durée du geste, instant de l'effet, pictogramme]. */
 export const KITS = {
-  sevan_leader: { pv: 140, atk: 18, vit: 1, repos: 16, q: ['Corde d’Assurage', 'Tire un ennemi à portée d’épée.', 7], e: ['Prise Ferme', 'Les ennemis proches n’en ont plus qu’après toi.', 12], r: ['Corde Tendue', 'Le prochain allié qui va tomber est ramené vers toi avec 30 % de PV.', 45] },
-  grimjaw_leader: { pv: 190, atk: 14, vit: 0.85, repos: 18, q: ['Frappe Directe', 'Un coup, très fort.', 5], e: ['Rugissement', 'Fige brièvement les ennemis proches.', 14], r: ['Le Douzième Coup', 'Rend tous les coups encaissés depuis 10 s.', 40] },
-  sanchez_leader: { pv: 85, atk: 24, vit: 1.2, repos: 20, q: ['Basse Fréquence', 'Soigne les alliés autour de toi.', 8], e: ['Chute de Rythme', 'Ralentit une zone.', 12], r: ['Le Silence Retombe', 'Silence… puis l’onde.', 42] },
-  halgrim_leader: { pv: 175, atk: 15, vit: 0.9, repos: 18, q: ['Coup de Bouclier', 'Charge, repousse, étourdit.', 7], e: ['Renforce', 'L’allié le plus blessé subit 40 % de moins.', 12], r: ['Jamais Brisé', 'Six secondes à encaisser sans plier.', 45] },
-  kestrel_leader: { pv: 110, atk: 19, vit: 1.25, repos: 20, q: ['Tir Précis', 'Une flèche, longue portée.', 5], e: ['Élan', 'Bond court.', 5], r: ['L’Horizon M’Appelle', 'Traverse la ligne en frappant tout.', 40] },
-  isolde_leader: { pv: 100, atk: 21, vit: 1, repos: 20, q: ['Frappe Calculée', 'Vise là où la cible sera.', 5], e: ['Application', 'Marque de magie : Rupture mord plus fort.', 9], r: ['Le Compte Est Fait', 'Marque tous les ennemis alentour.', 42] },
+  sevan_leader: { pv: 140, atk: 18, vit: 1, repos: 16, q: ['Corde d’Assurage', 'Accroche un ennemi et le tire jusqu’à toi.', 8, 'lance', 0.52, 0.3, 'corde'], e: ['Prise Ferme', 'Un ennemi choisi ne peut plus frapper que toi, 3 s.', 12, 'garde', 0.58, 0.2, 'cible'], r: ['Corde Tendue', 'Lié à un allié 8 s : s’il va tomber, tu le ramènes avec 30 % de PV.', 45, 'leve', 0.72, 0.3, 'lien'] },
+  grimjaw_leader: { pv: 190, atk: 14, vit: 0.85, repos: 18, q: ['Frappe Directe', 'Un coup, très fort. Il peut rater.', 6, 'ecrase', 0.72, 0.4, 'coup'], e: ['Rugissement', 'Effroi : fige les ennemis proches et casse leurs coups.', 12, 'cri', 0.6, 0.22, 'cri'], r: ['Le Douzième Coup', 'Rend chaque coup encaissé depuis 10 s.', 40, 'ecrase', 1.4, 0.98, 'douze'] },
+  sanchez_leader: { pv: 85, atk: 24, vit: 1.2, repos: 20, q: ['Basse Fréquence', 'Soigne les alliés autour de toi.', 7, 'leve', 0.5, 0.24, 'soin'], e: ['Chute de Rythme', 'Ralentit une zone de 40 %.', 10, 'lance', 0.46, 0.22, 'onde'], r: ['Le Silence Retombe', 'Silence… puis l’onde.', 45, 'leve', 0.7, 0.3, 'silence'] },
+  halgrim_leader: { pv: 175, atk: 15, vit: 0.9, repos: 18, q: ['Coup de Bouclier', 'Charge, repousse, étourdit. Aucun dégât.', 8, 'garde', 0.4, 0.16, 'ecu'], e: ['Renforce', 'Un allié subit 35 % de moins, 5 s.', 12, 'leve', 0.5, 0.24, 'renfort'], r: ['Jamais Brisé', '5 s : moitié moins de dégâts, plus rien ne t’arrête.', 45, 'garde', 0.6, 0.2, 'ecuor'] },
+  grindlewick_leader: { pv: 90, atk: 22, vit: 1.1, repos: 19, q: ['Bricole Explosive', 'Une bombe lancée, dégâts de zone.', 6, 'lance', 0.5, 0.28, 'bombe'], e: ['Piège Posé', 'S’arme en 0,8 s, attend 12 s.', 11, 'sol', 0.5, 0.24, 'piege'], r: ['Ça Va Sûrement Marcher', 'Boum, surcharge ou panne : le hasard choisit, toujours pour toi.', 40, 'leve', 0.68, 0.38, 'de'] },
+  elowen_leader: { pv: 120, atk: 10, vit: 1, repos: 18, soin: 18, q: ['Soin Ciblé', 'Un gros soin sur l’allié le plus blessé.', 6, 'leve', 0.54, 0.28, 'soin'], e: ['Racines Retenues', 'Cloue un ennemi sur place.', 10, 'lance', 0.48, 0.26, 'racine'], r: ['Racines Profondes', 'Soigne une zone qui grandit tant qu’un allié y reste.', 45, 'sol', 0.7, 0.34, 'foret'] },
+  kestrel_leader: { pv: 110, atk: 19, vit: 1.25, repos: 20, q: ['Tir Précis', 'Un trait, longue portée.', 5, 'estoc', 0.38, 0.2, 'trait'], e: ['Élan', 'Bond court et rapide.', 5, 'estoc', 0.1, 0.02, 'elan'], r: ['L’Horizon M’Appelle', 'Traverse la ligne sans s’arrêter et frappe tout.', 40, 'estoc', 0.3, 0.16, 'horizon'] },
+  isolde_leader: { pv: 100, atk: 21, vit: 1, repos: 20, q: ['Frappe Calculée', 'Vise là où la cible sera. +50 % si elle bouge.', 5, 'lance', 0.46, 0.24, 'mire'], e: ['Application', 'Un sceau : Rupture mord +25 %.', 9, 'lance', 0.42, 0.2, 'sceau'], r: ['Le Compte Est Fait', 'Scelle tous les ennemis alentour.', 42, 'leve', 0.72, 0.4, 'compte'] },
+  ruumba_leader: { pv: 160, atk: 13, vit: 0.9, repos: 18, q: ['Frappe au Sol', 'Onde de choc autour de toi.', 8, 'sol', 0.6, 0.24, 'seisme'], e: ['Battement Continu', 'Les alliés proches frappent 12 % plus fort, 6 s.', 13, 'leve', 0.5, 0.24, 'tambour'], r: ['Trois Cents Ans de Rythme', 'Une zone qui monte, 8 s durant.', 45, 'sol', 0.8, 0.38, 'crescendo'] },
+  grum_mythic: { pv: 215, atk: 12, vit: 0.95, repos: 24, soin: 24, mythique: true, q: ['Pluie de Mafé', 'Une flaque qui ralentit l’ennemi et nourrit les tiens.', 9, 'lance', 0.6, 0.32, 'bol'], e: ['Souffle des Rêves', 'Endort devant toi. Un coup réveille.', 14, 'souffle', 0.8, 0.45, 'sommeil'], r: ['Sève Nourricière', 'Tu t’enracines, tout le monde guérit.', 48, 'leve', 0.8, 0.4, 'foret'] },
+  sevan_mythic: { pv: 125, atk: 27, vit: 1.32, repos: 25, mythique: true, q: ['Éboulis', 'Une coulée de roches droit devant.', 7, 'ecrase', 0.5, 0.26, 'roches'], e: ['Saut du Chamois', 'Don Mythique : bondit par-dessus tout et retombe en piqué. Une fois par possession.', 22, 'saut', 0.22, 0.16, 'saut'], r: ['Avalanche', 'La neige dévale et ensevelit.', 45, 'leve', 0.8, 0.45, 'neige'] },
+  flo_mythic: { pv: 200, atk: 20, vit: 1.05, repos: 25, mythique: true, q: ['Lancer de Chope', 'Trempe : l’ennemi frappe et court moins.', 7, 'lance', 0.44, 0.24, 'chope'], e: ['Cul Sec', 'Trois paliers d’Ébriété et un peu de soin.', 12, 'boit', 0.7, 0.45, 'boire'], r: ['Poing de l’Ivrogne', 'Une rafale de coups que personne ne voit venir.', 42, 'poing', 0.3, 0.12, 'poing'] },
 };
 /** Geste des unités Rares et plus quand on les possède (une seule capacité, liée au rôle). */
 export const GESTES = {

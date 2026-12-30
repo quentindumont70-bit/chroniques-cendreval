@@ -1,56 +1,90 @@
 # Brawls : mode de déploiement tactique (non classé)
 
-Prototype navigateur autonome, 30 décembre 2026. Ni Ladder, ni Fosse. Une page, aucune dépendance, aucun achat, aucun tirage payant.
-Branche `claude/brawls-deploiement`, base `7f678b83`. `main` et le cockpit ne sont pas modifiés.
+Prototype navigateur autonome. Ni Ladder, ni Fosse. Une page, aucune dépendance, aucun achat, aucun tirage payant.
+Branche `claude/brawls-deploiement`, base `7f678b83`. `main`, le cockpit et l'artifact privé de la première passe n'ont pas été modifiés.
+Passe 2 (30 et 31 décembre 2026) : possession, douze héros, objectifs. Rien n'a été fusionné ni publié.
 
 ## Lancer, construire, tester
 
-- `node build.mjs` : écrit `dist/index.html`. `node build.mjs ../../public/outbinched/modes/brawls/index.html` : met à jour la build à brancher.
-- `node --test test/sim.test.mjs` : 23 tests de règles.
-- `node test/navigateur.mjs [captures]` : 7 parcours dans Chrome avec vrais clics, touches et doigts (Playwright déjà installé requis).
-- `node outils/duels.mjs [parties] [carte|toutes] [miroir] [graine]` : équilibrage IA contre IA.
-- `python3 -I outils/extraire-donnees.py <originaux> src/data/roster.js` : régénère les données depuis l'archive.
+- `node build.mjs` : écrit `dist/index.html` (à ouvrir directement). Avec un chemin en argument, écrit la build ailleurs.
+- `node --test test/sim.test.mjs` : 55 tests de règles.
+- `node test/navigateur.mjs [captures] [filtre]` : 10 parcours dans Chrome, vrais clics, touches et doigts (Playwright déjà installé requis).
+- `node test/joueur.mjs [parties] [facile|normal|difficile] [héros] [cartes]` : joueur simulé, parties entières par évènements clavier et souris, avec et sans possession.
+- `node outils/duels.mjs [parties] [carte|toutes] [miroir] [graine] [assaut|carte]` : IA contre IA, en Assaut ou avec l'objectif de la carte.
 
-## Ce qui se joue
+## Ce que cette passe ajoute
 
-- Cinq cartes, cinq graphes de routes : trois sentiers, goulet, boucle noyée, crête, tambour. Le choix de l'anneau de départ fixe la route.
-- Camps et tours pris ouvrent un déploiement avancé ; les veines accélèrent le mana ; le Totem se cabre à 66 % et 33 %.
-- 27 figurines avec mécanique propre, 6 héros sur 12, talents aux niveaux 5 et 20, teintes, éclats, rangs, carnet de conversations.
-- Possession. PC : déplacement libre, endurance, garde, parade 0,22 s, étourdissement 2,2 s, riposte x2, esquive, trois capacités, verrouillage. Tactile : le héros suit sa ligne et frappe seul ; parade, esquive et capacités au pouce.
-- Rares et plus possédables : 30 s de bascule libre, deux fois par partie. Repos du héros selon sa puissance.
+**Possession PC.** Inertie selon le poids, course (Espace maintenu), recul plus lent, élan engagé dans la direction du clic. Pas latéral pour les légers, roulade pour les autres, courbe lente-rapide-lente, invulnérabilité au cœur seulement. Garde de face : coûte de l'endurance, pas de vie ; le dos reste ouvert. Parade 0,22 s, pieds ancrés 0,16 s, puis riposte dédiée x2. Se faire toucher en plein armement casse ton coup ; un coup assez fort casse celui d'en face. Verrou (Tab) qui change de cible.
+
+**Lecture.** Jaune se pare, rouge s'esquive. La zone est peinte au sol, la barre de menace montre qui, d'où et quand. Un seul adversaire de mêlée arme à la fois, puis un répit. Cinq gestes adverses : vif, double, lourd, flèche, sort.
+
+**Renforts en possession.** Touches 1 à 4 ou pouce : la figurine part sur la ligne du héros. Ajouté après mesure, car posséder faisait perdre le mana.
+
+**Mobile.** Le héros suit sa ligne ; on choisit la bifurcation, la cible (toucher l'ennemi), Tenir ou avancer, parade, esquive, capacités, renforts. Boutons de 60 à 132 px, pictogramme et nom.
+
+**Douze héros.** Chacun sa chaîne de coups, son poids et trois capacités à effet propre, qui partent au contact du geste. Une capacité sans cible valable est refusée sans recharge.
+
+**Cinq objectifs**, un par carte, l'Assaut restant proposé partout :
+
+| Carte | Objectif | Canon | Victoire | Défaite |
+|---|---|---|---|---|
+| Les Trois Sentiers | Assaut | m1 | Totem adverse détruit | Totem perdu, ou temps |
+| Le Goulet | La Veillée | m2 | Tenir 100 s, trois poussées | Totem perdu |
+| La Boucle Noyée | L'Escorte | m4 | Convoi passé par trois carrefours tenus | Convoi ou Totem perdu, ou temps |
+| La Crête aux Veines | Le Chevalier Déchu | m6 | Chevalier vaincu, puis son Totem | Totem perdu, ou temps |
+| Le Cœur du Tambour | Le Tambour de guerre | m8 | Rythme essoufflé | Totem perdu |
+
+## Interfaces stables pour Codex (collection, économie, progression, équipes)
+
+`src/sim/progression.js` n'a pas été touché. Ce qu'il peut tenir pour acquis :
+
+- `M.creer({ carteId, graine, camps, objectif })`. `objectif` est facultatif, `assaut` par défaut. `camps[i] = { unites: [{ id, niv, talents }], heros: { id, niv }, regen }`. Toute taille d'équipe convient : 8 unités plus un héros est testé. Il reste à changer `R.taille` et l'écran d'équipe.
+- `S.fini = { gagnant, par, t }`. `par` vaut `totem`, `temps`, `veillee`, `convoi` ou `tambour`. `S.camps[0].stats` garde ses champs ; le convoi, le Chevalier et les spectres n'y entrent pas.
+- `KITS[id]` garde `pv, atk, vit, repos` et `q/e/r = [nom, texte, recharge, …]` ; les éléments suivants sont pour l'animation.
+- `KITS` compte maintenant 12 héros : ils apparaissent seuls dans la collection. `HEROS` porte `rarity: 'mythic'` et `unlockCost: 2000` pour Grum, Sevan le Montagnard et Flo (valeur confirmée le 22/07 dans l'original). La voie « +3 % par victoire de Raid » n'est pas faite.
+- `partie.objectif` vaut `carte` ou `assaut`. Les victoires restent comptées par `carte:difficulté`, sans distinguer l'objectif. À décider côté progression.
+- Les talents et leurs noms viennent de la passe 1 : ils sont inventés, pas du canon. Je n'en ai ajouté aucun.
 
 ## Architecture
 
-- `src/sim/` : règles pures. Pas fixe 1/60 s, hasard semé, état JSON. Ni DOM, ni horloge. L'IA utilise les mêmes commandes que le joueur.
-- `src/vue/` : rendu WebGL2 écrit pour ce mode. Ne modifie jamais la simulation. L'arrêt sur image est local à la figurine.
-- `src/app.js` : écrans et entrées. `src/son.js` : sons et musique synthétisés, intensité CALME / TENDU / CLIMAX.
-- Sauvegarde : clé `outbinched-brawls-v1`, somme de contrôle, copie de secours. Aucune clé `cendreval-*` touchée.
-- Contrat cockpit respecté : `pret`, `bienvenue`, `pause`, `quitter`.
+- `src/sim/` : règles pures, pas fixe 1/60 s, hasard semé, état JSON. `moteur.js` (bataille), `possession.js` (contrôle direct), `kits.js` (capacités), `objectifs.js`, `styles.js` (tous les réglages de ressenti, chacun marqué [doc] ou [calage]), `cartes.js`, `ia.js`.
+- `src/vue/` : rendu WebGL2. `gestes.js` contient les poses clés ; le contact affiché tombe à l'instant où la simulation frappe.
+- Sauvegarde : `outbinched-brawls-v1`. Une bataille enregistrée avant cette passe se recharge en Assaut. Aucune clé `cendreval-*` touchée.
+
+## Mesures (rendu logiciel, sans joueur humain)
+
+- Joueur simulé, niveau normal, Ranulf, 6 parties par case, sans possession puis avec : Sentiers 3 puis 6, Goulet 4 puis 5, Boucle 3 puis 5, Crête 3 puis 5, Tambour 4 puis 4. Soit 17/30 puis 25/30. Petit échantillon.
+- Les onze autres héros : 57 victoires sur 66 parties en possession (Sentiers et Crête), aucune erreur de page.
+- IA contre IA en Assaut, 600 duels : 290 à 309 et une égalité, médianes de 102 à 131 s selon la carte.
+- IA contre IA avec objectif, 80 duels par carte, camp du joueur : Goulet 50 %, Boucle 68 %, Crête 56 %, Tambour 61 %.
+- Pas de simulation : 0,04 ms en médiane, 0,24 ms au 99e centile, 27 unités au plus, sur la machine de test.
 
 ## Sources
 
-Données : `aethelgard_brawls_roster_pack_v2.json`, `Missions_Progression.json`, `Ladder_IA.md` (profils seulement, aucun classement), `Lore_Capacites_Repliques_v2.md`, `Conversations_Deploiement.md`, `Catalogue_Teintes.md`.
-Règles : `Refonte_Kits_Roster_Tactique.md`, `Tactique_Audit_Equilibrage.md`, `CONTEXTE_COMPLET_pour_Claude_Code_v2.md`, `9_Legendaires_Signature_2eCapacite.md`, `Ultimes_9_Heros_Legendaires.md`, `Pool_Biomes.md`, `Ecran_Defaite.md`, `Accessibilite.md`, `Modernisation_Gameplay.md`, `Recalibrage_Economique.md`.
+Archive : `CONTEXTE_COMPLET_pour_Claude_Code_v2.md`, `9_Legendaires_Signature_2eCapacite.md`, `Ultimes_9_Heros_Legendaires.md`, `Heros_Mythiques.md`, `Idees_Futures.md` (#10), `aethelgard_brawls_roster_pack_v2.json`, `Missions_Progression.json`, et les sources de la passe 1 (roster, lore, conversations, teintes, audits).
+Compléments déposés sur Drive le 30/12 : `Brief_Ressenti_Souls_Diagnostic.md`, `Brief_Fix_Esquive_Souls.md`, `PLAYTEST_M1_SOULS`, `PROTOCOLE_PLAYTEST_M1_SOULS`, briefings Codex du 3 au 6 août (en partie), et dans `BRIEFING_CODEX_2026-07-28.md` (9 900 lignes) les seules sections utiles à la possession et aux kits.
 
-Non lus, car inaccessibles : la version finale (plus de 3 000 lignes) de `aethelgard_brawls.html` (seul son premier jet, retrouvé dans la conversation Brawls 1, a été lu), la piste V5 (roster SVG, équipes de 5), `118_Ladder_Table` V67/V69 et le dépôt Godot.
+**Toujours inaccessibles, donc non lus :** la version finale de `aethelgard_brawls.html` (seul son premier jet l'a été), la piste V5, `118_Ladder_Table` V67/V69, le dépôt Godot (`GameData.gd`, `TacticalBattle.gd`). Les chiffres « Godot » cités viennent des comptes rendus, pas du code.
 
-## Écarts et décisions à valider par Bobinch
+## À arbitrer par Bobinch
 
-1. Topologies variées : la règle de juillet gardait trois voies partout ; la vision du 30/12 demande l'inverse. La seconde est suivie.
-2. Équipe de 5 plus un héros, comme la V5. L'archive disait 8 plus un héros (`R.taille`).
-3. `atkSpd` : attaques par seconde, selon le glossaire et l'audit validé du 25/07. Le premier prototype l'utilisait comme un délai entre deux coups.
-4. `CALAGE` dans `regles.js` : coefficients d'équilibrage par-dessus les fiches, qui restent intactes (soins, PV des tanks, quelques unités).
-5. Inventés ici : noms des cartes, talents, gestes des Rares possédés, chiffres des capacités, couleurs des teintes, sursaut du Totem, pulsation du tambour.
-6. Coûts de Sylve, MC Krash, Brann et Véranne : ceux du fichier, jamais passés au recalibrage de juillet (180 à 340 contre environ 100 ailleurs).
-7. Ranulf est offert au départ, car un héros est obligatoire.
+1. **Chiffres absents du canon, posés ici :** stats des trois Mythiques, Ébriété (+7 % de dégâts, +4,5 % d'esquive par palier, 6 paliers), Réaction en Chaîne (35 %, 26 dégâts), Horizon Sans Fin (+9 % par changement de voie, 4 paliers), recharges non documentées. Tout est dans `regles.js` et `styles.js`.
+2. **Dégâts des capacités :** x1,5 par rapport au Godot, car les unités ont ici environ deux fois plus de vie que les ennemis de M1. Le Silence de Sanchez est réduit à 44 (60 dans le Godot).
+3. **Saut de Sevan :** le canon dit que seul un saut adverse l'évite. Personne d'autre ne saute : l'esquive au bon moment l'évite et ouvre un contre.
+4. **Ennemis de possession :** un seul armement de mêlée à la fois. Plus juste, mais moins de pression de foule.
+5. **Le Tambour de guerre et la Veillée** sont joués sur des cartes d'un autre biome que m8 et m2. Seule la règle est reprise.
+6. **Renforts pendant la possession :** ma proposition, absente du canon.
+7. **Chevalier Déchu :** ses quatre gestes, ses trois phases et ses spectres sont une proposition ; le canon ne donne que son rôle, ses gardes et son Totem.
+8. Équipe de 5 pour l'instant ; le canon dit 8 plus un héros. Codex réconcilie.
 
 ## Pas fait, pas prouvé
 
-- Aucun essai sur carte graphique réelle ni iPhone : images par seconde inconnues. Chrome testé en rendu logiciel. Son jamais écouté.
-- Équilibrage : IA contre IA, pas de joueurs. Six héros restent à brancher (Grindlewick, Elowen, Ruumba, Grum, Sevan le Montagnard, Flo).
-- Pas de campagne, Bazar, reliques, rotations ni classement.
-- La figurine 3D est procédurale : les modèles de la bibliothèque privée ne sont pas utilisés.
+- Aucun essai sur vraie carte graphique ni téléphone : images par seconde inconnues (8 à 9 en rendu logiciel). Son jamais écouté.
+- **Le ressenti n'a été jugé par personne.** Les tests prouvent des règles et des délais, pas du plaisir.
+- Le robot lit l'état du jeu, avec un temps de réaction et 25 % d'oublis : il ne remplace pas un joueur.
+- L'Escorte est la plus facile en IA contre IA ; les parties y durent environ 70 s.
+- Figurines procédurales : les modèles de la bibliothèque privée ne sont pas utilisés.
 
 ## Suite conseillée
 
-1. Bobinch joue trois parties par carte et note où il s'ennuie. 2. Rapprocher avec la V5 : importer son profil et ses talents dans `progression.js` si elle fait foi. 3. Brancher les héros manquants. 4. Ensuite seulement, missions de campagne sur ces cartes.
+1. Jouer la Crête avec Ranulf puis Sevan le Montagnard et noter : trop rapide, glissade, caméra, retour, autre. 2. Mesurer sur un iPhone et un PC. 3. Codex branche équipe de 8, coûts mythiques et victoires par objectif. 4. Régler `styles.js` d'après les notes, une variable à la fois.

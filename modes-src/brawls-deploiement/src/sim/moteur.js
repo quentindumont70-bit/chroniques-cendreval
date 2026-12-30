@@ -3,6 +3,10 @@
 import { UNITES, HEROS } from '../data/roster.js';
 import { carte, estLibre, enBrume, altitude, ligneLibre, chemin, troncon } from './cartes.js';
 import { DT, ECHELLE, R, KITS, GESTES, TALENTS, CALAGE, famille, multNiveau } from './regles.js';
+import { MENACES, SENS, OBJECTIFS, styleDe, tenueDe } from './styles.js';
+import { creerKits } from './kits.js';
+import { creerPossession, bifurcation as bif, bifurquer as bifq } from './possession.js';
+import { creerObjectifs } from './objectifs.js';
 
 const H = Math.hypot, borne = (v, a, b) => (v < a ? a : v > b ? b : v);
 export function alea(S) { // mulberry32, état dans S.graine
@@ -13,7 +17,7 @@ export function alea(S) { // mulberry32, état dans S.graine
 const ev = (S, k, o) => { S.ev.push({ k, ...o }); };
 
 /** camp = { unites:[{id,niv,talents:[a,b]}], heros:{id,niv}, regen? } */
-export function creer({ carteId, graine, camps }) {
+export function creer({ carteId, graine, camps, objectif = 'assaut' }) {
   const C = carte(carteId);
   const S = {
     v: 1, carteId: C.id, graine: graine | 0, tick: 0, t: 0, fini: null, suivant: 1, ev: [], unites: [], tirs: [], zones: [], pulse: 20,
@@ -25,7 +29,7 @@ export function creer({ carteId, graine, camps }) {
     })),
   };
   for (const K of S.camps) { K.pile = melange(S, K.unites.map((_, i) => i)); while (K.main.length < Math.min(R.main, K.unites.length)) K.main.push(K.pile.shift()); invoquerHeros(S, K.camp); }
-  return S;
+  O.installer(S, C, OBJECTIFS[objectif] ? objectif : 'assaut'); return S;
 }
 function melange(S, a) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(alea(S) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
@@ -38,9 +42,9 @@ function creerUnite(S, camp, slot, opt, x, z) {
   const has = (t) => tal.includes(t), u = base(S, camp, x, z);
   const k = CALAGE.unites[slot.id] || {};
   let pv = d.hp * m * (d.role === 'tank' ? CALAGE.tankPv : 1) * (k.pv || 1), atk = d.atk * m * (k.atk || 1), soin = (d.heal || 0) * m * CALAGE.soin;
-  if (h.race === d.race) { if (K.heros.id === 'sevan_leader') pv *= 1.08; if (K.heros.id === 'halgrim_leader') pv *= 1.1; }
+  if (h.race === d.race) { if (K.heros.id === 'sevan_leader') pv *= 1.08; if (K.heros.id === 'halgrim_leader') pv *= 1.1; if (K.heros.id === 'ruumba_leader') atk *= 1.08; if (K.heros.id === 'elowen_leader') soin *= 1.12; } // passifs raciaux [doc]
   if (has('peau')) pv *= 1.18; if (has('coeur')) pv *= 1.25; if (has('lourde')) atk *= 1.12; if (has('mains')) soin *= 1.15;
-  Object.assign(u, { id: slot.id, role: d.role, pv, pvM: pv, atk, soin, crit: d.critChance || 0, cad: d.atkSpd * (has('cadence') ? 1.13 : 1), portee: Math.max(1.75, d.range * ECHELLE) * (has('allonge') ? 1.15 : 1), vit: d.spd * ECHELLE * 1.12 * (has('semelles') ? 1.22 : has('allonge') ? 1.1 : 1), tal, rare: d.rarity !== 'common', dist: d.range > 45 });
+  Object.assign(u, { id: slot.id, race: d.race, role: d.role, pv, pvM: pv, atk, soin, crit: d.critChance || 0, cad: d.atkSpd * (has('cadence') ? 1.13 : 1), portee: Math.max(1.75, d.range * ECHELLE) * (has('allonge') ? 1.15 : 1), vit: d.spd * ECHELLE * 1.12 * (has('semelles') ? 1.22 : has('allonge') ? 1.1 : 1), tal, rare: d.rarity !== 'common', dist: d.range > 45 });
   if (has('rang')) u.voile = pv * 0.22;
   u.pts = opt.pts; u.pi = opt.debut; u.lat = (alea(S) - 0.5) * 1.5;
   return u;
@@ -48,7 +52,8 @@ function creerUnite(S, camp, slot, opt, x, z) {
 export function invoquerHeros(S, camp) {
   const K = S.camps[camp], C = carte(S.carteId), k = KITS[K.heros.id], m = multNiveau(K.heros.niv), T = C.noeuds[C.ix[camp ? 'T1' : 'T0']], s = camp ? -1 : 1;
   const u = base(S, camp, T.x + 1.6, T.z + s * 1.6), d = HEROS[K.heros.id];
-  Object.assign(u, { id: K.heros.id, heros: true, role: 'heros', pv: k.pv * 1.55 * m, pvM: k.pv * 1.55 * m, atk: k.atk * m, soin: 0, crit: 0, cad: 1.15, portee: d.id === 'isolde_leader' || d.id === 'sanchez_leader' ? 5 : 1.9, vit: 26 * ECHELLE * 1.12 * k.vit, tal: [], rare: true, dist: d.id === 'isolde_leader' || d.id === 'sanchez_leader', cq: 3, ce: 6, cr: 25, end: R.endurance, garde: true, recus: [] });
+  const loin = ['isolde_leader', 'sanchez_leader', 'elowen_leader', 'grindlewick_leader'].includes(d.id);
+  Object.assign(u, { id: K.heros.id, race: d.race, heros: true, role: 'heros', pv: k.pv * 1.55 * m, pvM: k.pv * 1.55 * m, atk: k.atk * m, soin: (k.soin || 0) * CALAGE.soin * m, crit: 0, cad: 1.15, portee: loin ? 5 : 1.9, vit: 26 * ECHELLE * 1.12 * k.vit, tal: [], rare: true, dist: loin, cq: 3, ce: 6, cr: 25, end: R.endurance, garde: true, recus: [] });
   S.unites.push(u); K.retourHeros = 0; ev(S, 'heros', { u: u.n, x: u.x, z: u.z }); return u;
 }
 export const herosDe = (S, camp) => S.unites.find((u) => u.heros && u.camp === camp);
@@ -91,12 +96,12 @@ export function posseder(S, camp, n) {
   const u = unite(S, n), K = S.camps[camp]; if (peutPosseder(S, camp, u) !== 'oui') return false;
   relacher(S, camp, true);
   if (!u.heros && K.fenetre <= 0) { K.fenetre = R.fenetre; K.fenetres--; }
-  u.poss = true; u.end = R.endurance; u.pare = 0; u.esq = 0; u.enGarde = false; u.etat = 'libre'; u.te = 0; u.combo = 0; if (!u.heros) u.cq = u.cq || 0;
+  u.poss = true; u.end = R.endurance; u.pare = 0; u.esq = 0; u.enGarde = false; u.etat = 'libre'; u.te = 0; u.combo = 0; u.vx = u.vz = 0; u.sautPris = false; u.voie = undefined; u.horizon = 0; u.respire = 0.85; if (!u.heros) u.cq = u.cq || 0; // [doc] 0,85 s de prise en main avant le premier coup adverse
   u.recus = u.recus || []; ev(S, 'possede', { u: n }); return true;
 }
 export function relacher(S, camp, bascule) {
   const u = S.unites.find((x) => x.poss && x.camp === camp); if (!u) return;
-  u.poss = false; u.enGarde = false; u.etat = 'marche'; u.te = 0;
+  u.poss = false; u.enGarde = false; u.esq = u.pare = 0; if (u.etat !== 'geste') { u.etat = 'marche'; u.te = 0; }
   if (u.heros) S.camps[camp].posseder = KITS[u.id].repos;
   if (u.pts.length) { let b = 1e9; u.pts.forEach((p, i) => { const d = H(p[0] - u.x, p[1] - u.z); if (d <= b) { b = d; u.pi = Math.min(i + 1, u.pts.length - 1); } }); }
   if (!bascule) ev(S, 'relache', { u: u.n });
@@ -104,28 +109,44 @@ export function relacher(S, camp, bascule) {
 
 // ---------- combat ----------
 const vivant = (u) => u && u.pv > 0;
-const insensible = (u) => u.id === 'sevan' || (u.id === 'ossuar' && u.pv < u.pvM * 0.4) || (u.id === 'halgrim_leader' && u.reducT > 0 && u.reduc >= 0.6);
-function ralentir(u, f, d) { if (!insensible(u)) { u.lenF = Math.max(u.len > 0 ? u.lenF : 0, f); u.len = Math.max(u.len, d); u.magie = Math.max(u.magie, d); } }
-function etourdir(S, u, d) { if (insensible(u)) return; u.stun = Math.max(u.stun, d); if (!u.poss) { u.etat = 'marche'; u.te = 0; } ev(S, 'etourdi', { u: u.n, d }); }
+const insensible = (u) => (u.id === 'ossuar' && u.pv < u.pvM * 0.4) || u.brise > 0 || u.danse > 0 || !!u.saut || u.role === 'convoi';
+const surPied = (u) => insensible(u) || u.id === 'sevan' || u.id === 'sevan_mythic'; // « ne peut jamais être ralenti » [doc]
+function ralentir(u, f, d) { if (surPied(u)) return; if (u.boss) f *= 0.4; u.lenF = Math.max(u.len > 0 ? u.lenF : 0, f); u.len = Math.max(u.len, d); u.magie = Math.max(u.magie, d); }
+function rompre(u) { if (!u.poss || u.etat === 'coup' || u.etat === 'geste' || u.etat === 'riposte') { u.etat = u.poss ? 'libre' : 'marche'; u.te = 0; } u.enGarde = false; u.charge = null; }
+function etourdir(S, u, d) { if (insensible(u) || !vivant(u)) return; if (u.boss) d *= 0.35; u.stun = Math.max(u.stun, d); rompre(u); ev(S, 'etourdi', { u: u.n, d }); }
+function enraciner(S, u, d) { if (insensible(u)) return; u.rac = Math.max(u.rac || 0, u.boss ? d * 0.4 : d); u.magie = Math.max(u.magie, d); ev(S, 'enracine', { u: u.n, x: u.x, z: u.z }); }
+function endormir(S, u, d) { if (insensible(u) || u.boss) return; u.dodo = d; rompre(u); ev(S, 'endort', { u: u.n, x: u.x, z: u.z }); }
+function ensevelir(S, u, d) { if (insensible(u)) return; u.neige = d; etourdir(S, u, d); }
+/** Déplacement imposé (traction, recul) : glisse sur quelques pas, s'arrête aux murs. */
+function deplacer(o, dx, dz, l, t) { if (o.role === 'convoi') return; const f = o.boss ? 0.15 : 1; if (l * f > 0.05) o.dep = { x: dx * l * f / t, z: dz * l * f / t, t }; }
 function boostAtk(S, a) {
   const K = S.camps[a.camp]; let f = 1, aura = 0;
   for (const o of S.unites) if (o.camp === a.camp && o !== a && (o.id === 'fenwick' || o.id === 'rooke') && H(o.x - a.x, o.z - a.z) < 4.5 * (a2(o, 'voix') ? 1.3 : 1)) aura = Math.max(aura, (o.id === 'fenwick' ? 0.15 : 0.12) * (a2(o, 'crescendo') ? 1.3 : 1));
-  f += aura;
+  f += aura; if (K.surcharge > 0) f += 0.15; if (a.ivre > 0) f += a.ivre * R.ivresseDegats; // surcharge de Grindlewick [doc], Ébriété de Flo
+  if (S.unites.some((o) => o.battement > 0 && o.camp === a.camp && o !== a && H(o.x - a.x, o.z - a.z) < 6)) f += 0.12; // Battement Continu [doc]
   if (K.heros.id === 'grimjaw_leader') f *= 1 + 0.2 * borne((1 - K.pv / K.pvMax) / 0.8, 0, 1); // [doc] +20 % au plus, à 20 % de PV de Totem
   return f;
 }
 const cadence = (S, u) => u.cad * (u.hate > 0 ? 1.25 : 1) * (S.camps[u.camp].crep > 0 ? 1.1 : 1);
 export function blesser(S, a, c, brut, o = {}) {
-  if (!vivant(c)) return 0; let d = brut;
+  if (!vivant(c) || c.saut) return 0; let d = brut; if (a && a.trempe > 0) d *= 0.75;
+  if (c.ivre > 0 && a && !o.pur && !o.cap && alea(S) < c.ivre * R.ivresseEsquive) { ev(S, 'titube', { u: c.n, x: c.x, z: c.z }); return 0; } // il titube au bon moment [doc]
   if (c.poss && !o.pur) {
-    if (c.esq > 0) { ev(S, 'esquive', { u: c.n, x: c.x, z: c.z }); return 0; }
-    if (c.pare > 0) {
-      ev(S, 'parade', { u: c.n, x: c.x, z: c.z }); S.camps[c.camp].stats.parades++; c.end = Math.min(R.endurance, c.end + 30); c.pare = 0.12;
-      if (a && vivant(a)) { if (o.tir) { const V = { n: S.suivant++, de: c.n, camp: c.camp, x: c.x, z: c.z, y: 1.2, vers: a.n, d: brut * 1.2, v: 17, r: 0, id: a.id, renvoi: 1 }; S.tirs.push(V); } else { a.stun = Math.max(a.stun, R.etourdi); a.ouvert = R.etourdi; a.etat = 'marche'; a.te = 0; ev(S, 'etourdi', { u: a.n, d: R.etourdi }); } }
+    if (c.esq > 0) { ev(S, 'esquive', { u: c.n, x: c.x, z: c.z }); if (o.piquet && a) { a.ouvert = R.etourdi; etourdir(S, a, R.etourdi); } return 0; }
+    const face = !a || c.autoM || o.tir || ((a.x - c.x) * Math.sin(c.dir) + (a.z - c.z) * Math.cos(c.dir)) / (H(a.x - c.x, a.z - c.z) || 1) > -0.25; // la garde ne couvre pas le dos
+    if (c.pare > 0 && !o.imparable && face) {
+      ev(S, 'parade', { u: c.n, x: c.x, z: c.z }); S.camps[c.camp].stats.parades++; c.end = Math.min(R.endurance, c.end + 30); c.pare = 0.12; c.appuis = SENS.appuis; c.vx = c.vz = 0; c.respire = 1.1;
+      if (a && vivant(a)) { if (o.tir) { S.tirs.push({ n: S.suivant++, de: c.n, camp: c.camp, x: c.x, z: c.z, y: 1.2, vers: a.n, vx: a.x, vz: a.z, d: brut * 1.2, v: 17, r: 0, id: a.id, renvoi: 1 }); } else { const t = a.boss ? 1.7 : R.etourdi; a.stun = Math.max(a.stun, t); a.ouvert = t; a.etat = 'marche'; a.te = 0; a.cd = Math.max(a.cd, t + 0.35); ev(S, 'etourdi', { u: a.n, d: t }); } }
       return 0;
     }
-    if (c.enGarde) { c.end -= d * 0.9; d *= 0.22; ev(S, 'garde', { u: c.n, x: c.x, z: c.z }); if (c.end <= 0) { c.end = 0; c.enGarde = false; c.stun = 1; ev(S, 'brise', { u: c.n }); } }
+    if (c.enGarde && face) {
+      const cout = Math.min(SENS.impactGarde[1], Math.max(SENS.impactGarde[0], d * 1.1)) * (o.imparable ? 1.6 : 1); c.end -= cout; c.souffle = SENS.souffle;
+      if (c.end > 0) { ev(S, 'garde', { u: c.n, x: c.x, z: c.z, d: Math.round(cout) }); if (a && !o.tir) { c.vx = (c.x - a.x) * 1.2; c.vz = (c.z - a.z) * 1.2; } if (!o.imparable) return 0; d *= 0.45; } // [doc] un coup bloqué coûte de l'endurance, pas de vie
+      else { c.end = 0; c.enGarde = false; c.souffle = 0.9; c.stun = 0.8; ev(S, 'brise', { u: c.n }); }
+    }
+    if (c.etat === 'coup' && !c.parti && !(c.immB > 0) && !insensible(c)) { c.etat = 'bronche'; c.te = SENS.bronche; c.immB = SENS.immunite; c.comboT = 0; ev(S, 'bronche', { u: c.n }); } // pris de vitesse : le coup est perdu, l'endurance aussi [doc]
   }
+  if (c.dodo > 0 && !o.pur) { c.dodo = 0; ev(S, 'reveil', { u: c.n }); }
   if (c.marque > 0) d *= 1.2; d *= 1 + 0.03 * (c.usureT > 0 ? c.usure : 0);
   if (c.id === 'grumsh') { d *= 1 - Math.min(0.3, c.dur * 0.02); c.dur++; }
   if (c.id === 'thornbark') d *= 1 - Math.min(0.35, c.fixe * 0.07);
@@ -133,37 +154,44 @@ export function blesser(S, a, c, brut, o = {}) {
   if (c.reducT > 0) d *= 1 - c.reduc;
   if (a && a2(a, 'finisseur') && c.pv < c.pvM * 0.35) d *= 1.3;
   if (a && a.id === 'isolde_leader' && c.magie > 0) d *= 1.25;
-  const abs = Math.min(c.voile, d); c.voile -= abs; const reel = Math.min(c.pv, d - abs); c.pv -= d - abs; c.touche = 0.16;
+  const da = a ? H(c.x - a.x, c.z - a.z) || 1 : 1; const abs = Math.min(c.voile, d); c.voile -= abs; const reel = Math.min(c.pv, d - abs); c.pv -= d - abs; c.touche = 0.16;
   if (c.recus) { c.recus.push(+S.t.toFixed(2)); if (c.recus.length > 12) c.recus.shift(); }
-  ev(S, 'coup', { u: c.n, de: a ? a.n : 0, x: c.x, z: c.z, d: Math.round(d), crit: !!o.crit, fort: d > 34, voile: abs > 0, pur: !!o.pur });
+  ev(S, 'coup', { u: c.n, de: a ? a.n : 0, x: c.x, z: c.z, d: Math.round(d), crit: !!o.crit, fort: d > 34, voile: abs > 0, pur: !!o.pur, dx: a ? (c.x - a.x) / da : 0, dz: a ? (c.z - a.z) / da : 0, eb: o.k || 0 });
+  if (K0(S, c) && c.pv < c.pvM * 0.1) sauver(S, c);
   if (a) {
-    const K = S.camps[a.camp]; K.stats.degats += reel; if (!a.heros) stat(K, a.id).degats += reel;
+    const K = S.camps[a.camp]; K.stats.degats += reel; if (!a.heros && !a.figurant) stat(K, a.id).degats += reel;
     if (a.id === 'marrow') soigner(S, a, a, reel * 0.25, true);
     if (!o.tir && a2(c, 'rancune') && !o.renvoi) blesser(S, c, a, brut * 0.18, { renvoi: 1, pur: 1 });
   }
   if (c.pv <= 0) mourir(S, c, a);
   return reel;
 }
+/** Corde Tendue : un seul lien, un seul sauvetage, et Ranulf se place entre l'allié et la menace [doc]. */
+const K0 = (S, c) => S.camps[c.camp].corde > 0 && S.camps[c.camp].lien === c.n && herosDe(S, c.camp)?.id === 'sevan_leader';
+function sauver(S, c) {
+  const K = S.camps[c.camp], h = herosDe(S, c.camp), C = carte(S.carteId); K.corde = 0; K.lien = 0; c.pv = c.pvM * 0.3; c.dot = c.dotT = 0; const m = procheDe(S, 1 - c.camp, h.x, h.z, 12), d = m ? H(m.x - h.x, m.z - h.z) || 1 : 1, x = h.x - (m ? (m.x - h.x) / d : 0) * 1.3, z = h.z - (m ? (m.z - h.z) / d : -1) * 1.3;
+  ev(S, 'corde', { u: h.n, x: c.x, z: c.z, sauve: 1 }); if (estLibre(C, x, z)) { c.x = x; c.z = z; } else { c.x = h.x; c.z = h.z; } if (m) h.dir = Math.atan2(m.x - h.x, m.z - h.z); ev(S, 'sauve', { u: c.n, x: c.x, z: c.z });
+}
 function mourir(S, c, a) {
   c.pv = 0; const K = S.camps[c.camp];
-  if (K.corde > 0 && !c.heros) { const h = herosDe(S, c.camp); if (h && h !== c && H(h.x - c.x, h.z - c.z) < 14) { K.corde = 0; c.pv = c.pvM * 0.3; c.x = h.x + 0.7; c.z = h.z; c.dot = c.dotT = 0; ev(S, 'corde', { u: c.n, x: c.x, z: c.z }); return; } }
-  if (!c.heros) K.stats.perdues++;
+  if (!c.heros && !c.figurant) K.stats.perdues++;
   if (a2(c, 'dernier')) for (const o of S.unites) if (o.camp === c.camp && o !== c && H(o.x - c.x, o.z - c.z) < 4.5) soigner(S, c, o, o.pvM * 0.18);
   if (c.poss) relacher(S, c.camp);
   if (c.heros) { K.retourHeros = R.retourHeros; }
-  if (a) { const A = S.camps[a.camp]; A.stats.eliminations++; if (!a.heros) stat(A, a.id).eliminations++; if (a2(a, 'souffle')) soigner(S, a, a, a.pvM * 0.25, true); }
+  if (a) { const A = S.camps[a.camp]; A.stats.eliminations++; if (!a.heros && !a.figurant) stat(A, a.id).eliminations++; if (a2(a, 'souffle')) soigner(S, a, a, a.pvM * 0.25, true);
+    if (A.heros.id === 'grindlewick_leader' && !c.chaine && alea(S) < R.chaine) { const o = procheDe(S, c.camp, c.x, c.z, 3); if (o) { o.chaine = 1; ev(S, 'eclat', { x: o.x, z: o.z, r: 1.5, id: 'cinderpocket' }); blesser(S, a, o, R.chaineDegats, { tir: 1, cap: 1 }); o.chaine = 0; } } } // Réaction en Chaîne [doc]
   ev(S, 'mort', { u: c.n, id: c.id, camp: c.camp, x: c.x, z: c.z, de: a ? a.n : 0, deId: a ? a.id : '' });
 }
 function soigner(S, a, c, v, discret) {
   if (!vivant(c)) return; const r = Math.min(v, c.pvM - c.pv); c.pv += r;
   if (a2(a, 'deborde') && v > r) c.voile = Math.min(c.pvM * 0.4, c.voile + (v - r) * 0.4);
   if (a2(a, 'purge')) { c.dotT = 0; c.len = 0; }
-  const K = S.camps[a.camp]; K.stats.soins += r; if (!a.heros) stat(K, a.id).soins += r;
+  const K = S.camps[a.camp]; K.stats.soins += r; if (!a.heros && !a.figurant) stat(K, a.id).soins += r;
   if (!discret && r > 0.5) ev(S, 'soin', { u: c.n, de: a.n, x: c.x, z: c.z, d: Math.round(r) });
 }
 function frapperTotem(S, a, d) {
-  const K = S.camps[1 - a.camp], A = S.camps[a.camp]; if (a2(a, 'casse')) d *= 1.4; if (S.t > R.finNormale) d *= 1.5;
-  d *= R.totemArmure; const avant = K.pv; K.pv = Math.max(0, K.pv - d); A.stats.totem += avant - K.pv; if (!a.heros) stat(A, a.id).degats += avant - K.pv;
+  const K = S.camps[1 - a.camp], A = S.camps[a.camp]; if (K.camp === 1 && S.obj?.scelle) { if (S.tick % 20 === 0 || a.poss) ev(S, 'scelle', {}); return; } if (a2(a, 'casse')) d *= 1.4; if (S.t > R.finNormale) d *= 1.5;
+  d *= R.totemArmure; const avant = K.pv; K.pv = Math.max(0, K.pv - d); A.stats.totem += avant - K.pv; if (!a.heros && !a.figurant) stat(A, a.id).degats += avant - K.pv;
   const C = carte(S.carteId), T = C.noeuds[C.ix[a.camp ? 'T0' : 'T1']]; ev(S, 'totem', { camp: 1 - a.camp, x: T.x, z: T.z, d: Math.max(1, Math.round(d)) });
   for (const q of R.sursaut) if (K.pv > 0 && avant > K.pvMax * q && K.pv <= K.pvMax * q) {
     K.mana = Math.min(R.manaMax, K.mana + R.sursautMana); ev(S, 'sursaut', { camp: K.camp, x: T.x, z: T.z });
@@ -175,28 +203,34 @@ function frapperTotem(S, a, d) {
 function impact(S, a, c, d, o = {}) {
   let f = 1, crit = false;
   if (a.crit && alea(S) < a.crit) { f = 2; crit = true; }
-  if (c.ouvert > 0 && a.poss) { f *= R.riposte; c.ouvert = 0; crit = true; ev(S, 'riposte', { u: c.n, x: c.x, z: c.z }); }
-  blesser(S, a, c, d * f, { ...o, crit });
+  if (c.ouvert > 0 && (a.poss && (o.riposte || o.main))) { f *= R.riposte; c.ouvert = 0; crit = true; ev(S, 'riposte', { u: c.n, x: c.x, z: c.z }); }
+  const pv = c.pv; blesser(S, a, c, d * f, { ...o, crit }); const touche = c.pv < pv;
+  if (a.poss && touche && vivant(c)) { // un coup de joueur ébranle : assez fort, il casse l'armement adverse
+    c.choc = (c.choc || 0) + (o.k || 1); if (c.choc >= tenueDe(c)) { c.choc = 0; if (c.etat === 'arme' && !insensible(c)) { c.etat = 'marche'; c.te = 0; c.cd = Math.max(c.cd, 0.5); ev(S, 'interrompu', { u: c.n, x: c.x, z: c.z }); } c.stun = Math.max(c.stun, insensible(c) ? 0 : c.boss ? 0.5 : 0.32); if ((o.k || 0) >= 2 && !c.boss) deplacer(c, o.dx || 0, o.dz || 0, 0.9, 0.14); }
+  }
+  if (a.id === 'flo_mythic' && touche) { a.ivre = Math.min(R.ivresseMax, (a.ivre || 0) + 1); a.ivreT = 8; }
   if (a.id === 'bramm') { c.usure = Math.min(5, (c.usureT > 0 ? c.usure : 0) + 1); c.usureT = 5; }
   if (a.id === 'korrin') { c.marque = 4; c.magie = 4; }
   if (a.id === 'willow') { c.dotT = R.dot; c.dot = UNITES.willow.dot * (a.atk / UNITES.willow.atk); c.dotPar = a.n; c.magie = Math.max(c.magie, 3); }
   if (a.id === 'tumba') ralentir(c, 0.35 * (a2(a, 'crescendo') ? 1.3 : 1), R.ralenti);
   if (a.id === 'fizzwick') { const j = alea(S); if (j < 0.33) ralentir(c, 0.3, 1.2); else if (j < 0.6) blesser(S, a, c, d * 0.35, { tir: 1, pur: 1 }); }
 }
-function eclat(S, a, x, z, r, d, sauf) { for (const o of [...S.unites]) if (o.camp !== a.camp && o !== sauf && vivant(o) && H(o.x - x, o.z - z) < r) blesser(S, a, o, d, { tir: 1 }); }
+function eclat(S, a, x, z, r, d, sauf, plus) { for (const o of [...S.unites]) if (o.camp !== a.camp && o !== sauf && vivant(o) && H(o.x - x, o.z - z) < r) blesser(S, a, o, d, { tir: 1, ...plus }); }
 function attaquer(S, u, c, C) { // fin de l'armement : le coup part
   let d = u.atk * boostAtk(S, u), r = 0; u.coups++;
   if (u.id === 'cinderpocket') { d *= 1 + 0.5 * borne((S.t - (u.dernier || 0) - 0.7) / 3, 0, 1); u.dernier = S.t; }
   if (UNITES[u.id]?.splash) r = 2.1; let nova = false; if (u.id === 'lysander' && u.coups % 4 === 0) { nova = true; r = 3.2; d *= 1.8; }
   if (u.dist && altitude(C, u.x, u.z) > 1.2 && altitude(C, c.x, c.z) < 0.6) d *= 1.15;
-  if (u.dist) { S.tirs.push({ n: S.suivant++, de: u.n, camp: u.camp, x: u.x, z: u.z, y: 1.3, vers: c.n, vx: c.x, vz: c.z, d, v: UNITES[u.id]?.splash ? 10 : 15, r, id: u.id, nova }); ev(S, 'tir', { u: u.n, id: u.id, x: u.x, z: u.z }); }
-  else if (H(c.x - u.x, c.z - u.z) <= u.portee + 0.75) { impact(S, u, c, d); if (r) eclat(S, u, c.x, c.z, r, d * 0.5, c); } else ev(S, 'vide', { u: u.n });
+  const M = c.poss && MENACES[u.men]; if (M) d *= M.d;
+  if (u.dist) { S.tirs.push({ imp: M && M.rouge ? 1 : 0, n: S.suivant++, de: u.n, camp: u.camp, x: u.x, z: u.z, y: 1.3, vers: c.n, vx: c.x, vz: c.z, d, v: UNITES[u.id]?.splash ? 10 : 15, r, id: u.id, nova }); ev(S, 'tir', { u: u.n, id: u.id, x: u.x, z: u.z }); }
+  else if (H(c.x - u.x, c.z - u.z) <= u.portee + (M ? 0.5 : 0.75) && (!M || ((c.x - u.x) * Math.sin(u.dir) + (c.z - u.z) * Math.cos(u.dir)) / (H(c.x - u.x, c.z - u.z) || 1) > 0.35)) { impact(S, u, c, d, M ? { imparable: M.rouge, lourd: M.rouge } : {}); if (r) eclat(S, u, c.x, c.z, r, d * 0.5, c); } else ev(S, 'vide', { u: u.n });
 }
 function porteeDe(C, u) { let p = u.portee; if (u.dist) { if (enBrume(C, u.x, u.z)) p = Math.max(2.4, p * 0.65); else if (altitude(C, u.x, u.z) > 1.2) p *= 1.25; } return p; }
 function chercher(S, C, u, p) {
   const melee = !u.dist, vue = melee ? 4.4 : p; let best = null, bs = 1e9;
+  if (u.forceT > 0) { const o = unite(S, u.force); if (vivant(o) && H(o.x - u.x, o.z - u.z) < 9) return o; }
   for (const o of S.unites) {
-    if (o.camp === u.camp || o.pv <= 0 || (u.ignoreT > 0 && u.ignore === o.n)) continue;
+    if (o.camp === u.camp || o.pv <= 0 || o.saut || (u.ignoreT > 0 && u.ignore === o.n)) continue;
     const d = H(o.x - u.x, o.z - u.z); if (d > vue + 0.4) continue;
     let s = d; if (o.id === 'gorlok' && d < 4.6) s -= 6; if (o.prov > 0 && d < 5.5) s -= 9; if (o.n === u.cible) s -= 0.8;
     if (s < bs && (!melee || d < 1.9 || ligneLibre(C, u.x, u.z, o.x, o.z))) { bs = s; best = o; }
@@ -204,6 +238,7 @@ function chercher(S, C, u, p) {
   return best;
 }
 function bouger(S, C, u, dx, dz, v) {
+  if (u.rac > 0 || u.plante > 0) return;
   const X = u.x + dx * v * DT, Z = u.z + dz * v * DT;
   if (estLibre(C, X, Z)) { u.x = X; u.z = Z; } else if (estLibre(C, X, u.z)) u.x = X; else if (estLibre(C, u.x, Z)) u.z = Z; else if (!estLibre(C, u.x, u.z)) { u.x = X; u.z = Z; }
 }
@@ -216,16 +251,21 @@ function vitesse(S, u) {
 function soutien(S, u) { // soigneurs et Véranne : renvoie true si le geste part
   if (u.soin) {
     const r = Math.max(4, u.portee), L = S.unites.filter((o) => o.camp === u.camp && o.pv < o.pvM - 2 && H(o.x - u.x, o.z - u.z) < r).sort((a, b) => a.pv / a.pvM - b.pv / b.pvM);
-    if (!L.length) return false; const f = HEROS[S.camps[u.camp].heros.id].race === 'Elfe' && UNITES[u.id].race === 'Elfe' ? 1.12 : 1;
-    soigner(S, u, L[0], u.soin * f); if (a2(u, 'deux') && L[1]) soigner(S, u, L[1], u.soin * f * 0.45); tourner(u, L[0].x + 0.01, L[0].z, 0.6); return true;
+    if (!L.length) return false; const f = 1;
+    if (u.heros) KH.soinHeros(S, u, L[0], u.soin); else soigner(S, u, L[0], u.soin); if (a2(u, 'deux') && L[1]) soigner(S, u, L[1], u.soin * f * 0.45); tourner(u, L[0].x + 0.01, L[0].z, 0.6); return true;
   }
   return false;
 }
 function auto(S, C, u) {
-  const p = porteeDe(C, u);
+  if (u.id === 'convoi') return O.convoi(S, C, u); if (u.boss) return O.dechu(S, C, u); if (u.etat === 'geste') return suivreGeste(S, C, u);
+  const p = porteeDe(C, u), x0 = u.x, z0 = u.z; u.enMarche = false; autoLibre(S, C, u, p); if (H(u.x - x0, u.z - z0) > 0.004) u.enMarche = true;
+}
+function autoLibre(S, C, u, p) {
   if (u.etat === 'arme') { // coup annoncé : la cible peut réagir
     const c = unite(S, u.cible); if (!vivant(c)) { u.etat = 'marche'; u.te = 0; return; }
-    tourner(u, c.x, c.z, 0.12); u.te -= DT; if (u.te <= 0) { u.etat = 'marche'; u.cd = 1 / cadence(S, u); u.gel = 0.22; attaquer(S, u, c, C); } return;
+    if (!c.poss || u.te > 0.2) tourner(u, c.x, c.z, 0.14); u.te -= DT; if (u.te > 0) return; // face à un joueur, la direction est engagée : on peut sortir de l'axe
+    u.etat = 'marche'; u.cd = 1 / cadence(S, u); u.gel = 0.22; attaquer(S, u, c, C); const M = c.poss && MENACES[u.men]; if (c.poss) c.respire = Math.max(c.respire || 0, u.dist ? 0.2 : SENS.respire);
+    if (M && M.suite && !u.suivi && vivant(c) && !(u.stun > 0)) { u.suivi = 1; u.etat = 'arme'; u.te = u.teT = M.suite; u.gel = 0; ev(S, 'arme', { u: u.n, sur: c.n, d: u.te, poss: true, men: 'double', suite: 1 }); } else u.suivi = 0; return;
   }
   if (u.gel > 0) { u.gel -= DT; return; }
   if (u.heros) sortsAuto(S, C, u);
@@ -234,12 +274,18 @@ function auto(S, C, u) {
   let c = unite(S, u.cible); if (!vivant(c) || S.tick % 10 === u.n % 10) { c = chercher(S, C, u, p); u.cible = c ? c.n : 0; }
   if (c) {
     const d = H(c.x - u.x, c.z - u.z);
-    if (d <= p) { u.fixe += DT; tourner(u, c.x, c.z); if (u.cd <= 0) { u.etat = 'arme'; u.te = c.poss ? (u.dist ? 0.5 : u.atk > 17 ? 0.72 : 0.58) : 0.26; ev(S, 'arme', { u: u.n, sur: c.n, d: u.te, poss: !!c.poss }); } return; }
+    if (d <= p) { u.fixe += DT; tourner(u, c.x, c.z); if (u.cd <= 0) {
+      if (c.poss) { // un seul geste de mêlée à la fois autour du joueur, puis un répit : le combat reste une conversation [doc]
+        if (c.respire > 0 || (!u.dist && S.unites.some((o) => o !== u && !o.dist && !o.boss && o.etat === 'arme' && o.cible === c.n && o.camp === u.camp))) return;
+        const a = alea(S); u.men = u.dist ? (UNITES[u.id]?.role === 'dps_magical' || (u.heros && u.id !== 'grindlewick_leader') ? 'sort' : 'fleche') : u.role === 'tank' || u.atk > 24 ? (a < 0.45 ? 'lourd' : 'vif') : a < 0.38 ? 'double' : a < 0.55 && u.heros ? 'lourd' : 'vif';
+      } else u.men = ''; u.etat = 'arme'; u.te = u.teT = c.poss ? MENACES[u.men].t : 0.26; ev(S, 'arme', { u: u.n, sur: c.n, d: u.te, poss: !!c.poss, men: u.men, rouge: !!MENACES[u.men]?.rouge });
+    } return; }
     if (!u.dist) { u.fixe = 0; u.avance = d < (u.dMin || 99) - 0.05 ? 0 : u.avance + DT; u.dMin = Math.min(d, u.dMin || 99); if (u.avance > 1.2) { u.ignore = c.n; u.ignoreT = 3; u.cible = 0; u.avance = 0; u.dMin = 99; return; } tourner(u, c.x, c.z); bouger(S, C, u, (c.x - u.x) / d, (c.z - u.z) / d, vitesse(S, u)); return; }
   }
   u.dMin = 99; u.avance = 0;
   const T = C.noeuds[C.ix[u.camp ? 'T0' : 'T1']], dT = H(T.x - u.x, T.z - u.z);
-  if (dT <= p + 1.7) { u.fixe += DT; tourner(u, T.x, T.z); if (u.cd <= 0) { u.cd = 1 / cadence(S, u); u.gel = 0.25; frapperTotem(S, u, u.atk * boostAtk(S, u)); ev(S, 'frappe', { u: u.n }); } return; }
+  if (dT <= p + 1.7 && !(u.camp === 0 && S.obj?.scelle)) { u.fixe += DT; tourner(u, T.x, T.z); if (u.cd <= 0) { u.cd = 1 / cadence(S, u); u.gel = 0.25; frapperTotem(S, u, u.atk * boostAtk(S, u)); ev(S, 'frappe', { u: u.n }); } return; }
+  if (O.retenu(S, C, u)) { u.fixe += DT; return; }
   marcher(S, C, u, 1);
 }
 function marcher(S, C, u, f) {
@@ -253,153 +299,145 @@ function marcher(S, C, u, f) {
   const d = H(gx - u.x, gz - u.z); if (d < (g[2] >= 0 && C.noeuds[g[2]].type === 'totem' ? 3 : 0.8) && u.pi < u.pts.length - 1) u.pi++;
   if (d > 0.15) { tourner(u, gx, gz, 0.14); bouger(S, C, u, (gx - u.x) / d, (gz - u.z) / d, vitesse(S, u) * f); } u.fixe = 0; return true;
 }
+/** Direction de la ligne pour un héros guidé au pouce. */
+function capMarche(S, C, u) {
+  if (!u.pts.length) { const O = optionsOuvertes(S, u.camp).filter((o) => C.noeuds[o.noeud].type === 'totem'); if (!O.length) return null; router(S, u.camp, O[O.length >> 1].cle); }
+  for (let i = 0; i < C.noeuds.length; i++) { const N = C.noeuds[i]; if (N.type !== 'totem' && S.noeuds[i].p !== u.camp && H(N.x - u.x, N.z - u.z) < N.r * 0.62) return null; } if (O.retenu(S, C, u)) return null;
+  const g = u.pts[u.pi] || u.pts[u.pts.length - 1], d = H(g[0] - u.x, g[1] - u.z) || 1; if (d < (g[2] >= 0 && C.noeuds[g[2]].type === 'totem' ? 3 : 0.8)) { if (u.pi >= u.pts.length - 1) return null; u.pi++; } return [(g[0] - u.x) / d, (g[1] - u.z) / d];
+}
 function devant(S, u) { let b = null; for (const o of S.unites) if (o.camp === u.camp && o !== u && o.role !== 'healer' && o.role !== 'support' && !(o.garde) && H(o.x - u.x, o.z - u.z) < 5 && (o.z - u.z) * (u.camp ? -1 : 1) > -0.4) if (!b || H(o.x - u.x, o.z - u.z) < H(b.x - u.x, b.z - u.z)) b = o; return b; }
 
 // ---------- héros : capacités ----------
 const proches = (S, u, r, amis) => S.unites.filter((o) => (o.camp === u.camp) === !!amis && o !== u && vivant(o) && H(o.x - u.x, o.z - u.z) < r);
-function viser(S, u, r, cone = 0.2) { // cible devant, sinon la plus proche
-  let b = null, bs = 1e9; for (const o of proches(S, u, r)) { const d = H(o.x - u.x, o.z - u.z), c = ((o.x - u.x) * Math.sin(u.dir) + (o.z - u.z) * Math.cos(u.dir)) / (d || 1), s = d - (c > cone ? 6 : 0); if (s < bs) { bs = s; b = o; } } return b;
+/** Cible verrouillée d'abord, sinon devant, sinon la plus proche (sauf en mode strict). */
+function viser(S, u, r, cone = 0.2, strict = false) {
+  if (u.vise) { const v = unite(S, u.vise); if (vivant(v) && v.camp !== u.camp && H(v.x - u.x, v.z - u.z) < r) return v; }
+  let b = null, bs = 1e9; for (const o of proches(S, u, r)) { if (o.saut) continue; const d = H(o.x - u.x, o.z - u.z), c = ((o.x - u.x) * Math.sin(u.dir) + (o.z - u.z) * Math.cos(u.dir)) / (d || 1); if (strict && c < cone && d > 0.9) continue; const s = d - (c > cone ? 6 : 0) - (o.dodo > 0 ? -5 : 0); if (s < bs) { bs = s; b = o; } } return b;
 }
-function bond(S, C, u, dist, dx = Math.sin(u.dir), dz = Math.cos(u.dir)) { for (let i = 0; i < dist / 0.3; i++) { if (!estLibre(C, u.x + dx * 0.3, u.z + dz * 0.3)) break; u.x += dx * 0.3; u.z += dz * 0.3; } }
+/** Engage une capacité : la cible est fixée à l'appui, l'effet part au contact du geste, la recharge court dès l'engagement [doc]. */
 export function competence(S, u, t) {
-  const C = carte(S.carteId), K = S.camps[u.camp], cle = 'c' + t; if (u[cle] > 0 || u.stun > 0 || !vivant(u)) return false;
-  const A = u.atk * boostAtk(S, u), fin = (d) => { u[cle] = d; u.gesteT = 0.4; ev(S, 'capacite', { u: u.n, t, id: u.id, x: u.x, z: u.z, dir: u.dir }); return true; };
-  if (!u.heros) {
-    if (t !== 'q') return false; const f = famille(u.role), cd = GESTES[f][2];
-    if (f === 'tank') { u.prov = 4; u.reduc = 0.35; u.reducT = 4; return fin(cd); }
-    if (f === 'dps') { const c = viser(S, u, u.dist ? porteeDe(C, u) + 1.5 : 3.2); if (!c) return false; tourner(u, c.x, c.z, 1); if (u.dist) S.tirs.push({ n: S.suivant++, de: u.n, camp: u.camp, x: u.x, z: u.z, y: 1.3, vers: c.n, vx: c.x, vz: c.z, d: A * 2.6, v: 18, r: 1.6, id: u.id, nova: true }); else impact(S, u, c, A * 2.6); return fin(cd); }
-    if (f === 'healer') { const c = [u, ...proches(S, u, 8, true)].sort((a, b) => a.pv / a.pvM - b.pv / b.pvM)[0]; soigner(S, u, c, u.soin * 4); return fin(cd); }
-    for (const o of [u, ...proches(S, u, 5.5, true)]) o.hate = Math.max(o.hate, 5); return fin(cd);
+  const C = carte(S.carteId), cle = 'c' + t; if (u[cle] > 0 || u.stun > 0 || u.dodo > 0 || u.charge || u.saut || u.danse > 0 || u.etat === 'geste' || !vivant(u)) return false; let x, k;
+  if (u.heros) { k = KITS[u.id][t]; x = KH.preparer(S, C, u, t); if (!x) return false; } else {
+    if (t !== 'q') return false; const f = famille(u.role), g = GESTES[f]; k = [g[0], g[1], g[2], f === 'dps' ? (u.dist ? 'lance' : 'ecrase') : f === 'tank' ? 'garde' : 'leve', 0.5, 0.26]; x = {};
+    if (f === 'dps') { const c = viser(S, u, u.dist ? porteeDe(C, u) + 1.5 : 3.2); if (!c) return false; x = { c: c.n, x: c.x, z: c.z }; } if (f === 'healer') { const c = [u, ...proches(S, u, 8, true)].filter((o) => o.pv < o.pvM - 1).sort((a, b) => a.pv / a.pvM - b.pv / b.pvM)[0]; if (!c) return false; x = { c: c.n }; }
   }
-  const cd = KITS[u.id][t][2], c = (r) => { const o = viser(S, u, r); if (o) tourner(u, o.x, o.z, 1); return o; };
-  switch (u.id + t) {
-    case 'sevan_leaderq': { const o = c(8); if (!o) return false; const d = H(o.x - u.x, o.z - u.z), X = u.x + (o.x - u.x) / d * 1.5, Z = u.z + (o.z - u.z) / d * 1.5; ev(S, 'corde', { u: u.n, x: o.x, z: o.z }); o.x = X; o.z = Z; etourdir(S, o, 0.7); blesser(S, u, o, A * 0.9, { tir: 1 }); return fin(cd); }
-    case 'sevan_leadere': if (!proches(S, u, 5.5).length) return false; u.prov = 4; return fin(cd);
-    case 'sevan_leaderr': K.corde = 8; return fin(cd);
-    case 'grimjaw_leaderq': { const o = c(2.8); if (!o) return false; impact(S, u, o, A * 2.6); return fin(cd); }
-    case 'grimjaw_leadere': { const L = proches(S, u, 4); if (!L.length) return false; L.forEach((o) => etourdir(S, o, 1.1)); return fin(cd); }
-    case 'grimjaw_leaderr': { const o = c(3); if (!o) return false; const n = u.recus.filter((x) => S.t - x < 10).length; blesser(S, u, o, A * (2 + 0.5 * n), { crit: 1, tir: 1 }); eclat(S, u, o.x, o.z, 2.6, A * (1 + 0.25 * n), o); return fin(cd); }
-    case 'sanchez_leaderq': { const L = [u, ...proches(S, u, 5, true)].filter((o) => o.pv < o.pvM); if (!L.length) return false; L.forEach((o) => soigner(S, u, o, 24 * u.atk / 24)); return fin(cd); }
-    case 'sanchez_leadere': { const o = c(8); if (!o) return false; S.zones.push({ k: 'rythme', camp: u.camp, de: u.n, x: o.x, z: o.z, r: 3, t: 3 }); return fin(cd); }
-    case 'sanchez_leaderr': if (!proches(S, u, 5.5).length) return false; S.zones.push({ k: 'silence', camp: u.camp, de: u.n, x: u.x, z: u.z, r: 5.5, t: 1.5, d: A * 2.6 }); return fin(cd);
-    case 'halgrim_leaderq': { const o = c(5); if (!o && !u.poss) return false; const x0 = u.x, z0 = u.z; bond(S, C, u, o ? Math.max(0, H(o.x - x0, o.z - z0) - 1.2) : 3.5); for (const e of proches(S, u, 2.1)) { blesser(S, u, e, A * 1.4, { tir: 1 }); etourdir(S, e, 0.9); const d = H(e.x - u.x, e.z - u.z) || 1; if (estLibre(C, e.x + (e.x - u.x) / d * 1.4, e.z + (e.z - u.z) / d * 1.4)) { e.x += (e.x - u.x) / d * 1.4; e.z += (e.z - u.z) / d * 1.4; } } return fin(cd); }
-    case 'halgrim_leadere': { const o = proches(S, u, 7, true).sort((a, b) => a.pv / a.pvM - b.pv / b.pvM)[0]; if (!o) return false; o.reduc = 0.4; o.reducT = 6; ev(S, 'voile', { u: o.n, x: o.x, z: o.z }); return fin(cd); }
-    case 'halgrim_leaderr': u.reduc = 0.6; u.reducT = 6; return fin(cd);
-    case 'kestrel_leaderq': { const o = c(10); if (!o) return false; S.tirs.push({ n: S.suivant++, de: u.n, camp: u.camp, x: u.x, z: u.z, y: 1.3, vers: o.n, vx: o.x, vz: o.z, d: A * 2.3, v: 24, r: 0, id: 'yuna' }); return fin(cd); }
-    case 'kestrel_leadere': if (!u.poss) return false; bond(S, C, u, 4.5); u.esq = 0.25; return fin(cd);
-    case 'kestrel_leaderr': { const o = c(9); if (!o && !u.poss) return false; const vus = new Set(); for (let i = 0; i < 40; i++) { bond(S, C, u, 0.3); for (const e of proches(S, u, 1.7)) if (!vus.has(e.n)) { vus.add(e.n); blesser(S, u, e, A * 2.4, { tir: 1, crit: 1 }); } } u.esq = 0.3; return fin(cd); }
-    case 'isolde_leaderq': { const o = c(10); if (!o) return false; const d = H(o.x - u.x, o.z - u.z), td = d / 16, v = o.etat === 'marche' && !o.poss ? o.vit * 0.6 : 0; S.tirs.push({ n: S.suivant++, de: u.n, camp: u.camp, x: u.x, z: u.z, y: 1.3, vers: 0, vx: o.x + Math.sin(o.dir) * v * td, vz: o.z + Math.cos(o.dir) * v * td, d: A * 2.1, v: 16, r: 1.7, id: 'lysander', nova: true }); return fin(cd); }
-    case 'isolde_leadere': { const o = c(9); if (!o) return false; o.magie = 6; ralentir(o, 0.2, 3); blesser(S, u, o, A * 0.6, { tir: 1 }); return fin(cd); }
-    case 'isolde_leaderr': { const L = proches(S, u, 8); if (!L.length) return false; L.forEach((o) => { o.magie = 7; blesser(S, u, o, A * 0.7, { tir: 1 }); }); return fin(cd); }
+  if (x.x !== undefined && H(x.x - u.x, x.z - u.z) > 0.2) tourner(u, x.x, x.z, 1); else if (x.dir !== undefined) u.dir = x.dir; else if (x.c) { const o = unite(S, x.c); if (o && o !== u) tourner(u, o.x, o.z, 1); }
+  u[cle] = k[2]; u.etat = 'geste'; u.gst = { t, x }; u.te = k[4]; u.tImp = k[4] - k[5]; u.parti = false; u.gesteT = k[4]; ev(S, 'capacite', { u: u.n, t, id: u.id, x: u.x, z: u.z, dir: u.dir, g: k[3], d: k[4], i: k[5] / k[4], nom: k[0] }); return true;
+}
+function suivreGeste(S, C, u) {
+  u.te -= DT; if (!u.parti && u.te <= u.tImp) { u.parti = true; const { t, x } = u.gst; ev(S, 'effet', { u: u.n, t, id: u.id, x: u.x, z: u.z }); if (u.heros) KH.effet(S, C, u, t, x); else gesteRare(S, C, u, x); }
+  if (u.te <= 0 && u.etat === 'geste') { u.etat = u.poss ? 'libre' : 'marche'; u.te = 0; u.gst = null; }
+}
+function gesteRare(S, C, u, x) {
+  const f = famille(u.role), A = u.atk * boostAtk(S, u), c = unite(S, x.c);
+  if (f === 'tank') { u.prov = 4; u.reduc = 0.35; u.reducT = 4; } else if (f === 'healer') { if (vivant(c)) soigner(S, u, c, u.soin * 4); } else if (f === 'support') { for (const o of [u, ...proches(S, u, 5.5, true)]) o.hate = Math.max(o.hate, 5); }
+  else if (u.dist) S.tirs.push({ n: S.suivant++, de: u.n, camp: u.camp, x: u.x, z: u.z, y: 1.3, vers: x.c, vx: x.x, vz: x.z, d: A * 2.6, v: 18, r: 1.6, id: u.id, nova: true }); else if (vivant(c) && H(c.x - u.x, c.z - u.z) < 3.4) impact(S, u, c, A * 2.6, { k: 3 }); else ev(S, 'vide', { u: u.n });
+}
+/** Corps lancé (charge, élan, horizon), saut, danse, déplacement imposé. Renvoie true si l'unité est occupée. */
+function corps(S, C, u) {
+  if (u.dep) { const q = u.dep; q.t -= DT; const X = u.x + q.x * DT, Z = u.z + q.z * DT; if (estLibre(C, X, Z)) { u.x = X; u.z = Z; } if (q.t <= 0) u.dep = null; }
+  if (u.saut) {
+    const q = u.saut; q.t += DT; const f = Math.min(1, q.t / q.T); u.x = q.x0 + (q.x1 - q.x0) * f; u.z = q.z0 + (q.z1 - q.z0) * f; if (f < 1) return true; u.saut = null; ev(S, 'pique', { u: u.n, x: u.x, z: u.z, r: 2.6 });
+    for (const o of proches(S, u, 2.6)) { blesser(S, u, o, q.d * (H(o.x - u.x, o.z - u.z) < 1.3 ? 1 : 0.65), { cap: 1, imparable: 1, crit: 1, piquet: 1 }); if (vivant(o) && !o.poss) etourdir(S, o, 0.6); } u.etat = u.poss ? 'libre' : 'marche'; return true;
+  }
+  if (u.charge) {
+    const q = u.charge, l = Math.min(q.l, q.v * DT); u.esq = q.k === 'bouclier' ? 0 : 1; const X = u.x + q.x * l, Z = u.z + q.z * l; if (estLibre(C, X, Z)) { u.x = X; u.z = Z; } else if (q.suit && virage(C, u, q)) { /* suit la courbe */ } else q.l = 0; q.l -= l;
+    if (q.k === 'horizon') { for (const e of proches(S, u, 1.7)) if (!q.vus.includes(e.n)) { q.vus.push(e.n); blesser(S, u, e, q.d, { cap: 1, crit: 1 }); } }
+    if (q.k === 'bouclier') { const e = proches(S, u, 1.45)[0]; if (e) { for (const o of proches(S, u, 2)) { const d = H(o.x - u.x, o.z - u.z) || 1; etourdir(S, o, 1); deplacer(o, (o.x - u.x) / d, (o.z - u.z) / d, 3, 0.24); ev(S, 'choc', { u: o.n, x: o.x, z: o.z }); } q.l = 0; } } // [doc] recul de 3, aucun dégât
+    if (q.l <= 0) { u.charge = null; u.esq = 0; } return true;
+  }
+  if (u.danse > 0) { // Poing de l'Ivrogne : directions imprévisibles, presque impossible à interrompre [doc]
+    u.danse -= DT; u.danseA -= DT; if (u.danseA <= 0) { u.danseA = 0.26; const c = viser(S, u, 4), a = c && alea(S) < 0.55 ? Math.atan2(c.x - u.x, c.z - u.z) + (alea(S) - 0.5) : alea(S) * 6.283; u.dir = a; bouger(S, C, u, Math.sin(a), Math.cos(a), 18); ev(S, 'elan', { u: u.n, g: 'poing', t: 0.26, i: 0.3 }); for (const o of proches(S, u, 2.7)) { const d = H(o.x - u.x, o.z - u.z) || 1; if (((o.x - u.x) * Math.sin(a) + (o.z - u.z) * Math.cos(a)) / d > -0.1) impact(S, u, o, KH.D(S, u, 8), { k: 1.5, cap: 1 }); } } return true;
   }
   return false;
 }
+function virage(C, u, q) { for (const a of [0.35, -0.35, 0.7, -0.7, 1.05, -1.05]) { const x = q.x * Math.cos(a) + q.z * Math.sin(a), z = q.z * Math.cos(a) - q.x * Math.sin(a); if (estLibre(C, u.x + x * 0.5, u.z + z * 0.5)) { q.x = x; q.z = z; u.dir = Math.atan2(x, z); return true; } } return false; }
 function sortsAuto(S, C, u) { // en vue tactique, les héros gèrent leurs sorts seuls [doc]
-  if (S.tick % 20 !== u.n % 20) return; const n = proches(S, u, 5).length;
-  if (n && competence(S, u, 'q')) return; if (u.id === 'sanchez_leader' && competence(S, u, 'q')) return;
-  if (n > 1 && competence(S, u, 'e')) return; if (n > 2 || (n && u.pv < u.pvM * 0.4)) competence(S, u, 'r');
+  if (S.tick % 20 !== u.n % 20) return; const n = proches(S, u, 5.5).length, soigneur = u.soin > 0; if (!n && !soigneur && u.id !== 'sanchez_leader') return;
+  if ((n > 2 || (n && u.pv < u.pvM * 0.45) || soigneur || (n && u.id === 'sevan_leader')) && competence(S, u, 'r')) return;
+  if ((n || soigneur) && competence(S, u, 'e')) return; competence(S, u, 'q');
 }
-
-// ---------- possession ----------
-/** cmd = { mx, mz (repère monde), dir, frappe, garde, pare, esquive, q, e, r, auto } */
-function manuel(S, C, u, cmd) {
-  u.pare = Math.max(0, u.pare - DT); u.esq = Math.max(0, u.esq - DT); u.comboT = Math.max(0, (u.comboT || 0) - DT);
-  if (!u.enGarde && u.etat === 'libre') u.end = Math.min(R.endurance, u.end + R.enduranceRegen * DT);
-  if (u.etat === 'esquive') { u.te -= DT; bouger(S, C, u, u.ex, u.ez, 8.2 * (u.te / R.dureeEsquive * 0.9 + 0.35)); if (u.te <= 0) u.etat = 'libre'; return; }
-  if (u.etat === 'coup') {
-    u.te -= DT; if (cmd.frappe) u.file = 1;
-    if (!u.parti && u.te <= u.tImp) { u.parti = true; frappePossedee(S, C, u); }
-    if (u.te > 0) { if (cmd.esquive && u.parti) u.te = 0; else return; } u.etat = 'libre';
-  }
-  if (cmd.pare && u.end > 4) { u.pare = R.parade; ev(S, 'leveGarde', { u: u.n }); }
-  u.enGarde = !!cmd.garde && u.end > 0;
-  if (cmd.esquive && u.end >= R.coutEsquive * 0.6) {
-    const m = H(cmd.mx, cmd.mz); u.ex = m > 0.1 ? cmd.mx / m : -Math.sin(u.dir); u.ez = m > 0.1 ? cmd.mz / m : -Math.cos(u.dir);
-    u.end = Math.max(0, u.end - R.coutEsquive); u.esq = R.invulnerable; u.etat = 'esquive'; u.te = R.dureeEsquive; u.enGarde = false; ev(S, 'roulade', { u: u.n, x: u.x, z: u.z }); return;
-  }
-  for (const t of ['q', 'e', 'r']) if (cmd[t]) competence(S, u, t);
-  if (cmd.auto) { // mobile : la ligne se suit seule, le joueur garde parade, esquive et capacités
-    const c = viser(S, u, u.dist ? porteeDe(C, u) : 4.2, -1), d = c ? H(c.x - u.x, c.z - u.z) : 99, p = u.dist ? porteeDe(C, u) - 0.3 : 1.9;
-    if (c) { tourner(u, c.x, c.z, 0.25); if (d > p) bouger(S, C, u, (c.x - u.x) / d, (c.z - u.z) / d, vitesse(S, u) * 1.25 * (u.enGarde ? 0.4 : 1)); else if (!u.enGarde && u.cd <= 0) { lancerCoup(S, u); u.cd = 0.62; } return; }
-    const T = C.noeuds[C.ix[u.camp ? 'T0' : 'T1']]; if (H(T.x - u.x, T.z - u.z) < u.portee + 1.7) { tourner(u, T.x, T.z, 0.3); if (u.cd <= 0 && !u.enGarde) { lancerCoup(S, u); u.cd = 0.62; } return; }
-    if (!u.enGarde) marcher(S, C, u, 1.35); return;
-  }
-  const m = H(cmd.mx, cmd.mz); if (m > 0.05) { bouger(S, C, u, cmd.mx / m, cmd.mz / m, vitesse(S, u) * (u.enGarde ? 0.9 : 1.95) * Math.min(1, m)); }
-  if (cmd.dir !== undefined) { let d = cmd.dir - u.dir; d = Math.atan2(Math.sin(d), Math.cos(d)); u.dir += d * 0.3; }
-  if ((cmd.frappe || u.file) && !u.enGarde) { u.file = 0; lancerCoup(S, u); }
-}
-function lancerCoup(S, u) {
-  if (u.end < 3) return; u.end = Math.max(0, u.end - R.coutFrappe); u.combo = u.comboT > 0 ? (u.combo + 1) % 3 : 0; u.comboT = 0.9;
-  const dur = [0.4, 0.38, 0.56][u.combo] / Math.min(1.15, Math.max(0.85, u.vit / 1.85)); u.etat = 'coup'; u.te = dur; u.tImp = dur * 0.52; u.parti = false; const c = viser(S, u, u.portee + 1.2); if (c) tourner(u, c.x, c.z, 0.7); ev(S, 'elan', { u: u.n, n: u.combo });
-}
-function frappePossedee(S, C, u) {
-  const d = u.atk * boostAtk(S, u) * [1, 1.1, 1.7][u.combo] * (u.heros ? 1 : 0.8);
-  if (u.dist) { const c = viser(S, u, porteeDe(C, u) + 1); if (c) { S.tirs.push({ n: S.suivant++, de: u.n, camp: u.camp, x: u.x, z: u.z, y: 1.3, vers: c.n, vx: c.x, vz: c.z, d, v: 18, r: 0, id: u.id === 'sanchez_leader' ? 'marrow' : u.id === 'isolde_leader' ? 'lysander' : u.id }); ev(S, 'tir', { u: u.n, id: u.id, x: u.x, z: u.z }); return; } }
-  let t = 0; for (const o of proches(S, u, 2.35)) { const q = H(o.x - u.x, o.z - u.z), c = ((o.x - u.x) * Math.sin(u.dir) + (o.z - u.z) * Math.cos(u.dir)) / (q || 1); if (c > 0.25 || q < 0.8) { impact(S, u, o, d * (t ? 0.6 : 1)); t++; } }
-  const T = C.noeuds[C.ix[u.camp ? 'T0' : 'T1']]; if (!t && H(T.x - u.x, T.z - u.z) < Math.max(3.7, u.dist ? u.portee + 1.7 : 0)) { frapperTotem(S, u, d); t++; } if (!t) ev(S, 'vide', { u: u.n });
-}
+export const bifurcation = (S, u) => bif(S, carte(S.carteId), u);
+export const bifurquer = (S, u, cle) => bifq(S, carte(S.carteId), u, cle);
+export const attrait = (S, camp, o) => O.attrait(S, carte(S.carteId), camp, o);
+const totemDe = (C, camp) => C.noeuds[C.ix[camp ? 'T1' : 'T0']];
+const OUTILS = { ev, alea, base, unite, vivant, blesser, soigner, ralentir, etourdir, enraciner, endormir, ensevelir, eclat, proches, viser, boostAtk, deplacer, porteeDe, impact, frapperTotem, bouger, vitesse, competence, suivreGeste, capMarche, totemDe, tourner, creerUnite };
+const KH = creerKits(OUTILS), O = creerObjectifs(OUTILS), manuel = creerPossession(OUTILS);
 
 // ---------- pas de simulation ----------
 export function pas(S, cmds = {}) {
-  S.ev = []; if (S.fini) return S; const C = carte(S.carteId); S.tick++; S.t = S.tick * DT; const surt = S.t > R.finNormale;
+  S.ev = []; if (S.fini) return S; const C = carte(S.carteId); S.tick++; S.t = S.tick * DT; const surt = S.t > R.finNormale && (S.obj?.k || 'assaut') === 'assaut';
   if (surt && S.t - DT <= R.finNormale) ev(S, 'surtension', {});
   for (const K of S.camps) {
     const veines = S.noeuds.reduce((a, q, i) => a + (C.noeuds[i].type === 'veine' && q.p === K.camp ? 1 : 0), 0);
     K.mana = Math.min(R.manaMax, K.mana + (R.manaRegen * K.regen + R.manaVeine * veines) * (surt ? 1.7 : 1) * DT);
-    K.posseder = Math.max(0, K.posseder - DT); K.crep = Math.max(0, K.crep - DT); K.corde = Math.max(0, K.corde - DT);
+    K.posseder = Math.max(0, K.posseder - DT); K.crep = Math.max(0, K.crep - DT); K.corde = Math.max(0, K.corde - DT); if (K.surcharge > 0) K.surcharge -= DT;
     if (K.fenetre > 0) { K.fenetre -= DT; if (K.fenetre <= 0) { K.fenetre = 0; const u = S.unites.find((x) => x.poss && x.camp === K.camp); if (u && !u.heros) relacher(S, K.camp); } }
     if (K.retourHeros > 0) { K.retourHeros -= DT; if (K.retourHeros <= 0) invoquerHeros(S, K.camp); }
     K.cd -= DT; const T = C.noeuds[C.ix[K.camp ? 'T1' : 'T0']];
-    if (K.cd <= 0) { const c = procheDe(S, 1 - K.camp, T.x, T.z, R.totemPortee); if (c) { K.cd = 1; S.tirs.push({ n: S.suivant++, de: 0, camp: K.camp, x: T.x, z: T.z, y: 3.6, vers: c.n, vx: c.x, vz: c.z, d: R.totemAtk, v: 16, r: 0, id: 'totem' }); ev(S, 'tirTotem', { x: T.x, z: T.z }); } }
+    if (K.cd <= 0) { const c = (S.obj?.scelle && K.camp === 1 && S.obj.k !== 'dechu') ? null : procheDe(S, 1 - K.camp, T.x, T.z, R.totemPortee); if (c) { K.cd = 1; S.tirs.push({ n: S.suivant++, de: 0, camp: K.camp, x: T.x, z: T.z, y: 3.6, vers: c.n, vx: c.x, vz: c.z, d: R.totemAtk, v: 16, r: 0, id: 'totem' }); ev(S, 'tirTotem', { x: T.x, z: T.z }); } }
   }
   for (const u of [...S.unites]) {
     if (u.pv <= 0) continue;
-    u.cd -= DT; for (const k of ['len', 'marque', 'magie', 'usureT', 'hate', 'reducT', 'prov', 'ignoreT', 'touche', 'ouvert', 'gesteT', 'cq', 'ce', 'cr']) if (u[k] > 0) u[k] = Math.max(0, u[k] - DT);
+    u.cd -= DT; for (const k of ['len', 'marque', 'magie', 'usureT', 'hate', 'reducT', 'prov', 'ignoreT', 'touche', 'ouvert', 'gesteT', 'cq', 'ce', 'cr', 'rac', 'neige', 'peur', 'forceT', 'trempe', 'battement', 'brise', 'plante', 'acier', 'sceau', 'ivreT', 'dodo']) if (u[k] > 0) u[k] = Math.max(0, u[k] - DT);
     if (u.dotT > 0) { u.dotT -= DT; u.dotA = (u.dotA || 0) + DT; if (u.dotA >= 0.5) { u.dotA -= 0.5; const a = unite(S, u.dotPar); blesser(S, a || null, u, u.dot * 0.5, { pur: 1, tir: 1 }); if (u.pv <= 0) continue; } }
-    if (u.stun > 0) { u.stun -= DT; continue; }
+    if (u.choc > 0) u.choc = Math.max(0, u.choc - DT * 0.8); if (u.ivre > 0 && !(u.ivreT > 0)) { u.ivre--; u.ivreT = 1.5; }
+    if (corps(S, C, u)) continue; if (u.stun > 0) { u.stun -= DT; if (u.poss) { u.vx = u.vz = 0; u.enGarde = false; } continue; } if (u.dodo > 0) continue;
     if (u.poss) manuel(S, C, u, cmds[u.camp] || {}); else auto(S, C, u);
   }
   for (const q of S.tirs) {
     const c = unite(S, q.vers); if (vivant(c) && !(c.poss && c.camp !== q.camp)) { q.vx = c.x; q.vz = c.z; } // face à un joueur, le tir ne corrige pas : on peut s'en écarter
     const d = H(q.vx - q.x, q.vz - q.z), m = q.v * DT; if (d > m) { q.x += (q.vx - q.x) / d * m; q.z += (q.vz - q.z) / d * m; q.y += (1.1 - q.y) * Math.min(1, m / d); continue; }
     q.mort = true; const a = unite(S, q.de) || (q.de ? { n: q.de, id: q.id, camp: q.camp, tal: [], atk: q.d, x: q.x, z: q.z, pv: 0, fantome: 1 } : null), t = vivant(c) && H(c.x - q.vx, c.z - q.vz) < 1.1 ? c : null;
-    if (t) { if (q.id === 'totem' || q.id === 'tour' || q.renvoi || !a) blesser(S, a, t, q.d, { tir: 1 }); else impact(S, a, t, q.d, { tir: 1 }); }
-    if (q.r && a) { ev(S, 'eclat', { x: q.vx, z: q.vz, r: q.r, id: q.id, nova: q.nova }); eclat(S, a, q.vx, q.vz, q.r, q.d * (q.nova ? 0.8 : 0.5), t); }
+    if (t) { if (q.id === 'totem' || q.id === 'tour' || q.renvoi || !a) blesser(S, a, t, q.d, { tir: 1 }); else if (q.cap) blesser(S, a, t, q.d, { tir: 1, cap: 1 }); else impact(S, a, t, q.d, { tir: 1, imparable: q.imp, k: q.k, main: q.main, dx: Math.sin(a.dir || 0), dz: Math.cos(a.dir || 0) }); }
+    if (q.prevu && t !== undefined) ev(S, 'prevu', { x: q.vx, z: q.vz }); if (q.chope && a) for (const o of S.unites) if (o.camp !== q.camp && H(o.x - q.vx, o.z - q.vz) < q.r) { o.trempe = 4; ralentir(o, 0.3, 4); }
+    if (q.r && a) { ev(S, 'eclat', { x: q.vx, z: q.vz, r: q.r, id: q.id, nova: q.nova }); eclat(S, a, q.vx, q.vz, q.r, q.d * (q.plein ? 1 : q.nova ? 0.8 : 0.5), t, q.cap ? { cap: 1 } : q.imp ? { imparable: 1 } : null); }
   }
   S.tirs = S.tirs.filter((q) => !q.mort);
-  for (const q of S.zones) { q.t -= DT; for (const o of S.unites) if (o.camp !== q.camp && H(o.x - q.x, o.z - q.z) < q.r) ralentir(o, q.k === 'silence' ? 0.6 : 0.45, 0.3); if (q.t <= 0 && q.k === 'silence') { ev(S, 'eclat', { x: q.x, z: q.z, r: q.r, id: 'marrow', nova: true }); const a = unite(S, q.de); if (a) eclat(S, a, q.x, q.z, q.r, q.d); } }
+  for (const q of S.zones) zoneVit(S, C, q);
   S.zones = S.zones.filter((q) => q.t > 0);
-  capturer(S, C); ecarter(S, C);
+  O.pas(S, C); capturer(S, C); ecarter(S, C);
   S.unites = S.unites.filter((u) => u.pv > 0);
   terminer(S); return S;
+}
+/** Zones au sol : chacune a sa règle propre. */
+function zoneVit(S, C, q) {
+  q.t -= DT; const a = unite(S, q.de), dans = (o, r = q.r) => vivant(o) && !o.saut && H(o.x - q.x, o.z - q.z) < r, bat = Math.floor((q.t + DT) * 2) !== Math.floor(q.t * 2);
+  if (q.l) for (const o of S.unites) if (o.camp !== q.camp && dans(o)) ralentir(o, q.l, 0.3);
+  if (q.soin && bat && a) for (const o of S.unites) if (o.camp === q.camp && dans(o)) KH.soinHeros(S, a, o, q.soin * 0.5, true);
+  if (q.k === 'silence' && q.t <= 0 && a) { ev(S, 'eclat', { x: q.x, z: q.z, r: q.r, id: 'marrow', nova: true }); eclat(S, a, q.x, q.z, q.r, q.d, null, { cap: 1 }); }
+  if (q.k === 'racines' && q.r < q.max && S.unites.some((o) => o.camp === q.camp && o !== a && dans(o))) q.r = Math.min(q.max, q.r + DT * 0.62); // elle ne pousse que si on y reste [doc]
+  if (q.k === 'piege') { if (q.arme > 0) { q.arme -= DT; if (q.arme <= 0) ev(S, 'piegeArme', { x: q.x, z: q.z }); } else if (q.t > 0 && S.unites.some((o) => o.camp !== q.camp && dans(o, q.r * 0.62))) { q.t = 0; ev(S, 'eclat', { x: q.x, z: q.z, r: q.r, id: 'cinderpocket', nova: true }); eclat(S, a || { camp: q.camp, n: 0, tal: [], fantome: 1, heros: true, id: 'grindlewick_leader', x: q.x, z: q.z }, q.x, q.z, q.r, q.d, null, { cap: 1 }); } }
+  if (q.k === 'tempo') { const f = 1 - q.t / q.T; q.l = 0.15 + 0.4 * f; const p = 0.8 - 0.42 * f; q.b = (q.b || 0) + DT; if (q.b >= p) { q.b = 0; ev(S, 'battement', { x: q.x, z: q.z, r: q.r, f }); if (a) for (const o of [...S.unites]) if (o.camp !== q.camp && dans(o)) blesser(S, a, o, q.d * (0.5 + 1.5 * f), { cap: 1, tir: 1 }); } }
+  if (q.vx !== undefined) { const X = q.x + q.vx * DT, Z = q.z + q.vz * DT; if (Math.abs(X) > 16 || Math.abs(Z) > 25) q.t = 0; q.x = X; q.z = Z; if (a) for (const o of [...S.unites]) if (o.camp !== q.camp && !q.vus.includes(o.n) && dans(o)) { q.vus.push(o.n); blesser(S, a, o, q.d, { cap: 1, tir: 1 }); if (q.k === 'avalanche' && vivant(o) && !(o.poss && o.esq > 0)) ensevelir(S, o, 1.8); } if (q.fin && q.t <= 0 && a) { ev(S, 'seisme', { x: q.x, z: q.z, r: 2 }); eclat(S, a, q.x, q.z, 2, q.fin, null, { cap: 1 }); } }
 }
 function procheDe(S, camp, x, z, r) { let b = null, bd = r; for (const o of S.unites) if (o.camp === camp && o.pv > 0) { const d = H(o.x - x, o.z - z); if (d < bd) { bd = d; b = o; } } return b; }
 function capturer(S, C) {
   C.noeuds.forEach((N, i) => {
     const q = S.noeuds[i]; if (N.type === 'totem') return;
-    const f = [0, 0]; for (const u of S.unites) if (u.pv > 0 && H(u.x - N.x, u.z - N.z) < N.r) f[u.camp] += a2(u, 'ancrage') ? 2 : 1;
+    const f = [0, 0]; for (const u of S.unites) if (u.pv > 0 && u.role !== 'convoi' && H(u.x - N.x, u.z - N.z) < N.r) f[u.camp] += a2(u, 'ancrage') ? 2 : 1;
     const qui = f[0] && !f[1] ? 0 : f[1] && !f[0] ? 1 : -1;
     if (qui >= 0 && qui !== q.p) { if (q.qui !== qui) { q.qui = qui; q.c = 0; } q.c += DT / R.capture * (1 + 0.35 * Math.min(3, f[qui] - 1)); if (q.c >= 1) { q.p = qui; q.c = 0; S.camps[qui].stats.captures++; ev(S, 'capture', { i, camp: qui, x: N.x, z: N.z, type: N.type }); } }
     else if (qui < 0 && !(f[0] && f[1]) || qui === q.p) q.c = Math.max(0, q.c - DT / R.capture);
     if (N.type === 'tour' && q.p >= 0) { q.cd -= DT; if (q.cd <= 0) { const c = procheDe(S, 1 - q.p, N.x, N.z, R.tourPortee); if (c) { q.cd = 1 / R.tourCadence; S.tirs.push({ n: S.suivant++, de: 0, camp: q.p, x: N.x, z: N.z, y: 3.4, vers: c.n, vx: c.x, vz: c.z, d: R.tourAtk, v: 15, r: 0, id: 'tour' }); } } }
-    if (N.type === 'tambour') { S.pulse -= DT; if (S.pulse <= 0) { S.pulse = 20; if (q.p >= 0) for (const u of S.unites) if (u.camp === q.p) u.hate = Math.max(u.hate, 7); ev(S, 'pulsation', { x: N.x, z: N.z, camp: q.p }); } }
+    if (N.type === 'tambour') { S.pulse -= DT; if (S.pulse <= 0) { S.pulse = O.pulsation(S, C, q.p) || 20; if (q.p >= 0) for (const u of S.unites) if (u.camp === q.p) u.hate = Math.max(u.hate, 7); ev(S, 'pulsation', { x: N.x, z: N.z, camp: q.p }); } }
   });
 }
 function ecarter(S, C) {
   const U = S.unites; for (let i = 0; i < U.length; i++) for (let j = i + 1; j < U.length; j++) {
     const a = U[i], b = U[j]; let dx = b.x - a.x, dz = b.z - a.z; const m = 0.95; if (Math.abs(dx) > m || Math.abs(dz) > m) continue; const d = H(dx, dz); if (d >= m) continue;
-    if (d < 0.01) { dx = 0.01 * ((i % 2) * 2 - 1); dz = 0.01; } const p = (m - d) * 0.12, l = d || 0.014, ax = a.x - dx / l * p, az = a.z - dz / l * p, bx = b.x + dx / l * p, bz = b.z + dz / l * p;
-    if (estLibre(C, ax, az)) { a.x = ax; a.z = az; } if (estLibre(C, bx, bz)) { b.x = bx; b.z = bz; }
+    if (d < 0.01) { dx = 0.01 * ((i % 2) * 2 - 1); dz = 0.01; } if (a.saut || b.saut) continue; const p = (m - d) * 0.12, l = d || 0.014, ax = a.x - dx / l * p, az = a.z - dz / l * p, bx = b.x + dx / l * p, bz = b.z + dz / l * p;
+    if (a.role !== 'convoi' && !a.boss && estLibre(C, ax, az)) { a.x = ax; a.z = az; } if (b.role !== 'convoi' && !b.boss && estLibre(C, bx, bz)) { b.x = bx; b.z = bz; }
   }
 }
 function terminer(S) {
-  const [a, b] = S.camps; let g = null, par = 'totem';
-  if (a.pv <= 0 || b.pv <= 0) g = a.pv <= 0 && b.pv <= 0 ? -1 : a.pv <= 0 ? 1 : 0;
+  const [a, b] = S.camps, v = O.verdict(S); let g = null, par = 'totem'; if (v) { g = v.g; par = v.par; } else if (v === 0) return;
+  else if (a.pv <= 0 || b.pv <= 0) g = a.pv <= 0 && b.pv <= 0 ? -1 : a.pv <= 0 ? 1 : 0;
   else if (S.t >= R.finMax) { par = 'temps'; g = Math.abs(a.pv - b.pv) < 1 ? -1 : a.pv > b.pv ? 0 : 1; }
   if (g !== null) { S.fini = { gagnant: g, par, t: S.t }; ev(S, 'fin', S.fini); }
 }
 /** Intensité partagée par la musique et la lumière [doc] Modernisation_Gameplay.md. */
-export function intensite(S) { if (S.fini) return 'CALME'; const c = S.camps; if (c[0].pv < c[0].pvMax * 0.3 || c[1].pv < c[1].pvMax * 0.3 || S.t > R.finNormale) return 'CLIMAX'; return S.unites.length > 5 ? 'TENDU' : 'CALME'; }
+export function intensite(S) { if (S.fini) return 'CALME'; const c = S.camps; if (c[0].pv < c[0].pvMax * 0.3 || c[1].pv < c[1].pvMax * 0.3 || (S.obj && S.obj.k !== 'assaut' ? (S.obj.k === 'veillee' && S.obj.reste < 30) || (S.obj.k === 'dechu' && S.unites.some((u) => u.boss && u.phase > 0)) || S.obj.passes === 2 || S.obj.souffle <= 3 : S.t > R.finNormale)) return 'CLIMAX'; return S.unites.length > 5 ? 'TENDU' : 'CALME'; }
 export const serialiser = (S) => JSON.stringify({ ...S, ev: [] }, (k, v) => (typeof v === 'number' && !Number.isInteger(v) && k !== 't' ? +v.toFixed(5) : v));
-export const restaurer = (txt) => { const S = JSON.parse(txt); if (S.v !== 1 || !Array.isArray(S.unites)) throw new Error('sauvegarde de bataille illisible'); return S; };
+export const restaurer = (txt) => { const S = JSON.parse(txt); if (S.v !== 1 || !Array.isArray(S.unites)) throw new Error('sauvegarde de bataille illisible'); S.obj ||= { k: 'assaut', reste: 0 }; return S; };
 export { TALENTS };

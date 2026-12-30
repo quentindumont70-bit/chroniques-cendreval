@@ -30,6 +30,9 @@ for u in pack['roster']:
 H={}
 for h in pack['heroes']:
     x={k:h[k] for k in ('id','name','race','color','lore','passiveLabel','unlockCost') if h.get(k) is not None}
+    if h.get('rarity')=='Mythique':
+        x['rarity']='mythic'; c=re.search(r'(\d+) Éclats',h.get('_unlockCostRealValue') or h.get('_unlockCostNote',''))
+        if x.get('unlockCost') is None and c: x['unlockCost']=int(c[1]) # valeur confirmée le 22/07, notée à côté du champ resté vide
     x['possession']=h.get('draftPossessionStats'); f=fiche(h['name'])
     if f.get('replique'): x['replique']=f['replique']
     elif h.get('favoriteQuote'): x['replique']=h['favoriteQuote']

@@ -1,8 +1,8 @@
-# Claude : Brawls, mode de déploiement tactique (30 décembre 2026)
+# Claude : Brawls, mode de déploiement tactique (passe 2, 30 et 31 décembre 2026)
 
-Base : `7f678b83`. Branche : `claude/brawls-deploiement`. Demande de l'utilisateur : priorité au déploiement tactique non classé.
+Base : `7f678b83`. Branche : `claude/brawls-deploiement`. Ni fusion ni publication demandées.
 
-Périmètre : `modes-src/brawls-deploiement/` (source) et `public/outbinched/modes/brawls/` (build, noindex). Dossiers nouveaux uniquement.
+Périmètre de Claude : combat, possession, kits des héros, cartes, objectifs et rendu dans `modes-src/brawls-deploiement/`, plus la build `public/outbinched/modes/brawls/` (noindex).
+Réservé à Codex : `src/sim/progression.js`, collection, économie, équipes. Non modifié. Les interfaces garanties sont listées dans le README du mode.
 Aucun fichier de `app/`, du cockpit ou d'un autre mode modifié. Clé locale : `outbinched-brawls-v1`.
-Lire `modes-src/brawls-deploiement/README.md`. Le cockpit public ne liste pas encore ce mode.
-Statut : prototype jouable, à essayer sur de vrais appareils avant toute fusion.
+Statut : jouable, testé en simulation et dans Chrome logiciel, jamais sur appareil réel ni par un joueur humain.
