@@ -65,9 +65,9 @@ test('Infos du jour et recherche avant le décor, raccourcis et collectes prése
  const html=await read();
  const start=html.indexOf('id="cthu-start-title"');
  const search=html.indexOf('id="catalogue"');
- const waste=html.indexOf('data-cthu-collectes aria-label');
+ const waste=html.indexOf('id="compactCollectes"');
  const hero=html.indexOf('id="intro"');
- assert.ok(start>0&&start<search&&search<waste&&waste<hero);
+ assert.ok(waste>0&&waste<start&&start<search&&search<hero);assert.match(html,/data-cthu-collectes hidden aria-hidden="true"/);
  assert.match(html,/<details[^>]+id="cthu-explore"/);
  assert.match(html,/<section[^>]+id="tiles" hidden/);
  assert.match(html,/<button[^>]+id="refreshUpdate"/);
@@ -81,7 +81,7 @@ test('Infos du jour et recherche avant le décor, raccourcis et collectes prése
 test('Catalogue local : familles réelles, recherche globale et accès privés toujours exclus',async()=>{
  const f=await fixture();f.context.setLocal();f.context.family('nutrition');
  const grid=f.nodes.get('#tiles');
- assert.deepEqual(grid.children.map(e=>e.children[1].textContent),['Nutrition','Bobinch Kitchen','Garde-manger']);
+ assert.deepEqual(grid.children.map(e=>e.children[1].textContent),['Bobinch Kitchen']);
  f.search('vinyles');assert.equal(grid.children[0].children[1].textContent,'Discobinch');
  f.search('remplacement');assert.match(grid.children[0].textContent,/Aucun outil trouvé/);
  f.search('');f.context.family('other');assert.deepEqual(grid.children.map(e=>e.children[1].textContent),['Capture']);

@@ -108,3 +108,7 @@ Limites connues :
 - si le coffre est recréé avec une autre clé, les anciennes photos deviennent illisibles (ignorées, pas effacées) ;
 - vider les données du site efface aussi les photos ;
 - la version ouverte depuis Claude garde son propre système de photos, inchangé.
+
+## Travailler à deux
+
+Le lien de passation reste une copie à sens unique. Pour deux téléphones qui se mettent à jour, voir `TOURNEE-PARTAGE.md`.

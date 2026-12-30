@@ -1,0 +1,16 @@
+{
+  "id": "./tournee-complete.html?partage=1",
+  "name": "Tournée",
+  "short_name": "Tournée",
+  "description": "Tournée partagée entre deux téléphones",
+  "start_url": "./tournee-complete.html?partage=1",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#100e22",
+  "theme_color": "#0b6e69",
+  "lang": "fr",
+  "icons": [
+    { "src": "./apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" },
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
