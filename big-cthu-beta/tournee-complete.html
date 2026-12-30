@@ -4715,7 +4715,7 @@ async function tourneeGuestOpenFile(){
  }catch(_){host.textContent='Dossier chiffré indisponible. Recharge la page en ligne. Aucun coffre local ouvert.'}
 }
 const guestFragment=typeof tourneeGuestFragment==='function'?tourneeGuestFragment():null;
-if(new URLSearchParams(location.search).get('passation-fichier')==='1')tourneeGuestOpenFile();
+if(typeof location!=='undefined'&&typeof URLSearchParams==='function'&&new URLSearchParams(location.search).get('passation-fichier')==='1')tourneeGuestOpenFile();
 else if(guestFragment)tourneeGuestBoot(guestFragment);
 else autoOpenTournee().then(opened=>{if(opened&&location.hash==='#import-json')openTourRecovery();});
 </script>

@@ -74,9 +74,23 @@ test('source binds file controls to holder selection, limits remote photos to ac
  const code=await readFile(new URL('../big-cthu-beta/tournee-complete.html',import.meta.url),'utf8');
  assert.match(code,/filter\(x=>x&&x.ok&&\(!x.c\|\|x.c==="acces"\)/);
  assert.match(code,/ui\.mountPassationFileExport\(filePane,\{packet,valid:current,partial:false/);
- assert.match(code,/if\(new URLSearchParams\(location.search\).get\('passation-fichier'\)==='1'\)tourneeGuestOpenFile\(\);\s*else if\(guestFragment\)tourneeGuestBoot\(guestFragment\);\s*else autoOpenTournee/);
+ assert.match(code,/if\(typeof location!=='undefined'&&typeof URLSearchParams==='function'&&new URLSearchParams\(location.search\).get\('passation-fichier'\)==='1'\)tourneeGuestOpenFile\(\);\s*else if\(guestFragment\)tourneeGuestBoot\(guestFragment\);\s*else autoOpenTournee/);
  const ui=await readFile(new URL('../big-cthu-beta/tournee-passation-file-ui.mjs',import.meta.url),'utf8');
  assert(!/fetch\(|localStorage|sessionStorage|indexedDB/.test(ui));
  const sw=await readFile(new URL('../big-cthu-beta/sw.js',import.meta.url),'utf8');
  assert(sw.includes('./tournee-passation-file-ui.mjs'));assert(sw.includes('./tournee-passation-file-v1.mjs'));
+});
+
+// The real boot dispatcher must work in the lifecycle VM and the browser.
+test('boot dispatcher: file query takes priority, legacy fragment and ordinary owner preserved',async()=>{
+ const {runInNewContext}=await import('node:vm');
+ const source=await readFile(new URL('../big-cthu-beta/tournee-complete.html',import.meta.url),'utf8');
+ const start=source.lastIndexOf('const guestFragment=typeof tourneeGuestFragment');
+ const end=source.lastIndexOf('</script>');
+ assert(start>=0&&end>start);const code=source.slice(start,end);
+ function dispatch(extra={}){const calls=[];runInNewContext(code,{URLSearchParams,tourneeGuestOpenFile:()=>calls.push('file'),tourneeGuestBoot:()=>calls.push('legacy'),autoOpenTournee:async()=>{calls.push('owner');return false},...extra});return calls;}
+ assert.deepEqual(dispatch({location:{search:'?passation-fichier=1'},tourneeGuestFragment:()=> 'old'}),['file']);
+ assert.deepEqual(dispatch({location:{search:'?passation-fichier=0'},tourneeGuestFragment:()=> 'old'}),['legacy']);
+ assert.deepEqual(dispatch({location:{search:''}}),['owner']);
+ assert.deepEqual(dispatch(),['owner']);
 });
