@@ -21,6 +21,8 @@ Deux téléphones, la même Tournée. Aucun patient dans l'adresse, dans ce dép
    serveur TURN : si le réseau refuse la liaison directe, rien ne part ailleurs.
 4. Secours : un fichier chiffré avec la clé de l'appairage. Le transmettre par AirDrop ou messagerie sécurisée de santé.
 
+Le guide pas à pas (`guideView`) vit dans l’écran « Tournée à deux » ; il garde seulement le numéro de l’étape.
+
 ## Limites
 
 - Les deux Tournées doivent être ouvertes en même temps ; sinon, le fichier.
