@@ -1,0 +1,29 @@
+name: Tournée à deux — essai sur Internet
+# Deux navigateurs, patients fictifs, vrais relais publics. Ne publie rien.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/project-thread-2nc4ir']
+    paths: ['big-cthu-beta/tournee-partage*', 'tests/tournee-partage-browser.cjs', '.github/workflows/tournee-partage.yml']
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        moteur: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock --prefix /tmp/pw playwright@1.57 && cd /tmp/pw && npx playwright install --with-deps ${{ matrix.moteur }}
+      - run: node tests/tournee-partage-browser.cjs
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+          RELAIS: reel
+          MOTEUR: ${{ matrix.moteur }}
+          LOG: '1'

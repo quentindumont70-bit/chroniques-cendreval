@@ -115,3 +115,11 @@ demander à l'utilisateur de les transmettre si besoin.
 - En navigateur piloté (`navigator.webdriver`), la boucle d'image du cockpit et du raid ne démarre pas : l'écran noir
   est normal. Lancer Chrome avec `--disable-blink-features=AutomationControlled` ; pour le raid seul,
   `window.raid.image(dt)` fait aussi avancer l'image.
+
+---
+
+# Claude — Tournée à deux et planning (30 décembre 2026)
+
+Branche : `claude/project-thread-2nc4ir`. Périmètre : `big-cthu-beta/tournee-partage*`, `tournee-planning.js`,
+`tournee-rejoindre.html`, `tournee.webmanifest`, leurs tests, `docs/TOURNEE-PARTAGE.md`, et les points d'accroche dans
+`tournee-complete.html` et `sw.js` (cache v405). Les clés de stockage existantes sont conservées.

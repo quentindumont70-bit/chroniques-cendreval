@@ -617,6 +617,7 @@ body.tournee-locked #tour-save-strip{display:none}
 <link rel="stylesheet" href="./tournee-v263-calendar.css">
 <link rel="stylesheet" href="./tournee-v266-intake.css">
 <link rel="stylesheet" href="./tournee-v267-patients.css">
+<link rel="stylesheet" href="./tournee-partage.css">
 <style id="tour-guest-style">
 body.tournee-guest #tour-save-strip,body.tournee-guest #tour-absence-panel,body.tournee-guest #tour-security-gate,body.tournee-guest nav button[data-t=pb],body.tournee-guest nav button[data-t=remp],body.tournee-guest #tq-header-chat,body.tournee-guest #tq-header-home{display:none!important}
 #tour-guest-banner{position:sticky;top:0;z-index:60;background:#0b6e69;color:#fff;font:600 14px/1.35 system-ui,sans-serif;padding:max(9px,env(safe-area-inset-top)) 14px 9px}
@@ -669,7 +670,7 @@ body.tournee-guest .sheet{z-index:70}
 <p id="tour-error" role="status"></p>
 <p class="tour-backup-legal">Version privée en développement : cette version n'est pas un hébergement HDS certifié. Conserve des copies indépendantes et protégées.</p>
 </section>
-<div id="tour-save-strip" data-state="saved" aria-label="Sauvegarde locale de Tournée"><div id="tour-save-summary"><span id="tour-save-text" role="status" aria-live="polite">Données chiffrées enregistrées sur cet appareil.</span><button type="button" id="tour-save-details" aria-expanded="false" aria-label="Afficher ou masquer le détail de l’erreur de sauvegarde" onclick="tourSaveDetailsToggle()">Détails</button><button type="button" id="tour-save-retry" hidden>Réessayer</button><button type="button" id="tour-recovery-direct">Mes sauvegardes</button><button type="button" id="tour-save-menu" aria-expanded="false" aria-controls="tour-save-actions" onclick="tourSaveMenuToggle()">⋯ Outils</button></div><div id="tour-photo-quick" hidden><button type="button" id="tour-recovery-photos">📷 Sauvegarder mes photos</button><span id="future-photo-confirmed" role="status" aria-live="polite">Copie photo : non vérifiée dans cette session</span></div><div id="tour-save-actions" hidden><span id="tour-network-state" aria-live="off" title="État réseau, indépendant de la sauvegarde locale">Connexion à déterminer</span><div class="tour-save-buttons"><button type="button" id="tour-absence-open">Absences &amp; modifications</button><button type="button" id="tour-lock">Sauvegarder</button><button type="button" id="tour-recovery-launch">Sauvegarder / restaurer</button><button type="button" id="tour-onboarding-open" onclick="window.open('./tournee-demarrage.html','_blank','noopener,noreferrer')">Premiers pas · guide</button></div></div></div>
+<div id="tour-save-strip" data-state="saved" aria-label="Sauvegarde locale de Tournée"><div id="tour-save-summary"><span id="tour-save-text" role="status" aria-live="polite">Données chiffrées enregistrées sur cet appareil.</span><button type="button" id="tour-save-details" aria-expanded="false" aria-label="Afficher ou masquer le détail de l’erreur de sauvegarde" onclick="tourSaveDetailsToggle()">Détails</button><button type="button" id="tour-save-retry" hidden>Réessayer</button><button type="button" id="tour-recovery-direct">Mes sauvegardes</button><button type="button" id="tour-save-menu" aria-expanded="false" aria-controls="tour-save-actions" onclick="tourSaveMenuToggle()">⋯ Outils</button></div><div id="tour-photo-quick" hidden><button type="button" id="tour-recovery-photos">📷 Sauvegarder mes photos</button><span id="future-photo-confirmed" role="status" aria-live="polite">Copie photo : non vérifiée dans cette session</span></div><div id="tour-save-actions" hidden><span id="tour-network-state" aria-live="off" title="État réseau, indépendant de la sauvegarde locale">Connexion à déterminer</span><div class="tour-save-buttons"><button type="button" id="tour-absence-open">Absences &amp; modifications</button><button type="button" id="tour-lock">Sauvegarder</button><button type="button" id="tour-partage-open" onclick="window.TOURNEE_PARTAGE?.open()">🔄 Tournée à deux</button><button type="button" id="tour-recovery-launch">Sauvegarder / restaurer</button><button type="button" id="tour-onboarding-open" onclick="window.open('./tournee-demarrage.html','_blank','noopener,noreferrer')">Premiers pas · guide</button></div></div></div>
 <section id="tour-absence-panel" hidden aria-label="Absences et modifications de Tournée">
 <div class="ap-inner">
 <div class="ap-closebar"><button id="ap-close" type="button">← Retour à Tournée</button><span class="ap-caption">Journal local chiffré</span></div>
@@ -711,21 +712,25 @@ body.tournee-guest .sheet{z-index:70}
 <div class="tq-header-access"><button type="button" class="tq-header-home" id="tq-header-home" aria-label="Retour au cockpit Big Cthu" onclick="tqCockpitHome(this)">← Cockpit</button><p class="cit" style="margin:0;font-size:12px;color:var(--mut);font-style:italic;line-height:1.45">« D’abord, ne pas nuire. » <span style="font-style:normal">— principe hippocratique</span></p><button type="button" class="tq-header-chat" id="tq-header-chat" aria-label="Ouvrir l’assistant de Tournée" onclick="tqOpenAssistant()">💬 Assistant</button></div>
  <div class="bar" id="bar"><i></i></div>
 </header>
+<button type="button" id="tour-partage-chip" hidden onclick="window.TOURNEE_PARTAGE?.open()"></button>
 <main id="app"></main>
 <nav class="tabs">
  <button data-t="tour" class="on"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h6.5"/></svg>Tournée</button>
+ <button data-t="equipe"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h3M13 17h3"/></svg>Planning</button>
  <button data-t="pat"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.2a5 5 0 0 1 5.5 5"/></svg>Patients</button>
- <button data-t="notes"><svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8 12h8M8 16h5"/></svg>Transmissions</button>
+ <button data-t="notes"><svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8 12h8M8 16h5"/></svg>Transmis&shy;sions</button>
  <button data-t="pb"><svg viewBox="0 0 24 24"><path d="M5 4h14v12l-4 4H5z"/><path d="M15 20v-4h4M8 9h8M8 13h5"/></svg>Pense-bête</button>
  <button data-t="ordo"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v3h6V3M9 11h6M9 15h4"/></svg>Ordos</button>
  <button data-t="remp"><svg viewBox="0 0 24 24"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg>Remplas</button>
 </nav>
+<section id="tour-partage" hidden aria-label="Tournée à deux"></section>
 <div class="sheet" id="sheet"></div>
 <div class="pk" id="pk" onclick="if(event.target===this)closePk()"><div class="in" id="pki"></div></div>
 <div class="off" id="off">Hors ligne · les modifications restent sur cet appareil. Aucune synchronisation automatique entre appareils.</div>
 <div class="toast" id="toast"></div>
 <div class="lb" id="lb" onclick="this.classList.remove('on')"><img id="lbi" alt=""></div>
 <script src="./tournee-quick-core.js"></script>
+<script src="./tournee-planning.js"></script>
 <script type="text/plain" id="tour-source-js">
 let P=[];
 const TQ=window.TOURNEE_QUICK;
@@ -1294,7 +1299,7 @@ function setFs(v){st.set("fs",v);document.documentElement.style.fontSize=v+"%";d
 function header(){
  const ht=document.getElementById("ht"),hs=document.getElementById("hs"),bar=document.getElementById("bar");
  if(tab==="tour"){const L=list(day),c=tqDayCounts(L,st.get("done_"+dkey(day),[]),absSet(day));ht.textContent=rel(day)+" ▾";hs.textContent=dateFor(day).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});bar.style.display=ROUT()?"none":"";bar.firstElementChild.style.width=(c.total?c.handled/c.total*100:0)+"%"}
- else{ht.textContent={pat:"Patients",notes:"Transmissions",info:"Infos pratiques",ordo:"Ordonnances",pb:"Pense-bête",remp:"Remplacements"}[tab];hs.textContent=tab==="remp"?REMPS.length+" période"+(REMPS.length>1?"s":"")+" de remplacement":tab==="pb"?pbOpen()+" à faire":tab==="ordo"?"Dates de fin et renouvellements":tab==="pat"?P.length+" patients suivis":tab==="notes"?"À transmettre à l'infirmier titulaire":"Repères de la tournée";bar.style.display="none"}
+ else{ht.textContent={pat:"Patients",notes:"Transmissions",info:"Infos pratiques",ordo:"Ordonnances",pb:"Pense-bête",remp:"Remplacements",equipe:"Planning"}[tab];hs.textContent=tab==="remp"?REMPS.length+" période"+(REMPS.length>1?"s":"")+" de remplacement":tab==="pb"?pbOpen()+" à faire":tab==="ordo"?"Dates de fin et renouvellements":tab==="pat"?P.length+" patients suivis":tab==="notes"?"À transmettre à l'infirmier titulaire":tab==="equipe"?"Qui travaille quand":"Repères de la tournée";bar.style.display="none"}
 }
 function tqOpenAssistant(){
  if(typeof tab==='undefined')return;
@@ -1334,6 +1339,7 @@ function viewTour(){
  const doneIds=st.get("done_"+dkey(day),[]),away=absSet(day),c=tqDayCounts(L,doneIds,away);
  const pct=c.total?Math.round(c.handled/c.total*100):0;
  let h=`<div class="chw"><button class="chip nav" onclick="shiftW(-1)" aria-label="Semaine précédente">‹</button><div class="chips sc">${CHR().map(d=>`<button class="chip ${d===day?"on":""} ${d===TODAY?"today":""} ${remOf(d)?"rp":""}" data-tq-day="${d}" onclick="chipKeep=this.parentNode.scrollLeft;day='${d}';render()" title="Afficher le post-it et la tournée du jour">${JC[DT(d).getDay()]}<em>${DT(d).getDate()}</em><small>${list(d).length}</small><span class="tq-note-icon" aria-hidden="true">${tqStickyText(d).trim()?"📝":"▧"}</span></button>`).join("")}</div><button class="chip nav" onclick="shiftW(1)" aria-label="Semaine suivante">›</button></div>${day!==TODAY?`<button class="tdy" onclick="day=TODAY;render()">↩ Revenir à aujourd'hui</button>`:""}${remBanner()}`;
+ if(typeof equipeChip==='function')h+=equipeChip(day);
  h+=tqProOverview(L,c);
  h+=`${ROUT()?heroR(L,nx):`<div class="hero"><div class="ring" style="--p:${pct}" aria-label="${c.handled} passages traités sur ${c.total}"><b>${c.handled}/${c.total}</b></div><div style="min-width:0">${nx?`<div class="k">À suivre · ${tqDisplayHour(nx)}</div><div class="big">${nx.n}</div><div class="sub">${nx.a}</div>${lateChip(nx)}`:c.conflict?`<div class="k">À vérifier</div><div class="big">${c.conflict} statut${c.conflict===1?"":"s"} contradictoire${c.conflict===1?"":"s"}</div><div class="sub">Un passage est coché et marqué absent.</div>`:L.length?`<div class="k">Terminé</div><div class="big">Tournée bouclée 🎉</div><div class="sub">Pense aux transmissions.</div>`:`<div class="k">Repos</div><div class="big">Aucun passage</div>`}</div></div>`}`;
  h+=tqPostitBlock();
@@ -3413,7 +3419,7 @@ async function remGuestCompletePdfOpen(selection=null,reviewed=false,excludedIds
 }
 function remStat(r){const R=mkPer(r.a,r.z);let tot=0,vu=0;R.forEach(d=>{const L=list(d);tot+=L.length;vu+=st.get("done_"+d,[]).filter(id=>L.some(p=>p.id===id)).length});return{tot,vu,st:r.z<TODAY?"fini":r.a>TODAY?"à venir":"en cours"}}
 function viewRem(){const S=REMPS.map((r,i)=>[r,i]).sort((x,y)=>x[0].a<y[0].a?1:-1);
- return `${S.map(([r,i])=>{const s=remStat(r),pc=s.tot?Math.round(s.vu/s.tot*100):0;return `<button class="rc ${i===RSEL?"on":""}" onclick="useRem(${i});render()"><div class="rch"><b>${remLabel(r)}</b><span class="ob ${s.st==="en cours"?"ok":s.st==="à venir"?"due":""}">${s.st}</span></div><div class="sub">${r.qui?"Remplaçant(e) : "+esc(r.qui)+" · ":""}${mkPer(r.a,r.z).length} jours · ${s.vu}/${s.tot} passages validés</div><div class="svb" style="margin-top:6px"><i class="ok" style="width:${pc}%"></i></div></button>`}).join("")}
+ return `<button type="button" class="btn" style="width:100%;justify-content:center;margin-bottom:12px" onclick="window.TOURNEE_PARTAGE?.open()">🔄 Tournée à deux · partager et synchroniser</button>${S.map(([r,i])=>{const s=remStat(r),pc=s.tot?Math.round(s.vu/s.tot*100):0;return `<button class="rc ${i===RSEL?"on":""}" onclick="useRem(${i});render()"><div class="rch"><b>${remLabel(r)}</b><span class="ob ${s.st==="en cours"?"ok":s.st==="à venir"?"due":""}">${s.st}</span></div><div class="sub">${r.qui?"Remplaçant(e) : "+esc(r.qui)+" · ":""}${mkPer(r.a,r.z).length} jours · ${s.vu}/${s.tot} passages validés</div><div class="svb" style="margin-top:6px"><i class="ok" style="width:${pc}%"></i></div></button>`}).join("")}
  ${EDIT||!CFG.ref?`<details class="hst blk"><summary>＋ Nouveau remplacement</summary><label class="fl">Premier jour<input type="date" id="ra"></label><label class="fl">Dernier jour<input type="date" id="rz"></label><label class="fl">Remplaçant(e)<input type="search" id="rq" placeholder="Prénom"></label><button class="btn" onclick="remAdd()">Créer</button></details>`:""}
  ${REMPS[RSEL]?`<div class="grp">Remplacement sélectionné · ${remLabel(REMPS[RSEL])}</div><div class="acts" style="margin-bottom:12px"><button class="btn" onclick="day=PER[0];document.querySelector('[data-t=tour]').click()">Voir la tournée du ${short(PER[0])}</button>${remPreviewDays(REMPS[RSEL])?`<button type="button" class="btn ghost" onclick="remPreviewOpen()">Vérifier la période · aperçu privé</button>`:""}${!CFG.ref&&remLinkDays(REMPS[RSEL])?`<button type="button" class="btn" onclick="remGuestCompletePdfOpen()">📄 Générer le PDF remplaçant</button><p class="sub" style="width:100%">Période de 1 à 14 jours, photos d’accès vérifiées incluses. Le PDF s’ouvre sans ChatGPT ; privilégie une messagerie professionnelle sécurisée.</p>`:""}${!CFG.ref&&remEditable(REMPS[RSEL],TODAY)?`<button type="button" class="btn ghost" onclick="remEditOpen()">Modifier les dates</button>`:""}${!CFG.ref?`<button type="button" class="btn ghost" onclick="remDelOpen()">Supprimer le remplacement</button>`:EDIT&&REMPS.length>1?`<button class="btn ghost" id="rdel" onclick="remDel(this)">Supprimer</button>`:""}</div>${suivi()}${viewPlan()}<div class="blk"><div class="lab">Jours particuliers · ${perLabel()}</div>${P.filter(p=>perDays(p).length<PER.length).map(p=>`<div style="margin:7px 0;display:flex;justify-content:space-between;gap:10px"><b>${p.n}</b><span class="sub" style="text-align:right">${perDays(p).map(short).join(", ")||"aucun passage"}</span></div>`).join("")}</div>${statsBlock()}`:""}
  ${ARCH.length?`<div class="grp">Anciennes archives</div>${ARCH.map(a=>`<button class="li" onclick="showArch('${a.id}')"><span class="av">📁</span><span class="x"><div><b>${perOf(a)}</b></div></span><span class="ar">›</span></button>`).join("")}`:""}`}
@@ -3812,7 +3818,7 @@ async function addLocalPhotos(pid,inp,context,picker){
 }
 async function localPhotoDel(pid,id){
  if(!confirm("Supprimer cette photo de cet appareil ?"))return;
- try{const M=await import("./tournee-photo-store.js");tqPhotoBackend=tqPhotoBackend||M.indexedDbBackend();await M.removeLocalPhoto(tqPhotoBackend,pid,id);if(typeof Event==='function')document.dispatchEvent?.(new Event('tournee-photo-copy-changed'));await tqEnsureLocalPhotos(true);toast("Photo supprimée")}
+ try{const M=await import("./tournee-photo-store.js");tqPhotoBackend=tqPhotoBackend||M.indexedDbBackend();await M.removeLocalPhoto(tqPhotoBackend,pid,id);window.TOURNEE_PARTAGE?.photoDeleted(pid,id);if(typeof Event==='function')document.dispatchEvent?.(new Event('tournee-photo-copy-changed'));await tqEnsureLocalPhotos(true);toast("Photo supprimée")}
  catch(e){toast("Suppression impossible")}
  fiche(pid,true);
 }
@@ -4023,7 +4029,7 @@ const NEWS="v42";
 const NEWSL=[["🕯️","Pense-bête : une bougie sur chaque ligne copie le pense-bête pour l'appli Garde-fou (Big Cthu), où tous tes pense-bêtes se regroupent par domaine."],["🌅","Préparer demain : dès 16 h, un bandeau ouvre la préparation du lendemain (patients, horaires, allergies, RDV, ardoise, sac à compléter) avec résumé copiable."],["🗓","Infos : les 30 prochains jours (débuts, fins, reprises, RDV, anniversaires, charge par jour) et les statistiques par patient avec export CSV."],["🎂","Anniversaires des patients : renseigne la date de naissance sur la fiche (ou dans Infos). L'accueil affiche ceux du jour et de la semaine."],["📑","Dans Infos : rapport de remplacement, anomalies du jour, vérification avant facturation (avec CSV pour Topaze) et check-up de l'appli."],["👆","Le guide et les astuces se parcourent aussi en glissant le doigt à gauche ou à droite."],["📍","« Ce qui change aujourd'hui » regroupe en un seul endroit tout ce qui sort de la routine : passage exceptionnel, horaire modifié, cure de chimio, reprise après suspension, RDV, ardoise, constantes à surveiller."],["💬","Nouveau champ « À savoir » dans la fiche (habitudes, relationnel, particularités)."],["🎯","Mode routine en option (Infos) : plus rien à cocher, les passages prévus sont considérés faits. Par défaut, tu valides toujours les soins comme avant."],["🧾","Ardoise par patient : ce que tu avances (pain, courses…), le total dû, un rappel quand tu le vois, et un récap dans Transmissions."],["🔍","La recherche trouve aussi un médicament, une allergie, un antécédent, une hospitalisation ou un médecin."],["⚖️","Nouvelles constantes : poids et INR. Le tableau n'affiche que les colonnes qui ont des valeurs."],["📋","Dans Infos : taux de fiches complétées et piluliers de la semaine."],["⚠️","Mode tournée : allergies, RDV du jour et traitements s'affichent maintenant pour chaque patient. Le pilulier à préparer entre dans les rappels de la semaine."],["🧭","Fiche patient : une barre de raccourcis (Accès, Soins, Traitements, Constantes, Photos, Notes) pour aller directement au bon endroit."],["🏁","Fin de journée : rappel des absences à supprimer sur Topaze. Le guide et le PDF intègrent aussi les nouveautés."],["📷","Photos par catégorie (accès, soin / plaie, dossier médical, autre) avec légende, et comparateur avant / après pour les plaies."],["💊","Traitements par moment de la journée, consignes et « vue pilulier » pour le préparer sans erreur."],["🏥","Hospitalisations avec résumé, 📅 RDV et examens du patient (repère le jour J), et frise chronologique du patient."],["🚫","Récap des absences (onglet Transmissions, bandeau orange sur la tournée) : par patient, à traiter / semaine / mois, avec case « supprimé sur Topaze » et alerte si un patient est coché fait ET absent."],["📈","Courbes de constantes dans chaque fiche : TA, FC, T°, SpO₂, dextro, EVA sur 60 jours, avec zone repère."],["⏸","Suspendre un patient (hospitalisation, vacances) ou clôturer sa prise en charge depuis ✏️ : il disparaît de la tournée aux bonnes dates, avec rappel de reprise."],["📊","Bilan mensuel dans Infos : passages, absences, saisie Topaze, export CSV."],["💬","Fiche patient : prévenir par SMS (« J'arrive dans 10, 20, 30 min » ou « léger retard ») en un tap, sans info de santé."],["🚑","Fiche urgence : bouton 15 + résumé prêt à dicter au régulateur (adresse, accès, allergies, médecin)."],["🔒","Écran de confidentialité optionnel par code à 4 chiffres, dans Infos."],["💾","Rappel de sauvegarde si la dernière date de plus de 7 jours."],["👆","Glisse à gauche ou à droite pour changer de jour, ou touche la date pour ouvrir le calendrier du mois."],["❤️","Saisis les constantes depuis chaque carte : les valeurs anormales passent en rouge ou en bleu."],["🚪","« Absent » met le patient en gris et ajoute « Déclarer l'absence sur Topaze » au pense-bête."],["🩺","Les points de vigilance du jour regroupent constantes anormales, problèmes répétés et ordonnances."],["🎒","Stock du sac de soins dans l'onglet Pense-bête : un tap sur un article manquant l'ajoute aux achats."],["🩻","Sur chaque fiche : dossier court (médecin, allergies) et synthèse 7 jours à envoyer au médecin."]];
 function newsOpen(){document.getElementById("pki").innerHTML=`<div class="grab"></div><h3>Quoi de neuf</h3>${NEWSL.map(([i,t])=>`<div class="nw1"><b>${i}</b><span>${t}</span></div>`).join("")}<button class="btn" style="width:100%;justify-content:center;margin-top:12px" onclick="st.set('news',NEWS);closePk()">Compris</button>`;document.getElementById("pk").classList.add("on")}
 
-function render(){oBsiPulse();if(tab!=="tour")tqWeekTargetIndex=null;header();document.getElementById("app").innerHTML=tab==="tour"?viewTour():tab==="pat"?viewPat():tab==="notes"?viewNotes():tab==="ordo"?viewOrdo():tab==="pb"?viewPb():tab==="remp"?viewRem():viewInfo();navBadge();pbBadge();syncUI();chipFix();absBadge();infoNav()}
+function render(){oBsiPulse();if(tab!=="tour")tqWeekTargetIndex=null;header();document.getElementById("app").innerHTML=tab==="tour"?viewTour():tab==="pat"?viewPat():tab==="notes"?viewNotes():tab==="ordo"?viewOrdo():tab==="pb"?viewPb():tab==="remp"?viewRem():tab==="equipe"?viewEquipe():viewInfo();navBadge();pbBadge();syncUI();chipFix();absBadge();infoNav()}
 document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>{if(b.dataset.t==="pat"&&tab!=="pat")tqPatientSortMode="hour";tab=b.dataset.t;document.querySelectorAll("nav.tabs button").forEach(x=>x.classList.toggle("on",x===b));window.scrollTo(0,0);render()});
 (function(){const fs=st.get("fs",100);if(fs!==100)setFs(fs)})();
 function tqOpenRequestedView(hash){
@@ -5035,7 +5041,7 @@ function tourneeGuestApply(){
  render=function(){
   if(Date.now()>G.exp){tourneeGuestStop(GUEST_EXPIRED);return}
   if(!days.includes(day))day=day<days[0]?days[0]:days[days.length-1];
-  if(tab==='pb'||tab==='remp'||tab==='notes'||tab==='ordo')tab='tour';
+  if(tab==='pb'||tab==='equipe'||tab==='remp'||tab==='notes'||tab==='ordo')tab='tour';
   for(const p of P)if(p.sj&&typeof p.sj[day]==='string')p.soins=p.sj[day];
   return baseRender.apply(this,arguments);
  };
@@ -5091,10 +5097,41 @@ async function tourneeGuestOpenFile(){
   }});
  }catch(_){host.textContent='Dossier chiffré indisponible. Recharge la page en ligne. Aucun coffre local ouvert.'}
 }
+// Pont vers « Tournée à deux » (tournee-partage.js) : seul accès du module au coffre et à l'écran.
+window.TOURNEE_PARTAGE_HOST={
+ ready:()=>secureBooted&&!!secureKey&&!secureConflictDetected&&!window.TOURNEE_GUEST_MODE&&typeof P!=='undefined'&&typeof render==='function',
+ key:()=>secureKey,gen:()=>secureGen,state:()=>Object.assign({},secureState),saved:()=>ensureVaultSaved(),valid:state=>validPortableState(state),
+ patients:()=>P.slice(),me:()=>who(),toast:message=>toast(message),
+ replacement:()=>REMPS.find(r=>TODAY>=r.a&&TODAY<=r.z)||REMPS.filter(r=>r.a>TODAY).sort((x,y)=>x.a<y.a?-1:1)[0]||null,
+ namePlanning:(a,b)=>equipeNamed(a,b),
+ // Une saisie ou une fiche en cours d'édition ne doit jamais être recouverte par ce qui arrive.
+ busy(){
+  const a=document.activeElement,sheet=document.getElementById('sheet'),on=id=>document.getElementById(id)?.classList.contains('on');
+  return !!(a&&/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName)&&!a.closest('#tour-partage')||sheet.classList.contains('on')&&/\b(fm|ed)\b/.test(sheet.className)
+   ||on('pk')&&document.getElementById('tour-partage').hidden||tqBusy||tqPending||tqStickyEditing||tqStickySavePromise||tourAbsenceBusy||localPhotoWriting||tab==='equipe'&&equipeEditing
+   ||!document.getElementById('tour-absence-panel').hidden||!document.getElementById('tour-security-gate').hidden);
+ },
+ async commit(next){
+  const previous=secureState;secureState=Object.assign(Object.create(null),next);secureGen++;const mine=secureGen;
+  try{P=JSON.parse(secureState.tidel_Pl);await ensureVaultSaved()}
+  catch(e){if(secureGen===mine){secureState=previous;secureGen++;P=JSON.parse(previous.tidel_Pl||'[]')}throw Error('Enregistrement impossible sur ce téléphone. Rien n’a été perdu, la synchro reprendra.')}
+ },
+ refresh(){
+  const before=REMPS.length;
+  ORD=st.get('ordos',[]);CT=st.get('contacts',[]);REMPS=st.get('remps',[]);sem=st.get('sem','A');const dn=st.get('import_DN',null);if(Array.isArray(dn))DN=dn;
+  useRem(REMPS.length===before?RSEL:pickRem());
+  if(curF&&!P.some(p=>p.id===curF))closeF();
+  softRender();tqEnsureLocalPhotos(true);
+ },
+ refreshPhotos(){tqEnsureLocalPhotos(true)},
+ welcome(name){st.set('who',name);st.set('guided',1);st.set('news',NEWS);document.getElementById('pk').classList.remove('on')}
+};
+// Accès terminé : cacher les fiches avant même l'ouverture du coffre.
+try{const end=Number(localStorage.getItem('bigcthu_tournee_partage_fin'));if(end&&Date.now()>end)document.body.classList.add('tournee-fin')}catch(e){}
 const guestFragment=typeof tourneeGuestFragment==='function'?tourneeGuestFragment():null;
 if(typeof location!=='undefined'&&typeof URLSearchParams==='function'&&new URLSearchParams(location.search).get('passation-fichier')==='1')tourneeGuestOpenFile();
 else if(guestFragment)tourneeGuestBoot(guestFragment);
-else autoOpenTournee().then(opened=>{if(opened&&location.hash==='#import-json')openTourRecovery();});
+else autoOpenTournee().then(opened=>{if(opened&&location.hash==='#import-json')openTourRecovery();if(opened&&!(window.claude&&window.claude.use))import('./tournee-partage.js').catch(()=>{document.body.classList.remove('tournee-fin')})});
 </script>
 </body>
 </html>
