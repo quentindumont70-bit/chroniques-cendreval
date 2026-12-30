@@ -1,8 +1,8 @@
-# Rôle Critique, aventures I, II, III et VII (30/12/2026)
+# Rôle Critique, aventures I, II, III, IV et VII (30/12/2026)
 
-Source de référence. Elle repart de la source originale commentée du 28/12 (retrouvée le 30/12) et y ajoute le MJ Libre dans les trois lieux de Mireval, l'écran sans WebGL 2, et les aventures II et III. Quatre aventures, douze fins.
+Source de référence. Elle repart de la source originale commentée du 28/12 (retrouvée le 30/12) et y ajoute le MJ Libre dans les trois lieux de Mireval, l'écran sans WebGL 2, et les aventures II et III. Cinq aventures, quinze issues consignables (A4 : deux choix restent volontairement sans suite écrite).
 
-`role-critique.html` : un seul fichier, hors ligne, WebGL 2. Aventures I (enquête), II (course), III (intrigue, aucun combat) et VII (combat tactique au tour par tour), trois fins chacune. En I, II et III, la troisième issue n'est jamais annoncée : un repère muet sur la maquette, qui s'éclaire après quatorze secondes d'hésitation.
+`role-critique.html` : un seul fichier, hors ligne, WebGL 2. Aventures I (enquête), II (course), III (intrigue, aucun combat), IV (exploration, choix) et VII (combat tactique au tour par tour), trois issues chacune. En I, II et III, la troisième issue n'est jamais annoncée : un repère muet sur la maquette, qui s'éclaire après quatorze secondes d'hésitation.
 
 Commandes : clic ou Espace pour avancer, 1 à 4 pour les cartes, V change de vue, molette pour zoomer (vue de dessus), glisser pour regarder, M son, J journal.
 
@@ -25,6 +25,13 @@ Dans les Réglages, le joueur choisit. Conteur : les cartes, partout. Libre (ess
 - Isolde est l'accusée : textes et votes changent si elle est jouée ou présente à la table.
 - Inventés, à valider : onze heures moins le quart, la petite cuillère, la couverture, la promesse d'Isolde à sa grand-mère, l'invocation sauvée par Théodane.
 - Le lien entre le sort d'archivage et la crypte de l'aventure I n'est jamais dit dans le jeu. C'est voulu.
+
+## Aventure IV, « Le Phare des Terres Sèches »
+Graphe de 17 scènes, texte, répliques, choix et règles du prototype A4 existant, tiré de `Aethelgard_Role_Critique_Aventures_4_a_6.md` (provenance SHA256 attestée dans la source A4). `phare-data.js` reprend le graphe exact et le D20 brut sans modificateur : les succès/échecs donnent le texte d'origine, pas un trajet inventé. Les trois décisions de fin sont consignées ; les deux issues dont la suite n'a pas été écrite restent ouvertes. Les voix de Kestrel, Ruumba et Grindlewick sont citées par Verrou, sans inventer des portraits ni modifier la tablée choisie.
+
+- `phare.js` joue le même graphe dans le vrai directeur de la table, `phare-scenes.js` fournit quatre maquettes originales. `phare-pixel.js` / `phare-fallback.js` permettent de jouer **A4 uniquement** sans WebGL2 dans un lecteur Canvas2D, avec les mêmes choix et jets, sans simuler la caméra GPU des autres aventures.
+- `phare-session.js` ajoute uniquement `v4`, `r4` et les identifiants d'issues IV à la clé Rôle Critique existante. Les autres aventures, le héros, la tablée et les réglages sont conservés. Une sauvegarde illisible n'est pas écrasée ; le lecteur CPU peut rester en mémoire. Reprise au nœud réel, rejeu depuis le choix de l'acte III, issues distinctes sans doublon. Aucune découverte ou récompense externe ajoutée.
+- Tests : `npm ci --ignore-scripts --no-audit --no-fund`, `node --test test/phare.test.mjs`, `node test/repliques.mjs`, `node build.mjs`. Le build non minifié est recopié dans `public/outbinched/modes/role-critique/index.html` avec le meta robots noindex, conformément au chemin existant. Tests locaux : graphe exact, trois issues, D20, checkpoints, directeur de table avec présentation simulée, géométries Three.js réelles. Chrome réel sans WebGL2 : route cockpit -> lecteur A4, trois issues, reprise après rechargement, rejeu sans doublon et retour ; parcours complet à 393 px. GPU matériel et iPhone physique restent non qualifiés.
 
 ## Le combat (aventure VII)
 - Clic sur une case bleue : avancer. Clic sur un ennemi : attaquer, en s'approchant si besoin. Au doigt : toucher une fois pour voir, une seconde pour confirmer.
@@ -50,5 +57,5 @@ Construire : `npm install`, puis `node build.mjs`. Tests : `node test/run.cjs fa
 Sauvegarde locale : clé `outbinched-role-critique` (acte, héros, tablée, fins). Elle ne touche pas aux clés `cendreval-*`.
 
 ## Intégration au cockpit
-La table suit le contrat de `BRANCHER-UN-MODE.md` : elle envoie `pret`, applique le volume et les mouvements réduits, s'arrête sur `pause`, et propose « Remonter » à la fin. Dans l'atelier, les options Aventure 2, 3 et 7 ouvrent directement l'aventure.
+La table suit le contrat de `BRANCHER-UN-MODE.md` : elle envoie `pret`, applique le volume et les mouvements réduits, s'arrête sur `pause`, et propose « Remonter » à la fin. Dans l'atelier, les options Aventure 2, 3 et 7 ouvrent directement l'aventure ; la table reconnaît aussi l’option 4 lorsqu’elle est fournie par le cockpit.
 Une aventure de plus = une fonction comme `course(S, A, ui, opt)`, ses maquettes, une entrée dans `AV` et trois dans `ENDS` (`main.js`), et ses répliques de remplaçants.
