@@ -67,3 +67,7 @@ Une aventure de plus = une fonction comme `course(S, A, ui, opt)`, ses maquettes
 ## Aventure VI, « La Mallette Ouverte »
 
 14 scènes du prototype original (source IV–VI SHA256 2460c1d1a8386daf63f2861249e21f95f42f166760d261c2e30f7a35e63e1feb ; graphe SHA256 01a8fc839d496ce04ec373d9d3a80258b698162ad3bb0525486c04622b80a8d3). Trois réponses explicitement non engageantes, un seul épilogue commun. D20 brut source; reprise et rejeu act IV (`v6/r6`), réponse dédupliquée séparément de l'unique marqueur d'épilogue. Quatre nouveaux motifs de décor; aucun nouveau personnage ni import du roster/portrait de la version privée. Le contexte du prototype est limité à ses quatre ID fictionnels par défaut, sans importer son ancien sélecteur privé; la table publique conserve son propre choix de personnages déjà disponible. Repli CPU Canvas2D sur le même graphe si WebGL2 absent. Test : `node --test test/mallette.test.mjs`.
+
+## Aventure VIII, « La Pièce sans Fin »
+
+20 scènes du prototype original (source VII–X SHA256 c3a09b314ff62ca2e03075ab6c9a29c21268914a15fa8f661ccb407c8afbeaab ; graphe SHA256 1be75445f9f6442e93e6101a1ed756b12a31a187fde3bcb02c0b929a104d23f2). D20 brut avec la bifurcation conditionnelle exacte de la source, trois issues canoniques et un arrêt de maquette explicitement non canonique (jamais compté comme une fin, jamais de récompense). Reprise et rejeu isolés v8/r8 à l'acte III. Quatre nouveaux motifs de décor originaux (théâtre, coulisses, répétition, scène), repli Canvas2D sur le même graphe si WebGL2 absent. Test : `node --test test/piece.test.mjs`.
