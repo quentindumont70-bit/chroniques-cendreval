@@ -59,3 +59,7 @@ Sauvegarde locale : clé `outbinched-role-critique` (acte, héros, tablée, fins
 ## Intégration au cockpit
 La table suit le contrat de `BRANCHER-UN-MODE.md` : elle envoie `pret`, applique le volume et les mouvements réduits, s'arrête sur `pause`, et propose « Remonter » à la fin. Dans l'atelier, les options Aventure 2, 3 et 7 ouvrent directement l'aventure ; la table reconnaît aussi l’option 4 lorsqu’elle est fournie par le cockpit.
 Une aventure de plus = une fonction comme `course(S, A, ui, opt)`, ses maquettes, une entrée dans `AV` et trois dans `ENDS` (`main.js`), et ses répliques de remplaçants.
+
+## Aventure V, « La Dernière Tournée du Tonneau Percé »
+
+15 scènes, trois décisions finales du prototype original (source IV–VI SHA256 2460c1d1a8386daf63f2861249e21f95f42f166760d261c2e30f7a35e63e1feb ; graphe SHA256 ddba617574235753c8756cc29d7cbdceb47413dfb7ebce93c2f4bb1c2e85275d). Jet D20 brut avec résultat source, pas de bonus ajouté. Reprise propre à V, journal des jets, rejeu au début du troisième acte; aucune issue écrite au-delà de celles du texte. Quatre nouveaux motifs de décor (auberge, comptoir, souvenirs, médiation) sans nouveau personnage. Repli CPU Canvas2D sur le même graphe si WebGL2 absent. Test : `node --test test/tonneau.test.mjs`.
