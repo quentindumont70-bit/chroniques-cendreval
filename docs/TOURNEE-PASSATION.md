@@ -114,3 +114,7 @@ Limites connues :
 Le lien de passation reste une copie à sens unique. Pour deux téléphones qui se mettent à jour, voir `TOURNEE-PARTAGE.md`.
 
 Pour des mises à jour successives en lecture seule, voir `TOURNEE-LECTURE.md`.
+
+## PDF remplaçant : ambiance zen v414
+
+Le décor optionnel du PDF reprend un lac, du lierre, du papier ivoire et des cadres sauge, avec cinq polices incorporées (SIL OFL 1.1 ; licences dans `tournee-passation-zen-assets.mjs`). Le petit mot manuscrit reprend le prénom déjà sélectionné du remplacement, ou une formule générique si aucun prénom n’est renseigné. Aucun téléchargement externe ni donnée médicale dans ces ressources publiques. Décor désactivé : la mise en page et les octets du PDF V413 sont conservés à source identique. Le plafond de 25 Mo et les contrôles d’intégrité des photos, le périmètre et les liens internes restent inchangés ; si le décor fait dépasser le plafond, décocher l’ambiance zen, aucune photo ne sera alors retirée automatiquement. Aucun changement de coffre, de synchronisation ou de droits d’accès. Cache public v414.
