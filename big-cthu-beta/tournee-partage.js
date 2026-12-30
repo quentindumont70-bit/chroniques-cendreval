@@ -14,7 +14,7 @@ const MAX_FILE_PHOTOS = 40 * 1024 * 1024, MAX_JOURNAL = 300;
 const enc = new TextEncoder(), dec = new TextDecoder();
 const $ = id => document.getElementById(id);
 let pair = null, meta = null, journal = [], rev = 0, link = null, channel = null, status = {relays: 0, connected: false};
-let notice = "", lastGen = -1, inflight = false, incoming = [], working = Promise.resolve(), photoWait = null, skipPhotos = new Set(), massOk = false, prepared = null, fileBox = null, checked = new Map(), stranger = false, turn = null, turnText = "";
+let notice = "", lastGen = -1, inflight = false, incoming = [], working = Promise.resolve(), photoWait = null, skipPhotos = new Set(), massOk = false, prepared = null, fileBox = null, checked = new Map(), stranger = false, turn = null, turnText = "", refused = false;
 
 // ---------- Rangement ----------
 let opened;
@@ -182,7 +182,7 @@ function start() {
   if (pair.role === "remplacant" && ended()) { finish(); return; }
   inflight = false; photoWait = null; skipPhotos = new Set(); stranger = false; linkEnded = ended();
   link = L.openLink({topic: pair.topic, key: pair.key, device: pair.device, role: pair.role, peer: pair.peer, ended: ended(), turn,
-    onStatus: s => { status = s; paint(); },
+    onStatus: s => { status = s; if (s.blocked) refused = true; if (s.connected) refused = false; paint(); },
     onChannel: c => { channel = c; inflight = false; photoWait = null; run(async () => { await follow(); await c.send({t: "bonjour", v: 1, name: pair.myName, until: pair.until, known: meta.seq, photos: await shareablePhotos()}); }).catch(failed); },
     onData: m => run(() => onData(m)).catch(failed),
     onDown: () => { channel = null; inflight = false; photoWait = null; paint(); },
@@ -295,7 +295,7 @@ function stateLine() {
   if (channel) return ["ok", n ? "Relié à " + other() + " · " + n + " photo(s) en route" : inflight ? "Relié à " + other() + " · envoi en cours" : "Relié à " + other() + " · à jour"];
   if (!navigator.onLine) return ["off", "Hors ligne · tes changements partiront plus tard"];
   if (!status.relays) return ["wait", "Connexion…"];
-  if (status.blocked) return ["off", "Ce réseau empêche la liaison avec " + other() + " · " + (turn ? "réessaie ailleurs, ou passe par un fichier" : pair.role === "titulaire" ? "touche « Activer la 4G/5G »" : "la 4G/5G doit être activée sur l’autre téléphone")];
+  if (refused) return ["off", "Votre réseau bloque la liaison directe · " + (turn ? "nouvel essai par le relais" : pair.role === "titulaire" ? "touche ici pour régler la 4G" : "la 4G se règle sur le téléphone de " + other())];
   return ["wait", "En attente de " + other()];
 }
 function paint(final) {
@@ -317,7 +317,7 @@ function paint(final) {
   const view = !pair && !end ? "form:" + form + (form === "guide" ? guideStep() : "") + (turn ? "+" : "") + location.search : "";
   if (view && box.dataset.view === view) { $("tp-notice").textContent = notice; return; }
   box.dataset.view = view;
-  const body = end ? endView(final) : form === "guide" && (!pair || (pair.role === "titulaire" && !ended())) ? guideView() : form === "reseau" && pair?.role !== "remplacant" ? [head("Synchro en 4G/5G"), el("div", {className: "tp-code tp-guide"}, ...relayPanel())] : !pair ? startView() : mainView();
+  const body = end ? endView(final) : form === "guide" && (!pair || (pair.role === "titulaire" && !ended())) ? guideView() : form === "reseau" && pair?.role !== "remplacant" ? [head("Régler la 4G"), el("div", {className: "tp-code tp-guide"}, ...relayPanel())] : !pair ? startView() : mainView();
   box.replaceChildren(el("div", {className: "tp-in"}, ...body.flat().filter(Boolean)));
 }
 const noticeLine = () => el("p", {id: "tp-notice", className: "tp-notice", role: "status", textContent: notice === "mass" ? "" : notice});
@@ -331,7 +331,7 @@ function createForm(after) {
     button("Créer le code d’accès", async () => { const a = me.value.trim(), b = peer.value.trim(); if (!a || !b) throw new Error("Il manque un prénom."); if (!until.value || dayEnd(until.value) < Date.now()) throw new Error("Choisis une date à venir."); document.activeElement?.blur(); await createShare(a, b, dayEnd(until.value)); form = after; notice = ""; })];
 }
 // Guide pas à pas, côté titulaire. L'étape est gardée : on peut quitter l'appli pour envoyer le lien et revenir.
-const GUIDE_KEY = "tournee_partage_guide_etape_2", GUIDE_LAST = 6;
+const GUIDE_KEY = "tournee_partage_guide_etape_3", GUIDE_LAST = 5;
 const guideStep = () => { try { return Math.min(GUIDE_LAST, Math.max(0, Number(localStorage.getItem(GUIDE_KEY)) || 0)); } catch (_) { return 0; } };
 const guideGo = n => { try { localStorage.setItem(GUIDE_KEY, String(n)); } catch (_) { /* stockage refusé */ } notice = ""; form = "guide"; delete $("tour-partage").dataset.view; $("tour-partage").scrollTop = 0; };
 async function copyText(text) {
@@ -343,15 +343,16 @@ async function copyText(text) {
 const copyLink = () => button("📋 Copier le lien", async () => { say(await copyText(address()) ? "✓ Lien copié. Colle-le dans ton message." : "La copie est bloquée. Appuie longtemps sur le lien pour le copier."); });
 const guideButton = () => button("📖 Guide étape par étape", () => guideGo(guideStep()), "btn ghost");
 const list = (...items) => el("ol", {className: "tp-steps"}, ...items.map(textContent => el("li", {textContent})));
+const openRelay = () => { form = "reseau"; notice = ""; };
 function relayPanel() {
-  if (turn) return [p("✓ La 4G/5G est activée.", "tp-state"), p("Si les deux téléphones n’arrivent pas à se joindre directement, un relais fait passer les données chiffrées. Il ne peut pas les lire."), noticeLine(),
+  if (turn) return [p("✓ La 4G est réglée.", "tp-state"), p("Si les deux téléphones n’arrivent pas à se joindre directement, un relais fait passer les données chiffrées. Il ne peut pas les lire."), noticeLine(),
     twice("Retirer ce relais", "Confirmer : retirer", async () => { await del("relais"); turn = null; notice = ""; if (pair) restart(); })];
-  const [box, label] = field("Colle ici ce que tu as copié", {id: "tp-turn", value: turnText, autocomplete: "off", spellcheck: false, autocapitalize: "off"});
+  const [box, label] = field("2. Colle ici ce que tu as copié", {id: "tp-turn", value: turnText, autocomplete: "off", spellcheck: false, autocapitalize: "off"});
   box.oninput = () => { turnText = box.value; };
-  return [p("Pour marcher hors du même wifi, Tournée a besoin d’un relais gratuit. Il fait passer les données chiffrées sans pouvoir les lire."),
-    list("Ouvre metered.ca avec le bouton ci-dessous et crée un compte gratuit. Aucune carte bancaire n’est demandée.", "Touche « TURN Server », puis « Credentials », puis « Create Credential ».", "Sur la ligne créée, touche « Get credential », puis « Show ICE Servers Array ».", "Copie tout le texte affiché, reviens ici et colle-le."),
-    el("a", {className: "btn ghost", href: "https://dashboard.metered.ca/signup", target: "_blank", rel: "noopener noreferrer", textContent: "Ouvrir metered.ca"}), label,
-    button("Vérifier et activer", async () => {
+  return [p("À faire seulement si la liaison ne se fait pas en 4G. Une seule fois, sur ce téléphone. Un relais gratuit, Metered, fera passer les données chiffrées sans pouvoir les lire."),
+    list("Touche « Ouvrir Metered » et crée un compte gratuit, sans carte bancaire.", "Touche « TURN Server », puis « Credentials », puis « Create Credential ».", "Sur la ligne créée, touche « Get credential », puis « Show ICE Servers Array ».", "Copie tout le texte affiché, reviens ici et colle-le."),
+    el("a", {className: "btn ghost", href: "https://dashboard.metered.ca/signup", target: "_blank", rel: "noopener noreferrer", textContent: "1. Ouvrir Metered"}), label,
+    button("3. Vérifier et activer", async () => {
       const t = L.readTurn(box.value); if (!t) throw new Error("Il manque une partie. Copie tout le texte, avec « username » et « credential ».");
       box.blur(); say("Vérification… (12 secondes au plus)");
       if (!await L.checkTurn(t)) throw new Error("Le relais n’a pas répondu. Vérifie le texte copié et ton réseau, puis réessaie.");
@@ -361,17 +362,16 @@ function relayPanel() {
 function guideView() {
   const n = guideStep(), who = pair ? other() : "ton ou ta remplaçant·e", linked = !!pair?.lastSync || !!channel, code = pair?.code;
   const steps = [
-    ["Avant de commencer", () => [p("Il te faut :"), list("ton téléphone, avec Tournée ouverte", "le téléphone de " + who + ", si possible à côté de toi", "du réseau sur les deux : 4G, 5G ou wifi"), p("Tu vas activer la 4G/5G, créer un code, envoyer un lien, puis donner le code. À faire une seule fois.")]],
-    ["Active la 4G/5G", () => relayPanel()],
+    ["Avant de commencer", () => [p("Il te faut :"), list("ton téléphone, avec Tournée ouverte", "le téléphone de " + who + ", si possible à côté de toi", "du réseau sur les deux : 4G, 5G ou wifi"), p("Tu vas créer un code, envoyer un lien, puis donner le code. À faire une seule fois.")]],
     ["Crée le code", () => pair ? [p(code || linked ? "✓ C’est fait. Passe à la suite." : "Le code a déjà servi. Passe à la suite.", "tp-state")] : [p("Remplis ces trois lignes, puis touche le bouton."), createForm("guide")]],
     ["Envoie le lien", () => [p("Touche « Copier le lien », ouvre tes messages, colle, envoie à " + who + "."), el("code", {className: "tp-link", id: "tp-guide-link", textContent: address()}), copyLink(), noticeLine(), p("Ce lien ne contient aucun patient. N’écris pas le code dans le même message.")]],
     ["Sur l’autre téléphone", () => [p("À faire par " + who + " sur iPhone :"), list("Ouvrir le lien dans Safari.", "Toucher les trois points ··· en bas, puis « Partager ». Sur un iPhone plus ancien, toucher directement le carré avec une flèche.", "Choisir « Sur l’écran d’accueil », puis « Ajouter ».", "Fermer Safari et ouvrir la nouvelle icône Tournée."), p("Sur Android : ouvrir le lien dans Chrome, menu ⋮, « Ajouter à l’écran d’accueil », puis ouvrir l’icône.")]],
-    ["Donne le code", () => !pair ? [p("Il n’y a pas encore de code.", "tp-state"), button("Créer le code", () => guideGo(2))] : code ? [p("Lis ce code à " + who + ", de vive voix :"), el("code", {className: "tp-big", textContent: code}), p("Il se tape dans l’icône Tournée, avec le prénom, puis « Rejoindre ». Il ne sert qu’à un seul téléphone. Garde Tournée ouverte ici.")] : [p("✓ Le code a servi. Passe à la suite.", "tp-state")]],
-    ["Vérifie que ça marche", () => !pair ? [p("Il n’y a pas encore de code.", "tp-state"), button("Créer le code", () => guideGo(2))] : [el("p", {className: "tp-state", role: "status", textContent: linked ? "✓ Ça marche ! " + stateLine()[1] : stateLine()[1]}), linked ? p("Les changements passent tout seuls quand Tournée est ouverte sur les deux téléphones en même temps.") : [p("Laisse Tournée ouverte sur les deux téléphones pendant une minute. Rien ne vient ?"), list(turn ? "Coupe puis remets le réseau sur les deux téléphones." : "Reviens à l’étape 2 et active la 4G/5G.", "Vérifie que le code a été tapé dans l’icône Tournée, pas dans Safari.", "Ferme et rouvre Tournée sur les deux.")]].flat()]
+    ["Donne le code", () => !pair ? [p("Il n’y a pas encore de code.", "tp-state"), button("Créer le code", () => guideGo(1))] : code ? [p("Lis ce code à " + who + ", de vive voix :"), el("code", {className: "tp-big", textContent: code}), p("Il se tape dans l’icône Tournée, avec le prénom, puis « Rejoindre ». Il ne sert qu’à un seul téléphone. Garde Tournée ouverte ici.")] : [p("✓ Le code a servi. Passe à la suite.", "tp-state")]],
+    ["Vérifie que ça marche", () => !pair ? [p("Il n’y a pas encore de code.", "tp-state"), button("Créer le code", () => guideGo(1))] : [el("p", {className: "tp-state", role: "status", textContent: linked ? "✓ Ça marche ! " + stateLine()[1] : stateLine()[1]}), linked ? p("Les changements passent tout seuls quand Tournée est ouverte sur les deux téléphones en même temps.") : [p("Laisse Tournée ouverte sur les deux téléphones pendant une minute. Rien ne vient ?"), !turn && refused ? button("📶 Régler la 4G", openRelay) : "", list("Vérifie que le code a été tapé dans l’icône Tournée, pas dans Safari.", "Ferme et rouvre Tournée sur les deux.", ...(turn ? [] : ["Toujours rien ? Touche « Fermer », puis « Tournée à deux » et « Régler la 4G »."]))]].flat()]
   ];
-  const [title, content] = steps[n], need = n === 2 && !pair || n === 1 && !turn;
+  const [title, content] = steps[n], need = n === 1 && !pair;
   return [head("Guide : Tournée à deux"),
-    el("div", {className: "tp-code tp-guide"}, p("Étape " + (n + 1) + " sur " + steps.length, "tp-count"), el("h3", {textContent: title}), ...content().flat(), n === 1 || n === 3 || need ? "" : noticeLine()),
+    el("div", {className: "tp-code tp-guide"}, p("Étape " + (n + 1) + " sur " + steps.length, "tp-count"), el("h3", {textContent: title}), ...content().flat(), n === 2 || need ? "" : noticeLine()),
     el("div", {className: "tp-nav"}, n ? button("Retour", () => guideGo(n - 1), "btn ghost") : "", n < GUIDE_LAST ? button(need ? "Plus tard" : "Suivant", () => guideGo(n + 1), need ? "btn ghost" : "btn") : button("Terminé", () => { guideGo(0); form = ""; }))];
 }
 
@@ -393,7 +393,7 @@ function mainView() {
   if (stranger && !over) out.push(p("Un autre téléphone a essayé d’utiliser ce code. Il a été refusé.", "tp-warn"));
   if (notice === "mass") { const d = C.patientDeletions(meta); out.push(p("La synchro attend ton accord : elle supprimerait " + d.gone + " fiches chez " + other() + ".", "tp-warn"), twice("Oui, supprimer aussi là-bas", "Confirmer la suppression", async () => { massOk = true; notice = ""; await run(push); })); }
   else out.push(noticeLine());
-  if (owner && !over) out.push(guideButton(), button(turn ? "📶 4G/5G activée" : "📶 Activer la 4G/5G", () => { form = "reseau"; notice = ""; }, turn ? "btn ghost" : "btn"));
+  if (owner && !over) out.push(refused && !turn ? button("📶 Régler la 4G", openRelay) : "", guideButton());
   if (pair.code && !over) out.push(el("div", {className: "tp-code"}, el("b", {textContent: "1. Envoie ce lien à " + other()}), el("code", {textContent: address()}), copyLink(), button("Envoyer le lien", async () => { const text2 = "Tournée partagée : ouvre ce lien et suis les étapes. Je te donne le code à part."; if (navigator.share) { try { await navigator.share({title: "Tournée", text: text2, url: address()}); } catch (e) { if (e.name !== "AbortError") throw e; } } else { await copyText(address()); say("Lien copié."); } }, "btn ghost"),
     el("b", {textContent: "2. Donne ce code de vive voix"}), el("code", {className: "tp-big", id: "tp-show-code", textContent: pair.code}), p("Pas dans le même message que le lien. Il ouvre toute ta Tournée et ne sert qu’à un seul téléphone.")));
   if (!over) {
@@ -414,6 +414,7 @@ function mainView() {
   if (owner) {
     if (!over) { const [until, l] = field("Accès jusqu’au (inclus)", {type: "date", value: isoDay(pair.until), min: isoDay(Date.now()), max: isoDay(Date.now() + 365 * DAY)}); until.onchange = async () => { if (until.value && dayEnd(until.value) > Date.now()) { pair.until = dayEnd(until.value); await savePair(); until.blur(); say("Date changée. Le téléphone de " + other() + " la recevra à la prochaine synchro."); if (channel) channel.send({t: "bonjour", v: 1, name: pair.myName, until: pair.until, known: meta.seq, photos: Object.keys(meta.atoms).filter(x => x.startsWith(C.PHOTO_PREFIX) && meta.atoms[x][3]).map(x => x.slice(C.PHOTO_PREFIX.length))}).catch(failed); } }; out.push(l, twice("Couper l’accès de " + other(), "Confirmer : couper l’accès", cut)); }
     else out.push(button("Nouveau partage", async () => { await put("ancien", {topic: pair.topic, key: pair.key, device: pair.device, at: Date.now()}); stop(); await del("pair"); pair = null; form = "create"; notice = ""; }));
+    if (!over && (turn || !refused)) out.push(button(turn ? "📶 4G réglée" : "📶 Régler la 4G", openRelay, "btn ghost"));
   } else out.push(p("Accès ouvert jusqu’au " + new Date(pair.until).toLocaleDateString("fr-FR", {day: "numeric", month: "long", year: "numeric"}) + ". Ensuite, Tournée s’efface de ce téléphone."));
   return out;
 }

@@ -19,7 +19,8 @@ Deux téléphones, la même Tournée. Aucun patient dans l'adresse, dans ce dép
    l'avis de fin d'accès. Les relais voient l'adresse IP et l'heure, pas le contenu.
 3. Patients, codes, notes, planning et photos passent ensuite directement d'un téléphone à l'autre (WebRTC). Si le réseau
    (souvent en 4G/5G) refuse la liaison directe, un relais TURN fait passer le même flux chiffré de bout en bout. Il voit les
-   adresses réseau, l'heure et le volume, pas le contenu, et n'a pas la clé. Le titulaire active ce relais avec son propre
+   adresses réseau, l'heure et le volume, pas le contenu, et n'a pas la clé. Facultatif et éteint par défaut (choix du 30/12 : rester
+   gratuit en direct) : le titulaire peut l'activer avec son propre
    compte gratuit ; l'accès est gardé sur son téléphone et envoyé chiffré au téléphone relié, jamais dans ce dépôt.
    Metered au 30 décembre 2026 : 500 Mo par mois, sans carte, bloqué au-delà sans facturation.
 4. Secours : un fichier chiffré avec la clé de l'appairage. Le transmettre par AirDrop ou messagerie sécurisée de santé.
