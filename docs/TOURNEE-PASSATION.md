@@ -114,3 +114,7 @@ Limites connues :
 Le lien de passation reste une copie à sens unique. Pour deux téléphones qui se mettent à jour, voir `TOURNEE-PARTAGE.md`.
 
 Pour des mises à jour successives en lecture seule, voir `TOURNEE-LECTURE.md`.
+
+## PDF remplaçant : immersion lac (cache v414)
+
+Le thème zen optionnel reprend une photographie originale réaliste lac/forêt et une peau éditoriale contemporaine : fond immersif, surface ivoire opaque, cadres organiques variés, accent d’alerte, navigation allégée et cinq polices incorporées (SIL OFL 1.1 ; licences dans `tournee-passation-zen-assets.mjs`). Le prénom existant de la personne de remplacement personnalise le mot manuscrit, avec formule générique si vide. Les fiches courtes ont un en-tête plus immersif ; les jours multiples et fiches denses conservent une mise en page compacte pour protéger les contenus et la navigation. Aucun CDN, donnée médicale publique ou changement de stockage/synchro/droits. Le mode déco désactivée donne les mêmes octets que V413 à source identique. Le plafond de 25 Mo et les contrôles d’intégrité photo sont conservés ; si le décor fait dépasser le plafond, décocher l’ambiance zen, aucune photo ne sera retirée automatiquement.

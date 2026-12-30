@@ -1,0 +1,42 @@
+
+import {makePassationPdf as current} from '../big-cthu-beta/tournee-passation-pdf.mjs';
+import {test} from 'node:test';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+const ids=['fictif-alpha','fictif-beta','fictif-gamma'],days=['2027-01-03','2027-01-04','2027-01-05'],now=Date.parse('2027-01-03T08:00Z');
+const patients=[
+ {id:ids[0],n:'ALPHA FICTIF',a:'Adresse fictive ALPHA — aucun lieu réel',h:'6h45',nais:'1980-02-29',etage:'Étage fictif',acces:'Accès fictif – sans clé réelle',alerte:'Alerte fictive ALPHA',all:'Allergie fictive ALPHA',soins:'Soins fictifs ALPHA – ne pas administrer',sj:{[days[1]]:'Soin distinct fictif ALPHA'},telNote:'Contact fictif ALPHA',trt:[{n:'Traitement fictif ALPHA'}]},
+ {id:ids[1],n:'BÊTA FICTIF',a:'Adresse fictive BÊTA',h:'8h15',soins:'Soins fictifs BÊTA',acces:'Consigne fictive BÊTA'},
+ {id:ids[2],n:'GAMMA FICTIF',a:'Adresse fictive GAMMA',h:'9h30',soins:'Soins fictifs GAMMA',acces:'Consigne fictive GAMMA',alerte:'Vérification fictive GAMMA'},
+];
+const state={tidel_Pl:JSON.stringify(patients),tidel_who:JSON.stringify('Prénom FICTIF'),tidel_pn_fictif_alpha:JSON.stringify(''),tidel_ordos:JSON.stringify([{pid:ids[0],txt:'Ordonnance fictive ALPHA'}])};
+delete state.tidel_pn_fictif_alpha;
+state['tidel_pn_'+ids[0]]=JSON.stringify('Note de relève ALPHA. '+Array(45).fill('Texte fictif de démonstration ; contrôle de la continuité et du retour de ligne.').join('\n'));
+const tiny=Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAgACADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD6I1e8/s/Sr292eZ9mgebZnG7apOM9uleZf8Lf/wCoH/5N/wD2FeheLf8AkVNa/wCvKb/0W1fM1BhWnKLVj1f/AIW//wBQP/yb/wDsK9C8K6x/b2g2upeR9n8/d+7379u1yvXA9M9K+Zq+g/hX/wAiFpf/AG1/9GvSFSnKTszW8W/8iprX/XlN/wCi2r5mr6e8RW8t54f1O2t13zzWssca5AyxQgDJ46mvDf8AhXnij/oF/wDkxF/8VQFeLbVkZnhzXP7F+2f6HBc/aIvL/ej7v+KnuvfA54r2r4V/8iFpf/bX/wBGvXlH/CvPFH/QL/8AJiL/AOKr2LwBp11pPhKwstQi8q5i8zem4NjMjEcgkdCKSik2+4Uua9nsj//Z','base64');
+const photoBytes=n=>Buffer.concat([tiny.subarray(0,2),Buffer.from([255,254,0,3,n]),tiny.subarray(2)]);
+const photos={};let pos=1;for(let i=0;i<ids.length;i++){photos[ids[i]]=[];for(let n=0;n<[7,6,6][i];n++,pos++)photos[ids[i]].push('data:image/jpeg;base64,'+photoBytes(pos).toString('base64'))}
+const packet={version:3,days,exp:Date.parse('2027-01-06T00:00Z'),on:{[days[0]]:[ids[0],ids[1]],[days[1]]:[ids[2],ids[0]],[days[2]]:[ids[1],ids[2]]},state,photos};
+const hash=b=>createHash('sha256').update(b).digest('hex');
+
+function topology(pdf){const raw=Buffer.from(pdf.bytes).toString('latin1');const pages=[...raw.matchAll(/^(\d+) 0 obj\n<< \/Type \/Page \/Parent /gm)].map(m=>Number(m[1]));const destinations=[...raw.matchAll(/\/Subtype \/Link \/Rect \[([^\]]+)\] \/Border \[0 0 0\] \/H \/I \/Dest \[(\d+) 0 R \/XYZ null ([^ ]+) null\]/g)].map(m=>({page:pages.indexOf(+m[2]),rect:m[1].split(' ').map(Number),height:Number(m[3])}));assert.equal(pages.length,pdf.pages);for(const d of destinations){assert(d.page>=0&&d.height>=0&&d.height<=595);assert(d.rect[0]>=0&&d.rect[1]>=0&&d.rect[2]<=420&&d.rect[3]<=595)}return destinations.map(d=>d.page)}
+test('zen V9 preserves verified photos, logical navigation, source and baseline plain PDF',()=>{
+ const original=JSON.stringify(packet),r=current(packet,{now,zen:true}),plain=current(packet,{now,zen:false});
+ assert.equal(r.photos,19);assert.equal(r.patients,3);assert.equal(r.pages,30);assert.equal(plain.pages,29);
+ assert.equal(JSON.stringify(packet),original);assert.equal(r.filename,plain.filename);
+ assert.equal(hash(plain.bytes),'6618b686b71b204b482a97dfbf58e3c3d39a0a39ebb0de79c4c0d90d8cacae3e');
+ assert.deepEqual(topology(r),[1, 1, 1, 1, 3, 16, 23, 3, 16, 23, 1, 9, 10, 11, 12, 13, 14, 15, 1, 16, 1, 1, 16, 1, 1, 16, 1, 1, 16, 1, 1, 16, 1, 1, 16, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 1, 17, 18, 19, 20, 21, 22, 3, 1, 23, 1, 16, 1, 16, 1, 16, 1, 16, 1, 16, 1, 16, 1, 24, 25, 26, 27, 28, 29, 16, 1, 1, 23, 1, 23, 1, 23, 1, 23, 1, 23, 1, 23]);
+ assert.deepEqual(r.photoDigests.map(x=>[x.id,hash(x.bytes)]),plain.photoDigests.map(x=>[x.id,hash(x.bytes)]));
+ assert.deepEqual(r.photoDigests.map(p=>hash(p.bytes)),Array.from({length:19},(_,i)=>hash(photoBytes(i+1))));
+ const raw=Buffer.from(r.bytes).toString('latin1');assert.equal((raw.match(/\/FontFile2/g)||[]).length,5);assert(raw.includes('/ToUnicode'));assert(raw.includes('/Nature'));assert(!raw.includes('/JavaScript'));assert(!raw.includes('/Launch'));
+});
+test('zen personalization uses only selected replacement field and fallback; invalid photos and expired packet reject',()=>{
+ const named=current(packet,{now,zen:true});const f=structuredClone(packet);delete f.state.tidel_who;const generic=current(f,{now,zen:true});assert.notEqual(hash(named.bytes),hash(generic.bytes));assert.equal(hash(current(packet,{now,zen:false}).bytes),hash(current(f,{now,zen:false}).bytes));assert.equal(named.photos,generic.photos);
+ const token=s=>'<'+Buffer.from(s,'latin1').toString('hex')+'>';
+ assert(Buffer.from(generic.bytes).toString('latin1').includes(token('Belle route, et prends soin de toi.')));
+ const bad=structuredClone(packet);bad.photos[ids[0]][0]='data:image/jpeg;base64,/9j/AAAA/9k=';assert.throws(()=>current(bad,{now,zen:true}));assert.throws(()=>current(packet,{now:packet.exp+1,zen:true}));
+});
+test('short single-day immersive skin and long 14-day period keep scoped visits, photos and internal navigation',()=>{
+ const one=structuredClone(packet);one.days=[days[0]];one.on={[days[0]]:[ids[0],ids[1],ids[2]]};const ps=JSON.parse(one.state.tidel_Pl);delete ps[0].sj;one.state.tidel_Pl=JSON.stringify(ps);one.exp=Date.parse('2027-01-04T00:00Z');one.state.tidel_who=JSON.stringify('Prénom FICTIF volontairement long');const r=current(one,{now,zen:true});assert.equal(r.patients,3);assert.equal(r.photos,19);assert(topology(r).length>19);
+ const longDays=Array.from({length:14},(_,i)=>'2027-01-'+String(i+1).padStart(2,'0')),id='fictif-long',long={version:3,days:longDays,exp:Date.parse('2027-01-15T00:00Z'),on:Object.fromEntries(longDays.map(d=>[d,[id]])),state:{tidel_Pl:JSON.stringify([{id,n:'NOM FICTIF LONG POUR CONTRÔLER LES RETOURS DE LIGNE',a:'Adresse fictive',h:'6h45',soins:'Soins fictifs détaillés',nais:'1980-02-29'}]),tidel_who:JSON.stringify('Prénom FICTIF volontairement très long')},photos:{}};
+ const lr=current(long,{now:Date.parse('2027-01-01T00:00Z'),zen:true});assert.equal(lr.patients,1);assert.equal(lr.photos,0);assert(topology(lr).length>=28);const clinical=[...Buffer.from(lr.bytes).toString('latin1').matchAll(/<([a-f0-9]+)> Tj ET/g)].map(m=>Buffer.from(m[1],'hex').toString('latin1')).join(' ');assert(clinical.includes('JEUDI 14 JANVIER À 6H45'));
+});
