@@ -19,11 +19,11 @@ const packet={version:3,days,exp:Date.parse('2027-01-06T00:00Z'),on:{[days[0]]:[
 const hash=b=>createHash('sha256').update(b).digest('hex');
 
 function topology(pdf){const raw=Buffer.from(pdf.bytes).toString('latin1');const pages=[...raw.matchAll(/^(\d+) 0 obj\n<< \/Type \/Page \/Parent /gm)].map(m=>Number(m[1]));const destinations=[...raw.matchAll(/\/Subtype \/Link \/Rect \[([^\]]+)\] \/Border \[0 0 0\] \/H \/I \/Dest \[(\d+) 0 R \/XYZ null ([^ ]+) null\]/g)].map(m=>({page:pages.indexOf(+m[2]),rect:m[1].split(' ').map(Number),height:Number(m[3])}));assert.equal(pages.length,pdf.pages);for(const d of destinations){assert(d.page>=0&&d.height>=0&&d.height<=595);assert(d.rect[0]>=0&&d.rect[1]>=0&&d.rect[2]<=420&&d.rect[3]<=595)}return destinations.map(d=>d.page)}
-test('zen V9 preserves verified photos, logical navigation, source and baseline plain PDF',()=>{
+test('zen V9 preserves verified photos, logical navigation, source and plain PDF with explicit contact links',()=>{
  const original=JSON.stringify(packet),r=current(packet,{now,zen:true}),plain=current(packet,{now,zen:false});
  assert.equal(r.photos,19);assert.equal(r.patients,3);assert.equal(r.pages,30);assert.equal(plain.pages,29);
  assert.equal(JSON.stringify(packet),original);assert.equal(r.filename,plain.filename);
- assert.equal(hash(plain.bytes),'6618b686b71b204b482a97dfbf58e3c3d39a0a39ebb0de79c4c0d90d8cacae3e');
+ assert.equal(hash(plain.bytes),'50ed8dce8c8ed1896ef2ed0be5aca10f93cb9abba39f10e9be7222ea4578de08');
  assert.deepEqual(topology(r),[1, 1, 1, 1, 3, 16, 23, 3, 16, 23, 1, 9, 10, 11, 12, 13, 14, 15, 1, 16, 1, 1, 16, 1, 1, 16, 1, 1, 16, 1, 1, 16, 1, 1, 16, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 1, 17, 18, 19, 20, 21, 22, 3, 1, 23, 1, 16, 1, 16, 1, 16, 1, 16, 1, 16, 1, 16, 1, 24, 25, 26, 27, 28, 29, 16, 1, 1, 23, 1, 23, 1, 23, 1, 23, 1, 23, 1, 23]);
  assert.deepEqual(r.photoDigests.map(x=>[x.id,hash(x.bytes)]),plain.photoDigests.map(x=>[x.id,hash(x.bytes)]));
  assert.deepEqual(r.photoDigests.map(p=>hash(p.bytes)),Array.from({length:19},(_,i)=>hash(photoBytes(i+1))));
@@ -38,5 +38,43 @@ test('zen personalization uses only selected replacement field and fallback; inv
 test('short single-day immersive skin and long 14-day period keep scoped visits, photos and internal navigation',()=>{
  const one=structuredClone(packet);one.days=[days[0]];one.on={[days[0]]:[ids[0],ids[1],ids[2]]};const ps=JSON.parse(one.state.tidel_Pl);delete ps[0].sj;one.state.tidel_Pl=JSON.stringify(ps);one.exp=Date.parse('2027-01-04T00:00Z');one.state.tidel_who=JSON.stringify('Prénom FICTIF volontairement long');const r=current(one,{now,zen:true});assert.equal(r.patients,3);assert.equal(r.photos,19);assert(topology(r).length>19);
  const longDays=Array.from({length:14},(_,i)=>'2027-01-'+String(i+1).padStart(2,'0')),id='fictif-long',long={version:3,days:longDays,exp:Date.parse('2027-01-15T00:00Z'),on:Object.fromEntries(longDays.map(d=>[d,[id]])),state:{tidel_Pl:JSON.stringify([{id,n:'NOM FICTIF LONG POUR CONTRÔLER LES RETOURS DE LIGNE',a:'Adresse fictive',h:'6h45',soins:'Soins fictifs détaillés',nais:'1980-02-29'}]),tidel_who:JSON.stringify('Prénom FICTIF volontairement très long')},photos:{}};
- const lr=current(long,{now:Date.parse('2027-01-01T00:00Z'),zen:true});assert.equal(lr.patients,1);assert.equal(lr.photos,0);assert(topology(lr).length>=28);const clinical=[...Buffer.from(lr.bytes).toString('latin1').matchAll(/<([a-f0-9]+)> Tj ET/g)].map(m=>Buffer.from(m[1],'hex').toString('latin1')).join(' ');assert(clinical.includes('JEUDI 14 JANVIER À 6H45'));
+ const lr=current(long,{now:Date.parse('2027-01-01T00:00Z'),zen:true});assert.equal(lr.patients,1);assert.equal(lr.photos,0);assert(topology(lr).length>=28);const clinical=[...Buffer.from(lr.bytes).toString('latin1').matchAll(/<([a-f0-9]+)> Tj ET/g)].map(m=>Buffer.from(m[1],'hex').toString('latin1')).join(' ');assert(clinical.includes('Tous les jours du 1er au 14 janvier · 6h45'));
+});
+
+test('contact actions are explicit, scoped, deterministic and no automatic SMS',()=>{
+ const x=structuredClone(packet),ps=JSON.parse(x.state.tidel_Pl);
+ ps[0].tel=['06 00 00 00 00','+33 6 00 00 00 00','01 00 00 00 00','telephone invalide','+33 6 12 34 56 78;malveillant'];
+ ps[0].medtel='0600000009';
+ ps[0].a='12 voie FICTIVE, Ville TEST';
+ ps[1].a='';ps[1].tel=['abc','15','tel:0600000007'];ps[2].a='';ps[2].tel=[];
+ x.state.tidel_Pl=JSON.stringify(ps);
+ for(const zen of [true,false]){
+  const res=current(x,{now,zen}),raw=Buffer.from(res.bytes).toString('latin1');
+  const uris=[...raw.matchAll(/\/A << \/S \/URI \/URI <([a-f0-9]+)> >>/g)].map(m=>Buffer.from(m[1],'hex').toString('utf8'));
+  assert.deepEqual(uris,['https://www.google.com/maps/dir/?api=1&destination=12%20voie%20FICTIVE%2C%20Ville%20TEST','tel:+33600000000','sms:+33600000000','tel:+33100000000']);
+  assert(!raw.includes('/OpenAction'));assert(!raw.includes('/JavaScript'));assert(!raw.includes('/Launch'));assert(!raw.includes('/AA '));
+  assert.equal(res.photos,19);assert.equal(topology(res).filter(n=>n>=0).length>80,true);
+  assert.deepEqual(res.photoDigests.map(z=>hash(z.bytes)),Array.from({length:19},(_,i)=>hash(photoBytes(i+1))));
+ }
+ const bad=structuredClone(x);bad.on[days[0]].push('fictif-hors-perimetre');assert.throws(()=>current(bad,{now,zen:true}));
+});
+const denseDays=Array.from({length:7},(_,i)=>'2027-01-'+String(i+4).padStart(2,'0'));
+function denseFixture(){
+ const dense=Array.from({length:21},(_,i)=>({id:'fictif-'+i,n:'PATIENT FICTIF '+String(i+1).padStart(2,'0'),h:'8h15',a:'Voie de démonstration FICTIVE '+String(i+1),acces:'Exemple fictif, aucune clé réelle',soins:'Soin de démonstration',tel:i<2?['0600000000']:[],med:i===0?'Médecin FICTIF':undefined,medtel:i===0?'0100000009':undefined}));
+ dense[1].sj={[denseDays[5]]:'Consigne distincte', [denseDays[6]]:'Consigne distincte'};
+ const denseState={tidel_Pl:JSON.stringify(dense),tidel_who:JSON.stringify('Prénom FICTIF'),['tidel_hx_'+denseDays[3]]:JSON.stringify({'fictif-1':'9h10 puis 14h30'}),['tidel_hx_'+denseDays[4]]:JSON.stringify({'fictif-1':'9h10 puis 14h30'})};
+ return {version:3,days:denseDays,exp:Date.parse('2027-01-11T00:00Z'),on:Object.fromEntries(denseDays.map((d,i)=>[d,dense.filter(p=>i!==2||p.id!=='fictif-1').map(p=>p.id)])),state:denseState,photos:{}};
+}
+test('7-day 21-patient PDF groups only consecutive identical care and exact hours',async()=>{
+ const x=denseFixture();const r=current(x,{now:Date.parse('2027-01-04T00:00Z'),zen:true});
+ const raw=Buffer.from(r.bytes).toString('latin1'),clinical=[...raw.matchAll(/<([a-f0-9]+)> Tj ET/g)].map(m=>Buffer.from(m[1],'hex').toString('latin1')).join(' ');
+ assert.equal(r.patients,21);assert.equal(r.photos,0);
+ assert(clinical.includes('Tous les jours du 4 au 10 janvier · 8h15'));
+ assert(clinical.includes('Tous les jours du 4 au 5 janvier · 8h15'));
+ assert(clinical.includes('Tous les jours du 7 au 8 janvier · 9h10 puis 14h30'));
+ assert(clinical.includes('Tous les jours du 9 au 10 janvier · 8h15'));
+ assert(clinical.includes('Consigne distincte'));assert(!clinical.includes('MER. 6 JANVIER'));
+ assert.equal((clinical.match(/PATIENT FICTIF 02/g)||[]).length,7); // 6 scoped index visits, one card
+ assert.equal(topology(r).length>=147,true);
+ if(process.env.TOURNEE_QA_PDF){const {writeFile}=await import('node:fs/promises');await writeFile(process.env.TOURNEE_QA_PDF,r.bytes)}
 });
