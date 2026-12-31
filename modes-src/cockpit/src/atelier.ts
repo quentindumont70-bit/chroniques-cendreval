@@ -17,7 +17,24 @@ export class Atelier {
     else if (dessiner) this.dessiner();
   }
   dessinerJournal() { this.journal.textContent = this.c.journal.join('\n') || 'Rien pour l’instant.'; }
-  dessinerIps() { this.ips.textContent = this.c.ips + ' i/s'; }
+  dessinerIps() {
+    this.ips.textContent = this.c.ips + ' i/s'; const i = this.c.r.info, p = this.c.px;
+    this.mesures.textContent = [p.mesure.appels + ' appels', p.mesure.triangles.toLocaleString('fr-FR') + ' triangles', i.memory.geometries + ' géométries', i.memory.textures + ' textures', 'scène ' + p.cible.width + ' × ' + p.cible.height].join(' · ');
+  }
+  private mesures = el('p', { id: 'at-mesures', className: 'note' });
+  private controle = new Map<string, string>(); private enControle = false;
+  /** Demande chaque entrée au serveur, comme le fera le lancement, sans ouvrir le jeu ni compter de visite. */
+  private async verifier() {
+    if (this.enControle) return; this.enControle = true; this.controle.clear();
+    const jeux = MODES.filter((m) => m.etat === 'jouable' && !m.outil); for (const m of jeux) this.controle.set(m.id, '…'); this.dessiner();
+    await Promise.all(jeux.map(async (m) => {
+      if (m.entree?.type !== 'iframe') { this.controle.set(m.id, 'intégré'); return; }
+      const t = performance.now();
+      try { const r = await fetch(m.entree.src, { cache: 'no-store', signal: AbortSignal.timeout(20000) }), o = (await r.blob()).size; this.controle.set(m.id, r.ok && o ? 'OK · ' + Math.max(1, Math.round(o / 1024)).toLocaleString('fr-FR') + ' Ko · ' + Math.round(performance.now() - t) + ' ms' : r.ok ? 'page vide' : 'erreur ' + r.status); }
+      catch { this.controle.set(m.id, 'injoignable'); }
+    }));
+    const bons = [...this.controle.values()].filter((v) => v === 'intégré' || v.startsWith('OK')).length; this.c.noter('Entrées : ' + bons + ' sur ' + jeux.length + ' répondent'); this.enControle = false; this.dessiner();
+  }
   dessiner() {
     if (this.hote.hidden) return;
     const c = this.c, s = c.mag.s, m = parId.get(c.vise)!, h = this.hote, haut = h.scrollTop, actif = document.activeElement?.closest('#atelier') ? [...h.querySelectorAll('button,select,input,textarea')].indexOf(document.activeElement!) : -1;
@@ -36,6 +53,9 @@ export class Atelier {
       ...(m.options ?? []).map((o) => { const l = el('select', { id: 'at-' + o.id }, ...o.choix.map((x) => el('option', { value: x.id, textContent: x.nom }))); l.value = s.options[m.id]?.[o.id] ?? o.defaut; l.onchange = () => c.mag.changer((x) => { (x.options[m.id] ??= {})[o.id] = l.value; }); return el('label', {}, o.nom, l); }),
       el('div', { className: 'rang' }, bouton(c.branche(m) ? 'Lancer sans transition' : 'Voir le globe', () => c.plonger(true), c.branche(m) ? 'fort' : ''), ...(m.acces === 'secret' && !m.outil ? [bouton('Rejouer la découverte', () => c.rejouer(m.id))] : [bouton('Porte d’entrée', () => c.mag.changer((x) => { if (m.acces === 'connu') x.porte = m.id; }), '', s.porte === m.id)])),
       el('label', {}, 'Brancher une page', url), el('div', { className: 'rang' }, bouton('Brancher', poser), bouton('Débrancher', () => { url.value = ''; poser(); })), el('p', { className: 'note', textContent: this.message }),
+      el('h2', { textContent: 'Contrôle' }), this.mesures,
+      el('div', { className: 'rang' }, bouton(this.enControle ? 'Contrôle en cours…' : 'Vérifier les ' + MODES.filter((x) => x.etat === 'jouable' && !x.outil).length + ' jeux', () => void this.verifier())),
+      ...(this.controle.size ? [el('ul', { id: 'at-controle' }, ...[...this.controle].map(([id, v]) => el('li', {}, parId.get(id)!.nom, el('span', { className: v === 'intégré' || v.startsWith('OK') ? 'jouable' : v === '…' ? '' : 'rate', textContent: v }))))] : []),
       el('h2', { textContent: 'Progression simulée' }),
       el('div', { className: 'rang' }, prereglage('Début', []), prereglage('Une découverte', ['bazar']), prereglage('Cinq découvertes', ['bazar', 'fosse', 'ascension', 'role-critique', 'accalmie']), prereglage('Tout trouvé', secrets)),
       el('div', { className: 'rang' }, bouton('Afficher aussi les outils et archives', () => { c.fantomes = !c.fantomes; c.composer(); c.afficher(); }, '', c.fantomes)),

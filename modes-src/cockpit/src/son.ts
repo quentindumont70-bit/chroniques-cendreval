@@ -10,7 +10,7 @@ export class Son {
   /** À appeler depuis un geste : les navigateurs refusent le son avant. */
   reveiller() {
     if (this.silence) return;
-    if (this.c) { if (this.c.state === 'suspended') void this.c.resume().catch(() => {}); return; }
+    if (this.c) { if (this.c.state !== 'running' && this.c.state !== 'closed') void this.c.resume().catch(() => {}); return; }
     try { this.c = new AudioContext(); } catch { return; }
     const c = this.c; this.maitre = c.createGain(); this.maitre.gain.value = 0;
     const comp = c.createDynamicsCompressor(); this.maitre.connect(comp).connect(c.destination);

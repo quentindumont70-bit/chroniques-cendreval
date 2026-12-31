@@ -10,6 +10,10 @@ export class Cabine {
   private sonar: CanvasRenderingContext2D; private texS: THREE.CanvasTexture; private lampeC = new THREE.Color('#ff9a48'); private mats: THREE.ShaderMaterial[];
   private hh = 0.5;
   tire = 0; retrait = 0;
+  private reflet = new THREE.Color('#7fa8c8'); private base = new THREE.Color('#7fa8c8');
+  /** Le monde choisi éclaire le cuivre : la lumière froide de la vitre prend sa couleur. */
+  eclairer(lueur: string, part: number) { this.but.set(lueur).lerp(this.base, 0.42); this.reflet.lerp(this.but, part); for (const m of this.mats) m.uniforms.uSoleil.value.copy(this.reflet); }
+  private but = new THREE.Color();
   constructor() {
     const fait = (f: (k: Kit) => void, lp: THREE.Vector3, portee: number) => { const k = new Kit(3); f(k); const m = peinture({ soleil: new THREE.Color('#7fa8c8'), ombre: new THREE.Color('#231c3e'), dir: new THREE.Vector3(0.1, 0.7, -0.7), lampe: lp, lampeCouleur: this.lampeC, portee, brume: 0 }); return { g: k.fermer(m, lumineux()), m }; };
     const cu = '#b87340', cu2 = '#8a5230', la = '#d8a860', fer = '#4a4660';

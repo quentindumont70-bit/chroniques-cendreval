@@ -8,7 +8,9 @@ Prototype autonome : il ne contient pas ton cockpit développeur existant, dont 
 2. **Une build séparée.** Copie-la dans `modes/<id>/index.html`, puis passe `etat` de `'attendu'` à `'jouable'` dans `src/registry.ts`. Lance `npm run build`.
 3. **Un module TypeScript.** Donne au mode `entree: { type: 'module', load: () => import('./modes/mon-mode') }`. Exemple complet : `src/modes/accalmie.ts`.
 
-Un nouveau mode demande une entrée dans `src/registry.ts` et un décor miniature dans `src/globes.ts`.
+Un nouveau mode demande une entrée dans `src/registry.ts`, un décor miniature dans `src/globes.ts`, une place sur la mer dans `src/lieux.ts` et un portrait : ajouter son id à la fin de `PORTRAITS` (`src/vignettes.ts`), puis `node build.mjs && node outils/vignettes.cjs && node build.mjs --publier`. `npm test` signale un oubli.
+
+Pour vérifier d'un coup que tous les jeux répondent : Atelier, « Vérifier les jeux ». Les erreurs d'un jeu servi sur la même adresse s'écrivent dans le journal de l'Atelier.
 
 ## Ce que le mode et le cockpit se disent (iframe)
 
