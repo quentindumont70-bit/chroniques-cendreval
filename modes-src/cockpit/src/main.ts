@@ -245,7 +245,18 @@ export class Cockpit {
       }).catch(rate);
     };
   }
-  rentrer(res?: Resultat) { if (this.etat !== 'mode') return; void res; this.lanceur.fermer(); $('hote').hidden = true; this.son.taire(document.hidden); if (!document.hidden) this.son.remonter(); this.passer('retour');
+  private dureeRetour = 1;
+  rentrer(res?: Resultat) {
+    if (this.etat !== 'mode') return;
+    void res;
+    // La fermeture synchrone d’un cadre WebGL peut déjà prendre une seconde.
+    // Garder au moins 300 ms pour la remontée, sans différer la libération du mode.
+    const debut = performance.now();
+    this.lanceur.fermer();
+    this.dureeRetour = borne(1 - (performance.now() - debut) / 1000, 0.3, 1);
+    $('hote').hidden = true; this.son.taire(document.hidden);
+    if (!document.hidden) this.son.remonter();
+    this.passer('retour');
     this.composer(); this.afficher();
     $('reprise-3d').hidden = !this.renduPerdu;
     this.programmer(); this.route(); this.surface.montrerEclats(lireVallee(stockage).eclats); $('plonger').focus({ preventScroll: true }); }
@@ -354,8 +365,10 @@ export class Cockpit {
     let plonge = 0, tire = 0, iris = 1.9, onde = 0;
     if (this.etat === 'plongee') { const k = vite ? 1 : borne(e / 1.35, 0, 1); plonge = k ** 2.6; tire = borne(e * 4, 0, 1); iris = mix(1.9, 0, borne((k - 0.62) / 0.38, 0, 1)); onde = vite ? 0 : k; if (k >= 1) { const f = this.apres; this.apres = undefined; f?.(); } }
     if (this.etat === 'mode') return;
+    // Suivre l’iris avec la caméra et la sélection, sans accélérer les décors.
+    const dtVue = this.etat === 'retour' ? dt / this.dureeRetour : dt;
     if (this.etat === 'retour') {
-      const k = vite ? 1 : borne(e, 0, 1);
+      const k = vite ? 1 : borne(e / this.dureeRetour, 0, 1);
       plonge = (1 - k) ** 2.6; tire = 1 - k; iris = 1.9 * doux(k); onde = vite ? 0 : 1 - k;
       if (k >= 1) {
         this.passer('cabine');
@@ -384,15 +397,15 @@ export class Cockpit {
       if (e > 5.6) { this.secousse = 0; this.passer('cabine'); this.afficher(); }
     }
     this.approche += ((this.etat === 'approche' ? 1 : 0) - this.approche) * Math.min(1, dt * (vite ? 20 : 4));
-    if (this.lieu === 'surface') { this.avancerSurface(t, dt, plonge, iris, onde); return; }
+    if (this.lieu === 'surface') { this.avancerSurface(t, dt, plonge, iris, onde, dtVue); return; }
     const a = this.approche, cible = this.pieces.find((p) => p.mode.id === this.vise)!;
     const centre = Math.max(a, releve, plonge), dec = (this.large ? (this.atelierOuvert ? 0.02 : 0.165) : 0) * (1 - centre);
-    let da = cible.angle - dec + this.ecart * 0.5 - this.cap; da = Math.atan2(Math.sin(da), Math.cos(da)); this.cap += da * (vite ? 1 : Math.min(1, dt * (this.etat === 'plongee' ? 9 : 4.2)));
-    const haut = this.large ? -0.075 : -0.19; this.tang += ((this.etat === 'decouverte' ? mix(-0.3, 0, doux(borne((e - 1) / 2.6, 0, 1))) : haut * (1 - centre)) - this.tang) * Math.min(1, dt * 3);
+    let da = cible.angle - dec + this.ecart * 0.5 - this.cap; da = Math.atan2(Math.sin(da), Math.cos(da)); this.cap += da * (vite ? 1 : Math.min(1, dtVue * (this.etat === 'plongee' ? 9 : 4.2)));
+    const haut = this.large ? -0.075 : -0.19; this.tang += ((this.etat === 'decouverte' ? mix(-0.3, 0, doux(borne((e - 1) / 2.6, 0, 1))) : haut * (1 - centre)) - this.tang) * Math.min(1, dtVue * 3);
     const s = this.secousse; this.cam.rotation.set(this.tang + Math.sin(t * 0.4) * 0.006 + Math.sin(t * 47) * s, -this.cap + Math.sin(t * 0.27) * 0.008 + Math.sin(t * 39) * s, Math.sin(t * 0.31) * 0.006 + Math.sin(t * 43) * s * 0.6);
     this.cabine.tire = tire; this.cabine.retrait = Math.max(doux(a), borne(plonge * 3, 0, 1));
     for (const p of this.pieces) {
-      const moi = p === cible; p.choix += ((moi ? 1 : 0) - p.choix) * (vite ? 1 : Math.min(1, dt * 4)); const c = doux(p.choix);
+      const moi = p === cible; p.choix += ((moi ? 1 : 0) - p.choix) * (vite ? 1 : Math.min(1, dtVue * 4)); const c = doux(p.choix);
       let r = mix(p.r, this.large ? 6.5 : 7.8, c); if (moi) { r = mix(r, 3.75 - (this.large ? 0 : -1.6), doux(a)); r = mix(r, 0.55, plonge); }
       const gauche = this.large && !this.atelierOuvert ? THREE.MathUtils.smoothstep(Math.atan2(Math.sin(this.cap - p.angle), Math.cos(this.cap - p.angle)), 0.06, 0.3) * (1 - c) : 0; if (!moi) r += gauche * 5;
       const y = mix(p.y, 0, c) + Math.sin(t * 0.7 + p.angle * 3) * 0.07 * (1 - plonge) - (1 - p.leve) * 9.5, an = p.angle;
@@ -425,7 +438,7 @@ export class Cockpit {
   /** Décale l'image pour laisser la place à la fiche : à gauche sur un écran large, en bas sur un téléphone debout. */
   private cadrerSurface() { const c = this.surface.cam, l = innerWidth, h = innerHeight; c.setViewOffset(l, h, -this.regard.dx * l, this.regard.dy * h, l, h); }
 
-  private avancerSurface(t: number, dt: number, plonge: number, iris: number, onde: number) {
+  private avancerSurface(t: number, dt: number, plonge: number, iris: number, onde: number, dtVue: number) {
     const s = this.surface, cam = s.cam, g = this.regard, vite = calme.matches, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), ile = this.iles.find((i) => i.id === this.vise)!, val = ile.id === 'valbrume', a = this.approche;
     const coeur = val ? V(0.6, 5, -9.5) : V(ile.pos.x, ile.secret ? 2.6 : 0.6, ile.pos.z), p = V(0, 0, 0), c = V(0, 0, 0); let dx = 0, dy = 0, v = 1.9;
     if (this.etat === 'titre') { const o = Math.sin(t * 0.09) * 0.8 + this.souris * 0.7; if (this.large) { p.set(-1.4 + o, 2.1 + Math.sin(t * 0.13) * 0.25, 13.6); c.set(0.4, 4.9, -9); dx = 0.19; } else { p.set(1 + o * 0.6, 2.4, 19); c.set(0.6, 4.4, -9); dy = 0.07; } }
@@ -438,7 +451,7 @@ export class Cockpit {
     }
     if (this.debut < 1 && this.etat === 'titre' && !vite) { this.debut = Math.min(1, this.debut + dt / 5); v = 0.9; }
     if (plonge > 0) { const k = doux(Math.min(1, plonge)); p.lerp(coeur, k * 0.9); c.lerp(coeur, k); v = 6; dx *= 1 - k; dy *= 1 - k; }
-    const k = vite ? 1 : 1 - Math.exp(-dt * v); g.p.lerp(p, k); g.c.lerp(c, k); g.dx += (dx - g.dx) * k; g.dy += (dy - g.dy) * k;
+    const k = vite ? 1 : 1 - Math.exp(-dtVue * v); g.p.lerp(p, k); g.c.lerp(c, k); g.dx += (dx - g.dx) * k; g.dy += (dy - g.dy) * k;
     // Entre le titre et la carte, on survole les îles du premier plan au lieu de les traverser.
     if (plonge <= 0 && this.large && (this.etat === 'titre' || (this.etat === 'cabine' && this.lieu === 'surface'))) g.p.y = Math.max(g.p.y, 1.8 + 7.2 * doux(borne((g.p.z - 13.7) / 1.5, 0, 1)));
     cam.position.copy(g.p); if (cam.position.y < 0.6) cam.position.y = 0.6; const se = this.secousse * 9; cam.lookAt(g.c.x + Math.sin(t * 43) * se, g.c.y + Math.sin(t * 47) * se, g.c.z); this.cadrerSurface(); cam.updateMatrixWorld();
