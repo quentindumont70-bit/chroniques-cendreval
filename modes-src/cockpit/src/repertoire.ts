@@ -1,5 +1,6 @@
 import { commandePanneau } from './commandes';
 import type { Mode } from './registry';
+import { vignette } from './vignettes';
 
 // Une seule boîte de dialogue par cockpit. Les fiches suivent le registre visible.
 export function creerRepertoire(ouvrir: (mode: Mode, jouer: boolean) => void) {
@@ -48,9 +49,9 @@ export function creerRepertoire(ouvrir: (mode: Mode, jouer: boolean) => void) {
           return b;
         };
         const globe = choix(m.nom, false), genre = document.createElement('small');
-        genre.textContent = m.genre; globe.append(genre);
+        genre.textContent = m.genre; globe.prepend(vignette(m.id)); globe.append(genre);
         if (jouable) choix('Jouer', true);
-        else { const tag = document.createElement('span'); tag.textContent = 'À venir'; ligne.append(tag); }
+        else { const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = 'À observer'; ligne.append(tag); }
         grille.append(ligne);
       }
     }

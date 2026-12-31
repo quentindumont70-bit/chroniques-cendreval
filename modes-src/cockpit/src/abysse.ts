@@ -9,6 +9,9 @@ export class Abysse {
   private pere: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   private tBulles = -99;
   presence = 0; oeil = 0;
+  private decor: THREE.Object3D[] = [];
+  /** Effets légers : ni rais, ni poussière, ni second banc. */
+  alleger(oui: boolean) { for (const o of this.decor) o.visible = !oui; }
   constructor() {
     const r = hasard(42);
     this.dome = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { uT: { value: 0 } },
@@ -48,16 +51,16 @@ export class Abysse {
     for (let i = 0; i < 34; i++) { const a = r() * 6.283, d = 14 + r() * 26, x = Math.sin(a) * d, z = -Math.cos(a) * d, l = 1.4 + r() * 1.4; k.bloc(l, l * 0.75, l, x, -7.7, z, r() < 0.5 ? P : Q, { ry: a, rz: (r() - 0.5) * 0.14 }); k.cone(l * 0.92, l * 0.8, x, -7.7 + l * 0.75, z, '#4c5c90', 4, { ry: a + Math.PI / 4 }); if (r() < 0.35) k.bloc(l * 0.2, l * 0.28, 0.05, x - Math.sin(a) * l * 0.52, -7.7 + l * 0.2, z + Math.cos(a) * l * 0.52, '#ffb860', { ry: -a, lueur: true }); }
     for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, d = 13.5, x = Math.sin(a) * d, z = -Math.cos(a) * d; for (const s of [-1, 1]) k.tube(0.32, 0.4, 5.2, x + Math.cos(a) * s * 1.7, -7.8, z + Math.sin(a) * s * 1.7, Q, 7); if (i % 3) k.forme(new THREE.TorusGeometry(1.7, 0.33, 5, 9, Math.PI), x, -2.6, z, P, { ry: -a }); }
     for (let i = 0; i < 60; i++) { const a = r() * 6.283, d = 8 + r() * 16; k.cone(0.11, 1.2 + r() * 2.6, Math.sin(a) * d, -8.3, -Math.cos(a) * d, r() < 0.5 ? '#3a8a86' : '#6a4a9a', 4, { rz: (r() - 0.5) * 0.4 }); }
-    this.groupe.add(k.fermer(peinture({ soleil: new THREE.Color('#9fd4e8'), ombre: new THREE.Color('#2a3a80'), dir: new THREE.Vector3(-0.3, 1, 0.2), brume: 0.052 }), lumineux(0.8)));
+    this.groupe.add(k.fermer(peinture({ soleil: new THREE.Color('#9fd4e8'), ombre: new THREE.Color('#2a3a80'), dir: new THREE.Vector3(-0.3, 1, 0.2), brume: 0.052 }), lumineux(0.9, 0.06)));
 
     this.rais = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: { value: 0 } },
       vertexShader: `varying vec2 vU; varying float vI; void main(){ vU=uv; vI=float(gl_InstanceID); gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }`,
       fragmentShader: `varying vec2 vU; varying float vI; uniform float uT; void main(){ float x=abs(vU.x*2.-1.); float a=(1.-x*x)*pow(vU.y,1.3)*(.55+.45*sin(uT*.4+vI*2.1)); gl_FragColor=vec4(vec3(.20,.50,.55)*a*.30,1.); }` });
     const rais = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), this.rais, 16), o = new THREE.Object3D(); rais.frustumCulled = false;
     for (let i = 0; i < 16; i++) { const a = i * 0.393 + r() * 0.2, d = 12 + r() * 14; o.position.set(Math.sin(a) * d, 5, -Math.cos(a) * d); o.rotation.set(0, -a, 0.22 + r() * 0.16); o.scale.set(1.4 + r() * 3, 26, 1); o.updateMatrix(); rais.setMatrixAt(i, o.matrix); }
-    this.groupe.add(rais);
+    this.groupe.add(rais); this.decor.push(rais);
 
-    const points = (n: number, frag: string, vert: string) => { const g = new THREE.BufferGeometry(), p = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) p[i] = r(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT: { value: 0 }, uO: { value: new THREE.Vector3() } }, vertexShader: vert, fragmentShader: frag }); const q = new THREE.Points(g, m); q.frustumCulled = false; this.groupe.add(q); return m; };
+    const points = (n: number, frag: string, vert: string) => { const g = new THREE.BufferGeometry(), p = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) p[i] = r(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT: { value: 0 }, uO: { value: new THREE.Vector3() } }, vertexShader: vert, fragmentShader: frag }); const q = new THREE.Points(g, m); q.frustumCulled = false; this.groupe.add(q); if (n > 200) this.decor.push(q); return m; };
     this.poudre = points(520, `varying float vA; void main(){ gl_FragColor=vec4(vec3(.55,.8,.9)*vA,1.); }`,
       `uniform float uT; varying float vA; void main(){ vec3 p=position*vec3(24.,14.,24.); p+=vec3(sin(uT*.2+position.z*40.),-uT*.12+sin(uT*.3+position.x*30.)*.3,cos(uT*.17+position.y*40.)); p=mod(p,vec3(24.,14.,24.))-vec3(12.,7.,12.); vec4 v=modelViewMatrix*vec4(p,1.); vA=.55*smoothstep(13.,3.,-v.z)*(.4+position.y*.6); gl_PointSize=-v.z<4.?2.:1.; gl_Position=projectionMatrix*v; }`);
     this.bulles = points(170, `varying float vA; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=length(q); if(d>1.) discard; gl_FragColor=vec4(vec3(.6,.9,1.)*vA*(.35+step(.6,d)*.8),1.); }`,
@@ -65,7 +68,7 @@ export class Abysse {
 
     const gp = new THREE.ConeGeometry(0.09, 0.4, 4); gp.rotateX(Math.PI / 2); gp.scale(0.5, 1, 1); const cp = new Float32Array(gp.attributes.position.count * 3).fill(0.85); gp.setAttribute('color', new THREE.BufferAttribute(cp, 3));
     const mp = peinture({ brume: 0.05 }); mp.vertexShader = mp.vertexShader.replace('modelMatrix * vec4(position,1.)', 'modelMatrix * instanceMatrix * vec4(position,1.)').replace('mat3(modelMatrix) * normal', 'mat3(modelMatrix) * mat3(instanceMatrix) * normal');
-    for (let b = 0; b < 2; b++) { const m = new THREE.InstancedMesh(gp, mp, 26); m.frustumCulled = false; this.bancs.push(m); this.groupe.add(m); }
+    for (let b = 0; b < 2; b++) { const m = new THREE.InstancedMesh(gp, mp, 26); m.frustumCulled = false; this.bancs.push(m); this.groupe.add(m); if (b) this.decor.push(m); }
   }
   souffler(o: THREE.Vector3, t: number) { this.bulles.uniforms.uO.value.copy(o); this.tBulles = t; }
   animer(t: number, dt: number, cap: number) {

@@ -90,8 +90,9 @@
         if (!panel.open || lost) return;
         const {width,height} = app.px.cible;
         const rate = performance.now()-since > 2000 && app.ips ? app.ips+' i/s' : '…';
+        const verdict = rate === '…' ? '' : app.ips < 24 ? '\nSaccadé ici : essaie le profil Éco.' : app.ips >= 50 ? '\nFluide sur cet appareil.' : '';
         stats.textContent = 'Scène '+width+' × '+height+' · '+rate+'\nSortie '+
-          gl.drawingBufferWidth+' × '+gl.drawingBufferHeight+' px';
+          gl.drawingBufferWidth+' × '+gl.drawingBufferHeight+' px'+verdict;
       }
       refresh = () => {
         scale.value = choice[0];

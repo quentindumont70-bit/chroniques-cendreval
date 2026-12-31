@@ -71,6 +71,9 @@ export const GLSL_AIR = /* glsl */ `
     return mix(c, vec3(.065,.08,.25), smoothstep(.28,.80,h));
   }`;
 
+/** Recul de la carte : vue de très haut, la brume et l'horizon s'écartent d'autant. Partagé par toute la surface. */
+export const RECUL = { value: 1 };
+
 export interface Peinture { soleil?: THREE.Color; ombre?: THREE.Color; dir?: THREE.Vector3; lampe?: THREE.Vector3; lampeCouleur?: THREE.Color; portee?: number; brume?: number; lisse?: boolean; /** À la surface : la brume prend la couleur du ciel, pas celle de l'eau. */ air?: boolean }
 
 /** Matière peinte : une lumière principale en paliers, une ombre colorée, une lampe locale, la brume d'eau. */
@@ -86,6 +89,7 @@ export function peinture(o: Peinture = {}): THREE.ShaderMaterial {
       uPortee: { value: o.portee ?? 0.6 },
       uBrume: { value: o.brume ?? 0.05 },
       uJour: { value: 1 },
+      uRecul: o.air ? RECUL : { value: 1 },
     },
     vertexShader: /* glsl */ `
       varying vec3 vN, vL, vW, vC, vNl;
@@ -97,7 +101,7 @@ export function peinture(o: Peinture = {}): THREE.ShaderMaterial {
       }`,
     fragmentShader: /* glsl */ `
       varying vec3 vN, vL, vW, vC, vNl;
-      uniform vec3 uSoleil, uOmbre, uDir, uLampe, uLampeC; uniform float uPortee, uBrume, uJour;
+      uniform vec3 uSoleil, uOmbre, uDir, uLampe, uLampeC; uniform float uPortee, uBrume, uJour, uRecul;
       ${o.air ? GLSL_AIR : GLSL_EAU}
       void main(){
         vec3 n = normalize(vN);
@@ -108,18 +112,19 @@ export function peinture(o: Peinture = {}): THREE.ShaderMaterial {
         float p = pow(clamp(1. - d/uPortee, 0., 1.), 1.5) * (.55 + .45*clamp(dot(normalize(vNl), dl/max(d,.001)),0.,1.));
         vec3 c = vC * (l + uLampeC * p * 2.2);
         vec3 v = vW - cameraPosition; float z = length(v);
-        c = mix(c, ${o.air ? 'air' : 'eau'}(v/z), (1. - exp(-z*uBrume)) );
+        c = mix(c, ${o.air ? 'air' : 'eau'}(v/z), (1. - exp(-z*uBrume/uRecul)) );
         gl_FragColor = vec4(c*uJour, 1.);
       }`,
   });
 }
 
 /** Matière lumineuse : couleur pure. L'alpha à 0 dit au rendu pixel de ne pas la cerner. */
-export function lumineux(force = 1): THREE.ShaderMaterial {
+export function lumineux(force = 1, brume = 0): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    vertexColors: true, uniforms: { uForce: { value: force } },
-    vertexShader: `varying vec3 vC; void main(){ vC=color; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-    fragmentShader: `varying vec3 vC; uniform float uForce; void main(){ gl_FragColor = vec4(vC*uForce,0.); }`,
+    vertexColors: true, uniforms: { uForce: { value: force }, uBrume: { value: brume } },
+    vertexShader: `varying vec3 vC, vW; void main(){ vC=color; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `varying vec3 vC, vW; uniform float uForce, uBrume; ${GLSL_EAU}
+      void main(){ vec3 c = vC*uForce, v = vW-cameraPosition; float z = length(v); gl_FragColor = vec4(mix(c, eau(v/z), 1.-exp(-z*uBrume)), 0.); }`,
   });
 }
 

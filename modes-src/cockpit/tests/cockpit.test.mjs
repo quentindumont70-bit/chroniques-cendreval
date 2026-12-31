@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { MODES, optionsPour, parId } from '../src/registry.ts';
 import { CENTRE, place, PLACES, relief } from '../src/lieux.ts';
 import { lignes, lireVallee } from '../src/recit.ts';
+import { CLE_CONFORT, CONFORT, ecrireConfort, lireConfort, sauter } from '../src/confort.ts';
+import { PORTRAITS } from '../src/vignettes.ts';
 import { CLE, lire, Magasin, neuve, nettoyer, urlSure } from '../src/store.ts';
 const boite = (x = {}) => ({ x, getItem: (k) => x[k] ?? null, setItem: (k, v) => { x[k] = v; } });
 
@@ -14,6 +16,22 @@ test('registre : identifiants uniques, défauts valides, décors existants', asy
     for (const o of m.options ?? []) assert.ok(o.choix.some((c) => c.id === o.defaut), m.id + '.' + o.id);
     if (m.etat === 'jouable') assert.ok(m.entree, m.id);
   }
+});
+test('portraits : un par mode, bande à jour', async () => {
+  for (const m of MODES) assert.ok(PORTRAITS.includes(m.id), m.id + ' n’a pas de portrait : outils/vignettes.cjs');
+  assert.equal(new Set(PORTRAITS).size, PORTRAITS.length);
+  // Largeur lue dans l'en-tête WebP (VP8 ou VP8X) : 96 px par portrait.
+  const { readFile } = await import('node:fs/promises'), b = await readFile(new URL('../src/vignettes.webp', import.meta.url)), x = b.toString('latin1', 12, 16);
+  assert.equal(x === 'VP8X' ? b.readUIntLE(24, 3) + 1 : b.readUInt16LE(26) & 0x3fff, 96 * PORTRAITS.length);
+});
+test('confort : relu valeur par valeur, une seule clé, cadence tenue', () => {
+  assert.deepEqual(lireConfort(boite()), CONFORT); assert.deepEqual(lireConfort(undefined), CONFORT);
+  for (const x of ['{oups', '3', '[]', '{"effets":"__proto__","cadence":12}']) assert.deepEqual(lireConfort(boite({ [CLE_CONFORT]: x })), CONFORT, x);
+  assert.deepEqual(lireConfort(boite({ [CLE_CONFORT]: '{"cadence":"30","effets":"x"}' })), { ...CONFORT, cadence: '30' });
+  const b = boite({ 'cendreval-x': 'garde' }); assert.equal(ecrireConfort({ ...CONFORT, effets: 'legers' }, b), true); assert.deepEqual(Object.keys(b.x), ['cendreval-x', CLE_CONFORT]); assert.equal(lireConfort(b).effets, 'legers');
+  assert.equal(ecrireConfort(CONFORT, { setItem() { throw 1; } }), false);
+  // Écran 60 Hz : tout passe à 60, une image sur deux à 30. Écran 120 Hz : une sur deux à 60.
+  assert.deepEqual([sauter('60', 1 / 60), sauter('30', 1 / 60), sauter('30', 2 / 60), sauter('60', 1 / 120), sauter('60', 2 / 120)], [false, true, false, true, false]);
 });
 test('un joueur neuf ne voit aucun secret, ni leur nombre', () => {
   const v = new Magasin(boite()).visibles();

@@ -429,3 +429,82 @@ dialog#reglages-cabine .volume-cabine input{width:auto;flex:1}
 #echec-mode button{flex:1;min-height:46px;border:1px solid var(--cuivre);background:#132748;font-size:17px}
 #echec-mode #reessayer{background:linear-gradient(#ffdfa1,#e1a655);color:var(--nuit);font-weight:700}
 #echec-mode button:hover{filter:brightness(1.15)}
+
+
+/* Portraits des globes, tirés du vrai rendu. */
+.vignette{flex:none;display:block;width:48px;height:48px;border-radius:50%;background:var(--portraits) calc(var(--i)*-48px) 0/auto 48px no-repeat;image-rendering:pixelated;box-shadow:0 0 0 2px #0a1230,0 0 0 3px var(--c,#c98a45)}
+.vignette.vide{background:radial-gradient(circle at 34% 28%,#fff8d8 0 8%,transparent 9%),var(--c)}
+#repertoire .grille button:first-child{padding-left:66px;min-height:64px}
+#repertoire .grille button:first-child:before{display:none}
+#repertoire .grille .vignette{position:absolute;left:10px;top:calc(50% - 24px)}
+.grille>div:hover .vignette,.grille>div:has(:focus-visible) .vignette{box-shadow:0 0 0 2px #0a1230,0 0 0 4px var(--c),0 0 18px var(--c)}
+#repertoire .tag{white-space:nowrap;padding-right:8px}
+#carnet .portrait{float:right;margin:52px 10px 12px 18px}
+#carnet .portrait .vignette{width:144px;height:144px;background-position:calc(var(--i)*-144px) 0;background-size:auto 144px;box-shadow:0 0 0 3px #3a2130,0 0 0 7px #c98a45,0 0 0 9px #3a2130,0 8px 18px #3a213066}
+#carnet .bilan{margin:-8px 0 10px;font-size:17px;color:#633721}
+
+/* Carte : la mer entière. */
+#interface #vue-mer{position:absolute;top:calc(var(--h) + 58px);right:var(--d);min-height:44px;padding:0 14px;background:#091637;border:1px solid #d5a367;box-shadow:inset 0 0 0 3px #191f3b,0 3px #090d23;font-size:16px}
+#vue-mer[aria-pressed=true]{color:var(--ambre)}
+body.ensemble :is(#fiche,#reglette){visibility:hidden}
+#interface #lieux button.point{z-index:2;width:44px;padding:0;background:none;font-size:0}
+#interface #lieux button.point:after{bottom:17px}
+#interface #lieux button:after{bottom:-1px}
+#interface #lieux button[aria-current=true]:after{bottom:-5px}
+#interface #lieux button.attente:after{background:var(--profondeur);border:2px solid var(--c)}
+body.ensemble #lieux button{font-size:15px}
+
+/* La barre du bas masque les cadrans : elle est pleine, et ses mots tiennent. */
+#voyage{padding:0}
+#voyage button{background:#091637;box-shadow:inset 0 0 0 3px #191f3b,0 3px #090d23}
+@media(orientation:landscape){#voyage button{flex:none;padding:0 13px}}
+#jouer-approche{color:#fff;background:linear-gradient(#cd4930,#a42926)!important;box-shadow:inset 0 2px #ff9977,0 4px #77221c!important;border-color:#ff9b7a!important}
+
+/* Un jeu se charge : son globe attend au centre. */
+#chargement{position:absolute;inset:0;z-index:1;display:grid;place-content:center;justify-items:center;gap:14px;padding:80px 24px 24px;text-align:center;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--c) 26%,#0a1638),#050b1e 62%)}
+#chargement .vignette{width:192px;height:192px;background-position:calc(var(--i)*-192px) 0;background-size:auto 192px;box-shadow:0 0 0 4px #0a1230,0 0 0 8px var(--cuivre),0 0 0 10px #0a1230,0 0 60px color-mix(in srgb,var(--c) 60%,transparent);animation:flotte 2.6s ease-in-out infinite}
+#chargement h2{font:400 clamp(40px,9vw,72px)/1 "Jacquard 24",serif;margin-top:14px;text-shadow:0 3px 0 #050b1e}
+#chargement p{max-width:34ch;color:var(--doux)}
+#chargement i{width:180px;height:8px;border:1px solid var(--cuivre);background:linear-gradient(90deg,transparent,var(--c),transparent) 0 0/60px 100% no-repeat #050b1e;animation:sonde 1.4s steps(14) infinite}
+#chargement .issues{display:none;gap:12px}#chargement.lent .issues{display:flex}#chargement.lent i{display:none}
+#chargement button{min-height:46px;padding:0 20px;font-size:17px;background:#132748;border:1px solid var(--cuivre)}
+#chargement #recharger{background:linear-gradient(#ffdfa1,#e1a655);color:var(--nuit);font-weight:700}
+@keyframes flotte{50%{transform:translateY(-9px)}}
+@keyframes sonde{from{background-position:-60px 0}to{background-position:180px 0}}
+
+/* Effets et confort. */
+#reglages-cabine .confort label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;font-size:17px}
+#reglages-cabine .confort select{width:min(190px,50vw);font-size:16px}
+#reglages-cabine .confort button{width:100%;margin:8px 0 4px;background:#132748;border:1px solid #967753;box-shadow:inset 0 0 0 2px #0d1a36}
+#reglages-cabine .confort p:empty{display:none}
+#reglages-cabine .aide-commandes+.aide-commandes{margin-top:-9px}
+.sans-mouvement *,.sans-mouvement{transition-duration:.01s!important;animation:none!important}
+@media(prefers-reduced-motion:reduce){#chargement *{animation:none!important}}
+#at-mesures{font-variant-numeric:tabular-nums}
+#atelier #at-controle li{grid-template-columns:minmax(0,1fr) auto;min-height:34px;padding:4px 8px}#atelier li span.rate{color:#ff9d86}
+/* Safari iOS agrandit la page quand un champ passe sous 16 px. */
+#atelier textarea{font-size:16px}
+#vue,button{-webkit-touch-callout:none}
+@media(max-width:410px),(max-height:680px){dialog#reglages-cabine fieldset select{font-size:16px}}
+@media(max-height:620px) and (max-width:410px){dialog#reglages-cabine .mesures{padding:4px 8px;font-size:14px;line-height:1.2}#reglages-cabine .volets .aide-commandes{margin:0;padding:0 4px}#reglages-cabine .aide-commandes+.aide-commandes{border-top:0}}
+@media(orientation:portrait) and (max-width:900px){
+ #carnet .portrait{margin:10px 10px 8px 16px}#carnet .portrait .vignette{width:96px;height:96px;background-position:calc(var(--i)*-96px) 0;background-size:auto 96px}
+ #carnet .bilan{margin:-2px 0 4px;font-size:16px}
+ .rotation button{padding:0 12px}
+}
+@media(max-height:550px) and (orientation:landscape){
+ #approche{max-width:360px}.rotation{gap:8px}
+ #interface #vue-mer{top:calc(var(--h) + 52px)}
+ /* Vue d'ensemble en paysage : la réglette a laissé sa place, le bouton libère l'est de la mer. */
+ body.ensemble #interface #vue-mer{top:auto;right:auto;left:var(--g);bottom:var(--b)}
+ #carnet .portrait{margin:54px 10px 8px 16px}#carnet .portrait .vignette{width:96px;height:96px;background-position:calc(var(--i)*-96px) 0;background-size:auto 96px}#carnet .bilan{display:none}
+ #chargement{grid-auto-flow:row;gap:6px;padding:20px}#chargement .vignette{width:96px;height:96px;background-position:calc(var(--i)*-96px) 0;background-size:auto 96px}
+}
+@media(min-width:700px) and (max-height:550px){
+ #reglages-cabine .volets{grid-area:1/2;display:grid;grid-template-columns:1fr 1fr;gap:0 6px;align-content:start}
+ #reglages-cabine .volets>.aide-commandes{grid-area:auto;margin:0;padding:0 4px}#reglages-cabine .volets>[open]{grid-column:1/-1;order:1}
+ #reglages-cabine .volets summary{font-size:14px;white-space:nowrap}
+ /* Volet ouvert : il prend la colonne droite, le volume revient quand on le referme. */
+ #reglages-cabine:has(.volets [open]) .volets{grid-area:1/2/span 3}
+ #reglages-cabine:has(.volets [open]) :is(.volume-cabine,.controle-son){display:none}
+}

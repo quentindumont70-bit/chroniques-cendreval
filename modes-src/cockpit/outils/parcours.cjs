@@ -1,5 +1,5 @@
 // Parcours réel sur la page publiée : vrais clics, vrai clavier, vrai tactile, vrais modes. Le cockpit ne sait pas qu'il est testé.
-// node outils/parcours.cjs [commandes|pc|reprise|carte|panneaux|atelier|telephone|paysage|sans3d]   (sans argument : tout, en parallèle)
+// node outils/parcours.cjs [commandes|pc|reprise|carte|ensemble|chargement|confort|panneaux|atelier|telephone|paysage|sans3d]   (sans argument : tout, en parallèle)
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert'), { spawn } = require('child_process');
 const PUBLIC = path.resolve(__dirname, '../../../public'), CLE = 'outbinched-cockpit-v1', TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 const TEMOINS = { 'cendreval-temoin': 'intact', 'outbinched-expedition3d-v1': '{"temoin":1}', 'outbinched-cockpit-render-v1': '[50,180]', 'outbinched-cockpit-volume-v1': '40' };
@@ -46,6 +46,45 @@ S.carte = async ({ page, lieu, nom, sauve }) => {
   assert.ok(!(await sauve(p)).decouverts?.length);
   await p.context().close(); p = await page(PETIT, ETAT, '#carte'); await lieu(p, 'surface'); await p.context().close(); p = await page(PETIT, ETAT, '#journal'); await p.waitForSelector('#carnet[open]');
 };
+S.ensemble = async ({ page, lieu, nom, lancer, temoins }) => {
+  // La mer entière : les 17 îles doivent toutes être atteignables, au clic comme au doigt.
+  await Promise.all([[1280, 800], [393, 852], [844, 390], [960, 540]].map(async ([width, height]) => {
+    const tactile = width < 900, p = await page({ viewport: { width, height }, hasTouch: tactile, isMobile: tactile, reducedMotion: 'reduce' }, ETAT, '#carte'), clic = (q) => (tactile ? p.tap(q) : p.click(q)); await lieu(p, 'surface');
+    assert.equal(await p.innerText('#vue-mer'), 'Voir les 17 îles'); await clic('#vue-mer'); await p.waitForTimeout(1200); assert.equal(await p.getAttribute('#vue-mer', 'aria-pressed'), 'true');
+    const cibles = await p.locator('#lieux button').evaluateAll((l) => l.filter((b) => getComputedStyle(b).visibility !== 'hidden').map((b) => { const r = b.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; return { nom: b.getAttribute('aria-label') || b.textContent, w: r.width, h: r.height, dedans: r.x >= 0 && r.y >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, atteint: document.elementFromPoint(x, y) === b }; }));
+    if (process.env.PHOTOS) await p.screenshot({ path: `${process.env.PHOTOS}/ensemble-${width}.png` });
+    assert.equal(cibles.length, 17, width + ' : ' + cibles.length + ' îles'); for (const c of cibles) assert.ok(c.dedans && c.atteint && c.w >= 44 && c.h >= 40, width + ' ' + JSON.stringify(c));
+    if (tactile) {
+      // Écarter puis rapprocher deux doigts ne lance rien et ne change pas d'île.
+      const t = await p.context().newCDPSession(p), d = (type, e) => t.send('Input.dispatchTouchEvent', { type, touchPoints: e ? [{ x: width / 2 - e, y: height / 2, id: 0 }, { x: width / 2 + e, y: height / 2, id: 1 }] : [] }), avant = await p.innerText('#nom'), place = () => p.locator('#lieux button[aria-current=true]').evaluate((b) => b.style.transform), a = await place();
+      await d('touchStart', 40); for (const e of [60, 80, 100]) await d('touchMove', e); await d('touchEnd'); await p.waitForTimeout(700); assert.notEqual(await place(), a, 'le pincement rapproche'); assert.equal(await p.textContent('#nom'), avant || await p.textContent('#nom')); assert.equal(await p.locator('#hote iframe').count(), 0);
+    }
+    await p.locator('#lieux button[aria-label*="Ascension"], #lieux button:has-text("Ascension")').first()[tactile ? 'tap' : 'click'](); await nom(p, 'L’Ascension des Flèches'); assert.equal(await p.getAttribute('#vue-mer', 'aria-pressed'), 'false'); await p.waitForSelector('#fiche', { state: 'visible' });
+    if (!tactile) { await p.keyboard.press('v'); await p.waitForSelector('body.ensemble'); await p.keyboard.press('Escape'); await p.waitForSelector('body:not(.ensemble)'); await lieu(p, 'surface'); await p.keyboard.press('v'); await p.click('#v-cabine'); await lieu(p, 'cabine'); assert.equal(await p.locator('body.ensemble').count(), 0); await p.waitForSelector('#fiche', { state: 'visible' }); await p.waitForSelector('#vue-mer', { state: 'hidden' }); }
+    await temoins(p); await p.context().close();
+  }));
+};
+S.chargement = async ({ page, lieu, nom, sauve, lancer, temoins }) => {
+  const p = await page({ ...PETIT, reducedMotion: 'reduce' }, ETAT, '#cabine'); await lieu(p, 'cabine'); await p.click('#apres'); await nom(p, 'Brawls'); const avant = await sauve(p); let bloque = true, demandes = 0; const retenues = [];
+  await p.route('**/outbinched/brawls/', (r) => { demandes++; if (bloque) retenues.push(r); else void r.continue(); });
+  // Le serveur ne répond jamais : l'attente se voit, puis offre deux issues.
+  await p.click('#plonger'); await p.waitForSelector('#chargement', { state: 'visible' }); assert.equal(await p.innerText('#chargement-nom'), 'Brawls'); assert.ok(await p.isHidden('#abandonner')); assert.ok(await p.isVisible('#remonter'));
+  await p.waitForSelector('#abandonner', { state: 'visible', timeout: 20000 }); if (process.env.PHOTOS) await p.screenshot({ path: process.env.PHOTOS + '/chargement.png' });
+  await p.click('#abandonner'); await lieu(p, 'cabine'); assert.equal(await p.locator('#hote iframe').count(), 0); assert.deepEqual((await sauve(p)).visites, avant.visites, 'aucune visite inventée');
+  await p.click('#plonger'); await p.waitForSelector('#recharger', { state: 'visible', timeout: 40000 }); bloque = false; await p.click('#recharger'); const f = await lancer(p, './brawls/'); await f.waitForLoadState(); await p.waitForSelector('#chargement', { state: 'hidden' }); await p.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).visites.brawls === 1, CLE); assert.equal(await p.locator('#hote iframe').count(), 1); assert.equal(demandes, 3);
+  await p.click('#remonter'); await lieu(p, 'cabine'); await p.unroute('**/outbinched/brawls/');
+  // Examiner un globe jouable, puis jouer sans revenir en arrière.
+  await p.click('#examiner'); await p.waitForSelector('#approche:not([hidden])'); await p.click('#jouer-approche'); await lancer(p, './brawls/'); await p.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).visites.brawls === 2, CLE); await p.click('#remonter'); await lieu(p, 'cabine'); await nom(p, 'Brawls');
+  await p.click('#apres'); await nom(p, 'Vacarme'); await p.click('#plonger'); await p.waitForSelector('#approche:not([hidden])'); assert.ok(await p.isHidden('#jouer-approche'), 'un monde à observer ne propose pas de jouer'); await temoins(p);
+};
+S.confort = async ({ page, lieu, temoins }) => {
+  const p = await page(PETIT, ETAT, '#cabine'), lu = () => p.evaluate(() => JSON.parse(localStorage.getItem('outbinched-cockpit-confort-v1'))); await lieu(p, 'cabine'); assert.equal(await lu(), null, 'rien n’est écrit sans réglage');
+  await p.click('#options-cabine'); await p.click('.confort summary'); await p.selectOption('#effets-cabine', 'legers'); await p.selectOption('#cadence-cabine', '30'); await p.selectOption('#mouvements-cabine', 'reduits'); assert.deepEqual(await lu(), { effets: 'legers', cadence: '30', mouvements: 'reduits' }); assert.ok(await p.evaluate(() => document.body.classList.contains('sans-mouvement'))); await temoins(p);
+  await p.reload(); await lieu(p, 'cabine'); await p.click('#options-cabine'); await p.click('.confort summary'); assert.deepEqual([await p.inputValue('#effets-cabine'), await p.inputValue('#cadence-cabine'), await p.inputValue('#mouvements-cabine')], ['legers', '30', 'reduits']); assert.ok(await p.evaluate(() => document.body.classList.contains('sans-mouvement')));
+  // Le profil graphique entraîne les effets ; « Par défaut » rend tout.
+  await p.selectOption('#profil-cabine', { index: 1 }); assert.equal((await lu()).effets, 'complets'); await p.selectOption('#profil-cabine', 'eco'); assert.equal((await lu()).effets, 'legers');
+  await p.click('#reglages-cabine >> text="Par défaut"'); assert.deepEqual(await lu(), { effets: 'complets', cadence: '60', mouvements: 'systeme' }); assert.equal(await p.inputValue('#volume-cabine'), '70'); assert.equal(await p.evaluate(() => localStorage.getItem('cendreval-temoin')), 'intact');
+};
 S.panneaux = async ({ page, lieu }) => {
   for (const [width, height] of [[320,568], [360,740], [393,852], [844,390], [1280,800]]) {
     const p = await page({ viewport: { width, height }, hasTouch: true, reducedMotion: 'reduce' }, ETAT, '#carte');
@@ -84,7 +123,9 @@ S.panneaux = async ({ page, lieu }) => {
   }
 };
 S.atelier = async ({ page, lieu, nom, sauve }) => {
-  const p = await page(PETIT, ETAT); await lieu(p, 'titre'); await p.click('#ouvrir-atelier'); await p.waitForSelector('#atelier li'); await p.click('#atelier li:last-child button'); await nom(p, 'Gabarit de branchement'); await p.click('text=Lancer sans transition');
+  const p = await page(PETIT, ETAT); await lieu(p, 'titre'); await p.click('#ouvrir-atelier'); await p.waitForSelector('#atelier li');
+  await p.click('#atelier >> text="Vérifier les 8 jeux"'); await p.waitForFunction(() => { const l = [...document.querySelectorAll('#at-controle span')]; return l.length === 8 && l.every((x) => x.classList.contains('jouable')); }, null, { timeout: 30000 }); assert.deepEqual((await sauve(p)).visites, ETAT.visites, 'contrôler n’est pas visiter');
+  await p.click('#atelier li:last-child button'); await nom(p, 'Gabarit de branchement'); await p.click('text=Lancer sans transition');
   const f = p.frameLocator('#hote iframe'); await f.locator('text=Branché.').waitFor({ timeout: 40000 }); await f.locator('#decouvrir').click(); await f.locator('#quitter').click(); await nom(p, 'Les Cryptes Muettes'); await p.waitForSelector('#atelier:not([hidden]) #at-url', { timeout: 40000 });
   assert.equal((await sauve(p)).resultats.gabarit.titre, 'Test réussi'); await p.fill('#at-url', 'javascript:1'); await p.click('#atelier >> text="Brancher"'); assert.match(await p.textContent('#atelier'), /Adresse refusée/); await p.click('#atelier >> text="Tout trouvé"'); await p.click('#atelier >> text="Retour carte"'); assert.equal(await p.locator('#lieux button').count(), 17); await p.keyboard.press('F2'); await p.click('#atelier >> text="Début"'); await p.keyboard.press('F2'); assert.equal(await p.locator('#lieux button').count(), 17);
 };

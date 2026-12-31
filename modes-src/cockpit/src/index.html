@@ -5,6 +5,11 @@
 <title>Outbinched, cockpit des modes</title>
 <meta name="claude:search" content="Cockpit de sélection des modes du jeu Outbinched, en pixel art 3D. Depuis une cabine de plongée en cuivre, on choisit un monde miniature enfermé dans un globe, pendu à une chaîne ou tenu par un tentacule, puis on y plonge. Un panneau Atelier sert au développement.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#081028">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Outbinched">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>/*STYLE*/</style>
 <link rel="stylesheet" href="./cockpit-options.css">
 </head>
@@ -26,6 +31,7 @@
     <button id="t-modes" aria-haspopup="dialog">Tous les modes</button><div><button type="button" id="t-carte">Carte</button><button type="button" id="t-cabine">Cabine</button><button type="button" id="t-journal">Journal</button></div>
   </section>
   <div id="lieux" role="group" aria-label="Mondes sur la carte"></div>
+  <button type="button" id="vue-mer" aria-pressed="false" hidden></button>
   <section id="fiche" aria-live="polite">
     <div class="repere"><p id="statut"></p><span id="position"></span></div><p id="genre"></p>
     <h1 id="nom"></h1>
@@ -45,6 +51,7 @@
     <div class="rotation">
       <button id="tour-g" aria-label="Tourner à gauche">◀</button>
       <button id="reculer">Retour</button>
+      <button type="button" id="jouer-approche" hidden>Jouer</button>
       <button id="tour-d" aria-label="Tourner à droite">▶</button>
     </div>
   </section>
@@ -56,7 +63,8 @@
   <p id="echec-detail">Le chargement a échoué. Ta sélection est conservée.</p>
   <div><button type="button" id="reessayer" autofocus>Réessayer</button><button type="button" id="revenir">Retour</button></div>
 </dialog>
-<div id="hote" hidden><button type="button" id="remonter">← Cockpit</button></div>
+<div id="hote" hidden><div id="chargement" hidden><h2 id="chargement-nom"></h2><p id="chargement-etat" role="status"></p><i></i>
+  <div class="issues"><button type="button" id="recharger">Réessayer</button><button type="button" id="abandonner">Retour</button></div></div><button type="button" id="remonter">← Cockpit</button></div>
 <p id="panne" hidden></p>
 <aside id="reprise-3d" role="status" hidden>Rendu 3D interrompu. Reprise automatique si le navigateur le permet.
   <a href="?rendu=2d">Ouvrir la carte 2D</a>

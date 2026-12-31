@@ -4,6 +4,8 @@ import * as THREE from 'three';
 export class Pixel {
   cible: THREE.WebGLRenderTarget;
   taille = 3;
+  /** Coût de la dernière scène dessinée, hors passe finale. */
+  mesure = { appels: 0, triangles: 0 };
   private scene = new THREE.Scene();
   private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   mat: THREE.ShaderMaterial;
@@ -13,12 +15,12 @@ export class Pixel {
       depthTest: false, depthWrite: false,
       uniforms: {
         tC: { value: this.cible.texture }, tD: { value: this.cible.depthTexture }, uR: { value: new THREE.Vector2(4, 4) },
-        uFlash: { value: new THREE.Color(0, 0, 0) }, uVoile: { value: 0 }, uIris: { value: 1.6 }, uIrisC: { value: new THREE.Vector2(0.5, 0.5) }, uOnde: { value: 0 }, uLoin: { value: 1 }, uEau: { value: 0 }, uVoileEau: { value: 0 }, uT: { value: 0 },
+        uFlash: { value: new THREE.Color(0, 0, 0) }, uVoile: { value: 0 }, uIris: { value: 1.6 }, uIrisC: { value: new THREE.Vector2(0.5, 0.5) }, uOnde: { value: 0 }, uLoin: { value: 1 }, uEau: { value: 0 }, uVoileEau: { value: 0 }, uHalo: { value: 1 }, F: { value: 120 }, uT: { value: 0 },
       },
       vertexShader: `varying vec2 vU; void main(){ vU=uv; gl_Position=vec4(position.xy,0.,1.); }`,
       fragmentShader: /* glsl */ `
-        varying vec2 vU; uniform sampler2D tC, tD; uniform vec2 uR, uIrisC; uniform vec3 uFlash; uniform float uVoile, uIris, uOnde, uT, uLoin, uEau, uVoileEau;
-        const float N=.05, F=120.;
+        varying vec2 vU; uniform sampler2D tC, tD; uniform vec2 uR, uIrisC; uniform vec3 uFlash; uniform float uVoile, uIris, uOnde, uT, uLoin, uEau, uVoileEau, uHalo;
+        const float N=.05; uniform float F;
         float w(vec2 u){ float z = texture2D(tD,u).r*2.-1.; return (F+N-z*(F-N))/(2.*N*F); } // 1/profondeur, linéaire sur un plan
         float bayer(vec2 p){ ivec2 i = ivec2(mod(p,4.)); int k = i.x+i.y*4;
           float m[16]; m[0]=0.;m[1]=8.;m[2]=2.;m[3]=10.;m[4]=12.;m[5]=4.;m[6]=14.;m[7]=6.;m[8]=3.;m[9]=11.;m[10]=1.;m[11]=9.;m[12]=15.;m[13]=7.;m[14]=13.;m[15]=5.;
@@ -32,7 +34,7 @@ export class Pixel {
           float e = max(ex,ey)/max(d,1e-5);
           c *= mix(1., .46, smoothstep(.02,.055,e)*smoothstep(.04*uLoin,.085*uLoin,d)*smoothstep(.2,.6,brut.a));
           vec3 b = vec3(0.);
-          for(int i=0;i<12;i++){ float a=float(i)*2.3999, r=1.5+float(i)*.62; vec3 s=texture2D(tC,u+vec2(cos(a),sin(a))*r*t).rgb; b += max(s-.62,0.)*(1.-float(i)/15.); }
+          if(uHalo>.5) for(int i=0;i<12;i++){ float a=float(i)*2.3999, r=1.5+float(i)*.62; vec3 s=texture2D(tC,u+vec2(cos(a),sin(a))*r*t).rgb; b += max(s-.62,0.)*(1.-float(i)/15.); }
           c += b*.17;
           c = mix(vec3(dot(c,vec3(.3,.59,.11))), c, 1.14);
           c = c*c*(3.-2.*c)*.35 + c*.65;
@@ -64,7 +66,9 @@ export class Pixel {
     this.mat.uniforms.uR.value.set(pl, ph);
   }
   rendre(scene: THREE.Scene, cam: THREE.Camera) {
+    this.mat.uniforms.F.value = (cam as THREE.PerspectiveCamera).far ?? 120;
     this.r.setRenderTarget(this.cible); this.r.render(scene, cam);
+    this.mesure.appels = this.r.info.render.calls; this.mesure.triangles = this.r.info.render.triangles;
     this.r.setRenderTarget(null); this.r.render(this.scene, this.cam);
   }
 }

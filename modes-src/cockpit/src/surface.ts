@@ -2,7 +2,7 @@
 // C'est à la fois l'écran d'arrivée et la carte. Un monde caché n'y laisse rien : ni île, ni place réservée.
 import * as THREE from 'three';
 import { CENTRE, lit, place, relief, vague } from './lieux';
-import { GLSL_AIR, Kit, halo, hasard, lumineux, peinture } from './kit';
+import { GLSL_AIR, Kit, RECUL, halo, hasard, lumineux, peinture } from './kit';
 
 export const VALBRUME = new THREE.Vector3(CENTRE[0], 0, CENTRE[1]);
 export const placeDe = (id: string) => { const [x, z] = place(id); return new THREE.Vector3(x, 0, z); };
@@ -12,7 +12,7 @@ export interface Ile { id: string; pos: THREE.Vector3; groupe: THREE.Group; leve
 
 export class Surface {
   scene = new THREE.Scene();
-  cam = new THREE.PerspectiveCamera(42, 1, 0.05, 120);
+  cam = new THREE.PerspectiveCamera(42, 1, 0.05, 220);
   private dome: THREE.ShaderMaterial; private mer: THREE.ShaderMaterial; private brumes: THREE.ShaderMaterial;
   private oiseaux: THREE.InstancedMesh; private ailes: THREE.InstancedMesh;
   private barque: THREE.Group; private lanterne = halo('#ffb050', 3.4, 0.6);
@@ -20,6 +20,9 @@ export class Surface {
   private cap = { r: 14.5, a: Math.PI / 2 }; private but = { r: 14.5, a: Math.PI / 2 };
   /** Part des profondeurs déjà découverte : une ombre passe sous l'eau. Rien quand rien n'a été trouvé. */
   presence = 0;
+  /** Effets légers : ni brumes, ni oiseaux. */
+  alleger(oui: boolean) { this.voiles.visible = this.oiseaux.visible = this.ailes.visible = !oui; }
+  private voiles!: THREE.Object3D;
   constructor() {
     this.dome = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { uT: { value: 0 } },
       vertexShader: `varying vec3 vP; void main(){ vP=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.); gl_Position=p.xyww; }`,
@@ -35,28 +38,28 @@ export class Surface {
           gl_FragColor=vec4(c,0.); }` });
     const dome = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 20), this.dome); dome.renderOrder = -10; dome.frustumCulled = false; this.scene.add(dome);
 
-    this.mer = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uIles: { value: Array.from({ length: 24 }, () => new THREE.Vector4(0, 0, 0, -1)) }, uBarque: { value: new THREE.Vector3() }, uP: { value: 0 } },
+    this.mer = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uIles: { value: Array.from({ length: 24 }, () => new THREE.Vector4(0, 0, 0, -1)) }, uBarque: { value: new THREE.Vector3() }, uP: { value: 0 }, uRecul: RECUL },
       vertexShader: `varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-      fragmentShader: `varying vec3 vW; uniform float uT,uP; uniform vec4 uIles[24]; uniform vec3 uBarque; ${GLSL_AIR}
+      fragmentShader: `varying vec3 vW; uniform float uT,uP,uRecul; uniform vec4 uIles[24]; uniform vec3 uBarque; ${GLSL_AIR}
         void main(){ vec3 v=vW-cameraPosition; float z=length(v); vec3 d=v/z; vec2 p=vW.xz;
           float o=sin(p.x*1.3+uT*.55+sin(p.y*.8))*sin(p.y*2.1-uT*.4+sin(p.x*.5)); float f=sin(p.x*4.2-uT*.9+sin(p.y*2.6)*1.4)*sin(p.y*6.4+uT*.7);
           vec3 r=air(normalize(vec3(d.x+o*.06,abs(d.y)+.05,d.z))); float fr=pow(1.-clamp(-d.y,0.,1.),2.2);
           vec3 c=mix(vec3(.045,.17,.33),vec3(.07,.30,.44),smoothstep(-.4,.7,o)); c=mix(c,r*vec3(.80,.78,.98),fr*.78);
           float pres=0.; for(int i=0;i<5;i++){ float k=float(i)-2.; float x=p.x-k*6.5-sin(p.y*.22+uT*.13+k)*3.2; pres=max(pres,smoothstep(1.7,.4,abs(x))*smoothstep(30.,14.,abs(p.y-13.))); } c*=1.-pres*uP*.42;
-          float lointain=smoothstep(46.,14.,z); c+=vec3(.40,.34,.36)*step(.80,f)*step(.05,o)*(.25+.75*fr)*lointain;
-          vec3 l=normalize(vec3(.42,.34,-.85)); vec2 dl=normalize(l.xz), dv=normalize(v.xz); float lune=pow(max(dot(dl,dv),0.),160.); c+=vec3(1.,.72,.48)*lune*step(.25,f+o*.7)*.75;
+          float lointain=smoothstep(46.*uRecul,14.*uRecul,z); c+=vec3(.40,.34,.36)*step(.80,f)*step(.05,o)*(.25+.75*fr)*lointain;
+          vec3 l=normalize(vec3(.42,.34,-.85)); vec2 dl=normalize(l.xz), dv=normalize(v.xz); float lune=pow(max(dot(dl,dv),0.),160.); c+=vec3(1.,.72,.48)*lune*step(.25,f+o*.7)*.75/(uRecul*uRecul);
           float ec=0.; for(int i=0;i<24;i++){ vec4 q=uIles[i]; if(q.w<0.) continue; float t=length(p-q.xy)-q.z+sin(atan(p.y-q.y,p.x-q.x)*7.+uT*.6+float(i))*.13; ec=max(ec,step(abs(t-.12-.07*sin(uT*1.1+float(i))),.07)+.6*step(abs(t-.55-.18*sin(uT*.7+float(i)*2.)),.045)); }
           vec2 b=p-uBarque.xy; float db=length(b); ec=max(ec,step(abs(db-.62-.06*sin(uT*3.)),.05)*.8+.6*step(abs(db-1.05-fract(uT*.4)*.5),.035)*uBarque.z);
           c=mix(c,vec3(.92,.88,.98),ec*.75); c+=vec3(1.,.55,.20)*exp(-db*1.1)*.5;
-          c=mix(c,air(vec3(d.x,.012,d.z)),smoothstep(40.,96.,z)); gl_FragColor=vec4(c,0.); }` });
-    const eau = new THREE.PlaneGeometry(220, 220); eau.rotateX(-Math.PI / 2); const mer = new THREE.Mesh(eau, this.mer); mer.frustumCulled = false; this.scene.add(mer);
+          c=mix(c,air(vec3(d.x,.012,d.z)),smoothstep(40.*uRecul,96.*uRecul,z)); gl_FragColor=vec4(c,0.); }` });
+    const eau = new THREE.PlaneGeometry(420, 420); eau.rotateX(-Math.PI / 2); const mer = new THREE.Mesh(eau, this.mer); mer.frustumCulled = false; this.scene.add(mer);
     this.valbrume();
 
     this.brumes = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: { value: 0 } },
       vertexShader: `varying vec2 vU; varying float vI; void main(){ vU=uv; vI=float(gl_InstanceID); gl_Position=projectionMatrix*viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.); }`,
       fragmentShader: `varying vec2 vU; varying float vI; uniform float uT; void main(){ vec2 p=vU*2.-1.; float x=p.x*5.+vI*7.+uT*.10; float bord=.45+.28*sin(x)+.18*sin(x*2.3+1.)+.1*sin(x*5.1); float a=step(abs(p.y),bord*(1.-p.x*p.x)*.85); a*=.30+.16*step(p.y,-.05); gl_FragColor=vec4(mix(vec3(.86,.55,.62),vec3(1.,.78,.66),step(.12,p.y)),a); }` });
     const br = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), this.brumes, 7), o = new THREE.Object3D(); br.frustumCulled = false; br.renderOrder = 4;
-    [[-3.4, 3.2, -7.2, 6.5, 1], [4.2, 2.6, -6.8, 6, 0.9], [0.4, 4.4, -9.4, 9, 1.2], [-7, 1.2, -3, 4.6, 0.6], [7.8, 1, -4.2, 4.4, 0.6], [2.6, 5.6, -7.4, 4, 0.6], [-1.6, 6.6, -10, 5.5, 0.7]].forEach((b, i) => { o.position.set(b[0], b[1], b[2]); o.scale.set(b[3], b[4], 1); o.updateMatrix(); br.setMatrixAt(i, o.matrix); }); this.scene.add(br);
+    [[-3.4, 3.2, -7.2, 6.5, 1], [4.2, 2.6, -6.8, 6, 0.9], [0.4, 4.4, -9.4, 9, 1.2], [-7, 1.2, -3, 4.6, 0.6], [7.8, 1, -4.2, 4.4, 0.6], [2.6, 5.6, -7.4, 4, 0.6], [-1.6, 6.6, -10, 5.5, 0.7]].forEach((b, i) => { o.position.set(b[0], b[1], b[2]); o.scale.set(b[3], b[4], 1); o.updateMatrix(); br.setMatrixAt(i, o.matrix); }); this.scene.add(br); this.voiles = br;
 
     const aile = new THREE.BufferGeometry(); aile.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, -0.05, 0, 0, 0.05, 0.24, 0, 0]), 3)); const mo = new THREE.MeshBasicMaterial({ color: '#241a3c', side: THREE.DoubleSide });
     this.oiseaux = new THREE.InstancedMesh(aile, mo, 14); this.ailes = new THREE.InstancedMesh(aile, mo, 14); this.oiseaux.frustumCulled = this.ailes.frustumCulled = false; this.scene.add(this.oiseaux, this.ailes);

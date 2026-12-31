@@ -28,7 +28,7 @@ export function repli(mag: Magasin, stockage?: Storage, ouvertDev = false) {
   outils.append(jb); const re = el('a', 'Réessayer la 3D', outils) as HTMLAnchorElement; re.href = 'index.html';
   const plan = el('div'); plan.className = 'plan'; const fond = document.createElement('canvas'); fond.setAttribute('aria-hidden', 'true'); plan.append(fond); peindre(fond, vus);
   for (const m of vus) { const q = place(m.id), u = lien(m), a = el(u ? 'a' : 'span', m.nom, plan); if (u) (a as HTMLAnchorElement).href = u; a.style.left = ((q[0] - X0) / (X1 - X0)) * 100 + '%'; a.style.top = ((q[1] - Z0) / (Z1 - Z0)) * 100 + '%'; a.style.setProperty('--c', m.lueur); }
-  el('h2', 'Tous les modes'); const ul = el('ul'); for (const m of vus) { const li = el('li', '', ul), u = lien(m); if (u) (el('a', m.nom, li) as HTMLAnchorElement).href = u; else el('b', m.nom, li); el('span', m.sans3D ? ' · jouable ici' : m.etat === 'jouable' ? ' · demande la 3D' : ' · à venir', li); }
+  el('h2', 'Tous les modes'); const ul = el('ul'); for (const m of vus) { const li = el('li', '', ul), u = lien(m); if (u) (el('a', m.nom, li) as HTMLAnchorElement).href = u; else el('b', m.nom, li); el('span', m.sans3D ? ' · jouable ici' : m.etat === 'jouable' ? ' · demande la 3D' : ' · à observer', li); }
   document.getElementById('panne')!.replaceWith(p);
   const carnet = new Carnet(mag, stockage, (m) => { const u = lien(m); if (u) location.assign(u); }, (m) => (lien(m) ? 'Ouvrir' : 'Fermer'), undefined, ouvertDev); jb.onclick = () => carnet.ouvrir(mag.s.dernier); titre.focus();
 }

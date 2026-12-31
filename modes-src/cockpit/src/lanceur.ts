@@ -75,6 +75,12 @@ export class Lanceur {
       }
       a.pret();
       if (!vivant()) return;
+      // Une panne d'un jeu servi chez nous se lit dans le journal de l'Atelier. Rien n'est modifié dans le jeu.
+      try {
+        const w = f.contentWindow as Window, o = { signal: vie.signal };
+        w.addEventListener('error', (ev) => { if (ev.message) a.journal(mode.id + ' : erreur, ' + String(ev.message).slice(0, 160)); }, o);
+        w.addEventListener('unhandledrejection', (ev) => a.journal(mode.id + ' : promesse rejetée, ' + String(ev.reason?.message ?? ev.reason).slice(0, 160)), o);
+      } catch { /* autre origine : illisible, et c'est normal */ }
       f.focus();
       if (!salue) attente = window.setTimeout(() => {
         if (vivant() && !salue) a.journal(mode.id + ' : chargé, mais ne parle pas au cockpit');
