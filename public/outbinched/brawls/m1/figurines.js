@@ -54,7 +54,7 @@ const ALLURE = {
   widesky: { a: 'boomerang', t: ['plumes'], x: '#4ac8e0' }, yuna: { a: 'arc', t: ['queue', 'bandeau'], d: 'carquois', x: '#5a8ae0' }, rooke: { a: 'longuevue', g: 'carte', t: ['chapeau'], d: 'etendard', x: '#e05a4a' },
   lysander: { a: 'livre', t: ['tiare', 'cheveuxClairs'], r: 1, d: 'orbes', x: '#8ab4ff' }, brenna: { a: 'batonAile', t: ['aureole', 'cheveuxClairs'], r: 1, x: '#fff2b0' }, veranne: { a: 'fuseau', t: ['voileFace', 'cheveuxClairs'], r: 1, d: 'metier', x: '#e0b8ff' },
   tumba: { a: 'mailloche', g: 'mailloche', t: ['defenses', 'crete'], d: 'tambour', x: '#ff7ac0' }, fenwick: { a: 'cor', t: ['defenses', 'locks'], x: '#ffc04a' }, bulmog: { a: 'poing', g: 'poing', t: ['defenses', 'roche'], e: 1.24, x: '#9ab0c0' }, mc_krash: { a: 'cymbale', g: 'cymbale', t: ['defenses', 'casqueAudio'], x: '#ffd040' },
-  sevan_leader: { a: 'epee', g: 'ecu', t: ['bonnet', 'cape'], d: 'corde', h: 1, x: '#ffd070' }, 
+  sevan_leader: { a: 'epee', g: 'ecu', t: ['heaume', 'cape'], h: 1, x: '#ffd070' },
   
   
   // Troupes des missions : silhouettes simples et accents rouges, pour ne jamais les confondre avec la collection.
@@ -81,6 +81,20 @@ const ARMES = {
 function tete(m, k, D, T, X, u, c) {
   const h = D.hd;
   switch (k) {
+    case 'heaume': {
+      // A swept amber crest, dark steel and a split gold visor.
+      const acier=rgb('#334268'),or=rgb('#ffca63');
+      m.c(0,h*.38,0,h*1.28,h*.56,h*1.2,acier);
+      m.c(0,h*.22,0,h*1.33,h*.13,h*1.26,or);
+      m.b(0,h*.18,h*.57,.09,h*.59,.09,or);
+      for(const side of [-1,1]){
+        m.b(side*h*.52,0,.05,h*.2,h*.58,h*.58,acier);
+        m.b(side*h*.55,h*.03,h*.32,h*.19,h*.33,.05,or);
+      }
+      m.push().t(0,h*.69,0).rx(.24).b(0,.04,-.13,.14,.2,.52,or)
+        .b(0,.06,-.31,.11,.17,.33,rgb('#e6692f')).pop();
+      break;
+    }
     case 'casque': m.c(0, h * 0.42, 0, h * 1.15, h * 0.4, h * 1.15, FERS); m.k(0, h * 0.95, 0, 0.1, 0.24, 0.1, X); break; case 'crete': for (let i = 0; i < 4; i++) m.b(0, h * 0.62 - i * 0.03, 0.14 - i * 0.12, 0.08, 0.22, 0.12, X); break;
     case 'barbe': case 'barbeBlanche': { const b = k === 'barbe' ? rgb('#a8522a') : rgb('#e6e2d8'); m.b(0, -h * 0.42, h * 0.38, h * 0.95, h * 0.75, h * 0.34, b); m.b(0, -h * 0.85, h * 0.34, h * 0.5, h * 0.4, h * 0.26, b); if (k !== 'barbe') m.b(0, h * 0.42, -0.05, h * 0.9, h * 0.2, h * 0.9, b); break; }
     case 'lampe': m.c(0, h * 0.42, 0, h * 1.2, h * 0.36, h * 1.2, rgb('#d8a030')); m.o(0, h * 0.44, h * 0.62, 0.15, 0.15, 0.12, rgb('#fff0a0'), 1); break; case 'runes': m.b(0, h * 0.18, h * 0.5, h * 0.7, 0.05, 0.05, X, 1); m.b(0, h * 0.48, 0, h * 1.05, 0.12, h * 1.05, FERS); break;
@@ -127,12 +141,46 @@ function dessinerFigurine(m, id, p, o = {}) {
   else { m.b(0, D.th * 0.3, 0, D.tw * 0.86, D.th * 0.6, D.td * 0.92, T2); m.b(0, D.th * 0.68, 0.01, D.tw, D.th * 0.62, D.td, T); m.b(0, D.th * 0.06, 0, D.tw * 0.92, 0.11, D.td * 1.02, CUIR); m.b(0, D.th * 0.06, D.td * 0.53, 0.13, 0.12, 0.03, X, L.h ? 0.6 : 0.15); }
   if (L.d) { m.push().t(0, D.th * 0.6, L.d === 'baril' || L.d === 'tambour' || L.d === 'orbes' ? 0 : -D.td * 0.5); DOS[L.d](m, X, t); m.pop(); }
   if (L.t.includes('epaulieres')) for (const s of [-1, 1]) { m.o(s * D.tw * 0.56, D.th * 0.94, 0, 0.36, 0.28, 0.38, FERS); m.push().t(s * D.tw * 0.66, D.th * 1.05, 0).rz(-s * 0.6).f(CONE, 0.12, 0.26, 0.12, X).pop(); }
-  if (L.t.includes('cape')) { m.push().t(0, D.th * 0.95, -D.td * 0.55).rx(0.12 + va * 0.45 + Math.sin(t * 5) * 0.05 * (0.4 + va)); m.b(0, -0.42, 0, D.tw * 1.05, 0.9, 0.06, mel(CAMP[c], T, 0.35)); m.b(0, -0.84, 0, D.tw * 1.1, 0.07, 0.07, X, 0.3); m.pop(); }
+  if(L.t.includes('cape')){
+    const marine=rgb('#123363'),azur=rgb('#227acc');
+    m.push().t(0,D.th*.96,-D.td*.62).rx(.16+va*.45+Math.sin(t*5)*.05*(.4+va));
+    for(const side of [-1,1]){
+      m.push().t(side*D.tw*.31,0,0).ry(side*.23).rx(.06*side*Math.sin(t*6)*va)
+        .b(0,-.42,0,D.tw*.66,.88,.07,azur)
+        .b(0,-.83,-.01,D.tw*.68,.06,.09,X)
+        .b(side*D.tw*.29,-.41,-.044,.038,.85,.03,X).pop()
+    }
+    m.b(0,-.44,-.045,D.tw*.54,.98,.075,marine);
+    m.push().t(0,-.41,-.097).rz(.7854).b(0,0,0,.255,.255,.04,X)
+      .b(0,0,-.025,.145,.145,.04,marine).pop();
+    m.b(0,-.59,-.12,.045,.29,.035,X);m.pop()
+  }
+  if(L.h){
+    for(const side of [-1,1]){
+      m.push().t(side*D.tw*.61,D.th*.92,0).rz(-side*.23)
+        .b(0,0,0,.32,.29,.52,rgb('#24314e'))
+        .b(0,.06,0,.35,.15,.54,rgb('#e69a34'))
+        .b(0,.15,0,.29,.1,.48,X).pop()
+    }
+  }
+  if(id==='raider'||id==='brute'){
+    for(const side of [-1,1]){
+      m.push().t(side*D.tw*.61,D.th,.02).rz(-side*.5)
+        .b(0,0,0,.35,.25,.48,rgb('#801e2b'))
+        .b(0,.12,0,.32,.06,.49,X)
+        .f(CONE,.16,.65,.16,OS).pop()
+    }
+  }
   // tête
   m.push().t(0, D.th + D.hd * 0.52, 0.03).rx(-0.05 * va + (p.sonne ? 0.3 : 0)); const h = D.hd;
   if (!L.t.includes('capuche') && !L.t.includes('voile')) { m.f(BOULE, h * 1.08, h * 1.08, h * 1.02, D.peau); m.b(0, -h * 0.2, h * 0.12, h * 0.72, h * 0.5, h * 0.72, D.peau); for (const s of [-1, 1]) m.b(s * h * 0.2, h * 0.04, h * 0.49, h * 0.15, h * 0.17, 0.03, d.race === 'Mort-vivant' ? X : NOIR, d.race === 'Mort-vivant' ? 1 : 0); }
   if (['Elfe', 'Haut-Elfe'].includes(d.race) && id !== 'thornbark') for (const s of [-1, 1]) m.push().t(s * h * 0.62, h * 0.08, 0).rz(-s * 1.15).f(CONE, 0.09, 0.34, 0.07, D.peau).pop(); if (d.race === 'Gobelin') for (const s of [-1, 1]) m.push().t(s * h * 0.78, h * 0.05, 0).rz(-s * 1.4).f(CONE, 0.2, 0.52, 0.08, D.peau).pop(); if (d.race === 'Orc') { m.b(0, -h * 0.34, h * 0.36, h * 0.8, h * 0.3, h * 0.42, D.peau); for (const s of [-1, 1]) m.k(s * h * 0.26, -h * 0.12, h * 0.56, 0.07, 0.16, 0.07, OS); }
-  for (const k of L.t) tete(m, k, D, T, X, id, c); m.pop();
+  for (const k of L.t) tete(m, k, D, T, X, id, c);
+  if(id==='raider'||id==='brute'){
+    m.b(0,.08,h*.48,h*.94,.14,.065,NOIR);
+    for(const side of [-1,1])m.push().t(side*h*.21,.07,h*.55).rz(side*.23)
+      .b(0,0,0,.16,.053,.046,rgb('#ff9638'),.95).pop()
+  } m.pop();
   // bras : armement, frappe, garde, marche
   const by = D.th * 0.88, ax = D.tw * 0.5 + D.tw * 0.14, ep = D.tw * 0.24, mix = (v, q) => (Q ? v * (1 - Q.p) + q : v), bras = (s, a, z, arme) => { m.push().t(s * ax, by, 0).rz(s * z).rx(a).b(0, -D.br * 0.45, 0, ep, D.br * 0.9, ep, id === 'ossuar' ? OS : L.r ? T : D.peau).b(0, -D.br * 0.86, 0, ep * 1.15, ep * 1.1, ep * 1.15, CUIR); if (arme) { m.t(0, -D.br * 0.9, 0.02).rx(-0.35 + (Q && s > 0 ? Q.w : 0)); ARMES[arme](m, X); } m.pop(); };
   const dist = ['arc', 'baton', 'batonSoleil', 'batonFeuille', 'batonAile', 'livre', 'fuseau', 'cor', 'longuevue'].includes(L.a);

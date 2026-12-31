@@ -40,7 +40,26 @@ window.M1_UI = (() => { 'use strict';
     info: (u, nom) => nom + ' · ' + talent(u),
     maj(s, run, mission, acquis, view) {
       const el = document.querySelector('.m1buts'); if (el) { const h = mission.feats.map((f) => { const ok = f.check === 'hpAbove' ? s.hp[0] / 260 > f.val : s.time < f.val; const fait = acquis.includes('m1.' + f.id); return `<div class="${ok ? '' : 'rate'}"><i>★</i> ${f.check === 'hpAbove' ? 'Totem > ' + Math.round(f.val * 100) + ' %' : 'Moins de ' + f.val + ' s'}${fait ? ' ✓' : ' · ' + f.reward + ' ◆'}</div>`; }).join(''); if (h !== el.dataset.h) { el.dataset.h = h; el.innerHTML = h; } el.hidden = !!s.control; }
-      for (const b of document.querySelectorAll('.deck [data-index]')) { const i = +b.dataset.index; if (i > 3) continue; const id = s.deck[i], c = run.active[id].cost, f = Math.min(1, s.mana / c); b.style.setProperty('--plein', f.toFixed(2)); if (f >= 1 && prets[id] === false) b.classList.add('pret'); else if (f < 1) b.classList.remove('pret'); prets[id] = f >= 1; b.classList.toggle('attend', view.attente?.id === id); }
+      const picked=document.querySelector('.deck [data-index].sel');
+      const id=picked?s.deck[Number(picked.dataset.index)]:view.attente?.id;
+      const meter=document.getElementById('mp')?.parentElement;
+      if(meter){
+        const cost=!s.control&&picked?.dataset.index!=='4'&&id?run.active[id]?.cost:0;
+        meter.classList.toggle('m1cost',!!cost);
+        if(cost){
+          meter.style.setProperty('--price',10*cost+'%');
+          meter.style.setProperty('--mana',10*s.mana+'%');
+          meter.classList.toggle('m1short',cost>s.mana)
+        }
+      }
+      for (const b of document.querySelectorAll('.deck [data-index]')) { const i = +b.dataset.index; if (i > 3) continue; const id = s.deck[i], c = run.active[id].cost, f = Math.min(1, s.mana / c); b.style.setProperty('--plein', f.toFixed(2)); if (f >= 1 && prets[id] === false) b.classList.add('pret'); else if (f < 1) b.classList.remove('pret'); prets[id] = f >= 1; const queued=view.attente?.id===id;
+        b.classList.toggle('attend',queued);
+        const title=b.querySelector('em');
+        if(title){
+          const info=queued?'En file':b.classList.contains('sel')?
+            (s.mana>=c?'−'+c+' mana':'Manque '+Math.ceil(c-s.mana)):ROLE[run.active[id].role];
+          if(info&&title.textContent!==info)title.textContent=info
+        } }
       view.son?.intensite(s.hp[0] < 90 || s.hp[1] < run.enemyTotemHp * 0.3 ? 'CLIMAX' : s.troops.some((u) => u.red) ? 'TENDU' : 'CALME');
     },
     /** Bilan : trois étoiles gagnées dans CETTE partie, puis le prochain but concret. */
