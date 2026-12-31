@@ -2,8 +2,18 @@
 import type { ContexteMode, Mode, ModeMonte, Resultat } from './registry';
 import { nettoyer } from './store';
 
-export interface Appels { pret(): void; quitter(r?: Resultat): void; decouvrir(id: string): void; journal(texte: string): void }
+export interface Appels { pret(): void; echec(): void; quitter(r?: Resultat): void; decouvrir(id: string): void; journal(texte: string): void }
 export type Contexte = Omit<ContexteMode, 'quitter' | 'decouvrir'>;
+
+// Un iframe émet aussi load pour les erreurs HTTP et les navigations bloquées.
+// Ce contrôle ne concerne que les documents intégrés servis sur notre origine.
+function documentIndisponible(f: HTMLIFrameElement) {
+  const doc = f.contentDocument;
+  if (!doc || doc.URL === 'about:blank') return true;
+  const navigation = doc.defaultView?.performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+  if (navigation && navigation.responseStatus >= 400) return true;
+  return !doc.scripts.length && !doc.body?.childElementCount && !doc.body?.textContent?.trim();
+}
 
 export class Lanceur {
   private monte?: ModeMonte; private stop?: () => void; private jeton = 0;
@@ -59,6 +69,10 @@ export class Lanceur {
     };
     f.addEventListener('load', () => {
       if (!vivant()) return;
+      if (!url && !salue && /^https?:$/.test(location.protocol) && documentIndisponible(f)) {
+        a.echec();
+        return;
+      }
       a.pret();
       if (!vivant()) return;
       f.focus();

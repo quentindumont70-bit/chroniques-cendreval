@@ -1,5 +1,5 @@
 // Parcours réel sur la page publiée : vrais clics, vrai clavier, vrai tactile, vrais modes. Le cockpit ne sait pas qu'il est testé.
-// node outils/parcours.cjs [commandes|pc|carte|panneaux|atelier|telephone|paysage|sans3d]   (sans argument : tout, en parallèle)
+// node outils/parcours.cjs [commandes|pc|reprise|carte|panneaux|atelier|telephone|paysage|sans3d]   (sans argument : tout, en parallèle)
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert'), { spawn } = require('child_process');
 const PUBLIC = path.resolve(__dirname, '../../../public'), CLE = 'outbinched-cockpit-v1', TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 const TEMOINS = { 'cendreval-temoin': 'intact', 'outbinched-expedition3d-v1': '{"temoin":1}', 'outbinched-cockpit-render-v1': '[50,180]', 'outbinched-cockpit-volume-v1': '40' };
@@ -90,8 +90,9 @@ S.atelier = async ({ page, lieu, nom, sauve }) => {
 };
 const tactile = (viewport) => async ({ page, lieu, nom, lancer }) => {
   const p = await page({ viewport, hasTouch: true, isMobile: true }, ETAT); await lieu(p, 'titre'); const dedans = async (ids) => { const l = []; for (const id of ids) { const r = await p.locator('#' + id).boundingBox(); assert.ok(r && r.x >= 0 && r.y >= 0 && r.x + r.width <= viewport.width + 0.5 && r.y + r.height <= viewport.height + 0.5, id + ' sort de l’écran ' + JSON.stringify(r)); l.push([id, r]); } for (const [a, r] of l) for (const [z, q] of l) if (a < z) assert.ok(r.x + r.width <= q.x + 1 || q.x + q.width <= r.x + 1 || r.y + r.height <= q.y + 1 || q.y + q.height <= r.y + 1, a + ' recouvre ' + z); };
-  await p.waitForTimeout(2600); await dedans(['entrer', 't-carte', 't-cabine', 't-journal', 'ouvrir-atelier', 'options-cabine']); await p.tap('#t-carte'); await lieu(p, 'surface'); await dedans(['plonger', 'v-carte', 'v-cabine', 'v-journal', 'reglette', 'logo', 'nom', 'ouvrir-atelier', 'options-cabine']);
-  await p.tap('#apres'); await nom(p, 'Brawls'); await p.waitForTimeout(2500); await p.tap('#lieux button:has-text("Brawls")'); await lancer(p, './brawls/'); await p.tap('#remonter'); await lieu(p, 'surface'); await p.tap('#v-journal'); await p.waitForSelector('#carnet[open]'); await p.tap('#carnet .liste button:has-text("Ladder")'); await p.tap('#carnet .ferme'); await p.tap('#v-cabine'); await lieu(p, 'cabine'); await dedans(['plonger', 'v-carte', 'v-cabine', 'v-journal', 'reglette', 'logo', 'nom']);
+  const accueil = viewport.width < viewport.height ? 'accueil' : 'logo';
+  await p.waitForTimeout(2600); await dedans(['entrer', 't-carte', 't-cabine', 't-journal', 'ouvrir-atelier', 'options-cabine']); await p.tap('#t-carte'); await lieu(p, 'surface'); await dedans(['plonger', 'v-carte', 'v-cabine', 'v-journal', 'reglette', accueil, 'nom', 'ouvrir-atelier', 'options-cabine']);
+  await p.tap('#apres'); await nom(p, 'Brawls'); await p.waitForTimeout(2500); await p.tap('#lieux button:has-text("Brawls")'); await lancer(p, './brawls/'); await p.tap('#remonter'); await lieu(p, 'surface'); await p.tap('#v-journal'); await p.waitForSelector('#carnet[open]'); await p.tap('#carnet .liste button:has-text("Ladder")'); await p.tap('#carnet .ferme'); await p.tap('#v-cabine'); await lieu(p, 'cabine'); await dedans(['plonger', 'v-carte', 'v-cabine', 'v-journal', 'reglette', accueil, 'nom']);
   const t = await p.context().newCDPSession(p), d = (type, x) => t.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: viewport.height * 0.36 }] }); await d('touchStart', viewport.width * 0.8); await d('touchMove', viewport.width * 0.6); await d('touchMove', viewport.width * 0.4); await d('touchEnd'); await nom(p, 'Vacarme');
 };
 S.telephone = tactile({ width: 390, height: 844 }); S.paysage = tactile({ width: 844, height: 390 });
@@ -100,6 +101,34 @@ S.sans3d = async ({ page, temoins, base }) => {
     const p = await page({ viewport }, ETAT); await p.waitForSelector('main#panne'); assert.equal(await p.locator('.plan canvas').count(), 1); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'pas de défilement de côté'); if (process.env.PHOTOS) await p.screenshot({ path: process.env.PHOTOS + '/sans3d-' + viewport.width + '.png' });
     await p.click('#panne .outils button'); await p.waitForSelector('#carnet[open]'); await p.keyboard.press('Escape'); await temoins(p); await p.click('#panne .outils .go'); await p.waitForURL(base + 'brawls/'); await p.waitForFunction(() => document.body.innerText.trim().length > 40); await p.goto(base + 'brawls/play.html#m1'); await p.waitForSelector('canvas'); await p.context().close();
   }
+};
+S.reprise = async ({ page, lieu, sauve, lancer, temoins }) => {
+  const p = await page({ ...PETIT, reducedMotion: 'reduce' }, { ...ETAT, joue: 'valbrume' }, '#cabine');
+  await lieu(p, 'cabine');
+  await p.click('#apres');
+  const avant = await sauve(p);
+  // Une réponse vide déclenche load tout comme un document valide.
+  await p.route('**/outbinched/brawls/', r => r.fulfill({ status: 200, contentType: 'text/html', body: '' }));
+  await p.click('#plonger');
+  await p.waitForSelector('#echec-mode[open]');
+  assert.equal(await p.locator('#hote iframe, #hote .cadre').count(), 0);
+  assert.deepEqual(await sauve(p), avant);
+  await p.keyboard.press('Escape');
+  await p.waitForSelector('#echec-mode', { state: 'hidden' });
+  assert.equal(await p.innerText('#nom'), 'Brawls');
+  await p.click('#plonger');
+  await p.waitForSelector('#echec-mode[open]');
+  await p.unroute('**/outbinched/brawls/');
+  await p.click('#reessayer');
+  const cadre = await lancer(p, './brawls/');
+  await cadre.waitForLoadState();
+  await p.waitForFunction(k => JSON.parse(localStorage.getItem(k)).joue === 'brawls', CLE);
+  await p.click('#remonter');
+  await lieu(p, 'cabine');
+  const apres = await sauve(p);
+  assert.deepEqual(apres.visites, { ...avant.visites, brawls: 1 });
+  assert.deepEqual(apres.resultats, avant.resultats);
+  await temoins(p);
 };
 S.commandes = async ({ page, lieu, nom, temoins }) => {
   const p = await page({viewport:{width:393,height:852}, hasTouch:true, reducedMotion:'reduce'}, {v:1});
