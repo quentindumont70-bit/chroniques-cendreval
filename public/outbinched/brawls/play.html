@@ -1833,7 +1833,7 @@ function hud(){
  const hp=$('.bad');
  hp.classList.toggle('warded',sealed);
  change('#ward',sealed?'Scellé':s.kills?'Ouvert':'Ennemis');
- if(!s.active&&sel===null)text='Élimine les gardiens pour ouvrir le Totem';
+ if(!s.active&&sel===null)text=p.wins.m1?'Entraînement · élimine les gardiens':'Libère la route · élimine les gardiens';
  else if(sealed&&!view.attente){
  if(sel!==null)text='Déploie face au sceau · '+front;
  else if(!controlled)text='Brise le sceau · '+front;
@@ -1891,6 +1891,7 @@ function ability(k){
 }
 function finish(abandon=false){
  const r=p.run,won=s.end==='won';
+ const entrainement=r.mission==='m1'&&p.wins.m1>0;
  const prevLevel=rank(p),chrono=s.time,vie=s.hp[0]/260;
  view.son?.musique(false);
  p=closeRun(p,s,abandon);
@@ -1909,6 +1910,7 @@ function finish(abandon=false){
  lien:/^https?:$/.test(location.protocol)
  },view):'';
  $('#cover').innerHTML=`<article class="dialog panel summary ${releve?'m1bilan':''}"><div class="eyebrow">${chapterTitles[r.mission]} · ${a.seconds.toFixed(1)} s</div><h2>${abandon?'Retraite':won?mission==='m4'?'Convoi arrivé !':'Victoire !':mission==='m4'?'Convoi perdu':'Totem tombé'}</h2>${stars}
+ ${entrainement?'<small>Entraînement des guildes · la route reste libre.</small>':r.mission==='m1'&&won&&!abandon?'<small>Les marchands reprennent la route. Les guildes rejoueront la bataille à l’entraînement.</small>':''}
  ${abandon?'<p>Aucun gain ni progression de quête.</p>':`<div class="reward">+${a.shards} ◆　+${a.gold} Or</div>
  <strong>+${a.xp} XP · ${rank(p)>prevLevel?'↑ ':''}${ranks.rankNames[rank(p)-1]} · ${p.xp} XP</strong>
  <small>${releve&&a.first?'Première victoire':a.first?'Première victoire · +'+m.baseShardReward+' ◆':won?'Rejeu · première prime déjà obtenue':'Entraînement conservé'} · ${a.kills} élim. · ${a.lost} perte(s)</small>
