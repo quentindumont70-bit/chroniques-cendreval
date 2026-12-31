@@ -117,7 +117,7 @@ function creer(champ, options) {
   let W = 1, Hh = 1, ratio = 1, iw = 1, ih = 1, qualite = G.soft?370:700, vp = null, oeil = [0, 9, 9], lent = 0, rapide = 0, cam = null, melange = 0, cale = '', tactique = null, portraits = {};
   const V = { trois: true, zoom: 1, pan: 0, ips: 60, anim: new Map(), fx: [], txt: [], morts: [], traits: [], choc: [0, 0], cumul: [0, 0], secousse: 0, t: 0, finale: null, marge: { h: 50, b: 130 }, perdu: false };
   cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); V.perdu = true; R = null; pertes++; });
-  const petit = () => Math.min(W, Hh) < 520, fig = () => paysage() ? (petit() ? 2.15 : 1.85) : 1.75;
+  const petit = () => Math.min(W, Hh) < 520, fig = () => paysage() ? (petit() ? 2.15 : 1.85) : 2;
   const paysage = () => W > Hh * 1.05; V.paysage = paysage;
   function taille() { const w = cv.clientWidth || cv.parentElement?.clientWidth || 1, hh = cv.clientHeight || 1, r = Math.min(2, window.devicePixelRatio || 1); if (w === W && hh === Hh && r === ratio && cv.width===iw&&cv.height===ih) return; W = w; Hh = hh; ratio = r; sur.width = Math.round(W * r); sur.height = Math.round(Hh * r); definir(); cale = ''; }
   const definir = () => {
@@ -183,7 +183,8 @@ function creer(champ, options) {
       case 'spawn': a.nait = 0.4; onde(p.x, p.y + 0.1, p.z, 3.6, ROUGE, 0.6); fumee(p.x, p.y + 0.2, p.z, rgb('#7a3a34'), 7, 0.6); break;
       case 'hit': impact(p, n || 0, w, () => { if (n >= 1) {
         const side=u.red?1:-1;
-        texte(p.x,p.y+2.8,p.z,(u.red?'':'−')+Math.round(n),u.red?'#ffed9b':'#ff9282',n>=28?1.4:1);
+        const crit=w&&V.anim.get(w.uid)?.crit>V.t;if(crit)V.anim.get(w.uid).crit=0;
+        texte(p.x,p.y+2.8,p.z,(u.red?'':'−')+Math.round(n)+(crit?' !':''),crit?'#ffc23a':u.red?'#ffed9b':'#ff9282',crit?1.65:n>=28?1.4:1);
         const q=V.txt[V.txt.length-1];q.side=side;
       } }); break;
       case 'seal': onde(16.4,1,0,5,rgb('#cc96ff'),.45);break;
@@ -192,11 +193,11 @@ function creer(champ, options) {
       case 'wind': geste(a, a.id === 'brute' ? 'ecrase' : DISTANCE[a.id] || 'taille', u.total / 0.6, 0.6); break;
       case 'swing': geste(a, suivant(a), 0.42, 0.33); plus(0.14, () => V.fx.push({ k: 'arc', a, r: 2.6, c: OR, t: 0, d: 0.2, s: a.n % 2 ? 1 : -1 })); break;
       case 'miss': texte(p.x, p.y + 2.7, p.z, 'dans le vide', '#cfd8e6', 0.8); break;
-      case 'CRIT': texte(p.x, p.y + 3.4, p.z, 'CRITIQUE', '#ffd45a', 1.35); V.secousse = Math.max(V.secousse, 0.2); break;
+      case 'CRIT': a.crit = V.t + .5; V.secousse = Math.max(V.secousse, 0.2); break;
       case 'death': { V.morts.push({ a: { ...a }, t: 0, vx: (u.red ? 1 : -1) * 2.6, vz: (Math.random() - 0.5) * 2 }); V.anim.delete(u.uid); onde(p.x, p.y + 0.1, p.z, 2.8, u.red ? OR : BLEU, 0.4); etinc(p.x, p.y + 1, p.z, CAMPS[u.red ? 1 : 0], 14, 6); if (u.id === 'brute' || u.hero) V.secousse = Math.max(V.secousse, 0.42); break; }
       case 'PARADE': texte(p.x, p.y + 3.2, p.z, 'PARADE', '#ffd45a', 1.8); V.fx.push({ k: 'eclair', x: p.x, y: p.y + 1.4, z: p.z, t: 0, d: 0.3 }); etinc(p.x, p.y + 1.4, p.z, OR, 28, 9); V.secousse = Math.max(V.secousse, 0.5); break;
       case 'GARDE': onde(p.x, p.y + 1, p.z, 2, rgb('#9ad4ff'), 0.25); etinc(p.x, p.y + 1.2, p.z, BLANC, 6, 3); break; case 'MISS': texte(p.x, p.y + 3, p.z, 'ÉVITÉ', '#bfe9ff', 1.3); break;
-      case 'ESQUIVE': a.esq = { t: 0, d: 0.38 }; fumee(p.x, p.y + 0.2, p.z, rgb('#cfc0a0'), 6, 0.4); break; case 'DÉFI': texte(p.x, p.y + 3.2, p.z, 'DÉFI', '#ff9a4a', 1.5); geste(a, 'cri', 0.7, 0.35); onde(p.x, p.y + 0.2, p.z, 7, rgb('#ff7a3a'), 0.5); break;
+      case 'ESQUIVE': a.esq = { t: 0, d: 0.5, x: a.x, y: a.y, z: a.z }; fumee(p.x, p.y + 0.2, p.z, rgb('#cfc0a0'), 6, 0.4); break; case 'DÉFI': texte(p.x, p.y + 3.2, p.z, 'DÉFI', '#ff9a4a', 1.5); geste(a, 'cri', 0.7, 0.35); onde(p.x, p.y + 0.2, p.z, 7, rgb('#ff7a3a'), 0.5); break;
       case 'LIEN': texte(p.x, p.y + 3.2, p.z, 'LIÉ', '#ffd45a', 1.3); onde(p.x, p.y + 0.2, p.z, 2.6, OR, 0.5); break; case 'SAUVÉ': texte(p.x, p.y + 3.4, p.z, 'SAUVÉ', '#ffd45a', 1.6); etinc(p.x, p.y + 1, p.z, OR, 24, 6); break;
       case 'rope': if (w) { const b = lieu(w); geste(a, 'lance', 0.5, 0.2); V.fx.push({ k: 'corde', a, b, t: 0, d: 0.34 }); } break;
       case 'PASSAGE': fumee(p.x, p.y + 0.2, p.z, rgb('#ffe0a0'), 8, 0.4); onde(p.x, p.y + 0.1, p.z, 2.6, OR, 0.5); break;
@@ -261,7 +262,7 @@ function creer(champ, options) {
     const vus = new Set(), L = s.troops.filter((u) => u.hp > 0); for (const u of L) {
       vus.add(u.uid); const a = A(u), voisins = L.filter((o) => o !== u && o.k === u.k && o.red === u.red && Math.abs(o.pos - u.pos) < 17); const but = voisins.length ? (voisins.filter((o) => o.uid < u.uid).length % 2 ? -0.62 : 0.62) : 0; a.cote = lerp(a.cote, u.hero && pris ? 0 : but, Math.min(1, dt * 5)); a.gel = Math.max(0, a.gel - dt); a.flash = Math.max(0, a.flash - dt * 7);
       const colle = L.reduce((g, o) => o.red !== u.red && o.k === u.k && Math.abs(o.pos - u.pos) < Math.abs(g) ? (o.pos - u.pos) || 0.01 : g, 99), ecart = fig() * lerp(9, 6, melange); // deux adversaires au contact restent lisibles, sans toucher au moteur
-      const p = M.pt(u.k, u.pos + (Math.abs(colle) < ecart ? (ecart - Math.abs(colle)) / 2 * (u.red ? 1 : -1) : 0), a.cote), saute = Math.hypot(p.x - a.x, p.z - a.z) > 3.5, q = saute ? Math.min(1, dt * 10) : Math.min(1, dt * 18), nx = lerp(a.x, p.x, q), nz = lerp(a.z, p.z, q), v = Math.hypot(nx - a.x, nz - a.z) / Math.max(dt, 0.001); a.x = nx; a.z = nz; a.y = lerp(a.y, p.y, q); a.route = p.dir; a.va = lerp(a.va, borne(v / 1.1), Math.min(1, dt * 9)); a.ph += Math.min(v, 7) * dt * 3.3;
+      const p = M.pt(u.k, u.pos + (Math.abs(colle) < ecart ? (ecart - Math.abs(colle)) / 2 * (u.red ? 1 : -1) : 0), a.cote), saute = Math.hypot(p.x - a.x, p.z - a.z) > 3.5, q = saute ? Math.min(1, dt * 10) : Math.min(1, dt * 18), E = a.esq, es = E && 1 - (1 - borne(E.t / E.d)) ** 3, nx = E ? lerp(E.x, p.x, es) : lerp(a.x, p.x, q), nz = E ? lerp(E.z, p.z, es) : lerp(a.z, p.z, q), v = Math.hypot(nx - a.x, nz - a.z) / Math.max(dt, 0.001); a.x = nx; a.z = nz; a.y = lerp(a.y, p.y, q); a.route = p.dir; a.va = lerp(a.va, borne(v / 1.1), Math.min(1, dt * 9)); a.ph += Math.min(v, 7) * dt * 3.3;
       let regard = p.dir + (u.red ? Math.PI : 0); const ennemi = L.filter((o) => o.red !== u.red && o.k === u.k && Math.abs(o.pos - u.pos) <= u.reach + 6).sort((x, y) => Math.abs(x.pos - u.pos) - Math.abs(y.pos - u.pos))[0], bout = u.red ? u.pos <= u.reach + 4 : champ.distances[u.k] - u.pos <= u.reach + 4;
       if (ennemi) { const e = V.anim.get(ennemi.uid); if (e) regard = Math.atan2(e.x - a.x, e.z - a.z); } else if (bout) regard = Math.atan2((u.red ? -16.4 : 16.4) - a.x, -a.z); a.dir = angle(a.dir, regard, Math.min(1, dt * 11));
       if (!u.red && !a.q && u.cd > 0 && u.cd < 0.17 && (ennemi || bout) && !(run.active[u.id]?.heal) && !(u.hero && pris)) geste(a, suivant(a), 0.5, 0.34); // l'élan part avant le coup pour tomber juste
@@ -330,6 +331,33 @@ function creer(champ, options) {
       cx.restore();return
     }
   }
+  /** Barre de menace : qui frappe, d'où, quand parer, puis l'ouverture. Lecture seule des minuteurs du moteur. */
+  function menace(s,mini) {
+    const h=s.troops.find(u=>u.hero&&u.hp>0);if(!h)return;
+    const v=s.troops.filter(u=>u.red&&u.hp>0&&u.wind>0&&u.target===h.uid&&u.k===h.k&&!(u.stun>0)).sort((a,b)=>a.wind-b.wind)[0];
+    const proche=s.troops.filter(u=>u.red&&u.hp>0&&u.k===h.k&&Math.abs(u.pos-h.pos)<=126).sort((a,b)=>Math.abs(a.pos-h.pos)-Math.abs(b.pos-h.pos))[0];
+    if((s.breathe||0)>(V.souffle||0)+.01)V.souffleMax=s.breathe;V.souffle=s.breathe||0;
+    const calme=!v&&V.souffle>.05&&(proche||V.souffleMax>1);
+    if(!v&&!calme)return;
+    const cible=V.anim.get((v||proche)?.uid),q=cible&&ecran(cible.x,cible.y+hauteurFigurine(cible.id)*1.12+.5,cible.z);
+    const w=mini?172:216,hh=mini?40:46,x=Math.round(borne(q?q[0]:W/2,w/2+8,W-w/2-8)),y=Math.round(borne(q?q[1]-hh-16:V.marge.h+20,V.marge.h+(Hh<500?34:8),Hh-V.marge.b-hh-(Hh<500?40:90)));
+    let nom,etat,c,part,zone=0;
+    if(v){
+      const derriere=v.pos<h.pos,pare=h.parry>=v.wind&&h.stamina>=8,evite=h.inv>=v.wind;
+      part=1-v.wind/v.total;zone=Math.min(1,.24/v.total);nom=(v.id==='brute'?'Brute':'Maraudeur')+(derriere?' ↓ derrière':' ↑ devant');
+      const pret=v.wind<=.24&&h.stamina>=8&&!h.block&&!(h.stun>0);
+      etat=evite?'Esquive':pare?'Parade':h.block?h.stamina>=12?'Garde':'À bout de souffle':pret?'PARE !':'Attends';
+      c=evite||pare?'#7dffb0':h.block?'#8fdcff':pret?'#fff08a':'#ff8468'
+    }else{
+      const debut=V.souffleMax>1;part=V.souffle/(V.souffleMax||.8);nom=debut?'Prise en main':'Ouverture';etat=debut?'Observe':h.riposte>0?'Riposte !':'Frappe';c='#7dffb0'
+    }
+    cx.save();cx.fillStyle='#0d1326ee';cx.strokeStyle=c;cx.lineWidth=2;cx.beginPath();cx.roundRect(x-w/2,y,w,hh,7);cx.fill();cx.stroke();
+    cx.font=`800 ${mini?13:15}px "Alegreya Sans",system-ui`;cx.textAlign='left';cx.fillStyle='#fff1cf';cx.fillText(nom,x-w/2+9,y+(mini?16:18));cx.textAlign='right';cx.fillStyle=c;cx.fillText(etat,x+w/2-9,y+(mini?16:18));cx.textAlign='center';
+    const bx=x-w/2+9,bw=w-18,by=y+hh-(mini?16:18),bh=mini?9:10;cx.fillStyle='#2b3350';cx.fillRect(bx,by,bw,bh);
+    if(zone){cx.fillStyle='#8a6a1f';cx.fillRect(bx+bw*(1-zone),by,bw*zone,bh)}
+    cx.fillStyle=c;cx.fillRect(bx,by,bw*borne(part),bh);if(zone){cx.fillStyle='#fff3b0';cx.fillRect(Math.round(bx+bw*(1-zone))-1,by-3,2,bh+6)}
+    cx.restore()
+  }
   function surcouche(s, run, dt, choix, vise, pris) {
     cx.setTransform(ratio, 0, 0, ratio, 0, 0); cx.clearRect(0, 0, W, Hh); cx.textAlign = 'center'; cx.lineJoin = 'round'; if (V.finale) return; const mini = petit(), g0 = mini ? 13 : 17, e = lerp(fig(), 1.12, melange);
     if (!pris || melange < 0.5) for (const i of [0, 1]) { const mx = i ? run.enemyTotemHp : 260, p = ecran(i ? 16.4 : -16.4, 6.6, 0); if (!p) continue; const f = s.hp[i] / mx; V.tt ||= [1, 1]; V.tt[i] = Math.max(f, V.tt[i] - dt * 0.35); const w = mini ? 66 : 104, x = borne(p[0], w / 2 + 6, W - w / 2 - 6), y = Math.max(V.marge.h + 8, p[1]); jauge(x, y, w, mini ? 7 : 10, f, V.tt[i], i ? '#ff5a48' : '#4fd0ff', 3); if (V.cumul[i] > 0.5) { V.cumulT = (V.cumulT || [0, 0]); V.cumulT[i] += dt; if (V.cumulT[i] > 0.3) { texte(i ? 15.6 : -15.6, 5.2, 1, '-' + Math.round(V.cumul[i]), i ? '#ffd45a' : '#ff7a6a', V.cumul[i] > 24 ? 1.7 : 1.3); V.cumul[i] = 0; V.cumulT[i] = 0; } } }
@@ -366,13 +394,14 @@ function creer(champ, options) {
             }
             if(wind){cx.beginPath();cx.arc(0,0,r+4,-Math.PI/2,Math.PI*(1.5-2*target.wind/target.total));cx.stroke()}
             cx.restore();
-            if(wind&&target.wind<=.24&&h.stamina>=8&&!h.block&&!h.stun&&h.inv<target.wind&&h.parry<target.wind)
-              mot('PARADE',pt[0],pt[1]+r+19,mini?13:16,hue,'#451e24eb')
           }
         }
       }
     }
     if (!pris) {
+      const vu=V.vu&&s.troops.find(u=>u.uid===V.vu.uid&&u.hp>0),va=vu&&V.anim.get(vu.uid);
+      if(V.vu&&(!va||choix!=null||V.t>V.vu.t))V.vu=null;
+      else if(va){const q=ecran(va.x,va.y+.2,va.z);if(q){cx.lineWidth=2.5;cx.strokeStyle=vu.red?'#ffb09a':'#c9f6ff';cx.setLineDash([7,5]);cx.lineDashOffset=-V.t*22;cx.beginPath();cx.ellipse(q[0],q[1],mini?20:27,mini?11:14,0,0,7);cx.stroke();cx.setLineDash([])}}
       const selected=choix!=null?choix:V.attente?s.deck.indexOf(V.attente.id):-1;
       if(selected>=0&&selected<=4){
         const def=selected===4?run.chiefStats:run.active[s.deck[selected]];
@@ -437,23 +466,26 @@ function creer(champ, options) {
       }
     }
     V.txt = V.txt.filter((q) => { q.t += dt; if (q.t > 0.85) return false; const p = ecran(q.x, q.y + q.t * (q.side&&pris?.86:1.7) - (q.side&&pris?.7:0), q.z); if (p) { const z = (mini ? 14 : 19) * q.g * (q.t < 0.1 ? 0.6 + q.t * 7 : 1.3 - Math.min(0.3, (q.t - 0.1) * 2)); cx.globalAlpha = Math.min(1, (0.85 - q.t) * 4); const side=q.side||0,shift=side*(pris?28:12)*(1+q.t*.7);
-      const x=borne(p[0]+shift,18,W-18),y=p[1]+(side<0?12:-4);
+      const x=borne(p[0]+shift,18,W-18),y=Math.max(V.marge.h+z,p[1]+(side<0?12:-4));
       if(side&&q.t<.22){
         cx.save();cx.translate(x,y-z*.38);cx.strokeStyle=q.c;cx.lineWidth=2;
         for(let i=0;i<6;i++){cx.rotate(Math.PI/3);cx.beginPath();cx.moveTo(z*.77+q.t*26,0);cx.lineTo(z*.77+6+q.t*9,0);cx.stroke()}
         cx.restore()
       }
       mot(q.s,x,y,z,q.c); cx.globalAlpha = 1; } return true; });
+    if(pris&&melange>.65)menace(s,mini); // au-dessus des chiffres : le signal de parade prime
   }
 
   /** Portraits des cartes, rendus par le même moteur : ce que tu poses est ce que tu vois. */
   function portrait(id, camp = 0) {
-    const cle = id + camp; if (portraits[cle]) return portraits[cle]; const n = 176, w0 = cv.width, h0 = cv.height; cv.width = cv.height = n; lot.vider(); m.flash = m.fantome = 0; const H = hauteurFigurine(id); m.push().ry(0.55); dessinerFigurine(m, id, { t: 0.6, marche: 0.5, va: 0.25 }, { camp, socle: false }); m.pop(); const hy = H * 0.72, d = H * 1.28 + 0.42, e = [0, hy + d * 0.14, d], f = rgb(camp ? '#5a2028' : id === options.chef ? '#874121' : ({gorlok:'#602844',kevin:'#422861',bramm:'#194868',fizzwick:'#135654'}[id]||'#263858'));
+    const cle = id + camp; if (portraits[cle]) return portraits[cle]; const n = 176, w0 = cv.width, h0 = cv.height; cv.width = cv.height = n; lot.vider(); m.flash = m.fantome = 0; const H = hauteurFigurine(id); m.push().ry(0.55); dessinerFigurine(m, id, { t: 0.6, marche: 0.5, va: 0.25 }, { camp, socle: false }); m.pop(); const hy = H * 0.72, d = H * 1.28 + 0.42, e = [0, hy + d * 0.14, d], f = rgb(camp ? '#5a2028' : id === options.chef ? '#874121' : ({tank:'#1c4a72',dps_physical:'#6b3a26',dps_magical:'#46296b',healer:'#1f5a3f',support:'#64511f'}[options.unites[id]?.role]||'#263858'));
     G.rendre({ lot, vp: M4.mul(M4.persp(0.5, 1, 0.1, 40), M4.vue(e, [0, hy, 0])), oeil: e, near: 0.1, far: 40, amb: { sol: [0.5, 0.8, 0.7], solC: [1.3, 1.15, 0.9], brume: f, ciel: [0.66, 0.72, 0.9] }, w: n, h: n, decor: false, ombre: { centre: [0, 0], demi: 4 }, t: 0, brumeDist: [90, 99] });
     const c = document.createElement('canvas'); c.width = c.height = n; c.getContext('2d').drawImage(cv, 0, 0); cv.width = w0; cv.height = h0; return (portraits[cle] = c);
   }
   /** Voie la plus proche du doigt, à l'écran. */
   V.nearest = (a, b) => { if (!vp || b < V.marge.h - 4 || b > Hh - V.marge.b + 4) return -1; let r = -1, bd = Infinity; for (let k = 0; k < 3; k++) for (const p of M.voies[k]) { const q = ecran(p.x, p.y, p.z); if (!q) continue; const d = Math.hypot(q[0] - a, q[1] - b) - (p.d < 30 || p.d > champ.distances[k] - 30 ? -14 : 0); if (d < bd) { bd = d; r = k; } } return bd < Math.max(74, Math.min(W, Hh) * 0.17) ? r : -1; };
+  /** Unité sous le doigt ou la souris, pour sa fiche. Renvoie vrai si une figurine est visée. */
+  V.examiner = (s, x, y, duree) => { let r = null, bd = petit() ? 30 : 36; if (vp) for (const u of s.troops) { const a = u.hp > 0 && V.anim.get(u.uid); if (!a) continue; const q = ecran(a.x, a.y + 1.2, a.z); if (!q) continue; const d = Math.hypot(q[0] - x, q[1] - y); if (d < bd) { bd = d; r = u; } } if (r) V.vu = { uid: r.uid, t: V.t + duree }; return !!r; };
   V.draw = (s, run, now, dt, choix, vise) => { if (V.perdu) return; if (!cv.clientWidth) return; image(s, run, Math.min(dt, 0.1), choix, vise); };
   V.fin = (camp) => { if (!V.finale) { cv.closest('#fight')?.classList.add('fini'); V.finale = { camp, t: 0 }; V.choc[camp] = 1; V.secousse = 1; const x = camp ? 16.4 : -16.4; for (let i = 0; i < 4; i++) plus(i * 0.16 + 0.01, () => { onde(x, 0.9, 0, 5 + i * 4, CAMPS[camp], 0.8); etinc(x, 2.6, 0, i % 2 ? OR : CAMPS[camp], 34, 11, 1, 0.3, 0.9); fumee(x, 1.4, 0, rgb('#6a5a58'), 10, 1.1); V.secousse = 0.75; }); } return V.finale.t; };
   V.neuf = () => { V.duel=0; V.anim.clear(); V.fx = []; V.txt = []; V.morts = []; V.traits = []; V.finale = null; V.attente = null; V.zoom = 1; V.pan = 0; V.hisse = [0, 0, 0]; V.tt = null; V.cumul = [0, 0]; melange = 0; cale = ''; };

@@ -1667,10 +1667,12 @@ function sound(type){
 // M1 en relief : la vue 3D remplace seulement le dessin. Sans WebGL2 ou sans ses fichiers, la vue 2D reste.
 const relief=()=>!!view?.trois&&(mode==='fight'||mode==='end');
 function audioOn(){if(relief()){view.muet=!save.sound;if(save.sound)view.son?.ouvrir();return}try{ac??=new AudioContext();if(ac.state==='suspended')ac.resume()}catch{}}
-let hitStop=0;
+// Anticipated strike kept for 0.2 s during recovery. Guard, dodge and leaving clear it.
+let hitStop=0,relance=0;
 function event(type,u,n,v){
  if(type==='seal'){say('Totem scellé · élimine les gardiens');if(view.trois)view.fxAdd(type,u);return}
- if(type==='PARADE'||type==='hit'&&(v?.hero||u.hero))hitStop=type==='PARADE'?.082:.043;
+ if(type==='PARADE'||type==='hit'&&(v?.hero||u.hero))hitStop=type==='PARADE'?.082:s?.mission==='m1'&&s.control&&v?.hero?.06:.043;
+ else if(type==='rope'&&s?.mission==='m1')hitStop=.043;
  view.fxAdd(type,u,n,v);if(type!=='swing')sound(type)}
 function say(t){flashText=t;until=performance.now()+1600}
 const short=id=>id===ranulf.stats.id?ranulf.name:({marrow:'Marrow',maribel:'Maribel',cinderpocket:'Cinder',willow:'Willow',ossuar:'Ossuar'})[id]||units[id]?.name.split(/,| le | l’/)[0];
@@ -1746,7 +1748,7 @@ function start(){
  const next=launch(p,mission,civil());p=next;s=begin(p.run);persist()
  }
  mission=p.run.mission;
- mode='fight';paused=false;sel=null;hover=-1;input.axis=0;lastSave=s.time;carry=0;hitStop=0;prev='';until=0;app.scrollTop=0;
+ mode='fight';paused=false;sel=null;hover=-1;input.axis=0;lastSave=s.time;carry=0;hitStop=0;relance=0;prev='';until=0;app.scrollTop=0;
  app.innerHTML=`<section id="fight"><div class="hud">${button('pause','Ⅱ')}<div class="hp">Alliés <small id="ours"></small><div class="meter"><i id="ally"></i></div></div><div id="clock"></div><div class="hp bad">Ennemis <small id="theirs"></small><div class="meter"><i id="enemy"></i></div></div>${button('zoom','＋')}</div>
  <div id="field"><canvas id="battle"></canvas><div class="aside"><div class="eyebrow">Mission 01</div><h3>Le Sentier des Maraudeurs</h3><p>Détruis le Totem rouge.</p><p>Garde plus de 80 % de vie<br><strong>+25 ◆</strong></p><p>Gagne en moins de 40 s<br><strong>+25 ◆</strong></p><small>Tiens un des trois relais 2,4 s pour y envoyer tes renforts.</small></div><div class="aside right" id="tips"></div></div>
  <div id="tray"><div id="manaLine"><span id="value"></span><div class="meter"><i id="mp"></i></div><span id="future"></span></div><div id="msg" role="status"></div><div class="deck"></div></div><div id="cover"></div></section>`;
@@ -1816,7 +1818,7 @@ function hud(){
  if(controlled){
  const can=board.gates.flat().some(([k,d])=>k===h.k&&Math.abs(d-h.pos)<39);
  for(const b of document.querySelectorAll('[data-skill]')){
- const k=b.dataset.skill;b.classList.toggle('held',k==='block'&&h.block);b.disabled=(k==='gate'&&!can)||(['q','e','r'].includes(k)&&h[k]>0);
+ const k=b.dataset.skill;b.classList.toggle('held',k==='block'&&!!h.block);b.disabled=(k==='gate'&&!can)||(['q','e','r'].includes(k)&&h[k]>0);
  b.querySelector('small').textContent=k==='gate'?(can?'Ouvert':'Loin'):h[k]>0?Math.ceil(h[k])+'s':''
  }
  }else{
@@ -1850,7 +1852,7 @@ function hud(){
  if(mission!=='m1'&&controlled&&s.troops.some(v=>v.red&&v.wind>0&&v.target===h.uid))text='⚠ Impact imminent · parade !';
  if(controlled&&h.riposte)text='Riposte prête · '+(input.mobile?'relâche la garde':'frappe avec J');
  if(!controlled&&danger&&sel===null)text=(s.escort?'Convoi menacé · ':'Totem menacé · renforce la voie ')+board.names[s.troops.find(q=>q.red&&q.pos<92).k];
- if(view.trois){M1_UI.maj(s,p.run,missions.m1,p.feats,view);M1_UI.front?.(s,sel,board);if(view.attente)text='En attente de mana · '+short(view.attente.id)+' → '+board.names[view.attente.k];else if(!controlled&&sel!==null&&sel<4)text=M1_UI.info(units[s.deck[sel]],short(s.deck[sel]))}
+ if(view.trois){M1_UI.maj(s,p.run,missions.m1,p.feats,view);M1_UI.front?.(s,sel,board,p.run,waveTime);M1_UI.fiche?.(s,sel,p.run,p.equipped,seals,short,view);if(view.attente)text='En attente de mana · '+short(view.attente.id)+' → '+board.names[view.attente.k];else if(!controlled&&sel!==null&&sel<4)text=short(s.deck[sel])+' · '+(s.mana<p.run.active[s.deck[sel]].cost?'choisis une voie, départ à '+p.run.active[s.deck[sel]].cost+' mana':view.paysage()&&!input.mobile?'touche une voie ou ↑ → ↓':'touche une voie')}
  if(mission==='m1'&&controlled)text=m1Defense(s,h,input.mobile)||text;
  if(mission==='m1'&&controlled&&!text.startsWith('Gardien')&&postRange(h)<9&&s.posts&&!h.riposte&&!text.startsWith('⚠')){
  const post=s.posts[h.k];
@@ -1881,29 +1883,40 @@ function queued(){
 }
 function ability(k){
  if(!s||paused)return;
+ if(k!=='release')relance=0;
  if(k==='leave'){toggle(s);view.pan=0;if(s.mission==='m1')input.axis=0}
+ else if(k==='attack'&&s.mission==='m1'){if(!technique(s,k,event)&&s.control&&!heroOf(s)?.block)relance=.2}
  else if(!technique(s,k,event)&&['q','e','r','gate'].includes(k))say(k==='r'?'Approche un allié':k==='gate'?'Rejoins un losange doré':'Ennemi hors de portée');
  hud()
 }
 function finish(abandon=false){
  const r=p.run,won=s.end==='won';
- const prevLevel=rank(p),stars=view.trois&&!abandon?M1_UI.bilan(won,s.time,s.hp[0]/260,missions.m1):'';
+ const prevLevel=rank(p),chrono=s.time,vie=s.hp[0]/260;
  view.son?.musique(false);
  p=closeRun(p,s,abandon);
  if(!won&&!abandon)save.defeats++;
  s=null;mode='end';const ok=persist();sound(won?'win':'lose');const a=p.latest;
- const m=missions[r.mission];
+ const m=missions[r.mission],stars=view.trois&&!abandon?M1_UI.bilan(won,chrono,vie,missions.m1,a):'';
  const changes=Object.entries(a.training).map(([k,n])=>{
  const v=p.training[k],lv=level(v);return '<span>'+short(k)+' +'+n+' XP · '+(level(v-n)<lv?'↑ ':'')+'Niv. '+lv+'</span>'}).join('');
- $('#cover').innerHTML=`<article class="dialog panel summary"><div class="eyebrow">${chapterTitles[r.mission]} · ${a.seconds.toFixed(1)} s</div><h2>${abandon?'Retraite':won?mission==='m4'?'Convoi arrivé !':'Victoire !':mission==='m4'?'Convoi perdu':'Totem tombé'}</h2>${stars}
+ const releve=view.trois&&!abandon?M1_UI.releve({
+ lignes:Object.entries(a.training).map(([id,n])=>{const xp=p.training[id],niv=level(xp);return {id,nom:short(id),gain:n,xp,niv,monte:level(xp-n)<niv,bas:threshold(niv),haut:threshold(niv+1)}}),
+ rang:{nom:ranks.rankNames[rank(p)],xp:p.xp,bas:ranks.xpThresholdsCumulative[rank(p)-1],haut:ranks.xpThresholdsCumulative[rank(p)]},
+ primes:passes(p).filter(t=>t.id.startsWith('s')&&t.open&&!p.claimed.includes(t.id)).length,
+ or:p.gold,eclats:p.shards,
+ sceau:Object.values(Object.fromEntries(Object.entries(seals).filter(([k])=>!p.forge.includes(k)))).sort((x,y)=>x.cost-y.cost)[0],
+ recrue:Object.keys(units).filter(k=>!owns(p,k)).map(k=>({nom:short(k),cost:price(k)})).sort((x,y)=>x.cost-y.cost)[0],
+ lien:/^https?:$/.test(location.protocol)
+ },view):'';
+ $('#cover').innerHTML=`<article class="dialog panel summary ${releve?'m1bilan':''}"><div class="eyebrow">${chapterTitles[r.mission]} · ${a.seconds.toFixed(1)} s</div><h2>${abandon?'Retraite':won?mission==='m4'?'Convoi arrivé !':'Victoire !':mission==='m4'?'Convoi perdu':'Totem tombé'}</h2>${stars}
  ${abandon?'<p>Aucun gain ni progression de quête.</p>':`<div class="reward">+${a.shards} ◆　+${a.gold} Or</div>
  <strong>+${a.xp} XP · ${rank(p)>prevLevel?'↑ ':''}${ranks.rankNames[rank(p)-1]} · ${p.xp} XP</strong>
- <small>${a.first?'Première victoire · +'+m.baseShardReward+' ◆':won?'Rejeu · première prime déjà obtenue':'Entraînement conservé'} · ${a.kills} élim. · ${a.lost} perte(s)</small>
- ${m.feats.filter(f=>a.fresh.includes(f.label)).map(f=>'<div>★ '+(f.check==='hpAbove'?'Totem au-dessus de '+Math.round(100*f.val)+' %':f.label)+' · +'+f.reward+' ◆</div>').join('')}
+ <small>${releve&&a.first?'Première victoire':a.first?'Première victoire · +'+m.baseShardReward+' ◆':won?'Rejeu · première prime déjà obtenue':'Entraînement conservé'} · ${a.kills} élim. · ${a.lost} perte(s)</small>
+ ${releve?'':m.feats.filter(f=>a.fresh.includes(f.label)).map(f=>'<div>★ '+(f.check==='hpAbove'?'Totem au-dessus de '+Math.round(100*f.val)+' %':f.label)+' · +'+f.reward+' ◆</div>').join('')}
  ${daily(r.iso).filter(q=>a.quests.includes(q.id)).map(q=>'<small>'+q.label+' · +'+q.reward+' Or</small>').join('')}
  ${mission==='m4'?'<small>'+a.posts+'/3 carrefours · '+Math.ceil(a.health)+' PV restants</small>':''}
  ${won&&mission==='m3'?'<small>'+(a.bonus?'✓ Objectif bonus réussi · moins de 70 s':'Objectif bonus dépassé · victoire conservée')+'</small>':''}
- <div class="changes">${changes}</div>`}
+ ${releve||'<div class="changes">'+changes+'</div>'}`}
  ${ok?button('play','Rejouer · '+(p.wins[mission]?'+8':'+25')+' XP si victoire','primary')+destinations()+'<div class="row">'+button('team','Collection')+button('home','Accueil')+'</div>'+portal():button('retrySave','Réessayer la sauvegarde')}</article>`;
  if(view.trois)$('#cover .primary')?.focus({preventScroll:true})
 }
@@ -1961,6 +1974,7 @@ app.addEventListener('pointerdown',e=>{
  if(e.target.id==='battle'){e.preventDefault();holding={id:e.pointerId,from:'ground',y:along(e),pan:view.pan}}
 });
 addEventListener('pointermove',e=>{
+ if(mode==='fight'&&view.trois&&holding===null&&sel===null&&e.pointerType==='mouse'&&!s.control&&e.target.id==='battle'){const b=e.target.getBoundingClientRect();view.examiner(s,e.clientX-b.left,e.clientY-b.top,.6);return}
  if(mode==='fight'&&view.trois&&holding===null&&sel!==null&&e.pointerType==='mouse'&&!s.control){hover=e.target.id==='battle'?near(e):-1;return}
  if(mode!=='fight'||holding?.id!==e.pointerId)return;
  if(holding.from==='ground'&&view.zoom>1&&Math.abs(along(e)-holding.y)>8){holding.drag=true;view.pan=Math.max(-1,Math.min(1,holding.pan+(along(e)-holding.y)/(view.trois?320:120)))}
@@ -1971,7 +1985,9 @@ function lift(e){
  if(holding===e.pointerId){if(mode==='fight')ability('release');holding=null;return}
  if(holding.id!==e.pointerId)return;
  const h=holding;holding=null;hover=-1;
- if(mode==='fight'&&!paused&&e.type==='pointerup'&&!h.drag){const k=near(e);if(k>=0)drop(k)}
+ if(mode==='fight'&&!paused&&e.type==='pointerup'&&!h.drag){const k=near(e);
+ if(view.trois&&sel===null&&h.from==='ground'&&!s.control){const b=$('#battle').getBoundingClientRect();if(view.examiner(s,e.clientX-b.left,e.clientY-b.top,3.5)){hud();return}}
+ if(k>=0)drop(k)}
 }
 addEventListener('lostpointercapture',e=>{
  if(mode==='fight'&&s?.mission==='m1'&&holding===e.pointerId)lift(e)
@@ -2007,7 +2023,10 @@ function loop(now){
  requestAnimationFrame(loop);const dt=Math.min(.12,(now-last)/1000);last=now;
  if(mode==='home'){if(now-lastHud>33){welcome($('#land'),now/1000);lastHud=now}return}
  if(mode!=='fight'||paused)return;
- if(hitStop>0)hitStop=Math.max(0,hitStop-dt);else carry+=dt;while(carry>=1/60&&!hitStop){tick(s,p.run,1/60,input,event);carry-=1/60}
+ if(hitStop>0)hitStop=Math.max(0,hitStop-dt);else carry+=dt;while(carry>=1/60&&!hitStop){
+ tick(s,p.run,1/60,input,event);carry-=1/60;
+ if(relance>0){relance-=1/60;if(!s.control||s.end||technique(s,'attack',event))relance=0}
+ }
  if(view.perdu){start();return}
  if(view.trois)queued();
  if(s.end&&(!view.trois||view.fin(s.end==='won'?1:0)>1.75)){finish();return}

@@ -1,3 +1,14 @@
+# Claude — Brawls M1, lot qualité (31 décembre 2026)
+
+Base : f7182bab (main, #624). Branche : `claude/brawls-m1-qualite`. Aucun push sur main.
+
+Périmètre : `public/outbinched/brawls/m1/{interface.js,m1.css,sentier.js,LISEZ-MOI.md}` et, dans `play.html`, les fonctions d'affichage et de commande `event`, `ability`, `hud`, `finish`, `lift`, `loop`.
+Non modifiés : règles, chiffres, vagues, économie, M2 à M4, menus, cockpit, format de sauvegarde. Sans rapport avec la PR #620.
+
+Statut : PR brouillon ouverte, vérification et publication par l'intégrateur.
+
+---
+
 # Claude : Brawls, M1 en relief (31 décembre 2026)
 
 Base : `86ee9e23`, branche `claude/brawls-m1-excellence`.
