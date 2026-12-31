@@ -60,6 +60,12 @@ const gainsUnites=d=>Object.entries(d?.training||{}).filter(([id,x])=>(Object.ha
 const objetBilan=d=>['xp','gold','shards'].every(k=>Number.isFinite(d[k]))&&/^m[1-4]$/.test(d.mission);
 const gains=d=>`<span class="ec">+${nb(d.shards,1)} ${icone('eclat')}</span><span class="or">+${nb(d.gold)} ${icone('or')}</span><span>+${nb(d.xp)} XP</span>`;
 
+function recitSentier(gagne){
+ return gagne
+  ? 'La route est libre. Les guildes rejouent la bataille pour s’entraîner et gagner de l’XP.'
+  : 'Les maraudeurs barrent la route marchande. Leurs pas battent la mesure. Un peu trop bien pour des pillards.'
+}
+
 // Briefing M1 : les objectifs et récompenses viennent du même contrat que l'atlas.
 function preparer(){
  const p=profil.p;
@@ -67,12 +73,12 @@ function preparer(){
  const m=MISSIONS[0],r=REGLES[0],v=victoires(p,1),s=stats(p,CHEF.id),f=faits(p,1);
  const reste=(v?0:r.prime)+f.reduce((total,x)=>total+(x.acquis?0:x.reward),0);
  const ligne=id=>`<button class="carte-main" data-unite="${id}">${socle(id)}<b>${ech(court(id))}</b><small>${unites[id].cost} mana</small></button>`;
- vue.innerHTML=`<div class="titre"><div><h3>Campagne · Mission 01</h3><h1>${ech(m.titre)}</h1></div><a class="bouton" href="#campagne/1">‹ Carte</a></div>
+ vue.innerHTML=`<div class="titre"><div><h3>${v?'Entraînement':'Campagne'} · Mission 01</h3><h1>${ech(m.titre)}</h1></div><a class="bouton" href="#campagne/1">‹ Carte</a></div>
  ${avisProfil()}<section class="preparation">
  <article class="cadre briefing">
  <div class="panorama" style="background-image:url(${decor('route')})"><span>Route marchande</span>${figurine(CHEF.id)}</div>
  <h2>${libelleBut(1)}</h2>
- <p>${ech(m.texte)}</p>
+ <p>${recitSentier(v)}</p>
  ${!profil.bataille?'<p class="note"><b>Sceau du Totem</b> Tant qu’un gardien ennemi est en vie, le Totem ne subit aucun dégât.</p>':''}
  ${!v&&!profil.bataille?'<p class="conseil"><b>Premier geste</b> Touche une figurine, puis la voie centrale. Le chiffre violet indique son coût en mana. La première carte de réserve rejoint ta main.</p>':''}
  ${profil.bataille?enJeu('#m'+profil.bataille.mission,'Reprendre la mission '+nn(profil.bataille.mission),'rouge'):enJeu('#m1',v?'Rejouer le Sentier':'Partir en bataille','rouge')}
@@ -115,7 +121,7 @@ function choisirMission(n,centrer){
  const voisines=MISSIONS.filter(x=>x.loc===m.loc&&x.n!==n);
  $('#ordre').innerHTML=`${n===1&&p&&!profil.bataille?'<a class="bouton vers-brief" href="#preparer">Préparer la mission ›</a>':''}<div class="vignette ${m.jouable?'':'fermee'}" style="background-image:url(${decor(m.loc)})"><span>${ech(l.nom)}</span></div>
  <h2>${ech(m.titre)}</h2><p class="etiquettes"><i>Mission ${nn(n)}</i><i>${m.genre}</i><i class="${m.jouable?'vert':''}">${m.jouable?(v?'Gagnée':'Jouable'):'À venir'}</i></p>
- ${m.jouable?`<p>${m.texte}</p><p class="but">${libelleBut(n)}</p>
+ ${m.jouable?`<p>${n===1?recitSentier(v):m.texte}</p><p class="but">${libelleBut(n)}</p>
  <ul class="primes"><li class="${v?'acquis':''}"><span>Première victoire</span><b class="ec">${r.prime} ${icone('eclat')}</b></li>${(p?faits(p,n):r.faits).map(f=>`<li class="${f.acquis?'acquis':''}"><span>${libelleFait(f)}</span><b class="ec">${f.reward} ${icone('eclat')}</b></li>`).join('')}</ul>
  ${autre?`<p class="note">Une bataille est en cours en mission ${nn(profil.bataille.mission)}. Termine-la d’abord.</p>${enJeu('#m'+profil.bataille.mission,'Reprendre la bataille','rouge')}`:enJeu('#m'+n,profil.bataille?'Reprendre la bataille':v?'Rejouer':'Partir en bataille','rouge')}`:'<p>Cette mission n’existe pas encore dans le jeu.</p>'}
  ${voisines.map(x=>`<button class="bouton discret" data-mission="${x.n}">Même lieu : ${ech(x.titre)}</button>`).join('')}`;
