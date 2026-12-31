@@ -973,6 +973,10 @@ body[data-cockpit-intro=true] #cockpitViewStatus{margin-top:10px}
 <section class="panel compact-day" id="compactDay" aria-labelledby="compactDayTitle">
  <div class="compact-day-head"><div><p class="compact-kicker">BIG CTHU · AUJOURD’HUI</p><h1 id="compactDayTitle" tabindex="-1">L’essentiel de ta journée</h1></div><time id="compactDayDate"></time></div>
  <section id="dailyWeather" class="daily-weather" aria-label="Météo du jour"><div class="daily-weather-row"><span class="compact-label">🌤 Météo</span><strong id="dailyWeatherValue" aria-live="polite">À activer</strong><button class="tag" id="dailyWeatherToggle" type="button" aria-expanded="false">Ville</button></div><p id="dailyWeatherDetail" class="muted">Météo locale facultative · aucune géolocalisation.</p><details id="dailyWeatherSettings"><summary>Réglages météo</summary><p>Choisis une commune. Une recherche de ville et ses coordonnées publiques sont transmises à Open-Meteo avec ton accord ; aucune adresse ni position GPS.</p><label for="dailyWeatherCity">Commune</label><div class="daily-weather-form"><input id="dailyWeatherCity" maxlength="60" autocomplete="off" placeholder="Ex. Saint-Denis-en-Bugey" value="Saint-Denis-en-Bugey"><button id="dailyWeatherSearch" class="tag" type="button">Chercher</button></div><div id="dailyWeatherResults"></div><button id="dailyWeatherOff" class="tag" type="button" hidden>Désactiver la météo</button><button id="dailyWeatherRefresh" class="tag" type="button" hidden>Actualiser</button></details><small id="dailyWeatherCredit" hidden>Prévisions : <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> (CC BY 4.0 · usage personnel)</small></section><a id="compactCollectes" class="compact-stat compact-waste" href="./maison.html#collectes"><span class="compact-label">♻ Poubelles · prochaines collectes</span><strong id="compactCollecteCount">Lecture…</strong><small id="compactCollecteNext"></small></a><p class="daily-wisdom" id="dailyWisdom" aria-label="Pensée du jour"></p>
+ <a class="compact-stat compact-stat-wide" hidden id="shoppingPinCard" href="./kitchen.html#courses" style="margin-bottom:7px">
+  <strong>🛒 Mes courses</strong><span class="compact-label">Ouvrir ›</span>
+  <small aria-live="polite"></small>
+ </a>
  <div class="compact-day-grid" aria-live="polite">
   <a id="compactAgenda" class="compact-stat" href="./agenda.html"><span class="compact-label">📅 Agenda local</span><strong id="compactAgendaCount">Lecture…</strong><small id="compactAgendaNext"></small></a>
   <a id="compactPriority" class="compact-stat" href="#priorities"><span class="compact-label">☑ To-do locale</span><strong id="compactPriorityCount">Lecture…</strong><small id="compactPriorityNext"></small></a>
@@ -1173,6 +1177,7 @@ body[data-cockpit-intro=true] #cockpitViewStatus{margin-top:10px}
  <footer class="container"><p>Les modules locaux restent sur cet appareil. La To-do et le Suivi en direct sont des espaces privés séparés. Tournée conserve son coffre distinct. Photographie des montagnes : Fabrizio Lunardi / Unsplash. <a href="./installation-iphone.html">Guide iPhone et sauvegardes</a>.</p></footer>
 
 </div>
+<script defer src="./shopping-pin.js"></script>
 <script>
 
 (function(){'use strict';
@@ -1459,12 +1464,16 @@ window.addEventListener('pageshow',refreshFavoriteStorage);
 // Local continuation only: no workout or recipe is generated in the cockpit.
 const dailyKeys={shop:'big-cthu-kitchen-shopping-v1',cook:'big-cthu-kitchen-cook-v1',rhythm:'big-cthu-spartiate-rythme-v1'};
 function dailyRead(key,storage=localStorage){try{const raw=storage.getItem(key);return raw===null?{status:'absent'}:{status:'ok',value:JSON.parse(raw)}}catch{return {status:'blocked'}}}
+function dailyShopping(storage){
+  const shop=dailyRead(dailyKeys.shop,storage),groups=new Set(['Sans préférence','Supermarché','Marché','Produits frais','Épicerie','Boucher','Fromager','La Vie Claire · frais','La Vie Claire · épicerie','Poissonnerie']);
+  const valid=shop.status==='ok'&&Array.isArray(shop.value)&&shop.value.length<=500&&shop.value.every(x=>x&&typeof x.id==='string'&&x.id.length<=100&&typeof x.name==='string'&&x.name.trim()&&x.name.length<=120&&groups.has(x.group)&&typeof x.done==='boolean')&&new Set(shop.value.map(x=>x.id)).size===shop.value.length;
+  return {shop,valid,items:valid?shop.value.filter(x=>!x.done):[]};
+}
 function dailyResumeCards(ids,storage=localStorage){
  const result=[];
  if(ids.includes('kitchen')){
-  const shop=dailyRead(dailyKeys.shop,storage),cook=dailyRead(dailyKeys.cook,storage),groups=new Set(['Sans préférence','Supermarché','Marché','Produits frais','Épicerie','Boucher','Fromager','La Vie Claire · frais','La Vie Claire · épicerie','Poissonnerie']);
-  const valid=shop.status==='ok'&&Array.isArray(shop.value)&&shop.value.length<=500&&shop.value.every(x=>x&&typeof x.id==='string'&&x.id.length<=100&&typeof x.name==='string'&&x.name.trim()&&x.name.length<=120&&groups.has(x.group)&&typeof x.done==='boolean')&&new Set(shop.value.map(x=>x.id)).size===shop.value.length;
-  const remaining=valid?shop.value.filter(x=>!x.done).length:0;
+  const {shop,valid,items}=dailyShopping(storage),cook=dailyRead(dailyKeys.cook,storage);
+  const remaining=items.length;
   result.push({title:'Mes courses',detail:shop.status==='absent'?'Créer ma vraie liste':!valid?'Liste à vérifier dans Kitchen':remaining?remaining+' article'+(remaining===1?'':'s')+' à acheter':shop.value.length?'Tous les articles sont cochés':'Liste vide · ajouter un article',cta:shop.status==='absent'?'Commencer':remaining?'Reprendre mes courses':'Ouvrir les courses',href:'./kitchen.html#courses'});
   if(cook.status==='blocked'||cook.status==='ok'&&cook.value!==null){
    const v=cook.value,shape=cook.status==='ok'&&v&&typeof v.id==='string'&&v.id.length<=120&&Number.isInteger(v.step)&&v.step>=0&&v.step<=100&&Number.isInteger(v.portions)&&v.portions>=1&&v.portions<=6&&Array.isArray(v.checked)&&v.checked.length<=100&&v.checked.every(x=>typeof x==='boolean');
@@ -1480,6 +1489,7 @@ function dailyResumeCards(ids,storage=localStorage){
 }
 function renderDailyResume(){const host=$('#dailyResume');if(!host)return;host.replaceChildren();const cards=favoriteSnapshot.known?dailyResumeCards(visibleFavorites(favoriteIds)):[];host.hidden=!cards.length;for(const item of cards){const card=document.createElement('a');card.href=item.href;card.className='daily-resume-card';const title=document.createElement('strong');title.textContent=item.title;const detail=document.createElement('small');detail.textContent=item.detail;const cta=document.createElement('span');cta.textContent=item.cta+' →';card.append(title,detail,cta);host.append(card)}}
 window.addEventListener('storage',e=>{if(e.key===null||Object.values(dailyKeys).includes(e.key))renderDailyResume()});
+document.addEventListener('DOMContentLoaded', () => window.initShoppingPin?.(dailyKeys.shop, dailyShopping));
 function renderFavorites(){
  updateTentacles();
  const root=$('#favoriteLinks'), removals=$('#favoriteRemovals');
