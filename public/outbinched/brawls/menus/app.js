@@ -236,10 +236,12 @@ function fiche(id){
 }
 const histoire=id=>{const[,t,q]=HISTOIRES[id];return `<section class="histoire"><h3>Histoire</h3><p>${ech(t)}</p><blockquote>${ech(q)}</blockquote></section>`};
 const large=()=>matchMedia('(min-width:900px)').matches;
-function montrer(html){feuille.innerHTML=`<button class="fermer" data-fermer aria-label="Fermer">✕</button>${html}`;if(!feuille.open)feuille.showModal();feuille.scrollTop=0}
+function montrer(html,id){
+ feuille.setAttribute('aria-label','Fiche de '+nomDe(id));
+ feuille.innerHTML=`<button class="fermer" data-fermer aria-label="Fermer">✕</button>${html}`;if(!feuille.open)feuille.showModal();feuille.scrollTop=0}
 function ouvrirFiche(id){
  if(id!==CHEF.id)etat.unite=id;for(const b of vue.querySelectorAll('[data-unite]'))b.setAttribute('aria-pressed',b.dataset.unite===id);
- if(etat.route==='collection'&&large()){$('#fiche').innerHTML=fiche(id);$('#fiche').scrollTop=0;$('#annonce').textContent=nomDe(id)}else montrer(id===CHEF.id?ficheChef():fiche(id))
+ if(etat.route==='collection'&&large()){$('#fiche').innerHTML=fiche(id);$('#fiche').scrollTop=0;$('#annonce').textContent=nomDe(id)}else montrer(id===CHEF.id?ficheChef():fiche(id),id)
 }
 function ficheChef(){
  const p=profil.p,s=p?stats(p,CHEF.id):{...CHEF},allies=p?p.army.ids.filter(i=>unites[i].race===CHEF.race):[];
@@ -323,6 +325,7 @@ function essaiForge(p,id){
   if(cible){
    cible.dataset.cible=id;
    cible.textContent=porte?'Voir le retrait gratuit ›':acquis?'Équiper gratuitement ›':'Voir l’achat · '+nb(e.cost)+' or ›';
+   cible.setAttribute('aria-label',cible.textContent+' · '+e.name+' · '+nomDe(id));
   }
  }
  $('#actuel').textContent='Niv. '+avant.level+' · '+(actif?emblemes[actif].name:'Aucun emblème');
@@ -444,7 +447,13 @@ document.addEventListener('click',e=>{
   const panneau=repere.closest('.fiche,dialog');
   panneau.querySelectorAll('[data-partie]').forEach(b=>b.setAttribute('aria-pressed',b===repere));
   panneau.querySelectorAll('[data-volet]').forEach(zone=>zone.hidden=zone.dataset.volet!==repere.dataset.partie);
-  if(panneau===feuille||panneau.id==='fiche')panneau.scrollTop=0;
+  // Garder l’onglet et le début du texte au-dessus des actions, même en paysage.
+  if(panneau===feuille||panneau.id==='fiche'){
+   const bas=panneau.querySelector('.choix-fiche')?.getBoundingClientRect().top??Infinity;
+   const haut=panneau.getBoundingClientRect().top;
+   const y=repere.getBoundingClientRect();
+   if(y.bottom+70>bas||y.top<haut+54)panneau.scrollTop+=y.top-haut-60;
+  }
   return
  }
  const lien=e.target.closest('[data-gestion]');
@@ -455,8 +464,18 @@ document.addEventListener('click',e=>{
   gestion(lien,()=>{
    relire();
    if(retour&&etat.route==='collection'&&!listeUnites().some(u=>u.id===retour))effacerFiltres();
-   if(retour)ouvrirFiche(retour);
-   scrollTo({top:y,behavior:'instant'})
+   // relire() reconstruit la vue. Rétablir le déclencheur avant showModal
+   // pour que la fermeture native rende le focus à la bonne figurine.
+   scrollTo({top:y,behavior:'instant'});
+   if(retour){
+    const source=[...vue.querySelectorAll('[data-unite]')].find(b=>b.dataset.unite===retour);
+    (source||vue).focus({preventScroll:true});
+    ouvrirFiche(retour);
+   }else{
+    const action=[...vue.querySelectorAll('[data-gestion]')].find(b=>
+     ['gestion','cible','sceau'].every(k=>b.dataset[k]===lien.dataset[k]));
+    (action||vue).focus({preventScroll:true});
+   }
   });
   return
  }
@@ -464,14 +483,20 @@ document.addEventListener('click',e=>{
  if(!b){if(e.target===feuille)feuille.close();return}
  const d=b.dataset;
  if('fermer'in d)feuille.close();
- else if(d.unite)ouvrirFiche(d.unite);
+ else if(d.unite){
+  ouvrirFiche(d.unite);
+  if(e.detail===0&&b.matches('.piece')&&!feuille.open)$('#fiche [data-partie]')?.focus()
+ }
  else if(d.mission)choisirMission(+d.mission);
  else if(d.lieu){const ms=MISSIONS.filter(m=>m.loc===d.lieu),i=ms.findIndex(m=>m.n===etat.mission);choisirMission(ms[(i+1)%ms.length].n)}
- else if(d.equipe){etat.equipe=+d.equipe;const y=scrollY;armees();scrollTo({top:large()?y:0,behavior:'instant'});vue.querySelector(`[data-equipe="${d.equipe}"]`)?.focus({preventScroll:true})}
+ else if(d.equipe){etat.equipe=+d.equipe;const y=scrollY;armees();scrollTo({top:large()?y:0,behavior:'instant'});(large()?vue.querySelector(`[data-equipe="${d.equipe}"]`):vue.querySelector('.ordres a'))?.focus({preventScroll:true})}
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='cherche')etat.filtre.texte=t.value;else if(t.dataset.f)etat.filtre[t.dataset.f]=t.type==='checkbox'?t.checked:t.value;else return;etagere()});
 // Flèches du clavier dans les grilles.
 document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!feuille.open&&document.activeElement?.closest('#fiche')){
+  vue.querySelector('.piece[aria-pressed=true]')?.focus();return
+ }
  const g=document.activeElement?.closest?.('.etagere,.rail,.presets,.terrain');if(!g||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
  const l=[...g.querySelectorAll('button')],i=l.indexOf(document.activeElement);if(i<0)return;
  const y=l[0].offsetTop,col=Math.max(1,l.findIndex(x=>x.offsetTop!==y));
