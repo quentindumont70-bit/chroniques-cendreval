@@ -1972,7 +1972,11 @@ app.addEventListener('pointerdown',e=>{
  }
  if(holding!==null||s.control)return;
  if(b?.dataset.front!=null&&sel!==null){e.preventDefault();drop(+b.dataset.front);return}
- if(b?.dataset.index!=null){e.preventDefault();pickFigurine(+b.dataset.index);if(!s.control)holding={id:e.pointerId,from:'hand'};return}
+ if(b?.dataset.index!=null){
+  e.preventDefault();
+  // Choisir une carte redessine la main : le bouton touché disparaît et, dans l'iframe du cockpit, son pointerup avec lui.
+  if(e.isTrusted&&e.pointerType!=='mouse')b.parentElement.setPointerCapture(e.pointerId);
+  pickFigurine(+b.dataset.index);if(!s.control)holding={id:e.pointerId,from:'hand'};return}
  if(e.target.id==='battle'){e.preventDefault();holding={id:e.pointerId,from:'ground',y:along(e),pan:view.pan}}
 });
 addEventListener('pointermove',e=>{
