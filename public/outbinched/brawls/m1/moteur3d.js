@@ -1,0 +1,107 @@
+// Rendu WebGL2 du Sentier (M1) : primitives instanciées, ombre portée, basse définition puis agrandi. Aucune dépendance.
+(() => { 'use strict';
+const VS = `#version 300 es
+layout(location=0) in vec3 p; layout(location=1) in vec3 n;
+layout(location=2) in vec4 a; layout(location=3) in vec4 b; layout(location=4) in vec4 c; layout(location=5) in vec4 k;
+uniform mat4 uVP, uOmbre; uniform float uT; out vec3 vN, vW; out vec4 vK, vO;
+void main(){ vec4 q=vec4(p,1.); vec3 w=vec3(dot(a,q),dot(b,q),dot(c,q)); if(k.a<0.){ float g=(p.y+.5)*-k.a; w.x+=sin(uT*1.3+w.x*.5+w.z*.3)*g; w.z+=cos(uT*1.05+w.z*.6)*g*.6; } vW=w; mat3 M=mat3(a.xyz,b.xyz,c.xyz);
+ vec3 s=vec3(dot(vec3(a.x,b.x,c.x),vec3(a.x,b.x,c.x)),dot(vec3(a.y,b.y,c.y),vec3(a.y,b.y,c.y)),dot(vec3(a.z,b.z,c.z),vec3(a.z,b.z,c.z)));
+ vN=(n/max(s,1e-6))*M; vK=k; vO=uOmbre*vec4(w,1.); gl_Position=uVP*vec4(w,1.); }`;
+const VT = `#version 300 es
+layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec4 k;
+uniform mat4 uVP, uOmbre; out vec3 vN, vW; out vec4 vK, vO;
+void main(){ vN=n; vW=p; vK=vec4(k.rgb,k.a); vO=uOmbre*vec4(p,1.); gl_Position=uVP*vec4(p,1.); }`;
+const FS = `#version 300 es
+precision highp float; precision highp sampler2DShadow;
+in vec3 vN, vW; in vec4 vK, vO; layout(location=0) out vec4 o;
+uniform vec3 uSol, uSolC, uCielC, uBrumeC, uOeil; uniform vec2 uBrume; uniform float uT, uSolTex, uTension; uniform sampler2DShadow uCarte;
+float h2(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
+void main(){ vec3 N=normalize(vN); vec3 c=vK.rgb; float e=max(vK.a,0.);
+ if(e>1.5){ float bord=c.r, f=e-2.; vec2 g=floor(vW.xz*6.)/6.; float co=sin(g.y*2.1+uT*2.6+sin(g.x*3.1+uT)*1.4)*.5+.5, n=h2(floor(vec2(g.x*2.,g.y*.7+uT*1.7)*3.));
+  c=mix(vec3(.05,.33,.46),vec3(.12,.62,.66),smoothstep(.0,.9,bord)); c+=vec3(.10,.2,.2)*step(.86,n)+.05*step(.72,co);
+  float ec=smoothstep(.62,.95,bord+.16*sin(uT*2.+g.x*4.+g.y*5.)); c=mix(c,vec3(.86,1.,.96),ec*.8+f*step(.35,n)*.8); e=.12+.3*f; }
+ if(uSolTex>.5){ vec2 g=floor(vW.xz*5.); float r=h2(g), r2=h2(floor(vW.xz*1.25)+7.); c*=.88+.16*r+.12*r2; if(r>.965) c*=1.22; }
+ float nl=dot(N,uSol); vec3 q=vO.xyz/vO.w*.5+.5; float s=1.;
+ if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.&&q.z<1.) s=texture(uCarte,vec3(q.xy,q.z-.0022-.0016*(1.-max(nl,0.))));
+ float d=h2(gl_FragCoord.xy)*.09; float l=smoothstep(-.06,.1,nl*s-.02)*.5+smoothstep(.34,.46,nl*s+d)*.32+smoothstep(.72,.82,nl*s+d)*.18;
+ vec3 amb=mix(uBrumeC*.55,uCielC,N.y*.5+.5);
+ vec3 L=c*(amb*.72+uSolC*l*(s*.55+.45)); float rim=pow(1.-max(dot(N,normalize(uOeil-vW)),0.),3.)*(1.-uSolTex); L+=uSolC*c*rim*.35*s; L=mix(L,c*1.35,clamp(e,0.,1.));
+ float dist=length(vW-uOeil); L=mix(L,uBrumeC,clamp((dist-uBrume.x)/(uBrume.y-uBrume.x),0.,.92)*(1.-e*.5));
+ L=mix(L,L*vec3(1.1,.93,.88),uTension*.6); o=vec4(L,e*.9); }`;
+const FO = `#version 300 es
+precision highp float; void main(){}`;
+const VQ = `#version 300 es
+out vec2 u; void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); u=p; gl_Position=vec4(p*2.-1.,0.,1.); }`;
+const FQ = `#version 300 es
+precision highp float; in vec2 u; out vec4 o; uniform sampler2D uC, uD; uniform vec2 uPx, uNF; uniform float uTension, uContour, uT;
+float z(vec2 p){ float d=texture(uD,p).r*2.-1.; return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-d*(uNF.y-uNF.x)); }
+void main(){ vec2 p=(floor(u/uPx)+.5)*uPx; vec4 t=texture(uC,p); vec3 c=t.rgb; float d=z(p);
+ float e=max(max(z(p+vec2(uPx.x,0.)),z(p-vec2(uPx.x,0.))),max(z(p+vec2(0.,uPx.y)),z(p-vec2(0.,uPx.y))))-d; // contour porté par l'objet de devant
+ float k=smoothstep(.012*d+.12,.03*d+.35,e)*uContour; vec3 g=vec3(0.);
+ for(int i=0;i<12;i++){ float a=float(i)*.5236, r=(i%2==0)?3.:6.5; vec4 q=texture(uC,p+vec2(cos(a),sin(a))*uPx*r); g+=q.rgb*q.a; }
+ c=mix(c,c*.22,k*(1.-t.a)); c+=g/12.*.62; vec2 v=u-.5; c*=1.-dot(v,v)*(.55+uTension*.35);
+ c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.1); o=vec4(pow(max(c,0.),vec3(.94)),1.); }`;
+
+const M4 = {
+  persp(f, a, n, r) { const t = 1 / Math.tan(f / 2); return [t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (r + n) / (n - r), -1, 0, 0, 2 * r * n / (n - r), 0]; },
+  ortho(w, h, n, f) { return [1 / w, 0, 0, 0, 0, 1 / h, 0, 0, 0, 0, -2 / (f - n), 0, 0, 0, -(f + n) / (f - n), 1]; },
+  vue(e, c, u = [0, 1, 0]) { let z = nor(sub(e, c)), x = nor(cro(u, z)), y = cro(z, x); return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, e), -dot(y, e), -dot(z, e), 1]; },
+  mul(a, b) { const o = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3]; return o; },
+  proj(m, x, y, z) { const w = m[3] * x + m[7] * y + m[11] * z + m[15]; return [(m[0] * x + m[4] * y + m[8] * z + m[12]) / w, (m[1] * x + m[5] * y + m[9] * z + m[13]) / w, w]; },
+};
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cro = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const nor = (a) => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+
+function formes() {
+  const tri = (V) => { const o = []; for (let i = 0; i < V.length; i += 3) { const n = nor(cro(sub(V[i + 1], V[i]), sub(V[i + 2], V[i]))); for (let k = 0; k < 3; k++) o.push(...V[i + k], ...n); } return new Float32Array(o); };
+  const quad = (a, b, c, d) => [a, b, c, a, c, d], h = 0.5;
+  const boite = [...quad([-h, -h, h], [h, -h, h], [h, h, h], [-h, h, h]), ...quad([h, -h, -h], [-h, -h, -h], [-h, h, -h], [h, h, -h]), ...quad([h, -h, h], [h, -h, -h], [h, h, -h], [h, h, h]), ...quad([-h, -h, -h], [-h, -h, h], [-h, h, h], [-h, h, -h]), ...quad([-h, h, h], [h, h, h], [h, h, -h], [-h, h, -h]), ...quad([-h, -h, -h], [h, -h, -h], [h, -h, h], [-h, -h, h])];
+  const tour = (n, r0, r1) => { const o = []; for (let i = 0; i < n; i++) { const a = i / n * 6.28318, b = (i + 1) / n * 6.28318, P = (t, r, y) => [Math.sin(t) * r, y, Math.cos(t) * r]; if (r1) o.push(...quad(P(a, r0, -h), P(b, r0, -h), P(b, r1, h), P(a, r1, h)), [0, h, 0], P(a, r1, h), P(b, r1, h)); else o.push(P(a, r0, -h), P(b, r0, -h), [0, h, 0]); o.push([0, -h, 0], P(b, r0, -h), P(a, r0, -h)); } return o; };
+  const boule = () => { const o = [], N = 7, K = 5, P = (i, j) => { const a = i / N * 6.28318, b = j / K * 3.14159; return [Math.sin(b) * Math.sin(a) * h, Math.cos(b) * h, Math.sin(b) * Math.cos(a) * h]; }; for (let j = 0; j < K; j++) for (let i = 0; i < N; i++) { const a = P(i, j), b = P(i, j + 1), c = P(i + 1, j + 1), d = P(i + 1, j); if (j > 0) o.push(a, b, d); if (j < K - 1) o.push(d, b, c); } return o; };
+  const anneau = () => { const o = [], n = 28; for (let i = 0; i < n; i++) { const P = (t, r) => [Math.sin(t) * r, 0, Math.cos(t) * r], a = i / n * 6.28318, b = (i + 1) / n * 6.28318; o.push(...quad(P(a, 0.44), P(a, 0.5), P(b, 0.5), P(b, 0.44))); } return o; };
+  return [boite, tour(8, h, h), tour(7, h, 0), boule(), anneau()].map(tri);
+}
+const BOITE = 0;
+const CYL = 1;
+const CONE = 2;
+const BOULE = 3;
+const ANNEAU = 4;
+
+class Lot { // tampon d'instances par forme
+  constructor() { this.d = [0, 1, 2, 3, 4].map(() => ({ a: new Float32Array(16 * 256), n: 0 })); }
+  vider() { this.d.forEach((x) => { x.n = 0; }); }
+  add(f, m, r, g, b, e) { const x = this.d[f]; if ((x.n + 1) * 16 > x.a.length) { const q = new Float32Array(x.a.length * 2); q.set(x.a); x.a = q; } const i = x.n * 16; x.a.set(m, i); x.a[i + 12] = r; x.a[i + 13] = g; x.a[i + 14] = b; x.a[i + 15] = e; x.n++; }
+}
+function creerGL(cv) {
+  const gl = cv.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' }); if (!gl) return null;
+  const prog = (v, f) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(o)); gl.attachShader(p, o); } gl.linkProgram(p); const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0; for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i).name; u[a] = gl.getUniformLocation(p, a); } return { p, u }; };
+  const P = { inst: prog(VS, FS), sol: prog(VT, FS), oi: prog(VS, FO), os: prog(VT, FO), fin: prog(VQ, FQ) }, F = formes().map((d) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); return { b, n: d.length / 6 }; });
+  const vaoInst = (geo, ib) => { const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, geo); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12); gl.bindBuffer(gl.ARRAY_BUFFER, ib); for (let i = 0; i < 4; i++) { gl.enableVertexAttribArray(2 + i); gl.vertexAttribPointer(2 + i, 4, gl.FLOAT, false, 64, i * 16); gl.vertexAttribDivisor(2 + i, 1); } gl.bindVertexArray(null); return v; };
+  const groupe = () => F.map((f) => { const b = gl.createBuffer(); return { b, v: vaoInst(f.b, b), n: 0, geo: f.n }; });
+  const envoyer = (G, lot, mode) => G.forEach((g, i) => { const d = lot.d[i]; g.n = d.n; if (d.n) { gl.bindBuffer(gl.ARRAY_BUFFER, g.b); gl.bufferData(gl.ARRAY_BUFFER, d.a.subarray(0, d.n * 16), mode); } });
+  const TO = 1536, to = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, to); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, TO, TO); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  const fo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, to, 0); gl.drawBuffers([gl.NONE]);
+  let bw = 0, bh = 0, fb, tc, td; const vide = gl.createVertexArray();
+  const cadre = (w, h) => { if (w === bw && h === bh) return; bw = w; bh = h; if (fb) { gl.deleteFramebuffer(fb); gl.deleteTexture(tc); gl.deleteTexture(td); } const T = (f) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, f, w, h); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); return t; }; tc = T(gl.RGBA8); td = T(gl.DEPTH_COMPONENT24); fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tc, 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, td, 0); };
+  let terrain = null; const fixe = groupe(), mobile = groupe();
+  return {
+    gl, perdu: () => gl.isContextLost(),
+    terrain(d) { if (terrain) gl.deleteBuffer(terrain.b); const b = gl.createBuffer(), v = terrain?.v || gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); [[0, 3, 0], [1, 3, 12], [2, 4, 24]].forEach(([i, n, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 40, o); }); gl.bindVertexArray(null); terrain = { b, v, n: d.length / 10 }; },
+    decor(lot) { envoyer(fixe, lot, gl.STATIC_DRAW); },
+    /** o = { lot, vp, oeil, near, far, amb, w, h, ombre:{centre, demi}, decor, tension, t } */
+    rendre(o) {
+      envoyer(mobile, o.lot, gl.DYNAMIC_DRAW); const A = o.amb, s = nor(A.sol), c = o.ombre.centre, d = o.ombre.demi, tex = d * 2 / TO, cx = Math.round(c[0] / tex / 4) * tex * 4, cz = Math.round(c[1] / tex / 4) * tex * 4;
+      const LV = M4.mul(M4.ortho(d, d, 1, 90), M4.vue([cx + s[0] * 45, s[1] * 45, cz + s[2] * 45], [cx, 0, cz])); const scene = o.decor !== false, G = scene ? [fixe, mobile] : [mobile];
+      const dessiner = (pi, ps, reg) => { if (scene && terrain) { gl.useProgram(ps.p); reg(ps.u, 1); gl.bindVertexArray(terrain.v); gl.drawArrays(gl.TRIANGLES, 0, terrain.n); } gl.useProgram(pi.p); reg(pi.u, 0); for (const g of G) for (const x of g) if (x.n) { gl.bindVertexArray(x.v); gl.drawArraysInstanced(gl.TRIANGLES, 0, x.geo, x.n); } };
+      gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.bindFramebuffer(gl.FRAMEBUFFER, fo); gl.viewport(0, 0, TO, TO); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); dessiner(P.oi, P.os, (u) => { gl.uniformMatrix4fv(u.uVP, false, LV); if (u.uT) gl.uniform1f(u.uT, o.t); }); gl.disable(gl.POLYGON_OFFSET_FILL);
+      cadre(o.w, o.h); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, o.w, o.h); gl.clearColor(...A.brume, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, to);
+      dessiner(P.inst, P.sol, (u, sol) => { gl.uniformMatrix4fv(u.uVP, false, o.vp); gl.uniformMatrix4fv(u.uOmbre, false, LV); gl.uniform3fv(u.uSol, s); gl.uniform3fv(u.uSolC, A.solC); gl.uniform3fv(u.uCielC, A.ciel); gl.uniform3fv(u.uBrumeC, A.brume); gl.uniform3fv(u.uOeil, o.oeil); gl.uniform2fv(u.uBrume, o.brumeDist); gl.uniform1f(u.uT, o.t); gl.uniform1f(u.uSolTex, sol); gl.uniform1f(u.uTension, o.tension || 0); gl.uniform1i(u.uCarte, 0); });
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); gl.disable(gl.DEPTH_TEST); gl.useProgram(P.fin.p); gl.bindVertexArray(vide); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tc); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, td); const u = P.fin.u; gl.uniform1i(u.uC, 0); gl.uniform1i(u.uD, 1); gl.uniform2f(u.uPx, 1 / o.w, 1 / o.h); gl.uniform2f(u.uNF, o.near, o.far); gl.uniform1f(u.uTension, o.tension || 0); gl.uniform1f(u.uContour, 1); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null); gl.activeTexture(gl.TEXTURE0);
+    },
+  };
+}
+
+window.M1_3D = { creerGL, Lot, M4, nor, sub, cro, BOITE, CYL, CONE, BOULE, ANNEAU };
+})();
