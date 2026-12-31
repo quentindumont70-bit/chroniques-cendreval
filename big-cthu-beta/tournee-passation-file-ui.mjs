@@ -4,7 +4,7 @@ import {makePassationFile,openPassationFile,MAX_FILE_BYTES} from './tournee-pass
 function node(parent,tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;parent.append(n);return n}
 function button(parent,text){const b=node(parent,'button',text);b.type='button';b.className='btn ghost';return b}
 function inputLabel(parent,text,type){const l=node(parent,'label',text),i=node(l,'input');i.type=type;i.style.display='block';i.style.width='100%';return i}
-export function mountPassationFileExport(host,{packet,valid,partial=false,validateFresh=async()=>true,validateReady=()=>false}){
+export function mountPassationFileExport(host,{packet,valid,equipeParId,partial=false,validateFresh=async()=>true,validateReady=()=>false}){
  const count=Object.values(packet.photos).reduce((n,L)=>n+L.length,0);
  const pdfTitle=node(host,'h4','PDF daté · prêt à ouvrir');
  node(host,'p','Le PDF s’ouvre dans un lecteur PDF, sans ChatGPT. Il n’est pas chiffré par lui-même : privilégie la messagerie professionnelle sécurisée (MonSisra/MSSanté) et vérifie le destinataire autorisé. Évite les liens publics, messageries ordinaires et sauvegardes non sécurisées.');
@@ -14,7 +14,7 @@ export function mountPassationFileExport(host,{packet,valid,partial=false,valida
  const zenLabel=node(host,'label'),zenBox=node(zenLabel,'input');zenBox.type='checkbox';zenBox.checked=zen;node(zenLabel,'span',' 🍃 Ambiance zen (accueil, feuilles, proverbes)');
  try{let pdf,revision=0,armed=null,preparing=false,sharing=false,share=null,expiryTimer=null,watcher=null;
   const clearReady=(message='')=>{armed=null;if(expiryTimer!==null){clearTimeout(expiryTimer);expiryTimer=null}watcher?.abort();watcher=null;if(share){share.textContent='Préparer le partage sécurisé du PDF';share.disabled=preparing||sharing}if(message&&host.isConnected)pdfState.textContent=message};
-  const build=()=>{clearReady();revision++;pdf=null;pdf=makePassationPdf(packet,{zen});pdfState.textContent='PDF prêt · '+pdf.patients+' fiche(s) · '+pdf.photos+' photo(s) · '+pdf.pages+' pages · '+(pdf.bytes.length/1048576).toFixed(2)+' Mo. Aucun envoi effectué.'};build();
+  const build=()=>{clearReady();revision++;pdf=null;pdf=makePassationPdf(packet,{zen,equipeParId});pdfState.textContent='PDF prêt · '+pdf.patients+' fiche(s) · '+pdf.photos+' photo(s) · '+pdf.pages+' pages · '+(pdf.bytes.length/1048576).toFixed(2)+' Mo. Aucun envoi effectué.'};build();
   zenBox.onchange=()=>{zen=zenBox.checked;try{build()}catch(e){pdfState.textContent=e.message||'PDF non créé.'}};
   const live=()=>host.isConnected&&valid()&&Date.now()<=packet.exp;
   const freshPdf=async()=>{try{if(!live()||!await validateFresh()||!live())throw Error('Source modifiée ou période expirée : ferme et génère à nouveau. Aucun PDF transmis.');return true}catch(e){if(host.isConnected)pdfState.textContent=e.message;return false}};

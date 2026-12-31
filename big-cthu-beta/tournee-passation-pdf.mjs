@@ -51,7 +51,32 @@ const keyNames={fin:'fin le',deb:'début le',debut:'début le',date:'date',h:'à
 const labels={a:'Adresse',lieu:'Lieu',etage:'Étage',acces:'Accès',alerte:'Alerte',tel:'Téléphone',telNote:'Contact',all:'Allergies',med:'Médecin',medtel:'Téléphone médecin',atcd:'Antécédents',hab:'Habitudes',pil:'Pilulier',labo:'Laboratoire',nais:'Naissance',exc:'Exception',trt:'Traitements',taches:'Tâches',hosp:'Hospitalisations'};
 // Versets du Dhammapada (numéros indiqués), adaptés librement en français.
 const SAGESSES=[['Goutte après goutte, la jarre se remplit.',122],['La santé est le plus grand des biens, le contentement la plus grande richesse.',204],['Le roc ne bouge pas sous le vent ; le sage ne vacille ni sous le blâme ni sous la louange.',81],['Le parfum des fleurs ne remonte pas le vent ; celui de la bonté, si.',54],['Mieux vaut un seul mot qui apaise que mille mots vides.',100],['La haine ne s’éteint pas par la haine, mais par la bienveillance.',5],['Le charpentier façonne le bois ; le sage se façonne lui-même.',80],['La plus grande victoire est celle sur soi-même.',103]];
-export function makePassationPdf(packet,{now=Date.now(),zen=false}={}){
+// Separate PDF-only option. Look up only the current, already scoped patient.
+function providerBlocks(equipeParId,id){
+ if(!equipeParId||!Object.hasOwn(equipeParId,id))return [];
+ const rows=equipeParId[id],types={specialiste:'Spécialiste',hopital:'Hôpital / service',autre:'Intervenant'};
+ if(!Array.isArray(rows))throw Error('Équipe de soins invalide.');
+ const out=[];
+ for(const row of rows){
+  if(!row||!Object.hasOwn(types,row.type)||![row.nom,row.role,row.tel,row.email].every(v=>typeof v==='string'))throw Error('Contact professionnel invalide.');
+  const name=[row.nom,row.role].map(v=>text(v).trim()).filter(Boolean).join(' · ');
+  const tel=row.tel.trim(),email=row.email.trim();
+  if(!name&&!tel&&!email)continue;
+  const values=[];
+  if(name)values.push({value:name});
+  if(tel){
+   const n=normalizedPhone(tel);
+   values.push({value:tel,uri:n?'tel:'+n:null,action:'Appeler'});
+  }
+  if(email){
+   const ok=email.length<=254&&!email.includes('..')&&/^[a-z0-9_+-]+(?:\.[a-z0-9_+-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}$/i.test(email);
+   values.push({value:email,uri:ok?'mailto:'+email:null,action:'Écrire'});
+  }
+  out.push({type:'provider',label:'Équipe de soins · '+types[row.type],values});
+ }
+ return out;
+}
+export function makePassationPdf(packet,{now=Date.now(),zen=false,equipeParId}={}){
  const g=checkPassation(packet);if(now>g.exp)throw Error('Passation expirée.');const patients=JSON.parse(g.state.tidel_Pl),objs=[null,null,null],pages=[];let photoCount=0;const photoDigests=[];
  const add=x=>(objs.push(x),objs.length-1),fontOf=name=>add(enc(`<< /Type /Font /Subtype /Type1 /BaseFont /${name} /Encoding /WinAnsiEncoding >>`));
  function stream(bytes,extra=''){return [enc(`<< /Length ${bytes.length} ${extra} >>\nstream\n`),bytes,enc('\nendstream')]}
@@ -132,6 +157,24 @@ export function makePassationPdf(packet,{now=Date.now(),zen=false}={}){
     }
     if(a.phones.some(mobile)){for(const l of lines('Message à copier : Bonjour, je suis un peu en retard. Merci de votre patience.',10.5,W-2*M)){room(14);cmd+=t(M,y-11,l,10.5,GREY);y-=14}}
     if(a.phones.length){for(const l of lines('Si le lien ne s’ouvre pas, copie le numéro ou l’adresse. Aucun appel ni SMS automatique.',9.5,W-2*M)){room(13);cmd+=t(M,y-10,l,9.5,GREY);y-=13}}y-=6;
+   }else if(b.type==='provider'){
+    const items=b.values.map(item=>({...item,rows:lines(item.value,12.5,W-2*M-(item.uri?134:28))}));
+    const height=24+items.reduce((sum,item)=>sum+Math.max(item.uri?34:21,16*item.rows.length+5),0);
+    room(height+6);
+    if(y-height<FOOT)throw Error('Coordonnées trop longues pour une fiche PDF. Vérifie les champs de l’équipe de soins.');
+    cmd+=rect(M,y-height,W-2*M,height,CARD,3)+line(M,y,W-M,y,zen?LINE:VIOLET,.55)+t(M+14,y-14,b.label,9.5,VIOLET,true);
+    y-=20;
+    for(const item of items){
+     const h=Math.max(item.uri?34:21,16*item.rows.length+5);
+     item.rows.forEach((v,i)=>cmd+=t(M+14,y-h/2+8*(item.rows.length-1)-4-i*16,v,12.5,INK));
+     if(item.uri){
+      const x=W-M-100,by=y-h/2-14;
+      nav.push({uri:item.uri,rect:[x,by,x+90,by+28]});
+      cmd+=rect(x,by,90,28,zen?PALE:SOFT,3)+t(x+(90-measure(item.action,10.4,true))/2,by+10,item.action,10.4,zen?FOREST:INK,true);
+     }
+     y-=h;
+    }
+    y-=10;
    }else if(b.type==='professional'){
     const n=normalizedPhone(b.value),rows=lines(b.value,12.5,W-2*M-(n?105:28)),h=Math.max(44,23+rows.length*16);room(h+6);
     cmd+=rect(M,y-h,W-2*M,h,CARD,3)+line(M,y,W-M,y,zen?LINE:VIOLET,.55)+t(M+14,y-13,b.label,9.5,VIOLET,true);rows.forEach((v,i)=>cmd+=t(M+14,y-29-i*16,v,12.5,INK));
@@ -194,6 +237,7 @@ export function makePassationPdf(packet,{now=Date.now(),zen=false}={}){
   box('plain',[['Contact',val('telNote')]]);
   box('plain',[['Équipe de soins · Médecin',val('med')]]);
   const medtel=val('medtel');if(medtel)blocks.push({type:'professional',label:'Téléphone médecin',value:medtel});
+  blocks.push(...providerBlocks(equipeParId,id));
   const rest=Object.entries(labels).filter(([k])=>!used.has(k)&&k!=='nais'&&p[k]).map(([k,l])=>[l,frDates(pretty(p[k]))]);
   box('plain',rest);
   if(zen)blocks.push({type:'wise'});
