@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MODES, optionsPour, parId } from '../src/registry.ts';
+import { CENTRE, place, PLACES, relief } from '../src/lieux.ts';
+import { lignes, lireVallee } from '../src/recit.ts';
 import { CLE, lire, Magasin, neuve, nettoyer, urlSure } from '../src/store.ts';
 const boite = (x = {}) => ({ x, getItem: (k) => x[k] ?? null, setItem: (k, v) => { x[k] = v; } });
 
@@ -25,7 +27,8 @@ test('découverte : signalée en partie, révélée ensuite, une seule fois', ()
   for (const id of ['bazar', 'valbrume', 'gabarit', 'rien', '__proto__']) assert.equal(m.signaler(id), false, id);
 });
 test('la porte d’entrée se change et reste en tête', () => {
-  const m = new Magasin(boite()); m.changer((s) => { s.porte = 'campagne'; }); assert.equal(m.visibles()[0].id, 'campagne');
+  const m = new Magasin(boite()); m.changer((s) => { s.porte = 'campagne'; }); assert.equal(m.visibles()[0].id, 'brawls', 'Brawls a pris la place de la campagne historique');
+  assert.ok(!m.visibles().some((x) => x.id === 'campagne'));
   assert.equal(lire({ porte: 'bazar' }).porte, 'valbrume');
 });
 test('sauvegarde : relue, et n’écrit que sa clé', () => {
@@ -46,4 +49,18 @@ test('résultats et adresses filtrés', () => {
   assert.deepEqual(nettoyer({ titre: 'a'.repeat(99), score: NaN, autre: 1 }), { titre: 'a'.repeat(60) }); assert.equal(nettoyer('x'), undefined);
   for (const u of ['javascript:alert(1)', ' JAVASCRIPT:1', 'data:text/html,x', '']) assert.equal(urlSure(u), false, u);
   for (const u of ['modes/a/index.html', 'https://a.fr/x', 'http://localhost:3000']) assert.equal(urlSure(u), true, u);
+});
+test('carte : chaque mode a sa place, dans l’eau, sans chevauchement', () => {
+  const ids = MODES.map((m) => m.id).filter((id) => id !== 'valbrume');
+  for (const id of ids) { assert.ok(PLACES[id], id + ' n’a pas de place'); const [x, z] = place(id); assert.ok(relief(x - CENTRE[0], z - CENTRE[1]) < -1, id + ' touche Valbrume');
+    for (const o of ids) if (o !== id) assert.ok(Math.hypot(x - place(o)[0], z - place(o)[1]) > 4.6, id + ' chevauche ' + o); }
+  assert.deepEqual(place('mode-futur'), place('mode-futur')); assert.ok(place('mode-futur').every(Number.isFinite));
+});
+test('journal : ne raconte que ce qui a eu lieu, sans jamais écrire', () => {
+  const m = new Magasin(boite()), v = parId.get('valbrume'), rien = lireVallee(boite());
+  assert.deepEqual(rien, { commence: false, eclats: [], sait: false, fini: false }); assert.deepEqual(lignes(v, m, rien), ['Pas encore exploré.']);
+  const b = boite({ 'outbinched-valbrume-v1': JSON.stringify({ v: 1, commence: true, eclats: ['tour', 'faux', 'lac'] }) }); b.setItem = () => assert.fail('écriture interdite');
+  const p = lireVallee(b); assert.deepEqual(p.eclats, ['lac', 'tour']); assert.match(lignes(v, m, p).join(' '), /2 sur 3/);
+  assert.deepEqual(lireVallee(boite({ 'outbinched-valbrume-v1': '{abîmé' })), rien); assert.deepEqual(lireVallee(undefined), rien);
+  assert.match(lignes(parId.get('ladder'), m, rien).join(' '), /Pas encore ouvert/); assert.match(lignes(parId.get('fosse'), m, rien)[0], /profondeurs/);
 });

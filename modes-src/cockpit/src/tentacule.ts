@@ -15,7 +15,7 @@ export class Tentacule {
   private pts = Array.from({ length: N + 1 }, () => v());
   mat: THREE.ShaderMaterial; matV: THREE.ShaderMaterial;
   private phase: number; private sens: number; private base: THREE.Vector3;
-  constructor(graine: number, lueur: string) {
+  constructor(graine: number, lueur: string, air = false) {
     const r = hasard(graine * 97 + 3);
     this.phase = r() * 6.28; this.sens = r() < 0.5 ? -1 : 1; this.base = v((r() - 0.5) * 5, -8.5, -1.5 - r() * 2);
     const col = new Float32Array((N + 1) * C * 3), idx: number[] = [];
@@ -31,7 +31,7 @@ export class Tentacule {
     this.geo.setAttribute('normal', new THREE.BufferAttribute(this.nor, 3).setUsage(THREE.DynamicDrawUsage));
     this.geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     this.geo.setIndex(idx);
-    const op = { soleil: new THREE.Color('#c8d8ff'), ombre: new THREE.Color('#3a3a90'), lampeCouleur: new THREE.Color(lueur).multiplyScalar(0.55), portee: 4.2, brume: 0.035 };
+    const op = { soleil: new THREE.Color('#c8d8ff'), ombre: new THREE.Color('#3a3a90'), lampeCouleur: new THREE.Color(lueur).multiplyScalar(0.55), portee: 4.2, brume: air ? 0.0075 : 0.035, air };
     this.mat = peinture(op);
     const chair = new THREE.Mesh(this.geo, this.mat); chair.frustumCulled = false;
     const g = new THREE.TorusGeometry(0.7, 0.34, 5, 9), nb = g.attributes.position.count, cv = new Float32Array(nb * 3), cc = new THREE.Color('#f0c4dc');

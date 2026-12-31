@@ -62,7 +62,16 @@ export const GLSL_EAU = /* glsl */ `
     return c;
   }`;
 
-export interface Peinture { soleil?: THREE.Color; ombre?: THREE.Color; dir?: THREE.Vector3; lampe?: THREE.Vector3; lampeCouleur?: THREE.Color; portee?: number; brume?: number; lisse?: boolean }
+/** Le ciel du crépuscule, au-dessus de l'eau. */
+export const GLSL_AIR = /* glsl */ `
+  vec3 air(vec3 d){
+    float h = max(d.y,0.); float o = dot(normalize(d.xz+1e-5), vec2(-.75,-.66))*.5+.5;
+    vec3 c = mix(mix(vec3(.86,.44,.44), vec3(1.,.66,.38), o), vec3(.68,.33,.52), smoothstep(0.,.15,h));
+    c = mix(c, vec3(.27,.20,.50), smoothstep(.09,.36,h));
+    return mix(c, vec3(.065,.08,.25), smoothstep(.28,.80,h));
+  }`;
+
+export interface Peinture { soleil?: THREE.Color; ombre?: THREE.Color; dir?: THREE.Vector3; lampe?: THREE.Vector3; lampeCouleur?: THREE.Color; portee?: number; brume?: number; lisse?: boolean; /** À la surface : la brume prend la couleur du ciel, pas celle de l'eau. */ air?: boolean }
 
 /** Matière peinte : une lumière principale en paliers, une ombre colorée, une lampe locale, la brume d'eau. */
 export function peinture(o: Peinture = {}): THREE.ShaderMaterial {
@@ -89,7 +98,7 @@ export function peinture(o: Peinture = {}): THREE.ShaderMaterial {
     fragmentShader: /* glsl */ `
       varying vec3 vN, vL, vW, vC, vNl;
       uniform vec3 uSoleil, uOmbre, uDir, uLampe, uLampeC; uniform float uPortee, uBrume, uJour;
-      ${GLSL_EAU}
+      ${o.air ? GLSL_AIR : GLSL_EAU}
       void main(){
         vec3 n = normalize(vN);
         float nl = clamp(dot(n,uDir)*.6+.4, 0., 1.);
@@ -99,7 +108,7 @@ export function peinture(o: Peinture = {}): THREE.ShaderMaterial {
         float p = pow(clamp(1. - d/uPortee, 0., 1.), 1.5) * (.55 + .45*clamp(dot(normalize(vNl), dl/max(d,.001)),0.,1.));
         vec3 c = vC * (l + uLampeC * p * 2.2);
         vec3 v = vW - cameraPosition; float z = length(v);
-        c = mix(c, eau(v/z), (1. - exp(-z*uBrume)) );
+        c = mix(c, ${o.air ? 'air' : 'eau'}(v/z), (1. - exp(-z*uBrume)) );
         gl_FragColor = vec4(c*uJour, 1.);
       }`,
   });

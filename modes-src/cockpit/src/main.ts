@@ -3,10 +3,14 @@ import { Abysse } from './abysse';
 import { Cabine } from './cabine';
 import { Globe } from './globes';
 import { Lanceur } from './lanceur';
+import { Carnet } from './carnet';
+import { lireVallee } from './recit';
 import { logo } from './logo';
 import { Pixel } from './pixel';
 import { optionsPour, parId, type Mode, type Resultat } from './registry';
+import { repli } from './repli';
 import { Son } from './son';
+import { placeDe, Surface, type Ile } from './surface';
 import { Magasin } from './store';
 import { chaine, R, Tentacule } from './tentacule';
 import type { Atelier } from './atelier';
@@ -19,7 +23,11 @@ const doux = (k: number) => k * k * (3 - 2 * k), borne = THREE.MathUtils.clamp, 
 const calme = matchMedia('(prefers-reduced-motion:reduce)');
 
 interface Piece { mode: Mode; globe: Globe; nacelle: THREE.Group; tent?: Tentacule; ch?: ReturnType<typeof chaine>; angle: number; leve: number; choix: number; y: number; r: number }
-type Etat = 'cabine' | 'plongee' | 'mode' | 'retour' | 'approche' | 'decouverte';
+type Etat = 'cabine' | 'plongee' | 'mode' | 'retour' | 'approche' | 'decouverte' | 'titre' | 'passage';
+/** Deux vues du même monde : la carte en surface, la cabine au fond. 'cabine' reste le nom de l'état de repos dans les deux. */
+type Lieu = 'surface' | 'cabine';
+type IleVue = Ile & { globe?: Globe; tent?: Tentacule; mode: Mode; bouton: HTMLButtonElement };
+const ROUTES = ['carte', 'cabine', 'journal'];
 
 let stockage: Storage | undefined;
 try { stockage = window.localStorage; stockage.getItem('x'); } catch { stockage = undefined; }
@@ -27,7 +35,6 @@ try { stockage = window.localStorage; stockage.getItem('x'); } catch { stockage 
 /** Options et carnet : deux petits scripts posés à côté de la page. Le cockpit tourne aussi sans eux. */
 declare global { interface Window {
   CockpitOptions?: { connect(c: unknown): { dimensionner(l: number, h: number, dpr: number): void; mount(): void }; fallback(): void };
-  PlayerHub?: { mount(mag: Magasin, c?: unknown): void; readonly active: boolean };
 } }
 const CLE_VOLUME = 'outbinched-cockpit-volume-v1';
 function lireVolume(defaut: number) { try { const v = stockage?.getItem(CLE_VOLUME); if (typeof v === 'string' && /^(?:100|[0-9]{1,2})$/.test(v)) return Number(v) / 100; } catch { /* stockage refusé */ } return defaut; }
@@ -37,7 +44,9 @@ export class Cockpit {
   volumeCabine = lireVolume(this.mag.s.volume);
   graphics?: ReturnType<NonNullable<Window['CockpitOptions']>['connect']>;
   son = new Son();
-  etat: Etat = 'cabine';
+  etat: Etat = 'titre';
+  lieu: Lieu = 'surface';
+  carnet: Carnet;
   vise: string;
   atelierOuvert = false;
   fantomes = true;
@@ -47,6 +56,7 @@ export class Cockpit {
   temps = 0;
   r: THREE.WebGLRenderer; px: Pixel; private scene = new THREE.Scene(); private cam = new THREE.PerspectiveCamera(42, 1, 0.05, 120);
   private abysse = new Abysse(); private cabine = new Cabine(); private pieces: Piece[] = [];
+  private surface = new Surface(); private iles: IleVue[] = []; private vers: Lieu = 'surface'; private regard = { p: new THREE.Vector3(-9, 7, 34), c: new THREE.Vector3(0, 5, -8), dx: 0, dy: 0 }; private tour = 0; private zoom = 1; private souris = 0; private debut = 0;
   private cap = 0; private tang = 0; private ecart = 0; private monte = 0; private large = true; private secousse = 0;
   private depuis = 0; private tourne = 0; private tourneV = 0; private lanceur = new Lanceur($('hote')); private plein = 0; private piece?: Piece; private approche = 0; private apres?: () => void;
 
@@ -58,10 +68,11 @@ export class Cockpit {
     const porte = this.mag.s.porte === 'campagne' ? 'brawls' : this.mag.s.porte;
     this.vise = this.mag.s.dernier === 'campagne' ? 'brawls' : parId.get(this.mag.s.dernier) && this.mag.visibles().some((m) => m.id === this.mag.s.dernier) ? this.mag.s.dernier : porte;
     this.cam.rotation.order = 'YXZ'; this.cam.add(this.cabine.groupe); this.scene.add(this.abysse.groupe, this.cam);
-    logo($<HTMLCanvasElement>('logo'));
+    logo($<HTMLCanvasElement>('logo')); logo($<HTMLCanvasElement>('enseigne'));
+    this.carnet = new Carnet(this.mag, stockage, (m) => { this.choisir(m.id); this.plonger(); }, (m) => (this.branche(m) ? 'Jouer' : 'Voir le globe'), () => this.route());
     this.composer(); this.cap = this.pieces.find((p) => p.mode.id === this.vise)?.angle ?? 0;
     this.mag.suivre(() => { this.composer(); this.afficher(); });
-    this.brancherCommandes(); this.dimensionner(); this.afficher();
+    this.brancherCommandes(); this.brancherVoyage(); this.dimensionner(); this.afficher(); this.surface.naviguer(this.vise, true); this.passer('titre'); this.suivreRoute();
     addEventListener('resize', () => this.dimensionner());
   }
 
@@ -82,17 +93,26 @@ export class Cockpit {
       }
       p.angle = angle;
     });
+    this.composerIles(l);
     if (!l.some((m) => m.id === this.vise)) this.vise = l[0].id;
     const secrets = [...parId.values()].filter((m) => m.acces === 'secret' && !m.outil).length;
     this.plein = this.mag.s.decouverts.length / secrets;
-    this.abysse.presence = borne(this.plein * 1.2, 0, 1); this.abysse.oeil = this.plein >= 1 ? 1 : 0;
+    this.abysse.presence = this.surface.presence = borne(this.plein * 1.2, 0, 1); this.abysse.oeil = this.plein >= 1 ? 1 : 0;
   }
 
   viser(id: string) {
     if (this.etat !== 'cabine' || id === this.vise || !this.liste().some((m) => m.id === id)) return;
-    this.vise = id; this.mag.s.dernier = id; this.tourneV = 0; this.son.viser(parId.get(id)!);
+    this.choisir(id); this.son.viser(parId.get(id)!);
     $('fiche').classList.add('tourne'); clearTimeout(this.tourne); this.tourne = window.setTimeout(() => { this.afficher(); $('fiche').classList.remove('tourne'); }, calme.matches ? 0 : 200);
     this.dessinerPastilles(); this.atelier?.dessiner();
+  }
+  /** Change le monde visé sans condition d'état : la barge fait route, la fiche suit. */
+  private choisir(id: string) { this.vise = id; this.mag.s.dernier = id; this.tourneV = 0; this.surface.naviguer(id); }
+  /** Sur la carte, les flèches vont vers l'île la plus proche dans cette direction de l'écran. */
+  private vers2D(dx: number, dy: number) {
+    const o = this.iles.find((i) => i.id === this.vise); if (!o) return; const f = (p: THREE.Vector3) => { const c = Math.cos(this.tour), s = Math.sin(this.tour); return [p.x * c - p.z * s, p.x * s + p.z * c]; }, a = f(o.pos); let mieux: string | undefined, d0 = 1e9;
+    for (const i of this.iles) { if (i === o) continue; const b = f(i.pos), x = b[0] - a[0], y = b[1] - a[1], long = x * dx + y * dy, tr = Math.abs(x * dy - y * dx); if (long < 1 || tr > long * 1.2) continue; const d = long + tr * 1.6; if (d < d0) { d0 = d; mieux = i.id; } }
+    if (mieux) this.viser(mieux);
   }
   voisin(d: number) { const l = this.liste(), i = l.findIndex((m) => m.id === this.vise); this.viser(l[(i + d + l.length) % l.length].id); }
 
@@ -109,6 +129,7 @@ export class Cockpit {
       for (const ch of op.choix) { const b = document.createElement('button'); b.type = 'button'; b.textContent = ch.nom; b.setAttribute('aria-pressed', String((s.options[m.id]?.[op.id] ?? op.defaut) === ch.id)); b.onclick = () => { this.son.clic(); this.mag.changer((x) => { (x.options[m.id] ??= {})[op.id] = ch.id; }); $('options').querySelectorAll('button')[op.choix.indexOf(ch)]?.focus(); }; c.append(b); }
       o.append(f);
     }
+    const po = this.porte(); $('entrer').textContent = (s.visites[po.id] ? 'Reprendre ' : 'Entrer dans ') + po.nom; $('devise').textContent = po.accroche;
     $('plonger').textContent = this.branche(m) ? 'Jouer' : 'Voir le globe';
     const son = $('son'), actif = !s.muet; son.textContent = actif ? 'Son activé' : 'Son coupé'; son.setAttribute('aria-pressed', String(actif));
     this.dessinerPastilles(); this.atelier?.dessiner();
@@ -122,9 +143,10 @@ export class Cockpit {
   private url(m: Mode) { return ATELIER && this.atelierOuvert ? this.mag.s.branchements[m.id] : undefined; }
   branche(m: Mode) { return m.etat === 'jouable' || !!this.url(m); }
 
-  private passer(e: Etat) { this.etat = e; this.depuis = this.temps; $('interface').classList.toggle('efface', e === 'plongee' || e === 'mode' || e === 'retour'); $('fiche').hidden = $('reglette').hidden = e !== 'cabine'; $('approche').hidden = e !== 'approche'; if (this.atelier) this.atelier.montrer(this.atelierOuvert && e === 'cabine'); }
+  private passer(e: Etat) { this.etat = e; this.depuis = this.temps; $('interface').classList.toggle('efface', e === 'plongee' || e === 'mode' || e === 'retour' || e === 'passage'); $('fiche').hidden = $('reglette').hidden = $('voyage').hidden = e !== 'cabine'; $('titre').hidden = e !== 'titre'; $('lieux').hidden = e !== 'cabine' || this.lieu !== 'surface'; document.body.dataset.lieu = e === 'titre' ? 'titre' : this.lieu; $('v-carte').setAttribute('aria-current', String(this.lieu === 'surface')); $('v-cabine').setAttribute('aria-current', String(this.lieu === 'cabine')); $('approche').hidden = e !== 'approche'; if (this.atelier) this.atelier.montrer(this.atelierOuvert && e === 'cabine'); }
 
   plonger(direct = false) {
+    if (this.etat === 'titre') this.passer('cabine');
     if (this.etat !== 'cabine') return;
     const m = parId.get(this.vise)!, url = this.url(m); this.piece = this.pieces.find((p) => p.mode === m);
     if (!this.branche(m)) { this.tourneV = 0; $('approche-texte').textContent = 'Ce monde n’est pas encore ouvert. Fais-le tourner en attendant.'; this.passer('approche'); this.son.clic(); $('reculer').focus({ preventScroll: true }); return; }
@@ -135,14 +157,14 @@ export class Cockpit {
       this.passer('mode'); $('hote').hidden = false; $('hote').dataset.mode = m.id; this.son.taire(true);
       const rate = (e: unknown) => { console.error(e); this.noter(m.id + ' : échec du chargement'); this.rentrer(); this.dire('Ce monde n’a pas répondu.'); };
       this.lanceur.lancer(m, url, contexte, {
-        pret: () => { this.noter(m.id + ' : lancé'); this.mag.changer((s) => { s.visites[m.id] = (s.visites[m.id] ?? 0) + 1; }); },
+        pret: () => { this.noter(m.id + ' : lancé'); this.mag.changer((s) => { s.visites[m.id] = (s.visites[m.id] ?? 0) + 1; s.joue = m.id; }); },
         quitter: (res) => { if (res) this.mag.changer((s) => { s.resultats[m.id] = res; }); this.noter(m.id + ' : fini' + (res ? ' ' + JSON.stringify(res) : '')); this.rentrer(); },
         decouvrir: (id) => this.noter(this.mag.signaler(id) ? id + ' : découvert pendant ' + m.id : id + ' : découverte ignorée'),
         journal: (t) => this.noter(t),
       }).catch(rate);
     };
   }
-  rentrer(res?: Resultat) { if (this.etat !== 'mode') return; void res; this.lanceur.fermer(); $('hote').hidden = true; this.son.taire(false); this.son.remonter(); this.passer('retour'); $('plonger').focus({ preventScroll: true }); }
+  rentrer(res?: Resultat) { if (this.etat !== 'mode') return; void res; this.lanceur.fermer(); $('hote').hidden = true; this.son.taire(false); this.son.remonter(); this.passer('retour'); this.route(); this.surface.montrerEclats(lireVallee(stockage).eclats); $('plonger').focus({ preventScroll: true }); }
   reculer() { if (this.etat === 'approche') { this.passer('cabine'); this.son.clic(); $('plonger').focus({ preventScroll: true }); } }
   private tAnnonce = 0;
   dire(t: string, duree = 2600) { const a = $('annonce'); a.textContent = t; a.classList.add('la'); clearTimeout(this.tAnnonce); this.tAnnonce = window.setTimeout(() => a.classList.remove('la'), duree); }
@@ -151,29 +173,33 @@ export class Cockpit {
   private decouvrir() {
     const id = this.mag.s.enAttente[0]; if (!id) return;
     this.mag.reveler(); this.vise = id; this.mag.s.dernier = id; this.piece = this.pieces.find((p) => p.mode.id === id)!; this.piece.leve = 0;
+    const ile = this.iles.find((i) => i.id === id); if (ile) ile.leve = 0; this.tour = 0; this.surface.naviguer(id);
     this.passer('decouverte'); this.son.gronder(); this.noter(id + ' : remonte'); this.composer(); this.afficher();
   }
   /** Rejoue la remontée d'un mode, depuis l'atelier. */
   rejouer(id: string) { if (this.etat !== 'cabine') return; this.mag.cacher(id); if (!this.mag.signaler(id)) this.noter(id + ' : pas un secret'); }
-  ouvrirAtelier(o: boolean) { if (!this.atelier || this.etat !== 'cabine') return; this.atelierOuvert = o; $('ouvrir-atelier').setAttribute('aria-expanded', String(o)); document.body.classList.toggle('etabli', o); this.atelier.montrer(o); this.composer(); this.afficher(); this.dimensionner(); }
+  ouvrirAtelier(o: boolean) { if (this.etat === 'titre' && o) this.aller('carte'); if (!this.atelier || this.etat !== 'cabine') return; this.atelierOuvert = o; $('ouvrir-atelier').setAttribute('aria-expanded', String(o)); document.body.classList.toggle('etabli', o); this.atelier.montrer(o); this.composer(); this.afficher(); this.dimensionner(); }
 
   private brancherCommandes() {
     const v = $('vue'), g = { id: -1, x: 0, y: 0, dx: 0, dernier: 0 }, premier = () => { if (!this.mag.s.muet) this.son.reveiller(); };
     addEventListener('pointerdown', premier); addEventListener('keydown', premier);
     v.addEventListener('pointerdown', (e) => { if (g.id >= 0) return; v.setPointerCapture(e.pointerId); Object.assign(g, { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dernier: e.clientX }); });
-    v.addEventListener('pointermove', (e) => { if (e.pointerId !== g.id) return; g.dx = e.clientX - g.x; if (this.etat === 'approche') this.tourneV += (e.clientX - g.dernier) * 0.009; else if (this.etat === 'cabine') this.ecart = borne(-g.dx / innerWidth, -0.3, 0.3); g.dernier = e.clientX; });
+    v.addEventListener('pointermove', (e) => { if (e.pointerId !== g.id) return; g.dx = e.clientX - g.x; if (this.etat === 'approche') this.tourneV += (e.clientX - g.dernier) * 0.009; else if (this.etat === 'cabine' && this.lieu === 'surface') { this.tour = borne(this.tour - (e.clientX - g.dernier) * 0.004, -1.1, 1.1); } else if (this.etat === 'cabine') this.ecart = borne(-g.dx / innerWidth, -0.3, 0.3); g.dernier = e.clientX; });
     const fin = (e: PointerEvent) => {
       if (e.pointerId !== g.id) return; g.id = -1; this.ecart = 0; if (this.etat !== 'cabine') return;
-      if (Math.abs(g.dx) > Math.min(70, innerWidth * 0.09)) return this.voisin(g.dx < 0 ? 1 : -1);
+      if (this.lieu === 'cabine' && Math.abs(g.dx) > Math.min(70, innerWidth * 0.09)) return this.voisin(g.dx < 0 ? 1 : -1);
       if (e.type === 'pointerup' && Math.abs(g.dx) < 8) { const p = this.sous(e.clientX, e.clientY); if (p) p.mode.id === this.vise ? this.plonger() : this.viser(p.mode.id); }
     };
     v.addEventListener('pointerup', fin); v.addEventListener('pointercancel', fin);
-    let roue = 0; v.addEventListener('wheel', (e) => { e.preventDefault(); if (this.etat === 'approche') { this.tourneV += (e.deltaX + e.deltaY) * 0.003; return; } const n = performance.now(); if (n - roue > 260 && Math.abs(e.deltaX + e.deltaY) > 8) { roue = n; this.voisin(e.deltaX + e.deltaY > 0 ? 1 : -1); } }, { passive: false });
+    let roue = 0; v.addEventListener('wheel', (e) => { e.preventDefault(); if (this.etat === 'approche') { this.tourneV += (e.deltaX + e.deltaY) * 0.003; return; } if (this.lieu === 'surface') { if (this.etat === 'cabine') this.zoom = borne(this.zoom * Math.exp(e.deltaY * 0.0012), 0.62, 1.35); return; } const n = performance.now(); if (n - roue > 260 && Math.abs(e.deltaX + e.deltaY) > 8) { roue = n; this.voisin(e.deltaX + e.deltaY > 0 ? 1 : -1); } }, { passive: false });
     addEventListener('keydown', (e) => {
       const t = e.target as HTMLElement; if (e.code === 'F2' && ATELIER) { e.preventDefault(); this.ouvrirAtelier(!this.atelierOuvert); return; }
-      if (t.closest('#atelier') || /INPUT|SELECT|TEXTAREA/.test(t.tagName)) return;
+      if (this.carnet.ouvert || t.closest('#atelier') || /INPUT|SELECT|TEXTAREA/.test(t.tagName)) return;
       if (this.etat === 'approche') { if (e.code === 'Escape') this.reculer(); if (e.code === 'ArrowLeft') this.tourneV -= 0.35; if (e.code === 'ArrowRight') this.tourneV += 0.35; return; }
+      if (this.etat === 'titre') { if (e.code === 'Enter' && !t.closest('button')) $('entrer').click(); else if (e.code === 'KeyM') this.aller('carte'); else if (e.code === 'KeyC') this.aller('cabine'); else if (e.code === 'KeyJ') this.ouvrirCarnet(); return; }
       if (this.etat !== 'cabine') return;
+      if (e.code === 'KeyM') return this.aller('carte'); if (e.code === 'KeyC') return this.aller('cabine'); if (e.code === 'KeyJ') return this.ouvrirCarnet(); if (e.code === 'Escape') return this.aller('');
+      if (this.lieu === 'surface') { const d = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.code as 'ArrowUp']; if (d) { e.preventDefault(); return this.vers2D(d[0], d[1]); } }
       if (e.code === 'ArrowRight' || e.code === 'KeyD') this.voisin(1); else if (e.code === 'ArrowLeft' || e.code === 'KeyA') this.voisin(-1);
       else if (e.code === 'Home') this.viser(this.liste()[0].id); else if (e.code === 'End') this.viser(this.liste().at(-1)!.id);
       else if ((e.code === 'Enter' || e.code === 'Space') && !t.closest('button')) { e.preventDefault(); this.plonger(); }
@@ -186,14 +212,18 @@ export class Cockpit {
     document.addEventListener('visibilitychange', () => { if (document.hidden) { this.lanceur.pause(); this.son.taire(true); } else { this.lanceur.reprise(); if (this.etat !== 'mode') this.son.taire(false); } });
     this.son.regler(this.volumeCabine, this.mag.s.muet);
   }
-  private avantPad = 0;
+  private avantPad = 0; private avantV = 0;
   private manette() {
     const p = navigator.getGamepads?.().find(Boolean); if (!p) return; const x = p.axes[0] ?? 0, b = (i: number) => !!p.buttons[i]?.pressed;
     const etat = (x > 0.5 || b(15) ? 1 : 0) | (x < -0.5 || b(14) ? 2 : 0) | (b(0) ? 4 : 0) | (b(1) ? 8 : 0), neuf = etat & ~this.avantPad; this.avantPad = etat;
     if (this.etat === 'approche') { this.tourneV += (Math.abs(x) > 0.2 ? x : 0) * 0.04; if (neuf & 8) this.reculer(); return; }
-    if (this.etat !== 'cabine') return; if (neuf & 1) this.voisin(1); if (neuf & 2) this.voisin(-1); if (neuf & 4) this.plonger();
+    if (this.etat === 'titre') { if (neuf & 4) $('entrer').click(); return; }
+    if (this.etat !== 'cabine') return; if (neuf & 8) return this.aller('');
+    if (this.lieu === 'surface') { const yy = p.axes[1] ?? 0, v = (yy > 0.5 || b(13) ? 1 : 0) - (yy < -0.5 || b(12) ? 1 : 0), nv = v !== this.avantV; this.avantV = v; if (nv && v) return this.vers2D(0, v); if (neuf & 1) return this.vers2D(1, 0); if (neuf & 2) return this.vers2D(-1, 0); }
+    if (neuf & 1) this.voisin(1); if (neuf & 2) this.voisin(-1); if (neuf & 4) this.plonger();
   }
-  private sous(x: number, y: number): Piece | undefined {
+  private sous(x: number, y: number): { mode: Mode } | undefined {
+    if (this.lieu === 'surface') return this.sousIle(x, y);
     const c = $('vue').getBoundingClientRect(), v = new THREE.Vector3(); let mieux: Piece | undefined, d0 = 1.15;
     for (const p of this.pieces) { v.copy(p.nacelle.position).project(this.cam); if (v.z > 1) continue; const px = c.left + (v.x * 0.5 + 0.5) * c.width, py = c.top + (0.5 - v.y * 0.5) * c.height, ray = (R / (p.nacelle.position.distanceTo(this.cam.position) * Math.tan((this.cam.fov * Math.PI) / 360))) * c.height * 0.5, d = Math.hypot(x - px, y - py) / ray; if (d < d0) { d0 = d; mieux = p; } }
     return mieux;
@@ -201,25 +231,36 @@ export class Cockpit {
   dimensionner() {
     const l = innerWidth, h = innerHeight; this.large = l > h || l > 900; (this.graphics ?? this.px).dimensionner(l, h, devicePixelRatio || 1);
     this.cam.aspect = l / h; this.cam.fov = this.large ? 42 : 56; this.cam.updateProjectionMatrix(); this.cabine.cadrer(this.cam.fov, this.cam.aspect);
+    const s = this.surface.cam; for (const i of this.iles) delete i.bouton.dataset.l; s.aspect = l / h; s.fov = this.large ? 42 : 58; this.cadrerSurface();
   }
 
   /** Avance d'un pas et dessine. Séparé de la boucle pour pouvoir filmer image par image. */
   avancer(dt: number) {
     this.temps += dt; const t = this.temps, e = this.temps - this.depuis, vite = calme.matches; 
-    if (!window.PlayerHub?.active) { this.manette(); if (this.etat === 'cabine' && this.mag.s.enAttente.length && e > 0.9) this.decouvrir(); }
+    if (!this.carnet.ouvert) { this.manette(); if (this.etat === 'cabine' && this.mag.s.enAttente.length && e > 0.9) this.decouvrir(); }
     let plonge = 0, tire = 0, iris = 1.9, onde = 0;
     if (this.etat === 'plongee') { const d = vite ? 0.3 : 1.35, k = borne(e / d, 0, 1); plonge = k ** 2.6; tire = borne(e * 4, 0, 1); iris = mix(1.9, 0, borne((k - 0.62) / 0.38, 0, 1)); onde = vite ? 0 : k; if (k >= 1) { const f = this.apres; this.apres = undefined; f?.(); } }
     if (this.etat === 'mode') { iris = 0; plonge = 1; }
     if (this.etat === 'retour') { const k = borne(e / (vite ? 0.3 : 1), 0, 1); plonge = (1 - k) ** 2.6; tire = 1 - k; iris = 1.9 * doux(k); onde = vite ? 0 : 1 - k; if (k >= 1) this.passer('cabine'); }
+    let eau = 0, voile = 0;
+    if (this.etat === 'passage') {
+      const k = borne(e / (vite ? 0.5 : 2.3), 0, 1), bas = this.vers === 'cabine';
+      if (k >= 0.5 && this.lieu !== this.vers) { this.lieu = this.vers; this.dimensionner(); if (bas) { this.cap = this.pieces.find((p) => p.mode.id === this.vise)?.angle ?? this.cap; this.tang = 0.5; this.abysse.souffler(new THREE.Vector3(Math.sin(this.cap) * 3.4, 0, -Math.cos(this.cap) * 3.4), t); } }
+      const m = Math.abs(k - 0.5) * 2; if (this.lieu === 'surface') eau = 1 - doux(borne((m - 0.05) / 0.62, 0, 1)); else voile = 1 - borne(m / 0.7, 0, 1);
+      if (eau < 0.001) eau = 0; if (k >= 1) { this.passer(this.retitre ? 'titre' : 'cabine'); this.retitre = false; }
+    }
+    { const u = this.px.mat.uniforms; u.uEau.value = eau; u.uVoileEau.value = voile; }
     let releve = 0;
     if (this.etat === 'decouverte' && this.piece) {
       const p = this.piece, k = borne((e - 1.1) / 3, 0, 1); p.leve = 1 - (1 - k) ** 3; releve = 1; this.secousse = vite ? 0 : borne(e * 1.2, 0, 1) * (1 - k) * 0.03;
+      const ile = this.iles.find((i) => i.mode === p.mode); if (ile) ile.leve = p.leve;
       if (e > 0.5 && e - dt <= 0.5) this.abysse.souffler(new THREE.Vector3(Math.sin(p.angle) * 6, 0, -Math.cos(p.angle) * 6), t);
       if (e > 3 && e - dt <= 3) { this.son.reveler(p.mode); this.dire(p.mode.nom, 2700); }
       this.px.mat.uniforms.uFlash.value.set(p.mode.lueur).multiplyScalar(vite ? 0 : Math.exp(-Math.max(0, e - 3) * 5) * (e > 3 ? 0.35 : 0));
       if (e > 5.6) { this.secousse = 0; this.passer('cabine'); this.afficher(); }
     }
     this.approche += ((this.etat === 'approche' ? 1 : 0) - this.approche) * Math.min(1, dt * (vite ? 20 : 4));
+    if (this.lieu === 'surface') { this.avancerSurface(t, dt, plonge, iris, onde); return; }
     const a = this.approche, cible = this.pieces.find((p) => p.mode.id === this.vise)!;
     const centre = Math.max(a, releve, plonge), dec = (this.large ? (this.atelierOuvert ? 0.02 : 0.165) : 0) * (1 - centre);
     let da = cible.angle - dec + this.ecart * 0.5 - this.cap; da = Math.atan2(Math.sin(da), Math.cos(da)); this.cap += da * Math.min(1, dt * (this.etat === 'plongee' ? 9 : vite ? 30 : 4.2));
@@ -240,32 +281,87 @@ export class Cockpit {
       if (p.ch) p.nacelle.rotation.z = Math.sin(t * 0.5 + an) * 0.018;
     }
     this.abysse.animer(t, dt, this.cap); this.cabine.animer(t, this.pieces.filter((p) => this.mag.s.decouverts.includes(p.mode.id) || p.mode.acces === 'connu').map((p) => p.angle), this.cap, cible.angle / Math.max(0.1, (this.pieces.length - 1) * 0.375));
-    const u = this.px.mat.uniforms, v = new THREE.Vector3().copy(cible.nacelle.position).project(this.cam); u.uIrisC.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5); u.uIris.value = iris; u.uOnde.value = onde; u.uT.value = t;
+    const u = this.px.mat.uniforms, v = new THREE.Vector3().copy(cible.nacelle.position).project(this.cam); u.uIrisC.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5); u.uIris.value = iris; u.uOnde.value = onde; u.uT.value = t; u.uLoin.value = 1;
     if (this.etat !== 'mode') this.px.rendre(this.scene, this.cam);
   }
+  private composerIles(l: Mode[]) {
+    this.iles = this.iles.filter((i) => { if (l.includes(i.mode)) return true; this.surface.scene.remove(i.groupe); i.globe?.liberer(); i.tent?.liberer(); i.bouton.remove(); return false; });
+    l.forEach((mode) => {
+      if (this.iles.some((i) => i.mode === mode)) return; const secret = mode.acces === 'secret', groupe = new THREE.Group(), pos = placeDe(mode.id), bouton = document.createElement('button');
+      const ile: IleVue = { id: mode.id, mode, pos, groupe, leve: 1, secret, bouton }; bouton.type = 'button'; bouton.textContent = mode.nom; bouton.style.setProperty('--c', mode.lueur); bouton.onclick = () => (this.vise === mode.id ? this.plonger() : this.viser(mode.id));
+      if (mode.id !== 'valbrume') { const g = (ile.globe = new Globe(mode.decor, mode.lueur, true)); g.groupe.scale.setScalar(2.2); groupe.add(g.groupe); if (secret) { const te = (ile.tent = new Tentacule(mode.id.length * 7 + mode.nom.charCodeAt(2), mode.lueur, true)); te.groupe.scale.setScalar(1.72); groupe.add(te.groupe); } }
+      this.surface.scene.add(groupe); $('lieux').append(bouton); this.iles.push(ile);
+    });
+  }
+  private sousIle(x: number, y: number) {
+    const c = $('vue').getBoundingClientRect(), v = new THREE.Vector3(), cam = this.surface.cam; let mieux: IleVue | undefined, d0 = 1.1;
+    for (const i of this.iles) { const r = i.id === 'valbrume' ? 7 : 2.4; v.copy(i.pos).setY(i.id === 'valbrume' ? 2 : i.secret ? 2.6 : 0.6); const dist = v.distanceTo(cam.position); v.project(cam); if (v.z > 1) continue; const ray = (r / (dist * Math.tan((cam.fov * Math.PI) / 360))) * c.height * 0.5, d = Math.hypot(x - (c.left + (v.x * 0.5 + 0.5) * c.width), y - (c.top + (0.5 - v.y * 0.5) * c.height)) / Math.max(ray, 22); if (d < d0) { d0 = d; mieux = i; } }
+    return mieux;
+  }
+  /** Décale l'image pour laisser la place à la fiche : à gauche sur un écran large, en bas sur un téléphone debout. */
+  private cadrerSurface() { const c = this.surface.cam, l = innerWidth, h = innerHeight; c.setViewOffset(l, h, -this.regard.dx * l, this.regard.dy * h, l, h); }
+
+  private avancerSurface(t: number, dt: number, plonge: number, iris: number, onde: number) {
+    const s = this.surface, cam = s.cam, g = this.regard, vite = calme.matches, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), ile = this.iles.find((i) => i.id === this.vise)!, val = ile.id === 'valbrume', a = this.approche;
+    const coeur = val ? V(0.6, 5, -9.5) : V(ile.pos.x, ile.secret ? 2.6 : 0.6, ile.pos.z), p = V(0, 0, 0), c = V(0, 0, 0); let dx = 0, dy = 0, v = 1.9;
+    if (this.etat === 'titre') { const o = Math.sin(t * 0.09) * 1.6 + this.souris * 1.4; if (this.large) { p.set(-1.4 + o, 2.1 + Math.sin(t * 0.13) * 0.25, 13.6); c.set(0.4, 4.9, -9); dx = 0.19; } else { p.set(o, 2.4, 19); c.set(0.6, 4.4, -9); dy = 0.07; } }
+    else {
+      const f = val ? V(0, 1.6, 0.2) : V(ile.pos.x * 0.72, 0.4, ile.pos.z * 0.72 + 0.6), D = (this.large ? 36 : 42) * this.zoom, el = 0.56; dx = this.large && !this.atelierOuvert ? 0.15 : 0; dy = this.large ? (val ? -0.05 : 0) : val ? 0.1 : 0.17;
+      p.set(f.x + Math.sin(this.tour) * Math.cos(el) * D, f.y + Math.sin(el) * D, f.z + Math.cos(this.tour) * Math.cos(el) * D); c.copy(f);
+      if (this.etat === 'decouverte') { p.set(coeur.x * 0.86, 5.2, coeur.z + 13.5); c.set(coeur.x, 2.2, coeur.z); dx = dy = 0; }
+      if (a > 0.001) { const w = this.tourneV * 0.8 + Math.sin(t * 0.2) * 0.2, d = val ? 17 : this.large ? 8.5 : 12; const pa = V(coeur.x + Math.sin(w) * d, coeur.y + (val ? 3 : 3.2), coeur.z + Math.cos(w) * d); if (this.etat === 'approche') { p.copy(pa); c.copy(coeur); dx = dy = 0; } }
+      if (this.etat === 'passage') { const b = s.cam.position; p.set(b.x * 0.96, 0.75, b.z * 0.93); c.set(p.x * 0.6, 1.4, p.z - 14); dx = dy = 0; v = 2.6; if (this.vers === 'surface') { v = 1.6; p.set(f.x * 0.6, 9, f.z + 24); c.copy(f); } }
+    }
+    if (this.debut < 1 && this.etat === 'titre' && !vite) { this.debut = Math.min(1, this.debut + dt / 5); v = 0.9; }
+    if (plonge > 0) { const k = doux(Math.min(1, plonge)); p.lerp(coeur, k * 0.9); c.lerp(coeur, k); v = 6; dx *= 1 - k; dy *= 1 - k; }
+    const k = vite ? 1 : 1 - Math.exp(-dt * v); g.p.lerp(p, k); g.c.lerp(c, k); g.dx += (dx - g.dx) * k; g.dy += (dy - g.dy) * k;
+    cam.position.copy(g.p); if (cam.position.y < 0.6) cam.position.y = 0.6; const se = this.secousse * 9; cam.lookAt(g.c.x + Math.sin(t * 43) * se, g.c.y + Math.sin(t * 47) * se, g.c.z); this.cadrerSurface(); cam.updateMatrixWorld();
+    for (const i of this.iles) {
+      const moi = i === ile, cache = i.secret && !this.mag.s.decouverts.includes(i.id), y = (i.secret ? 3.05 : 0.98) + Math.sin(t * 0.8 + i.pos.x) * (i.secret ? 0.16 : 0.05) - (1 - i.leve) * 15; i.groupe.position.set(i.pos.x, y, i.pos.z);
+      if (i.globe) { i.globe.monde.rotation.y = moi && a > 0.5 ? 0 : Math.sin(t * 0.12 + i.pos.x) * 0.16; i.globe.animer(t, cache ? 0.45 : 1, moi ? 1 : 0); }
+      if (i.tent) { i.tent.animer(t + i.pos.z, 1); i.tent.mat.uniforms.uJour.value = i.tent.matV.uniforms.uJour.value = cache ? 0.5 : 1; }
+    }
+    s.animer(t, dt, this.iles); this.etiqueter();
+    const u = this.px.mat.uniforms, q = coeur.clone().project(cam); u.uIrisC.value.set(q.x * 0.5 + 0.5, q.y * 0.5 + 0.5); u.uIris.value = iris >= 1.9 ? 99 : iris; u.uOnde.value = onde; u.uT.value = t; u.uLoin.value = 0.42;
+    if (this.etat !== 'mode') this.px.rendre(s.scene, cam);
+  }
+  /** Pose les noms sur les îles. Un nom qui en recouvrirait un autre s'efface : la réglette et les flèches y mènent toujours. */
+  private etiqueter() {
+    if ($('lieux').hidden) return; const l = innerWidth, h = innerHeight, v = new THREE.Vector3(), poses: { x: number; y: number; w: number }[] = [], zones = ['genre', 'nom', 'accroche', 'plonger', 'voyage', 'reglette'].map((id) => $(id).getBoundingClientRect());
+    const ordre = this.iles.map((i) => { v.copy(i.pos).setY(i.id === 'valbrume' ? 0.9 : i.secret ? 5.4 : 2.6); if (i.id === 'valbrume') v.set(-3.4, 0.9, 1.6); const d = v.distanceTo(this.surface.cam.position); v.project(this.surface.cam); return { i, x: (v.x * 0.5 + 0.5) * l, y: (0.5 - v.y * 0.5) * h, z: v.z, d: i.id === this.vise ? -1 : d }; }).sort((a, b) => a.d - b.d);
+    for (const o of ordre) {
+      const b = o.i.bouton, w = (b.dataset.l ? +b.dataset.l : +(b.dataset.l = String(b.offsetWidth || 90))) / 2, x = borne(o.x, w + 6, l - w - 6), moi = o.i.id === this.vise;
+      const libre = o.z < 1 && Math.abs(x - o.x) < 40 && o.y > 74 && o.y < h - 40 && !poses.some((q) => Math.abs(q.x - x) < q.w + w + 4 && Math.abs(q.y - o.y) < 40) && !zones.some((r) => r.width && x + w > r.left && x - w < r.right && o.y + 20 > r.top && o.y - 20 < r.bottom);
+      b.style.visibility = libre ? '' : 'hidden'; if (!libre) continue; poses.push({ x, y: o.y, w }); b.style.transform = `translate(${Math.round(x - w)}px,${Math.round(o.y - 22)}px)`; b.setAttribute('aria-current', String(moi));
+    }
+  }
+
+  private route() { const h = this.etat === 'titre' || (this.etat === 'passage' && !this.vers) ? '' : (this.etat === 'passage' ? this.vers : this.lieu) === 'surface' ? 'carte' : 'cabine'; try { if (location.hash.slice(1) !== h) history.pushState(null, '', h ? '#' + h : location.pathname + location.search); } catch { /* historique refusé : la navigation marche quand même */ } }
+  private suivreRoute() { const h = location.hash.slice(1); if (!ROUTES.includes(h) && h) return; if (h === 'journal') this.ouvrirCarnet(); else if (h === 'cabine' && this.etat === 'titre' && this.temps === 0) { this.lieu = this.vers = 'cabine'; this.passer('cabine'); } else this.aller(h, false); }
+  ouvrirCarnet() { if (this.etat !== 'cabine' && this.etat !== 'titre') return; this.son.clic(); this.surface.montrerEclats(lireVallee(stockage).eclats); this.carnet.ouvrir(this.vise); }
+  /** '' : l'arrivée. 'carte' : la surface. 'cabine' : les globes. */
+  aller(ou: string, noter = true) {
+    if (this.etat !== 'cabine' && this.etat !== 'titre') return; if (ou !== '' && ou !== 'carte' && ou !== 'cabine') return; if (this.atelierOuvert && ou === '') return;
+    this.surface.montrerEclats(lireVallee(stockage).eclats); const but: Lieu = ou === 'cabine' ? 'cabine' : 'surface';
+    if (but !== this.lieu) { this.vers = but; this.retitre = ou === ''; this.passer('passage'); if (but === 'cabine') this.son.plonger(); else this.son.remonter(); }
+    else if (ou === '' && this.etat !== 'titre') { this.passer('titre'); this.son.clic(); } else if (ou !== '' && this.etat === 'titre') { this.passer('cabine'); this.tour = 0; this.zoom = 1; this.son.clic(); } else return;
+    if (noter) this.route(); if (ou) $(but === 'cabine' ? 'v-cabine' : 'v-carte').focus({ preventScroll: true });
+  }
+  private retitre = false;
+  private brancherVoyage() {
+    $('entrer').onclick = () => { const m = this.porte(); this.choisir(m.id); this.afficher(); this.plonger(); };
+    $('t-carte').onclick = $('v-carte').onclick = () => this.aller('carte'); $('t-cabine').onclick = $('v-cabine').onclick = () => this.aller('cabine'); $('t-journal').onclick = $('v-journal').onclick = () => this.ouvrirCarnet();
+    $('logo').onclick = () => this.aller(''); addEventListener('popstate', () => { if (this.etat === 'mode') { this.rentrer(); this.route(); } else if (this.carnet.ouvert) this.carnet.fermer(); else this.suivreRoute(); });
+    addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') this.souris = (e.clientX / innerWidth - 0.5) * 2; });
+  }
+  /** Ce que propose l'écran d'arrivée : le dernier monde vraiment joué, sinon la porte d'entrée. */
+  private porte(): Mode { const vus = this.mag.visibles(), d = parId.get(this.mag.s.joue || this.mag.s.dernier), ok = (m?: Mode) => !!m && vus.includes(m) && m.etat === 'jouable'; return d && ok(d) && this.mag.s.visites[d.id] ? d : (vus.find((m) => ok(m)) ?? vus[0]); }
+
   demarrer() {
     let av = performance.now(), n = 0, somme = 0;
     const f = (m: number) => { requestAnimationFrame(f); const brut = (m - av) / 1000; av = m; if (document.hidden || this.etat === 'mode') return; n++; somme += brut; if (somme >= 1) { this.ips = Math.round(n / somme); n = somme = 0; this.atelier?.dessinerIps(); } this.avancer(Math.min(0.05, brut)); };
     requestAnimationFrame(f);
   }
-}
-
-/** Sans WebGL 2, la cabine laisse place à une simple liste (idée et premier jet : Dot). Ne lit que la sauvegarde, n'écrit rien. */
-function sans3D() {
-  const mag = new Magasin(stockage), p = document.createElement('main'), ajouter = (t: string, texte: string, dans: HTMLElement = p) => { const e = document.createElement(t); e.textContent = texte; dans.append(e); return e; };
-  let neuf = false; try { neuf = !stockage?.getItem('outbinched-cockpit-v1'); } catch { /* stockage refusé */ }
-  if (ATELIER && neuf) mag.s.decouverts = ['bazar', 'role-critique', 'fosse', 'donjons', 'ascension'];
-  for (const id of ['vue', 'interface', 'atelier', 'hote']) { const e = $(id); e.hidden = true; e.style.display = 'none'; }
-  p.id = 'panne'; p.className = 'liste';
-  const titre = ajouter('h1', 'Outbinched'); titre.tabIndex = -1;
-  ajouter('p', 'Ce navigateur refuse la 3D (WebGL 2), la cabine reste donc au port. Les modes s’ouvrent quand même d’ici, mais eux aussi ont besoin de la 3D pour se jouer. Une version récente de Chrome, Safari ou Firefox devrait suffire. Tes sauvegardes ne bougent pas.');
-  const ul = ajouter('ul', '');
-  for (const m of mag.visibles()) {
-    const li = ajouter('li', '', ul), e = m.entree;
-    if (m.etat === 'jouable' && e?.type === 'iframe') { const a = ajouter('a', m.nom + (m.id === 'brawls' ? ' — combat tactique' : ''), li) as HTMLAnchorElement; a.href = e.src; } else ajouter('span', m.nom + (m.etat === 'jouable' ? ', seulement en 3D' : ', pas encore jouable'), li);
-  }
-  const re = ajouter('a', 'Réessayer la cabine') as HTMLAnchorElement; re.href = 'index.html';
-  $('panne').replaceWith(p); window.PlayerHub?.mount(mag); titre.focus();
 }
 
 async function ouvrir() {
@@ -277,8 +373,8 @@ async function ouvrir() {
       // Première ouverture du prototype : quelques secrets déjà trouvés, et un qui remonte sous les yeux.
       if (neuf) c.mag.changer((s) => { s.decouverts = ['bazar', 'role-critique', 'fosse', 'donjons', 'ascension']; s.enAttente = ['accalmie']; });
     }
-    c.graphics?.mount(); window.PlayerHub?.mount(c.mag, c);
+    c.graphics?.mount();
     if (ATELIER && navigator.webdriver) (window as unknown as { cockpit: Cockpit }).cockpit = c; else c.demarrer();
-  } catch (e) { console.error(e); sans3D(); window.CockpitOptions?.fallback(); }
+  } catch (e) { console.error(e); const mag = new Magasin(stockage); let neuf = false; try { neuf = !stockage?.getItem('outbinched-cockpit-v1'); } catch { /* stockage refusé */ } if (ATELIER && neuf) mag.s.decouverts = ['bazar', 'role-critique', 'fosse', 'donjons', 'ascension']; repli(mag, stockage); window.CockpitOptions?.fallback(); }
 }
 void document.fonts.ready.then(ouvrir);

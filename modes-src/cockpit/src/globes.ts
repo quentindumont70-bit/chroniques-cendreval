@@ -288,11 +288,12 @@ export class Globe {
   private ciel: THREE.ShaderMaterial; private verre: THREE.ShaderMaterial;
   aura: ReturnType<typeof halo>;
   private lampe = new THREE.Color(0, 0, 0); private lampeC?: THREE.Color;
-  constructor(cle: string, lueur: string) {
+  /** libre : sans verre ni ciel, posé à l'air de la surface. */
+  constructor(cle: string, lueur: string, libre = false) {
     const d = DECORS[cle];
     if (!d) throw new Error('Décor de globe inconnu : ' + cle);
     if (d.lampe) this.lampeC = new THREE.Color(d.lampe.c);
-    const p = peinture({ soleil: new THREE.Color(d.soleil), ombre: new THREE.Color(d.ombre), lampe: d.lampe && new THREE.Vector3(...d.lampe.p), lampeCouleur: this.lampe, portee: d.lampe?.r, brume: 0.022 });
+    const p = peinture({ soleil: new THREE.Color(d.soleil), ombre: new THREE.Color(d.ombre), lampe: d.lampe && new THREE.Vector3(...d.lampe.p), lampeCouleur: this.lampe, portee: d.lampe?.r, brume: libre ? 0.0075 : 0.022, air: libre });
     const l = lumineux(1.05);
     this.mats.push(p, l);
     let graine = 11;
@@ -315,7 +316,7 @@ export class Globe {
     const cielM = new THREE.Mesh(new THREE.SphereGeometry(0.985, 24, 16), this.ciel);
     const verreM = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), this.verre);
     verreM.renderOrder = 5;
-    this.groupe.add(this.aura, cielM, this.monde, verreM);
+    if (libre) { cielM.geometry.dispose(); verreM.geometry.dispose(); this.groupe.add(this.monde); } else this.groupe.add(this.aura, cielM, this.monde, verreM);
     this.mats.push(this.ciel);
   }
   /** jour : 0 éteint, 1 plein feu. choix : 0 à 1 quand le globe est visé. */

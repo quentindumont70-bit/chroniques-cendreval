@@ -1,28 +1,64 @@
-// Parcours réel : boucle normale, souris, clavier, tactile, iframe. node outils/parcours.cjs
-const { chromium } = require('playwright'); const path = require('path'); const assert = require('assert');
-(async () => {
-  const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); const err = [];
-  const page = async (o, f = 'dist') => { const c = await b.newContext(o); const p = await c.newPage(); p.on('pageerror', (e) => err.push(e.message)); p.on('console', (m) => m.type() === 'error' && err.push(m.text())); await p.goto('file://' + path.resolve(f + '/index.html')); if (f === 'dist') { await p.waitForFunction('window.cockpit'); await p.evaluate('cockpit.demarrer()'); } return p; };
-  const etat = (p, e) => p.waitForFunction((x) => cockpit.etat === x, e, { timeout: 30000 }), nom = (p) => p.textContent('#nom');
-  let p = await page({ viewport: { width: 640, height: 360 } });
-  await etat(p, 'decouverte'); await etat(p, 'cabine'); assert.equal(await nom(p), 'L’Accalmie');
-  await p.keyboard.press('ArrowRight'); await p.waitForTimeout(500); assert.equal(await nom(p), 'Valbrume', 'la liste boucle');
-  await p.keyboard.press('ArrowRight'); await p.waitForTimeout(500); await p.click('#plonger'); await etat(p, 'approche'); await p.keyboard.press('Escape'); await etat(p, 'cabine');
-  await p.keyboard.press('F2'); await p.waitForSelector('#atelier li'); await p.click('#atelier li:last-child button'); await p.waitForTimeout(400); assert.equal(await nom(p), 'Gabarit de branchement');
-  await p.click('text=Lancer sans transition'); await etat(p, 'mode'); const f = p.frameLocator('iframe'); await f.locator('text=Branché.').waitFor(); await f.locator('#decouvrir').click(); await f.locator('#quitter').click();
-  await etat(p, 'decouverte'); await etat(p, 'cabine'); assert.equal(await nom(p), 'Les Cryptes Muettes');
-  const s = JSON.parse(await p.evaluate("localStorage.getItem('outbinched-cockpit-v1')")); assert.equal(s.resultats.gabarit.titre, 'Test réussi'); assert.equal(s.visites.gabarit, 1);
-  await p.fill('#at-url', 'javascript:1'); await p.click('#atelier >> text="Brancher"'); assert.match(await p.textContent('#atelier'), /Adresse refusée/);
-  await p.click('#atelier >> text="Tout trouvé"'); assert.equal(await p.locator('#pastilles button').count(), 16); await p.click('#atelier >> text="Début"'); await p.keyboard.press('F2'); assert.equal(await p.locator('#pastilles button').count(), 4, 'rien ne trahit les secrets');
-  await p.context().close(); console.log('souris, clavier, iframe, atelier : ok');
-  for (const v of [{ width: 844, height: 390 }, { width: 390, height: 844 }]) {
-    p = await page({ viewport: v, hasTouch: true, isMobile: true }); await etat(p, 'decouverte'); await etat(p, 'cabine');
-    const cdp = await p.context().newCDPSession(p), t = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] }), y = v.height * 0.3;
-    await t('touchStart', v.width * 0.5, y); await t('touchMove', v.width * 0.6, y); await t('touchMove', v.width * 0.85, y); await t('touchEnd'); await p.waitForTimeout(500); assert.equal(await nom(p), 'L’Ascension des Flèches', 'glisser vers la droite recule');
-    await p.tap('#apres'); await p.waitForTimeout(500);
-    for (const id of ['plonger', 'reglette', 'logo', 'ouvrir-atelier', 'nom']) { const r = await p.locator('#' + id).boundingBox(); assert.ok(r.x >= 0 && r.y >= 0 && r.x + r.width <= v.width + 0.5 && r.y + r.height <= v.height + 0.5, id + ' sort de l’écran ' + JSON.stringify(r)); }
-    await p.tap('#plonger'); await etat(p, 'mode'); await p.waitForSelector('#ac-auto'); await p.tap('#ac-auto'); await p.waitForTimeout(600); assert.equal(await p.getAttribute('#ac-auto', 'aria-pressed'), 'true'); await p.screenshot({ path: '/tmp/s/tel-' + v.width + '.png' }); await p.tap('#remonter'); await etat(p, 'cabine'); await p.context().close(); console.log('tactile ' + v.width + 'x' + v.height + ' : ok');
+// Parcours réel sur la page publiée : vrais clics, vrai clavier, vrai tactile, vrais modes. Le cockpit ne sait pas qu'il est testé.
+// node outils/parcours.cjs [pc|carte|atelier|telephone|paysage|sans3d]   (sans argument : tout, en parallèle)
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert'), { spawn } = require('child_process');
+const PUBLIC = path.resolve(__dirname, '../../../public'), CLE = 'outbinched-cockpit-v1', TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const TEMOINS = { 'cendreval-temoin': 'intact', 'outbinched-expedition3d-v1': '{"temoin":1}', 'outbinched-cockpit-render-v1': '[50,180]', 'outbinched-cockpit-volume-v1': '40' };
+const S = {};
+async function principal() {
+  const quoi = process.argv[2];
+  if (!quoi) { const r = await Promise.all(Object.keys(S).map((n) => new Promise((ok) => { const p = spawn(process.execPath, [__filename, n], { stdio: 'inherit' }); p.on('exit', ok); }))); process.exit(r.some(Boolean) ? 1 : 0); }
+  // Les modes et Brawls viennent de public/ ; le gabarit d'essai et l'accueil sont ceux de cette page.
+  const srv = http.createServer((q, r) => { let f = path.join(PUBLIC, decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (f.endsWith('/')) f += 'index.html'; if (!f.startsWith(PUBLIC) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
+  await new Promise((ok) => srv.listen(0, '127.0.0.1', ok)); const base = `http://127.0.0.1:${srv.address().port}/outbinched/`;
+  const b = await chromium.launch({ args: quoi === 'sans3d' ? ['--disable-3d-apis'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), err = [];
+  const page = async (o, etat, ancre = '') => {
+    const c = await b.newContext(o); await c.addInitScript(([e, t]) => { Object.defineProperty(navigator, 'webdriver', { get: () => false }); if (top !== window || sessionStorage.pose) return; sessionStorage.pose = 1; for (const [k, v] of Object.entries(t)) localStorage.setItem(k, v); if (e) localStorage.setItem('outbinched-cockpit-v1', JSON.stringify(e)); }, [etat, TEMOINS]);
+    const p = await c.newPage(); p.on('pageerror', (e) => err.push('page : ' + e.message)); p.on('console', (m) => m.type() === 'error' && !/WebGL|Refused|favicon/i.test(m.text()) && err.push(m.text())); await p.goto(base + ancre); return p;
+  };
+  const lieu = (p, l) => p.waitForFunction((x) => document.body.dataset.lieu === x && !document.querySelector('#interface').classList.contains('efface'), l, { timeout: 40000 });
+  const nom = (p, n) => p.waitForFunction((x) => document.querySelector('#nom').textContent === x && !document.querySelector('#fiche').classList.contains('tourne'), n, { timeout: 20000 });
+  const sauve = (p) => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), CLE), lancer = async (p, src) => { const f = await p.waitForSelector('#hote:not([hidden]) iframe', { timeout: 40000 }); assert.equal(await f.getAttribute('src'), src); return (await f.contentFrame()); };
+  const temoins = async (p) => { for (const [k, v] of Object.entries(TEMOINS)) assert.equal(await p.evaluate((x) => localStorage.getItem(x), k), v, k + ' a bougé'); };
+  try { await S[quoi]({ b, page, lieu, nom, sauve, lancer, temoins, base }); assert.deepEqual(err, []); console.log(quoi + ' : ok, aucune erreur console'); } catch (e) { console.error(quoi + ' : ÉCHEC', e); process.exitCode = 1; }
+  await b.close(); srv.close(); srv.closeAllConnections();
+}
+const ETAT = { v: 1, decouverts: ['role-critique', 'fosse', 'donjons', 'accalmie'], visites: { valbrume: 2 }, resultats: { fosse: { titre: 'Victoire', score: 1200 } }, dernier: 'valbrume' }, PETIT = { viewport: { width: 960, height: 540 } };
+
+S.pc = async ({ page, lieu, nom, sauve, lancer, temoins }) => {
+  const p = await page(PETIT, ETAT); await lieu(p, 'titre'); assert.equal(await p.textContent('#entrer'), 'Reprendre Valbrume');
+  assert.equal(await p.inputValue('#volume-cabine'), '40'); await p.click('#options-cabine'); assert.equal(await p.inputValue('#profil-cabine'), 'eco'); await p.click('#reglages-cabine button:has-text("Fermer")');
+  await p.click('#entrer'); const v = await lancer(p, 'modes/valbrume/index.html'); await v.waitForSelector('canvas', { state: 'attached' }); await p.waitForFunction(() => JSON.parse(localStorage.getItem('outbinched-cockpit-v1')).visites.valbrume === 3); await p.click('#remonter'); await lieu(p, 'surface'); assert.equal((await sauve(p)).visites.valbrume, 3);
+  // Brawls : depuis son île, vers sa vraie campagne, et retour.
+  await p.click('#lieux button:has-text("Brawls")'); await nom(p, 'Brawls'); await p.click('#plonger'); const w = await lancer(p, './brawls/'); await w.waitForFunction(() => document.body.innerText.trim().length > 40); await p.waitForFunction(() => JSON.parse(localStorage.getItem('outbinched-cockpit-v1')).visites.brawls === 1); assert.match(w.url(), /\/outbinched\/brawls\/$/); await p.click('#remonter'); await lieu(p, 'surface'); assert.equal((await sauve(p)).visites.brawls, 1);
+  await p.click('#v-cabine'); await lieu(p, 'cabine'); await nom(p, 'Brawls'); await p.click('#apres'); await nom(p, 'Vacarme'); await p.click('#plonger'); await p.waitForSelector('#approche:not([hidden])'); assert.equal(await p.locator('#hote iframe').count(), 0, 'un mode fermé ne se lance pas'); await p.click('#reculer'); await lieu(p, 'cabine');
+  await p.click('#v-journal'); await p.click('#carnet .liste button:has-text("La Fosse")'); assert.match(await p.textContent('#carnet .notes'), /Victoire, 1.200 points/); await p.keyboard.press('Escape'); await p.waitForSelector('#carnet', { state: 'hidden' });
+  await p.goBack(); await lieu(p, 'surface'); await p.click('#logo'); await lieu(p, 'titre'); assert.equal(await p.textContent('#entrer'), 'Reprendre Brawls', 'le dernier monde joué, pas le dernier regardé');
+  await temoins(p);
+};
+S.carte = async ({ page, lieu, nom, sauve }) => {
+  // Une découverte en attente remonte sur la carte, une seule fois, et rien ne la trahit avant.
+  let p = await page(PETIT, { v: 1, decouverts: [], enAttente: ['accalmie'] }); await lieu(p, 'titre'); assert.ok(!(await p.evaluate(() => document.body.innerText)).includes('Accalmie')); await p.click('#t-carte'); await nom(p, 'L’Accalmie'); await lieu(p, 'surface'); await p.waitForSelector('#fiche:not([hidden])'); const s = await sauve(p); assert.deepEqual([s.decouverts, s.enAttente], [['accalmie'], []]);
+  await p.keyboard.press('ArrowUp'); await nom(p, 'Valbrume'); await p.keyboard.press('KeyJ'); await p.waitForSelector('#carnet[open]'); await p.keyboard.press('ArrowRight'); await p.keyboard.press('Escape'); await nom(p, 'Valbrume'); await p.mouse.move(700, 300); await p.mouse.down(); await p.mouse.move(560, 300, { steps: 4 }); await p.mouse.up(); await nom(p, 'Valbrume'); await p.mouse.wheel(0, 300); await p.keyboard.press('KeyC'); await lieu(p, 'cabine'); await p.keyboard.press('Escape'); await lieu(p, 'titre'); await p.context().close();
+  // Joueur neuf dont l'état existe déjà : aucun secret nulle part, ni sur la carte, ni au journal, ni dans la réglette.
+  p = await page(PETIT, { v: 1 }, '#cabine'); await lieu(p, 'cabine'); assert.equal(await p.locator('#pastilles button').count(), 6); assert.equal(await p.locator('#lieux button').count(), 6); await p.click('#v-journal'); assert.equal(await p.locator('#carnet .liste button').count(), 6); assert.ok(!/profondeurs|Fosse|Donjons|Accalmie|Critique/.test(await p.evaluate(() => document.body.innerText)));
+  await p.context().close(); p = await page(PETIT, ETAT, '#carte'); await lieu(p, 'surface'); await p.context().close(); p = await page(PETIT, ETAT, '#journal'); await p.waitForSelector('#carnet[open]');
+};
+S.atelier = async ({ page, lieu, nom, sauve }) => {
+  const p = await page(PETIT, ETAT); await lieu(p, 'titre'); await p.click('#ouvrir-atelier'); await p.waitForSelector('#atelier li'); await p.click('#atelier li:last-child button'); await nom(p, 'Gabarit de branchement'); await p.click('text=Lancer sans transition');
+  const f = p.frameLocator('#hote iframe'); await f.locator('text=Branché.').waitFor({ timeout: 40000 }); await f.locator('#decouvrir').click(); await f.locator('#quitter').click(); await nom(p, 'Les Cryptes Muettes'); await p.waitForSelector('#atelier:not([hidden]) #at-url', { timeout: 40000 });
+  assert.equal((await sauve(p)).resultats.gabarit.titre, 'Test réussi'); await p.fill('#at-url', 'javascript:1'); await p.click('#atelier >> text="Brancher"'); assert.match(await p.textContent('#atelier'), /Adresse refusée/); await p.click('#atelier >> text="Tout trouvé"'); await p.click('#atelier >> text="Vue joueur"'); assert.equal(await p.locator('#lieux button').count(), 17); await p.keyboard.press('F2'); await p.click('#atelier >> text="Début"'); await p.keyboard.press('F2'); assert.equal(await p.locator('#lieux button').count(), 6);
+};
+const tactile = (viewport) => async ({ page, lieu, nom, lancer }) => {
+  const p = await page({ viewport, hasTouch: true, isMobile: true }, ETAT); await lieu(p, 'titre'); const dedans = async (ids) => { const l = []; for (const id of ids) { const r = await p.locator('#' + id).boundingBox(); assert.ok(r && r.x >= 0 && r.y >= 0 && r.x + r.width <= viewport.width + 0.5 && r.y + r.height <= viewport.height + 0.5, id + ' sort de l’écran ' + JSON.stringify(r)); l.push([id, r]); } for (const [a, r] of l) for (const [z, q] of l) if (a < z) assert.ok(r.x + r.width <= q.x + 1 || q.x + q.width <= r.x + 1 || r.y + r.height <= q.y + 1 || q.y + q.height <= r.y + 1, a + ' recouvre ' + z); };
+  await p.waitForTimeout(2600); await dedans(['entrer', 't-carte', 't-cabine', 't-journal', 'ouvrir-atelier', 'options-cabine']); await p.tap('#t-carte'); await lieu(p, 'surface'); await dedans(['plonger', 'v-carte', 'v-cabine', 'v-journal', 'reglette', 'logo', 'nom', 'ouvrir-atelier', 'options-cabine']);
+  await p.tap('#apres'); await nom(p, 'Brawls'); await p.waitForTimeout(2500); await p.tap('#lieux button:has-text("Brawls")'); await lancer(p, './brawls/'); await p.tap('#remonter'); await lieu(p, 'surface'); await p.tap('#v-journal'); await p.waitForSelector('#carnet[open]'); await p.tap('#carnet .liste button:has-text("Ladder")'); await p.tap('#carnet .ferme'); await p.tap('#v-cabine'); await lieu(p, 'cabine'); await dedans(['plonger', 'v-carte', 'v-cabine', 'v-journal', 'reglette', 'logo', 'nom']);
+  const t = await p.context().newCDPSession(p), d = (type, x) => t.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: viewport.height * 0.36 }] }); await d('touchStart', viewport.width * 0.8); await d('touchMove', viewport.width * 0.6); await d('touchMove', viewport.width * 0.4); await d('touchEnd'); await nom(p, 'Vacarme');
+};
+S.telephone = tactile({ width: 390, height: 844 }); S.paysage = tactile({ width: 844, height: 390 });
+S.sans3d = async ({ page, temoins, base }) => {
+  for (const viewport of [{ width: 1100, height: 700 }, { width: 390, height: 844 }]) {
+    const p = await page({ viewport }, ETAT); await p.waitForSelector('main#panne'); assert.equal(await p.locator('.plan canvas').count(), 1); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'pas de défilement de côté'); if (process.env.PHOTOS) await p.screenshot({ path: process.env.PHOTOS + '/sans3d-' + viewport.width + '.png' });
+    await p.click('#panne .outils button'); await p.waitForSelector('#carnet[open]'); await p.keyboard.press('Escape'); await temoins(p); await p.click('#panne .outils .go'); await p.waitForURL(base + 'brawls/'); await p.waitForFunction(() => document.body.innerText.trim().length > 40); await p.goto(base + 'brawls/play.html#m1'); await p.waitForSelector('canvas'); await p.context().close();
   }
-  p = await page({ viewport: { width: 640, height: 360 } }, 'dist-joueur'); await p.waitForFunction("document.querySelector('#nom').textContent==='Valbrume'"); assert.equal(await p.isVisible('#ouvrir-atelier'), false); await p.keyboard.press('F2'); assert.equal(await p.isVisible('#atelier'), false); assert.equal(await p.locator('#pastilles button').count(), 4); console.log('build joueur : ok');
-  await b.close(); assert.deepEqual(err, []); console.log('aucune erreur console');
-})().catch((e) => { console.error(e); process.exit(1); });
+};
+principal();

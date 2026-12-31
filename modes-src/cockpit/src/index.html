@@ -19,6 +19,13 @@
       <button type="button" id="ouvrir-atelier" aria-expanded="false" aria-controls="atelier">Atelier</button>
     </div>
   </header>
+  <section id="titre" hidden>
+    <canvas id="enseigne" role="img" aria-label="Outbinched"></canvas>
+    <p id="devise"></p>
+    <button type="button" id="entrer"></button>
+    <div><button type="button" id="t-carte">Ouvrir la carte</button><button type="button" id="t-cabine">Descendre à la cabine</button><button type="button" id="t-journal">Journal</button></div>
+  </section>
+  <div id="lieux" role="group" aria-label="Mondes sur la carte"></div>
   <section id="fiche" aria-live="polite">
     <p id="genre"></p>
     <h1 id="nom"></h1>
@@ -32,9 +39,10 @@
     <div id="pastilles"></div>
     <button type="button" id="apres" aria-label="Mode suivant"></button>
   </nav>
+  <nav id="voyage" aria-label="Voyage"><button type="button" id="v-carte">Carte</button><button type="button" id="v-cabine">Cabine</button><button type="button" id="v-journal">Journal</button></nav>
   <section id="approche" hidden>
     <p id="approche-texte"></p>
-    <button type="button" id="reculer">Remonter dans la cabine</button>
+    <button type="button" id="reculer">Reculer</button>
   </section>
   <p id="annonce" role="status"></p>
 </div>
@@ -42,7 +50,6 @@
 <div id="hote" hidden><button type="button" id="remonter">Remonter</button></div>
 <p id="panne" hidden></p>
 <script src="./cockpit-options.js"></script>
-<script src="./player-hub.js?v=3"></script>
 <script>/*SCRIPT*/</script>
 </body>
 </html>

@@ -61,3 +61,15 @@ Le joueur ne voit rien sur le moment. À son retour en cabine, le tentacule remo
 
 **Remplacer une build** : écraser ce seul fichier, puis `npm run build`. Sur la page claude.ai du cockpit, republier ce seul fichier sous le même chemin suffit. La nouvelle build n'a rien à changer. Si son HUD bouge, vérifier la place du bouton « Remonter » (`#hote[data-mode=valbrume]` dans `src/style.css`).
 En jeu sur PC, la souris est capturée : Échap, puis « Remonter ».
+
+## Sur la carte
+
+La surface donne une île à chaque mode visible. Elle reprend le décor du globe (`globes.ts`) : rien de plus à dessiner. Ajouter seulement sa place dans `src/lieux.ts` (`PLACES`, [x, z]) ; un test vérifie qu'elle tombe dans l'eau et ne touche aucune autre île. Un mode caché n'a ni île, ni nom, ni place visible.
+
+`sans3D: true` dans le registre : le mode se joue sans WebGL et passe en tête de la page de repli.
+
+## Construire, vérifier, livrer
+
+- `npm ci`, puis `npm run typecheck`, `npm test`, `node build.mjs --publier` (réécrit seulement `public/outbinched/index.html`).
+- `node outils/parcours.cjs` : vrais clics sur la page construite, avec les vrais modes de `public/`, sur PC, téléphone et sans WebGL.
+- Ne plus greffer à la main dans `public/outbinched/index.html` : cette page sort maintenant de cette source.

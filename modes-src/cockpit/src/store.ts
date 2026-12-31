@@ -15,6 +15,8 @@ export interface Sauvegarde {
   /** Mode qui sert de porte d'entrée. */
   porte: string;
   dernier: string;
+  /** Dernier monde vraiment lancé, proposé à l'arrivée. */
+  joue: string;
   volume: number;
   muet: boolean;
   /** URL de remplacement posées depuis l'atelier. */
@@ -23,7 +25,7 @@ export interface Sauvegarde {
 
 export const neuve = (): Sauvegarde => ({
   v: 1, decouverts: [], enAttente: [], visites: {}, resultats: {}, options: {},
-  porte: 'valbrume', dernier: 'valbrume', volume: 0.7, muet: false, branchements: {},
+  porte: 'valbrume', dernier: 'valbrume', joue: '', volume: 0.7, muet: false, branchements: {},
 });
 
 const estObjet = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -44,6 +46,7 @@ export function lire(brut: unknown): Sauvegarde {
   if (estObjet(brut.branchements)) for (const [k, v] of Object.entries(brut.branchements)) if (parId.has(k) && typeof v === 'string' && urlSure(v)) s.branchements[k] = v;
   if (typeof brut.porte === 'string' && parId.get(brut.porte)?.acces === 'connu') s.porte = brut.porte;
   if (typeof brut.dernier === 'string' && parId.has(brut.dernier)) s.dernier = brut.dernier;
+  if (typeof brut.joue === 'string' && parId.has(brut.joue)) s.joue = brut.joue;
   if (typeof brut.volume === 'number' && brut.volume >= 0 && brut.volume <= 1) s.volume = brut.volume;
   s.muet = brut.muet === true;
   return s;

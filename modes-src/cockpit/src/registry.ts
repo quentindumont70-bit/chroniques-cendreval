@@ -37,6 +37,8 @@ export interface Mode {
   options?: OptionMode[];
   /** Notes d'atelier : condition de découverte prévue par les docs, et doc source. */
   atelier: { decouverte: string; source: string };
+  /** Se joue sans WebGL : proposé en premier quand la 3D est refusée. */
+  sans3D?: boolean;
   /** Banc technique : n'existe que dans l'atelier. */
   outil?: boolean;
 }
@@ -76,10 +78,11 @@ export const MODES: Mode[] = [
   },
   {
     id: 'brawls', nom: 'Brawls', genre: 'Combat tactique · campagne', acces: 'connu',
-    accroche: 'Compose ton armée, explore la carte et joue le Sentier des Maraudeurs. La première mission est disponible.',
+    accroche: 'Compose ton armée, explore la carte et joue le Sentier des Maraudeurs.',
     lueur: '#57c9a0', decor: 'brawls', motif: { notes: [0, 5, 9], timbre: 'cuivre' },
     etat: 'jouable', entree: { type: 'iframe', src: './brawls/' },
-    atelier: { decouverte: 'Ouvert dès le départ.', source: 'Brawls, campagne et M1' },
+    atelier: { decouverte: 'Ouvert dès le départ.', source: 'Brawls, campagne et missions' },
+    sans3D: true,
   },
   {
     id: 'campagne', nom: 'Chroniques — campagne historique', genre: 'Tactique et possession', acces: 'connu',

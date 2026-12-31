@@ -13,11 +13,11 @@ export class Pixel {
       depthTest: false, depthWrite: false,
       uniforms: {
         tC: { value: this.cible.texture }, tD: { value: this.cible.depthTexture }, uR: { value: new THREE.Vector2(4, 4) },
-        uFlash: { value: new THREE.Color(0, 0, 0) }, uVoile: { value: 0 }, uIris: { value: 1.6 }, uIrisC: { value: new THREE.Vector2(0.5, 0.5) }, uOnde: { value: 0 }, uT: { value: 0 },
+        uFlash: { value: new THREE.Color(0, 0, 0) }, uVoile: { value: 0 }, uIris: { value: 1.6 }, uIrisC: { value: new THREE.Vector2(0.5, 0.5) }, uOnde: { value: 0 }, uLoin: { value: 1 }, uEau: { value: 0 }, uVoileEau: { value: 0 }, uT: { value: 0 },
       },
       vertexShader: `varying vec2 vU; void main(){ vU=uv; gl_Position=vec4(position.xy,0.,1.); }`,
       fragmentShader: /* glsl */ `
-        varying vec2 vU; uniform sampler2D tC, tD; uniform vec2 uR, uIrisC; uniform vec3 uFlash; uniform float uVoile, uIris, uOnde, uT;
+        varying vec2 vU; uniform sampler2D tC, tD; uniform vec2 uR, uIrisC; uniform vec3 uFlash; uniform float uVoile, uIris, uOnde, uT, uLoin, uEau, uVoileEau;
         const float N=.05, F=120.;
         float w(vec2 u){ float z = texture2D(tD,u).r*2.-1.; return (F+N-z*(F-N))/(2.*N*F); } // 1/profondeur, linéaire sur un plan
         float bayer(vec2 p){ ivec2 i = ivec2(mod(p,4.)); int k = i.x+i.y*4;
@@ -30,7 +30,7 @@ export class Pixel {
           float d = w(u);
           float ex = 2.*d-w(u+vec2(t.x,0.))-w(u-vec2(t.x,0.)), ey = 2.*d-w(u+vec2(0.,t.y))-w(u-vec2(0.,t.y));
           float e = max(ex,ey)/max(d,1e-5);
-          c *= mix(1., .46, smoothstep(.02,.055,e)*smoothstep(.04,.085,d)*smoothstep(.2,.6,brut.a));
+          c *= mix(1., .46, smoothstep(.02,.055,e)*smoothstep(.04*uLoin,.085*uLoin,d)*smoothstep(.2,.6,brut.a));
           vec3 b = vec3(0.);
           for(int i=0;i<12;i++){ float a=float(i)*2.3999, r=1.5+float(i)*.62; vec3 s=texture2D(tC,u+vec2(cos(a),sin(a))*r*t).rgb; b += max(s-.62,0.)*(1.-float(i)/15.); }
           c += b*.17;
@@ -40,6 +40,9 @@ export class Pixel {
           vec2 q = (vU-uIrisC)*vec2(uR.x/uR.y,1.);
           c *= 1.-step(uIris, length(q)+bayer(px)*.03);
           c *= 1.-uVoile;
+          // Passage de la surface aux profondeurs : l'eau monte devant la vitre, écume en tête, puis se dissipe.
+          if(uEau>.0){ vec2 v=(px+.5)/uR; float ligne = uEau*1.25-.12 + sin(v.x*9.+uT*3.)*.022 + sin(v.x*23.-uT*4.)*.010; float s = ligne-v.y; vec3 e = mix(vec3(.10,.34,.47), vec3(.020,.050,.14), smoothstep(0.,.75,s)); vec2 g=vec2(px.x/13.,px.y/13.-uT*5.), gi=floor(g); float h=fract(sin(dot(gi,vec2(12.9,78.2)))*43758.5), rb=.10+.24*fract(h*17.); e += vec3(.28,.42,.44)*step(.72,h)*step(abs(length(fract(g)-.5)-rb),.07); if(s>0.) c = mix(e, vec3(.85,.96,1.), step(s,.022)); }
+          c = mix(c, mix(vec3(.020,.050,.14),vec3(.05,.17,.30),vU.y), step(.5-bayer(px)*.98, uVoileEau));
           c = floor(c*15. + .5 + bayer(px)*.9)/15.;
           gl_FragColor = vec4(c,1.);
         }`,
