@@ -299,10 +299,47 @@ function creer(champ, options) {
   // ---------- surcouche : vies, chiffres, repères ----------
   function mot(s, x, y, g, c, fond) { cx.font = `800 ${g}px "Alegreya Sans",system-ui`; if (fond) { const w = cx.measureText(s).width + g * 0.9; cx.fillStyle = fond; cx.fillRect(Math.round(x - w / 2), Math.round(y - g * 0.92), Math.round(w), Math.round(g * 1.3)); } else { cx.lineWidth = Math.max(3, g * 0.24); cx.strokeStyle = '#160f1cee'; cx.strokeText(s, x, y); } cx.fillStyle = c; cx.fillText(s, x, y); }
   function jauge(x, y, w, h, f, tr, c, crans) { x = Math.round(x - w / 2); y = Math.round(y); cx.fillStyle = '#120d18e6'; cx.fillRect(x - 2, y - 2, w + 4, h + 4); cx.fillStyle = '#c9a05a'; cx.fillRect(x, y, w * borne(tr), h); cx.fillStyle = c; cx.fillRect(x, y, w * borne(f), h); cx.fillStyle = '#ffffff40'; cx.fillRect(x, y, w * borne(f), Math.max(1, h * 0.35)); if (crans) { cx.fillStyle = '#120d18cc'; for (let i = 1; i < crans; i++) cx.fillRect(x + Math.round(w * i / crans), y, 1.5, h); } }
+  // Keep capture information beside the fight. Reserve the projected bodies
+  // and health bars first. The lane panel remains available at extreme zoom.
+  function captureBadge(q,p,k,occupied) {
+    const vertical=!paysage(), side=k===2?-1:1;
+    const dx=88*side, dy=49*side;
+    const offsets=vertical?[[dx,0],[-dx,0],[dx,35],[-dx,35]]:[[0,dy],[0,-dy],[dx,dy],[-dx,dy]];
+    for(const [ox,oy] of offsets){
+      const x=Math.round(q[0]+ox),y=Math.round(q[1]+oy);
+      if(x<54||x>W-54||y<V.marge.h+18||y>Hh-V.marge.b-18)continue;
+      if(occupied.some(b=>x+56>b.left&&x-56<b.right&&y+19>b.top&&y-19<b.bottom))continue;
+      occupied.push({left:x-50,right:x+50,top:y-13,bottom:y+13});
+      const contested=p.side===2,hue=contested?'#ffdb82':p.side===1?'#72f6ff':'#ff9476';
+      cx.save();cx.translate(x,y);
+      cx.fillStyle='#101529e8';cx.strokeStyle=hue;cx.lineWidth=1.4;
+      cx.beginPath();cx.roundRect(-50,-13,100,26,8);cx.fill();cx.stroke();
+      cx.save();
+      if(!ox)cx.rotate(oy>0?Math.PI/2:-Math.PI/2);
+      else if(ox<0)cx.rotate(Math.PI);
+      const edge=ox?-50:-13;
+      cx.fillStyle=hue;cx.beginPath();cx.moveTo(edge-6,0);cx.lineTo(edge,-5);cx.lineTo(edge,5);cx.fill();
+      cx.restore();
+      if(!contested){
+        // Same signed -1..1 scale as postStatus, including recaptures.
+        const fill=borne((1+p.side*p.progress)/2),start=-Math.PI/2;
+        cx.lineWidth=3;cx.strokeStyle='#536078';cx.beginPath();cx.arc(-35,0,7,0,2*Math.PI);cx.stroke();
+        cx.strokeStyle=hue;cx.beginPath();cx.arc(-35,0,7,start,start+fill*2*Math.PI);cx.stroke()
+      }
+      mot(champ.postStatus(p),contested?0:11,4,13,hue);
+      cx.restore();return
+    }
+  }
   function surcouche(s, run, dt, choix, vise, pris) {
     cx.setTransform(ratio, 0, 0, ratio, 0, 0); cx.clearRect(0, 0, W, Hh); cx.textAlign = 'center'; cx.lineJoin = 'round'; if (V.finale) return; const mini = petit(), g0 = mini ? 13 : 17, e = lerp(fig(), 1.12, melange);
     if (!pris || melange < 0.5) for (const i of [0, 1]) { const mx = i ? run.enemyTotemHp : 260, p = ecran(i ? 16.4 : -16.4, 6.6, 0); if (!p) continue; const f = s.hp[i] / mx; V.tt ||= [1, 1]; V.tt[i] = Math.max(f, V.tt[i] - dt * 0.35); const w = mini ? 66 : 104, x = borne(p[0], w / 2 + 6, W - w / 2 - 6), y = Math.max(V.marge.h + 8, p[1]); jauge(x, y, w, mini ? 7 : 10, f, V.tt[i], i ? '#ff5a48' : '#4fd0ff', 3); if (V.cumul[i] > 0.5) { V.cumulT = (V.cumulT || [0, 0]); V.cumulT[i] += dt; if (V.cumulT[i] > 0.3) { texte(i ? 15.6 : -15.6, 5.2, 1, '-' + Math.round(V.cumul[i]), i ? '#ffd45a' : '#ff7a6a', V.cumul[i] > 24 ? 1.7 : 1.3); V.cumul[i] = 0; V.cumulT[i] = 0; } } }
-    for (const u of s.troops) { const a = V.anim.get(u.uid); if (!a || (pris && u.hero)) continue; const p = ecran(a.x, a.y + (hauteurFigurine(u.id) + 0.35) * e, a.z); if (!p) continue; const w = (u.hero ? 40 : u.id === 'brute' ? 44 : 30) * (mini ? 0.85 : 1); jauge(p[0], p[1], w, u.hero || u.id === 'brute' ? 6 : 4.5, a.pv, a.trace, u.red ? '#ff5a48' : '#56d7ff'); if (u.hero) mot('♛', p[0], p[1] - 5, g0, '#ffd45a'); if (u.wind > 0) mot('!', p[0], p[1] - 6, mini ? 18 : 24, u.wind < 0.24 ? '#fff08a' : '#ff5a48'); }
+    const occupied=!pris&&choix==null&&s.active&&s.posts?.some(p=>p.side&&p.side!==p.owner)?[]:null;
+    for (const u of s.troops) { const a = V.anim.get(u.uid); if (!a || (pris && u.hero)) continue; const p = ecran(a.x, a.y + (hauteurFigurine(u.id) + 0.35) * e, a.z); if (!p) continue; const w = (u.hero ? 40 : u.id === 'brute' ? 44 : 30) * (mini ? 0.85 : 1);
+      if(occupied){
+        const foot=ecran(a.x,a.y,a.z);
+        occupied.push({left:p[0]-w*.7,right:p[0]+w*.7,top:p[1]-(u.hero||u.wind?20:3),bottom:foot?foot[1]+5:p[1]+30})
+      }
+      jauge(p[0], p[1], w, u.hero || u.id === 'brute' ? 6 : 4.5, a.pv, a.trace, u.red ? '#ff5a48' : '#56d7ff'); if (u.hero) mot('♛', p[0], p[1] - 5, g0, '#ffd45a'); if (u.wind > 0) mot('!', p[0], p[1] - 6, mini ? 18 : 24, u.wind < 0.24 ? '#fff08a' : '#ff5a48'); }
     if(pris&&melange>.65){
       const h=s.troops.find(u=>u.hero&&u.hp>0);
       if(h){
@@ -385,12 +422,9 @@ function creer(champ, options) {
         const r=M.relais[k],p=s.posts?.[k],q=ecran(r.rx,r.ry+.3,r.rz);
         if(!q)continue;
         if(choix!=null||s.active&&(!p?.side||p.side===p.owner))continue;
-        if(p&&s.active&&p.side!==2){
-          const amount=borne(Math.abs(p.progress)),angle=-Math.PI/2;
-          cx.save();cx.translate(q[0],q[1]-3);cx.scale(1,.68);
-          cx.lineWidth=5;cx.strokeStyle='#111833d9';cx.beginPath();cx.arc(0,0,19,0,2*Math.PI);cx.stroke();
-          cx.lineWidth=3;cx.strokeStyle=p.progress<0?'#ff9064':'#7ef7ff';
-          cx.beginPath();cx.arc(0,0,19,angle,angle+amount*2*Math.PI);cx.stroke();cx.restore()
+        if(s.active){
+          if(occupied)captureBadge(q,p,k,occupied);
+          continue
         }
         const x=borne(q[0],39,W-39),y=Math.min(Hh-V.marge.b-28,q[1]+g0*1.65);
         const hue=p?.side===1?'#72f6ff':p?.side===-1?'#ff9476':'#ffdb82';
@@ -398,7 +432,7 @@ function creer(champ, options) {
         cx.beginPath();cx.roundRect(-37,-10,74,21,7);cx.fill();cx.stroke();
         cx.beginPath();cx.moveTo(0,-17);cx.lineTo(5,-11);cx.lineTo(0,-6);cx.lineTo(-5,-11);cx.closePath();cx.fillStyle=hue;cx.fill();cx.restore();
 
-        const txt=s.active?champ.postStatus(p):['Pierres','Porte','Racines'][k];
+        const txt=['Pierres','Porte','Racines'][k];
         mot(txt,x,y+4,mini?12:13,hue);
       }
     }
