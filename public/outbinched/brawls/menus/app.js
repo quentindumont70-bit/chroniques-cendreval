@@ -41,20 +41,21 @@ const titre=(t,s='')=>`<div class="titre"><div><h1>${t}</h1>${s?`<p>${s}</p>`:''
 function accueil(){
  const p=profil.p,c=suite(profil),m=MISSIONS[c.n-1],eq=p?p.army:null;
  const manque=p&&c.type==='defi'?faits(p,c.n).filter(f=>!f.acquis).map(libelleFait)[0]:'';
- const sous={reprise:`Bataille en cours${profil.bataille?.temps!=null?' · '+profil.bataille.temps+' s':''}`,neuf:'Première bataille',nouvelle:'Prochaine mission',defi:'Haut fait à décrocher : '+manque,rejouer:'Tout est gagné, rejoue pour l’expérience'}[c.type];
+ const sous=p&&!profil.bataille&&!p.latest&&!profil.defaites&&!Object.values(p.wins).some(Boolean)?'Première bataille · ton armée est prête':{reprise:`Bataille en cours${profil.bataille?.temps!=null?' · '+profil.bataille.temps+' s':''}`,neuf:'Première bataille',nouvelle:'Prochaine mission',defi:'Haut fait à décrocher : '+manque,rejouer:'Tout est gagné, rejoue pour l’expérience'}[c.type];
  const ligne=eq?[...eq.ids.slice(0,4),eq.leader,...eq.ids.slice(4)]:[];
  const r=p?rang(p):1,s=RANGS.xpThresholdsCumulative,q=p?contrats(p):[],d=p?.latest;
  vue.innerHTML=`<section class="accueil">
  <div class="appel"><div class="devise"><i></i>Chroniques d’Aethelgard<i></i></div><h1>Brawls</h1><p class="sous">${ech(sous)}</p>
  ${enJeu('#m'+c.n,`${c.type==='reprise'?'Reprendre':'Jouer'}<small>${nn(c.n)} · ${ech(m.titre)}</small>`,'rouge grand')}
- <div class="raccourcis"><a href="#campagne">${icone('campagne')} Carte</a>${p&&!profil.bataille?'<a href="#preparer">Préparer M1</a>':''}<a href="#forge">${icone('intendance')} Forge</a></div></div>
+ <div class="raccourcis"><a href="#campagne">${icone('campagne')} Carte</a>${p&&!profil.bataille?'<a href="#preparer">'+(profil.etat==='neuf'?'Guide M1':'Préparer M1')+'</a>':''}<a href="#forge">${icone('intendance')} Forge</a></div></div>
  ${eq?`<a class="parade" href="#armees" aria-label="Voir mon armée">${ligne.map((id,i)=>`<span class="pas" style="--i:${i}">${figurine(id)}</span>`).join('')}</a>`:''}
  ${p?`<div class="apercus">
  <a class="cadre apercu" href="#progression"><h2>${ech(RANGS.rankNames[r-1])}</h2><p>${nb(p.xp)} XP · Rang ${r}/13${s[r]?` · encore ${nb(s[r]-p.xp)} XP`:''}</p>${barre(p.xp-s[r-1],(s[r]??p.xp)-s[r-1],'Vers le rang suivant')}${primes(p).some(x=>x.ouverte&&!x.recue)?'<strong class="or">Prime à réclamer</strong>':''}</a>
  <a class="cadre apercu" href="#contrats"><h2>Contrats du jour</h2>${q.map(x=>`<p class="mini ${x.paye?'fait':''}"><span>${ech(x.label)}</span><b>${x.paye?'✓':x.fait+'/'+x.target}</b></p>`).join('')}</a>
- <a class="cadre apercu" href="#butin"><h2>Dernière bataille</h2>${d&&objetBilan(d)?`<p>${d.abandon?'Retraite':d.won?'Victoire':'Défaite'} · ${ech(MISSIONS[+String(d.mission).slice(1)-1]?.titre||'')}</p><p class="gains">${gains(d)}</p>`:'<p>Le premier butin t’attend sur le Sentier.</p>'}</a></div>`:illisible()}
+ <a class="cadre apercu" href="#butin"><h2>Dernière bataille</h2>${d&&objetBilan(d)?`<p>${d.abandon?'Retraite':d.won?'Victoire':'Défaite'} · ${ech(MISSIONS[+String(d.mission).slice(1)-1]?.titre||'')}</p><p class="gains">${gains(d)}</p>${gainsUnites(d).length?'<strong class="or">+'+nb(gainsUnites(d).reduce((s,[,x])=>s+x,0))+' XP de figurines · Détails ›</strong>':''}`:'<p>Le premier butin t’attend sur le Sentier.</p>'}</a></div>`:illisible()}
  </section>`
 }
+const gainsUnites=d=>Object.entries(d?.training||{}).filter(([id,x])=>(Object.hasOwn(unites,id)||id===CHEF.id)&&Number.isFinite(x)&&x>0);
 const objetBilan=d=>['xp','gold','shards'].every(k=>Number.isFinite(d[k]))&&/^m[1-4]$/.test(d.mission);
 const gains=d=>`<span class="ec">+${nb(d.shards,1)} ${icone('eclat')}</span><span class="or">+${nb(d.gold)} ${icone('or')}</span><span>+${nb(d.xp)} XP</span>`;
 
@@ -71,6 +72,8 @@ function preparer(){
  <div class="panorama" style="background-image:url(${decor('route')})"><span>Route marchande</span>${figurine(CHEF.id)}</div>
  <h2>${libelleBut(1)}</h2>
  <p>${ech(m.texte)}</p>
+ ${!v&&!profil.bataille?'<p class="conseil"><b>Premier geste</b> Touche une figurine, puis la voie centrale. Le chiffre violet indique son coût en mana. La première carte de réserve rejoint ta main.</p>':''}
+ ${profil.bataille?enJeu('#m'+profil.bataille.mission,'Reprendre la mission '+nn(profil.bataille.mission),'rouge'):enJeu('#m1',v?'Rejouer le Sentier':'Partir en bataille','rouge')}
  <div class="relais"><h3>Trois voies · trois relais</h3>
  <div>${['Crête','Chaussée','Racines'].map(t=>`<span><i aria-hidden="true"></i>${t}</span>`).join('')}</div>
  <p>Tiens un relais neutre 2,4 s sans ennemi sur place. Tes renforts partiront juste derrière lui sur cette voie. Ranulf part toujours de la base.</p></div>
@@ -84,7 +87,7 @@ function preparer(){
  <h3>Main de départ</h3><div class="main-depart">${p.army.ids.slice(0,4).map(ligne).join('')}</div>
  <div class="reserve"><span>Réserve</span>${p.army.ids.slice(4).map(id=>`<button aria-label="${ech(nomDe(id))}" data-unite="${id}">${figurine(id)}</button>`).join('')}</div>
  <div class="liens"><a href="#armees">Armées</a><a href="#chefs">Chefs</a><a href="#forge">Forge</a></div>
- ${profil.bataille?enJeu('#m'+profil.bataille.mission,'Reprendre la mission '+nn(profil.bataille.mission),'rouge'):enJeu('#m1',v?'Rejouer le Sentier':'Partir en bataille','rouge')}
+ 
  </article></section>`;
 }
 
@@ -132,11 +135,14 @@ function listeUnites(){
 }
 function carteUnite(u){
  const p=profil.p,o=p&&possede(p,u.id),x=o?p.training[u.id]:0,n=niveau(x);
- return `<button class="piece r-${u.rarity} ${o||!p?'':'absente'}" data-unite="${u.id}" aria-pressed="${etat.unite===u.id}" aria-label="${ech(u.name)}, ${ROLES[u.role]}, ${RARETES[u.rarity]}, ${o?'niveau '+n:'non recrutée'}"><em>${u.cost}</em>${p&&p.army.ids.includes(u.id)?`<u title="Place de la figurine dans l’armée">${p.army.ids.indexOf(u.id)+1}</u>`:''}${socle(u.id)}<strong>${ech(court(u.id))}</strong><span class="metier">${ROLES[u.role]}</span>${o?`<small>Niv. ${n}</small>${barre(x-seuil(n),seuil(n+1)-seuil(n),'Vers le niveau suivant')}`:`<small class="ec ${p&&p.shards>=u.unlockCost?'financable':''}">${p&&u.unlockCost?nb(u.unlockCost)+' '+icone('eclat'):RARETES[u.rarity]}</small>`}</button>`
+ return `<button class="piece r-${u.rarity} ${o||!p?'':'absente'}" data-unite="${u.id}" aria-pressed="${etat.unite===u.id}" aria-label="${ech(u.name)}, ${ROLES[u.role]}, ${RARETES[u.rarity]}, ${u.cost} mana, ${o?'niveau '+n:p?'recrutement '+nb(u.unlockCost)+' éclats':'catalogue'}${p&&p.army.ids.includes(u.id)?', place '+(p.army.ids.indexOf(u.id)+1):''}"><em>${u.cost}</em>${p&&p.army.ids.includes(u.id)?`<u title="Place de la figurine dans l’armée">${p.army.ids.indexOf(u.id)+1}</u>`:''}${socle(u.id)}<strong>${ech(court(u.id))}</strong><span class="metier">${ROLES[u.role]}</span>${o?`<small>Niv. ${n}</small>${barre(x-seuil(n),seuil(n+1)-seuil(n),'Vers le niveau suivant')}`:`<small class="ec ${p&&p.shards>=u.unlockCost?'financable':''}">${p&&u.unlockCost?nb(u.unlockCost)+' '+icone('eclat'):RARETES[u.rarity]}</small>`}</button>`
 }
 function collection(){
  const p=profil.p,k=p?UNITES.filter(u=>possede(p,u.id)).length:0,f=etat.filtre;
- vue.innerHTML=titre('Collection',p?`${k} / 27 figurines · ${UNITES.filter(u=>!possede(p,u.id)&&p.shards>=u.unlockCost).length} à recruter au solde actuel`:'27 figurines à rassembler.')+avisProfil()+`<section class="collection"><div>
+ const libres=p?UNITES.filter(u=>!possede(p,u.id)):[];
+ const accessibles=libres.filter(u=>p.shards>=u.unlockCost).length;
+ const bilan=!libres.length?'Collection complète':accessibles?accessibles+' à ta portée':'Encore '+nb(Math.min(...libres.map(u=>u.unlockCost))-p.shards,1)+' éclats pour recruter';
+ vue.innerHTML=titre('Collection',p?`${k} / 27 figurines · ${bilan}`:'27 figurines à rassembler.')+(profil.etat==='neuf'?'<p class="legende"><span>Aucune partie enregistrée. <br><b>● Mana</b> · <strong>⚑ Place dans l’armée</strong></span><a href="#butin">Gagner des éclats ›</a></p>':avisProfil())+`<section class="collection"><div>
  <div class="filtres"><input id="cherche" type="search" placeholder="Nom, race, rôle…" aria-label="Chercher une figurine" value="${ech(f.texte)}">
  <select data-f="role" aria-label="Rôle"><option value="">Tous les rôles</option>${Object.entries(ROLES).map(([v,t])=>`<option value="${v}" ${f.role===v?'selected':''}>${t}</option>`).join('')}</select>
  <select data-f="rarete" aria-label="Rareté"><option value="">Toutes les raretés</option>${ORDRE.slice(0,4).map(v=>`<option value="${v}" ${f.rarete===v?'selected':''}>${RARETES[v]}</option>`).join('')}</select>
@@ -150,7 +156,9 @@ function collection(){
 function etagere(){
  const l=listeUnites();
  if(l.length&&!l.some(u=>u.id===etat.unite))etat.unite=l[0].id;
- $('#etagere').innerHTML=l.map(carteUnite).join('')||'<p class="note">Aucune figurine ne correspond.</p><button class="bouton" data-effacer>Effacer les filtres</button>';
+ const libres=etat.filtre.groupe==='abordables'&&profil.p?UNITES.filter(u=>!possede(profil.p,u.id)):[];
+ const manque=libres.length&&!libres.some(u=>u.unlockCost<=profil.p.shards);
+ $('#etagere').innerHTML=l.map(carteUnite).join('')||(manque?'<div class="vide-recrues"><p>Il te manque des éclats. Les premières victoires et les hauts faits en rapportent.</p><a class="bouton" href="#butin">Voir les récompenses</a></div>':'<p class="note">Aucune figurine ne correspond.</p>')+'<button class="bouton" data-effacer>Effacer les filtres</button>';
  $('#fiche').hidden=!l.length;
  if(l.length){$('#fiche').innerHTML=fiche(etat.unite);$('#fiche').scrollTop=0}
  $('#annonce').textContent=l.length+' figurines'
@@ -183,7 +191,8 @@ function enteteFiche(id,u,rarete,role){
  const liste=etat.route==='collection'&&!chef?listeUnites():[];
  const navigation=liste.length>1&&liste.some(x=>x.id===id);
  const fleche=(d,t)=>navigation?`<button data-pas="${d}" aria-label="Figurine ${t}">${d<0?'‹':'›'}</button>`:'';
- const statut=!p?'Catalogue':chef?'Chef de mission':place<0?(o?'Compagnie':'À recruter'):place<4?'Main · '+(place+1):'Réserve · '+(place-3);
+ const apercu=etat.route==='armees'&&p?.presets[etat.equipe];
+ const statut=!p?'Catalogue':chef?'Chef de mission':place<0?(o?'Compagnie':'À recruter'):(apercu?'Active · ':'')+(place<4?'Main · ':'Réserve · ')+(place+1);
  return `<div class="portrait vitrine r-${rarete}" data-personnage="${id}">
  <span class="position">${statut}</span>${fleche(-1,'précédente')}${socle(id,'geant')}${fleche(1,'suivante')}</div>
  <h2>${ech(u.name)}</h2><p class="etiquettes r-${rarete}"><i class="rar">${RARETES[rarete]}</i><i>${role}</i><i>${ech(u.race)}</i>${chef?'':`<i>${u.cost} mana</i>`}</p>
@@ -204,7 +213,7 @@ function fiche(id){
  const profilStats=lignesStats(s,u)+(o?`<p class="note">${e?ech(e.name)+' · '+ech(e.desc):'Aucun emblème équipé'}</p>`:'<p class="note">Valeurs de base, sans équipement.</p>');
  const talents=`<h3>${ech(HISTOIRES[id][0])}</h3><p>${ech(u.signature)}</p>${c.length?`<ul class="capacites">${c.map(([t,x])=>`<li><b>${t}</b> ${x}</li>`).join('')}</ul>`:''}`;
  const actions=!p?'':profil.bataille?enJeu('#m'+profil.bataille.mission,'Reprendre la bataille'):
- o?gerer('#equipe','Formation',id)+gerer('#intendance','Forge',id):
+ o?gerer('#equipe',p.army.ids.includes(id)?'Permuter':'Intégrer',id)+gerer('#intendance','Forge',id):
  p.shards>=u.unlockCost?gerer('#equipe','Recruter · '+nb(u.unlockCost)+' ◆',id):'<a class="bouton" href="#butin">Trouver des éclats</a>';
  return enteteFiche(id,u,u.rarity,ROLES[u.role])+voletFiche([profilStats,talents,prochain(p,id,s),histoire(id)])+`<div class="choix-fiche">${actions}</div>`;
 }
@@ -241,11 +250,16 @@ function bilanArmee(p,g){
 const memes=(a,b)=>a&&b&&a.leader===b.leader&&a.ids.every((x,i)=>x===b.ids[i]);
 function armees(){
  const p=profil.p;if(!p){vue.innerHTML=titre('Armées')+illisible();return}
- const i=p.presets[etat.equipe]?etat.equipe:-1,g=i>=0&&p.presets[i]||p.army,place=(id,t)=>`<button class="poste" data-unite="${id}" aria-label="${ech(nomDe(id))}, niveau ${niveau(p.training[id])}">${id!==CHEF.id?`<em>${unites[id].cost}</em>`:''}${socle(id)}<strong>${ech(court(id))}</strong><small>Niv. ${niveau(p.training[id])}</small></button>`;
+ const i=p.presets[etat.equipe]?etat.equipe:-1,g=i>=0&&p.presets[i]||p.army,place=(id,t)=>`<button class="poste" data-unite="${id}" aria-label="${ech(nomDe(id))}, niveau ${niveau(p.training[id])}">${id!==CHEF.id?`<em>${unites[id].cost}</em>`:''}${socle(id)}<strong>${ech(court(id))}</strong>${id===CHEF.id?'':'<small class="fonction">'+ROLES[unites[id].role]+'</small>'}<small>Niv. ${niveau(p.training[id])}</small></button>`;
  vue.innerHTML=titre('Armées','Un chef et huit figurines. Les quatre premières ouvrent la bataille.')+avisProfil()+`<section class="armees">
  <article class="cadre terrain">
- <div class="ordres"><div class="actions">${gerer('#equipe',g===p.army?'Modifier la formation':'Ouvrir l’équipe '+(i+1),i<0?'':i)}</div><a class="bouton" href="#preparer">Préparer M1</a></div><div class="scene" style="background-image:url(${decor('route')})"><h2>${g===p.army?'Armée actuelle':'Équipe '+(i+1)}</h2>
- <div class="rangee chef">${place(g.leader)}</div><h3>En main</h3><div class="rangee">${g.ids.slice(0,4).map(place).join('')}</div><h3>En réserve</h3><div class="rangee">${g.ids.slice(4).map(place).join('')}</div></div>
+ <div class="ordres"><div class="actions">${gerer('#equipe',g===p.army?'Modifier la formation':'Ouvrir l’équipe '+(i+1),i<0?'':i)}</div>${!profil.bataille&&(g===p.army||memes(g,p.army))?'<a class="bouton" href="#preparer">Préparer M1</a>':''}</div><div class="scene" style="background-image:url(${decor('route')})"><h2>${g===p.army?'Armée actuelle':'Équipe '+(i+1)}</h2>
+ ${g!==p.army&&!memes(g,p.army)?'<p class="conseil">Aperçu uniquement. '+(profil.bataille?'La formation reste fixe pendant la bataille.':'Pour jouer avec ces figurines, ouvre cette équipe puis charge-la dans le jeu.')+'</p>':''}
+ <div class="rangee chef">${place(g.leader)}</div><h3>En main · 1 à 4</h3><div class="rangee">${g.ids.slice(0,4).map(place).join('')}</div><h3>En réserve · 5 à 8</h3><div class="rangee">${g.ids.slice(4).map(place).join('')}</div></div>
+ <details class="conseil"><summary>Comment composer mon armée ?</summary>
+ <p>Place un tank dans les quatre premières cases pour protéger tes attaquants. Garde une carte peu coûteuse en main pour réagir vite. Chaque figurine jouée retourne en fin de réserve. La première de la file rejoint ta main.</p>
+ <p>Touche une figurine de l’armée active, puis « Permuter ». Choisis sa nouvelle place et confirme dans le jeu. Pour ajouter une recrue, ouvre sa fiche dans la collection et choisis « Intégrer ».</p>
+ <a class="bouton" href="#collection">Choisir mes figurines</a></details>
  ${bilanArmee(p,g)}</article>
  <div class="presets"><h2>Dix équipes</h2><button class="preset ${g===p.army?'choisi':''}" data-equipe="-1" aria-pressed="${g===p.army}"><b>Actuelle</b><span>${[p.army.leader,...p.army.ids].map(x=>figurine(x)).join('')}</span></button>
  ${p.presets.map((a,k)=>a?`<button class="preset ${g===a?'choisi':''}" data-equipe="${k}" aria-pressed="${g===a}"><b>Équipe ${k+1}${memes(a,p.army)?' · alignée':''}</b><span>${[a.leader,...a.ids].map(x=>figurine(x)).join('')}</span></button>`:profil.bataille?`<div class="preset libre">Équipe ${k+1} · libre</div>`:`<a class="preset libre" href="./play.html" data-gestion="equipe" data-cible="${k}"><b>Équipe ${k+1}</b><small>Mémoriser ici ›</small></a>`).join('')}</div></section>`
@@ -294,8 +308,8 @@ function forge(){
 function butin(){
  const p=profil.p;if(!p){vue.innerHTML=titre('Butin')+illisible();return}
  const d=p.latest&&objetBilan(p.latest)?p.latest:null,m=d&&MISSIONS[+d.mission.slice(1)-1];
- const xp=d&&d.training&&typeof d.training==='object'?Object.entries(d.training).filter(([i,x])=>(unites[i]||i===CHEF.id)&&Number.isFinite(x)&&x>0):[];
- vue.innerHTML=titre('Butin','Tout est annoncé d’avance. Aucun tirage au sort.')+avisProfil()+`<section class="deux"><article class="cadre bloc">${d?`<div class="vignette" style="background-image:url(${decor(m.loc)})"><span>${d.abandon?'Retraite':d.won?'Victoire':'Défaite'}</span></div><h2>${ech(m.titre)}</h2><p>${Number.isFinite(d.seconds)?nb(d.seconds)+' secondes':''}${Number.isFinite(d.kills)?` · ${nb(d.kills)} ennemis abattus`:''}${Number.isFinite(d.lost)?` · ${nb(d.lost)} ${d.lost>1?'pertes':'perte'}`:''}</p><p class="gains gros">${gains(d)}</p>${d.first?'<p class="or">Première victoire</p>':''}${xp.length?`<h3>Expérience des figurines</h3><div class="rangee petite">${xp.map(([i,x])=>`<div class="poste">${socle(i)}<strong>${ech(court(i))}</strong><small>+${nb(x)} XP</small></div>`).join('')}</div>`:''}`:'<h2>Pas encore de butin</h2><p>Termine une bataille pour lire son bilan ici.</p>'}</article>
+ const xp=gainsUnites(d);
+ vue.innerHTML=titre('Butin','Tout est annoncé d’avance. Aucun tirage au sort.')+avisProfil()+`<section class="deux"><article class="cadre bloc">${d?`<div class="vignette" style="background-image:url(${decor(m.loc)})"><span>${d.abandon?'Retraite':d.won?'Victoire':'Défaite'}</span></div><h2>${ech(m.titre)}</h2><p>${Number.isFinite(d.seconds)?nb(d.seconds)+' secondes':''}${Number.isFinite(d.kills)?` · ${nb(d.kills)} ennemis abattus`:''}${Number.isFinite(d.lost)?` · ${nb(d.lost)} ${d.lost>1?'pertes':'perte'}`:''}</p><p class="gains gros">${gains(d)}</p>${d.first?'<p class="or">Première victoire</p>':''}${xp.length?`<h3>Expérience des figurines</h3><div class="rangee petite">${xp.map(([i,x])=>`<button class="poste" data-unite="${i}">${socle(i)}<strong>${ech(court(i))}</strong><small class="or">+${nb(x)} XP</small>${possede(p,i)?'<small>Niv. '+niveau(p.training[i])+'</small>':''}</button>`).join('')}</div>`:''}`:'<h2>Pas encore de butin</h2><p>Termine une bataille pour lire son bilan ici.</p>'}</article>
  <article class="cadre bloc"><h2>Ce qui rapporte</h2>${MISSIONS.filter(x=>x.jouable).map(x=>{const r=REGLES[x.n-1],f=faits(p,x.n),tot=r.prime+r.faits.reduce((a,b)=>a+b.reward,0),eu=(victoires(p,x.n)?r.prime:0)+f.filter(y=>y.acquis).reduce((a,b)=>a+b.reward,0);return `<a class="gisement" href="#campagne/${x.n}"><span>${ech(x.titre)}<small>${eu===tot?'Tout est pris':`Encore ${tot-eu} éclats`}</small></span><b class="ec">${eu}/${tot} ${icone('eclat')}</b>${barre(eu,tot,'Éclats obtenus')}</a>`}).join('')}
  <p class="ligne"><span>Or</span><b>Contrats du jour et primes de rang</b></p><p class="ligne"><span>XP de figurine</span><b>1 par déploiement, bataille terminée</b></p></article></section>`
 }
