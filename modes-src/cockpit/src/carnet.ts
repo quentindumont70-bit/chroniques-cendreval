@@ -5,7 +5,7 @@ import type { Magasin } from './store';
 
 export class Carnet {
   private livre = document.createElement('dialog'); private choix = ''; private origine?: Element | null;
-  constructor(private mag: Magasin, private stockage: Storage | undefined, private aller: (m: Mode) => void, private libelle: (m: Mode) => string, private fini: () => void = () => {}) {
+  constructor(private mag: Magasin, private stockage: Storage | undefined, private aller: (m: Mode) => void, private libelle: (m: Mode) => string, private fini: () => void = () => {}, private ouvertDev = false) {
     const d = this.livre; d.id = 'carnet'; d.setAttribute('aria-label', 'Journal de bord');
     for (const t of ['keydown', 'pointerdown'] as const) d.addEventListener(t, (e) => e.stopPropagation());
     d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
@@ -17,10 +17,10 @@ export class Carnet {
   ouvrir(id: string) { if (this.ouvert) return; this.origine = document.activeElement; this.choix = id; this.dessiner(); this.livre.showModal(); this.livre.querySelector<HTMLElement>('[aria-current=true]')?.focus(); }
   private dessiner() {
     const el = <K extends keyof HTMLElementTagNameMap>(n: K, texte = '', cl = '') => { const e = document.createElement(n); e.textContent = texte; if (cl) e.className = cl; return e; };
-    const vus = this.mag.visibles(), m = vus.find((x) => x.id === this.choix) ?? vus[0], v = lireVallee(this.stockage), n = (x: Mode) => this.mag.s.visites[x.id] ?? 0;
+    const vus = this.mag.catalogue(this.ouvertDev), m = vus.find((x) => x.id === this.choix) ?? vus[0], v = lireVallee(this.stockage), n = (x: Mode) => this.mag.s.visites[x.id] ?? 0;
     const gauche = el('section', '', 'page'), droite = el('section', '', 'page detail'), haut = this.livre.querySelector('.liste')?.scrollTop ?? 0;
     gauche.append(el('h2', 'Journal de bord')); const ul = el('ul', '', 'liste');
-    for (const x of vus) { const li = el('li'), b = el('button'); b.type = 'button'; b.style.setProperty('--c', x.lueur); b.append(el('span', x.nom), el('small', x.etat !== 'jouable' ? 'à observer' : n(x) ? '×' + n(x) : 'nouveau')); b.setAttribute('aria-current', String(x === m)); b.onclick = () => { this.choix = x.id; this.dessiner(); this.livre.querySelector<HTMLElement>('[aria-current=true]')?.focus({ preventScroll: true }); }; li.append(b); ul.append(li); }
+    for (const x of vus) { const li = el('li'), b = el('button'); b.type = 'button'; b.style.setProperty('--c', x.lueur); b.append(el('span', x.nom), el('small', x.etat !== 'jouable' ? 'à observer' : n(x) ? '×' + n(x) : 'jouable')); b.setAttribute('aria-current', String(x === m)); b.onclick = () => { this.choix = x.id; this.dessiner(); this.livre.querySelector<HTMLElement>('[aria-current=true]')?.focus({ preventScroll: true }); }; li.append(b); ul.append(li); }
     gauche.append(ul);
     const go = el('button', this.libelle(m), 'go'), ferme = el('button', 'Fermer', 'ferme'); go.type = ferme.type = 'button'; go.onclick = () => { this.livre.close(); this.aller(m); }; ferme.onclick = () => this.livre.close();
     const notes = el('ul', '', 'notes'); for (const t of lignes(m, this.mag, v)) notes.append(el('li', t));

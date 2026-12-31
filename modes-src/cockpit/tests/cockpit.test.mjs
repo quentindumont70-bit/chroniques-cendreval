@@ -62,5 +62,18 @@ test('journal : ne raconte que ce qui a eu lieu, sans jamais écrire', () => {
   const b = boite({ 'outbinched-valbrume-v1': JSON.stringify({ v: 1, commence: true, eclats: ['tour', 'faux', 'lac'] }) }); b.setItem = () => assert.fail('écriture interdite');
   const p = lireVallee(b); assert.deepEqual(p.eclats, ['lac', 'tour']); assert.match(lignes(v, m, p).join(' '), /2 sur 3/);
   assert.deepEqual(lireVallee(boite({ 'outbinched-valbrume-v1': '{abîmé' })), rien); assert.deepEqual(lireVallee(undefined), rien);
-  assert.match(lignes(parId.get('ladder'), m, rien).join(' '), /Pas encore ouvert/); assert.match(lignes(parId.get('fosse'), m, rien)[0], /profondeurs/);
+  assert.match(lignes(parId.get('ladder'), m, rien).join(' '), /Pas encore ouvert/); m.s.decouverts = ['fosse']; assert.match(lignes(parId.get('fosse'), m, rien)[0], /profondeurs/);
+});
+
+test('libre accès développeur sans découverte, écriture ni gabarit', () => {
+  const stockage = boite(), mag = new Magasin(stockage), avant = JSON.stringify(mag.s);
+  const liste = mag.catalogue(true);
+  assert.deepEqual(liste.filter(m => m.etat === 'jouable').map(m=>m.id),
+    ['valbrume','brawls','fosse','donjons','role-critique','raid-nefarian','raid-dernier-tableau','accalmie']);
+  assert.equal(liste.length, 17);
+  assert.deepEqual(mag.catalogue(false), mag.visibles());
+  assert.ok(liste.every(m => !m.outil && m.id !== 'campagne'));
+  assert.equal(JSON.stringify(mag.s), avant);
+  assert.deepEqual(stockage.x, {});
+  assert.deepEqual(lignes(parId.get('fosse'), mag, lireVallee(stockage)), ['Pas encore exploré.']);
 });
