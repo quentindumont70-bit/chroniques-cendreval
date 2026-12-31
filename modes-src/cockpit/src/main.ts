@@ -304,7 +304,7 @@ export class Cockpit {
   private avancerSurface(t: number, dt: number, plonge: number, iris: number, onde: number) {
     const s = this.surface, cam = s.cam, g = this.regard, vite = calme.matches, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), ile = this.iles.find((i) => i.id === this.vise)!, val = ile.id === 'valbrume', a = this.approche;
     const coeur = val ? V(0.6, 5, -9.5) : V(ile.pos.x, ile.secret ? 2.6 : 0.6, ile.pos.z), p = V(0, 0, 0), c = V(0, 0, 0); let dx = 0, dy = 0, v = 1.9;
-    if (this.etat === 'titre') { const o = Math.sin(t * 0.09) * 1.6 + this.souris * 1.4; if (this.large) { p.set(-1.4 + o, 2.1 + Math.sin(t * 0.13) * 0.25, 13.6); c.set(0.4, 4.9, -9); dx = 0.19; } else { p.set(o, 2.4, 19); c.set(0.6, 4.4, -9); dy = 0.07; } }
+    if (this.etat === 'titre') { const o = Math.sin(t * 0.09) * 0.8 + this.souris * 0.7; if (this.large) { p.set(-1.4 + o, 2.1 + Math.sin(t * 0.13) * 0.25, 13.6); c.set(0.4, 4.9, -9); dx = 0.19; } else { p.set(1 + o * 0.6, 2.4, 19); c.set(0.6, 4.4, -9); dy = 0.07; } }
     else {
       const f = val ? V(0, 1.6, 0.2) : V(ile.pos.x * 0.72, 0.4, ile.pos.z * 0.72 + 0.6), D = (this.large ? 36 : 42) * this.zoom, el = 0.56; dx = this.large && !this.atelierOuvert ? 0.15 : 0; dy = this.large ? (val ? -0.05 : 0) : val ? 0.1 : 0.17;
       p.set(f.x + Math.sin(this.tour) * Math.cos(el) * D, f.y + Math.sin(el) * D, f.z + Math.cos(this.tour) * Math.cos(el) * D); c.copy(f);
@@ -315,6 +315,8 @@ export class Cockpit {
     if (this.debut < 1 && this.etat === 'titre' && !vite) { this.debut = Math.min(1, this.debut + dt / 5); v = 0.9; }
     if (plonge > 0) { const k = doux(Math.min(1, plonge)); p.lerp(coeur, k * 0.9); c.lerp(coeur, k); v = 6; dx *= 1 - k; dy *= 1 - k; }
     const k = vite ? 1 : 1 - Math.exp(-dt * v); g.p.lerp(p, k); g.c.lerp(c, k); g.dx += (dx - g.dx) * k; g.dy += (dy - g.dy) * k;
+    // Entre le titre et la carte, on survole les îles du premier plan au lieu de les traverser.
+    if (plonge <= 0 && this.large && (this.etat === 'titre' || (this.etat === 'cabine' && this.lieu === 'surface'))) g.p.y = Math.max(g.p.y, 1.8 + 7.2 * doux(borne((g.p.z - 13.7) / 1.5, 0, 1)));
     cam.position.copy(g.p); if (cam.position.y < 0.6) cam.position.y = 0.6; const se = this.secousse * 9; cam.lookAt(g.c.x + Math.sin(t * 43) * se, g.c.y + Math.sin(t * 47) * se, g.c.z); this.cadrerSurface(); cam.updateMatrixWorld();
     for (const i of this.iles) {
       const moi = i === ile, cache = i.secret && !this.mag.s.decouverts.includes(i.id), y = (i.secret ? 3.05 : 0.98) + Math.sin(t * 0.8 + i.pos.x) * (i.secret ? 0.16 : 0.05) - (1 - i.leve) * 15; i.groupe.position.set(i.pos.x, y, i.pos.z);
