@@ -1,3 +1,11 @@
+# Claude — Brawls au doigt dans le cockpit (31 décembre 2026)
+
+Base : 4af587f5 (main, #628). Branche : `claude/project-thread-en7qgr`. Aucun push sur main.
+Périmètre : `public/outbinched/brawls/play.html`, seul le `pointerdown` d'une carte de la main. Ni règle, ni économie, ni sauvegarde, ni récit, ni cockpit.
+Statut : PR brouillon ouverte, vérification et publication par l'intégrateur.
+
+---
+
 # Claude — Brawls M1, lot qualité (31 décembre 2026)
 
 Base : f7182bab (main, #624). Branche : `claude/project-thread-en7qgr`. Aucun push sur main.
