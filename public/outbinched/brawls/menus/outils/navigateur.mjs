@@ -14,10 +14,10 @@ const deborde=p=>p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)
 const petits=p=>p.evaluate(()=>[...document.querySelectorAll('button,a,select,input[type=search]')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.height<43.5&&!e.closest('label')}).map(e=>e.className+':'+e.textContent.trim().slice(0,30)+':'+Math.round(e.getBoundingClientRect().height)));
 const etapes=[];const ok=async(n,f)=>{try{await f();etapes.push('ok  '+n)}catch(e){etapes.push('KO  '+n+' → '+e.message.split('\n').slice(0,6).join(' '));process.exitCode=1}};
 const formats={pc:{viewport:{width:1366,height:768}},telephone:{viewport:{width:393,height:852},hasTouch:true,isMobile:true},petit:{viewport:{width:360,height:640},hasTouch:true,isMobile:true},paysage:{viewport:{width:852,height:393},hasTouch:true,isMobile:true}};
-await Promise.all(Object.entries(formats).map(async([f,v])=>{
+for(const [f,v] of Object.entries(formats)){
  const p=await ouvrir({...v,deviceScaleFactor:sortie?2:1},plein);
  for(const h of pages)await ok(`${f} · ${h||'accueil'}`,async()=>{await aller(p,h);assert.ok(await deborde(p)<=0,'déborde de '+await deborde(p));assert.ok(await p.evaluate(()=>[...document.querySelectorAll('.haut,.haut *')].every(e=>e.getBoundingClientRect().right<=innerWidth+3)),'en-tête coupé');if(f!=='pc')assert.deepEqual(await petits(p),[]);if(sortie)await p.screenshot({path:`${sortie}/${f}-${h||'accueil'}.png`})});
- await ok(f+' · aucune écriture, sauvegarde identique à l’octet',async()=>assert.deepEqual(await p.evaluate(k=>[ecrits,localStorage.getItem(k),localStorage.length],K),[0,plein,1]));await p.context().close()}));
+ await ok(f+' · aucune écriture, sauvegarde identique à l’octet',async()=>assert.deepEqual(await p.evaluate(k=>[ecrits,localStorage.getItem(k),localStorage.length],K),[0,plein,1]));await p.context().close()}
 // Fermer les contextes entre parcours indépendants, y compris en cas d’échec.
 const parcours=async(n,f)=>{try{await ok(n,f)}finally{await Promise.all(nav.contexts().map(c=>c.close()))}};
 await parcours('PC · recherche, filtre, fiche et flèches',async()=>{const p=await ouvrir(formats.pc,plein);await aller(p,'collection');assert.equal(await p.locator('.etagere .piece').count(),27);assert.equal(await p.locator('.piece.absente').count(),16);
@@ -85,5 +85,37 @@ for(const v of [formats.telephone,formats.pc])await ok('Première visite et reto
  await aller(p,'');await p.click('.apercu[href="#butin"]');assert.match(await p.innerText('.petite'),/\+2 XP/);
  await p.click('.petite [data-unite=kevin]');assert.match(await p.innerText('#feuille h2'),/Kevin/);
  assert.equal(await p.evaluate(()=>ecrits),0);await p.context().close()
+});
+for(const v of [formats.telephone,formats.pc])await parcours('Butin et rééquipement · '+v.viewport.width,async()=>{
+ const p=await ouvrir(v,plein),jeu=p.frameLocator('.gestion iframe');
+ const lire=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)).p,K);
+ const fermer=async()=>{await p.click('.gestion .bouton');await p.waitForSelector('.gestion',{state:'detached'})};
+ await aller(p,'butin');
+ assert.match(await p.innerText('.gain-unite [data-unite=gorlok]'),/Encore 1 XP/);
+ await p.click('.gain-unite [href="#forge/gorlok"]');
+ assert.equal(await p.inputValue('#comparer'),'gorlok');
+ assert.equal(await p.locator('[data-essai=em_flame] .baisse').count(),1);
+ assert.equal(await p.locator('[data-essai=em_flame] .hausse').count(),1);
+ await p.click('[data-sceau=em_flame]');
+ const cible=jeu.locator('[data-id=em_flame][data-unit=gorlok]');
+ await cible.waitFor();
+ assert.deepEqual(await lire(),JSON.parse(plein).p);
+ assert.ok(await cible.evaluate(b=>b.getBoundingClientRect().bottom<=b.ownerDocument.defaultView.innerHeight));
+ await cible.click();await fermer();
+ assert.match(await p.innerText('[data-essai=em_flame]'),/Équipé/);
+ const profil=await lire();
+ assert.equal(profil.gold,265);assert.equal(profil.equipped.gorlok,'em_flame');assert.equal(profil.equipped.cinderpocket,'em_flame');
+ await p.click('[data-sceau=em_wind]');await jeu.locator('[data-id=em_wind][data-a=forge]').click();await fermer();
+ assert.equal((await lire()).gold,175);assert.equal((await lire()).equipped.gorlok,'em_flame');
+ await p.click('[data-sceau=em_flame]');await cible.click();await fermer();
+ assert.equal((await lire()).equipped.gorlok,undefined);assert.equal((await lire()).gold,175);
+ await p.selectOption('#comparer','kevin');await p.reload();assert.equal(await p.inputValue('#comparer'),'kevin');
+ assert.equal(await p.evaluate(()=>ecrits),0)
+});
+await parcours('Forge · or insuffisant et cible inconnue',async()=>{
+ const p=await ouvrir(formats.telephone);await aller(p,'forge/inconnue');
+ assert.equal(await p.locator('[data-sceau]').count(),0);
+ assert.match(await p.innerText('.forge'),/Manque 90 or/);
+ assert.equal(await p.evaluate(()=>localStorage.length),0)
 });
 await nav.close();srv.close();await ok('aucune erreur de page',()=>assert.deepEqual(faute,[]));console.log(etapes.join('\n'))
