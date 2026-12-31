@@ -41,6 +41,15 @@ export const EMBLEMES=[{"id":"em_iron","name":"Emblème de Fer","stat":"hpPct","
 {"id":"em_focus","name":"Emblème de Focus","stat":"critAdd","cost":120,"val":0.06,"desc":"+6% chance de critique."},
 {"id":"em_thorn","name":"Emblème d'Épine","stat":"thorns","cost":100,"val":0.05,"desc":"Renvoie 5% des dégâts subis à l'attaquant."},
 {"id":"em_swift","name":"Emblème de Célérité","stat":"atkSpdPct","cost":130,"val":0.1,"desc":"-10% délai entre les attaques."}];
+export const OBJETS=[{"id":"heal_potion","name":"Fiole de Willowhaze","court":"Soin","cost":60,"upgradeCost":[0,90,160],"recharge":32,"desc":"Soigne les alliés blessés autour du point le plus touché d’une voie.","levels":[{"healPct":0.1,"radius":80},
+{"healPct":0.13,"radius":90},
+{"healPct":0.16,"radius":100}]},
+{"id":"rage_totem","name":"Totem de Rage","court":"Rage","cost":80,"upgradeCost":[0,110,190],"recharge":38,"desc":"Augmente les dégâts des alliés d’une voie.","levels":[{"atkPct":0.2,"dur":6},
+{"atkPct":0.25,"dur":7},
+{"atkPct":0.3,"dur":8}]},
+{"id":"frost_vial","name":"Fiole de Givre","court":"Givre","cost":70,"upgradeCost":[0,100,170],"recharge":34,"desc":"Ralentit les ennemis d’une voie.","levels":[{"slowPct":0.3,"dur":3.5},
+{"slowPct":0.38,"dur":4},
+{"slowPct":0.45,"dur":4.5}]}];
 export const CONTRATS=[{"id":"win_any","target":1,"reward":35,"label":"Remporte 1 bataille"},
 {"id":"win_two","target":2,"reward":55,"label":"Remporte 2 batailles"},
 {"id":"deploy_ten","target":10,"reward":30,"label":"Déploie 10 unités (toutes games confondues)"},

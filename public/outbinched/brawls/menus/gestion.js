@@ -31,7 +31,7 @@ export function gestion(lien,retour){
   else{
    message.hidden=true;
    // Positionner l'écran sans activer le bouton économique sélectionné.
-   const destination=forge?(cible==='primes'?'[data-a="claim"]':'#forgeUnit'):
+   const destination=forge?(cible==='primes'?'[data-a="claim"]':cible==='objets'?'#objets':'#forgeUnit'):
      /^\d$/.test(cible)?'#preset':cible?'.sheet':'#preset';
    const sceau=lien.dataset.sceau;
    const bouton=forge&&sceau&&[...doc.querySelectorAll('button[data-id][data-unit]')]

@@ -1,5 +1,5 @@
 import {gestion} from './gestion.js';
-import {UNITES,CHEF,RANGS,EMBLEMES,REGLES,DIFFICULTES} from './donnees.js';
+import {UNITES,CHEF,RANGS,EMBLEMES,REGLES,DIFFICULTES,OBJETS} from './donnees.js';
 import {LIEUX,MISSIONS,CHEFS_A_VENIR} from './campagne.js';
 import {CLE,unites,emblemes,niveau,seuil,rang,possede,lireProfil,stats,primes,contrats,victoires,faits,suite,succes,palier,gagnes,verrou,piste,demi} from './profil.js';
 import {HISTOIRES} from './histoires.js';
@@ -332,6 +332,7 @@ function essaiForge(p,id){
  $('#modele').innerHTML=`<button data-unite="${id}" aria-label="Fiche de ${ech(nomDe(id))}">${figurine(id)}<small>Fiche ›</small></button>`;
  $('#commande').innerHTML=gerer('#intendance','Ouvrir la forge du jeu',id);
 }
+const effetObjet=v=>v.healPct?`Soigne ${nb(v.healPct*100)} % des PV`:v.atkPct?`+${nb(v.atkPct*100)} % de dégâts, ${nb(v.dur,1)} s`:`−${nb(v.slowPct*100)} % de vitesse, ${nb(v.dur,1)} s`;
 function forge(){
  const p=profil.p;if(!p){vue.innerHTML=titre('Forge')+illisible();return}
  const id=Object.hasOwn(unites,etat.arg)&&possede(p,etat.arg)?etat.arg:possede(p,etat.unite)?etat.unite:p.army.ids[0];
@@ -348,7 +349,10 @@ function forge(){
    <div class="simulation" data-essai="${e.id}"></div>
    ${a?`<p class="note">Acquis · ${qui.length?'Porté par '+ech(qui.map(court).join(', ')):'Non porté'}</p>`:`<p class="ligne"><span>Prix · ${e.cost} or</span><b class="or">${p.gold>=e.cost?'Après achat · '+nb(p.gold-e.cost)+' or':'Manque '+nb(e.cost-p.gold)+' or'}</b></p>${barre(p.gold,e.cost,'Or réuni')}`}
    ${profil.bataille?'':a||p.gold>=e.cost?`<a href="./play.html" class="bouton viser" data-gestion="intendance" data-sceau="${e.id}"></a>`:'<a class="obtenir" href="'+(orDu?'#progression':'#contrats')+'">'+(orDu?'Voir les primes':'Voir les contrats')+' ›</a>'}
-  </article>`}).join('')}</section>`;
+  </article>`}).join('')}</section>
+ <h2 class="partie">Objets du Bazar</h2><p class="note">Un objet acheté reste à toi. En bataille, choisis-le puis touche une voie ; il se recharge ensuite tout seul.</p>
+ <section class="forge">${OBJETS.map(o=>{const n=p.market?.[o.id]||0,max=n>=o.levels.length,prix=n?o.upgradeCost[n]:o.cost;
+  return `<article class="cadre bloc objet ${n?'acquis':''}"><h2>${ech(o.name)}</h2><p>${ech(o.desc)}</p>${n?`<p class="ligne"><span>Niveau ${n}</span><b>${effetObjet(o.levels[n-1])}</b></p>`:''}${max?'<p class="note">Niveau maximum.</p>':`<p class="ligne"><span>${n?'Niveau '+(n+1):'À l’achat'}</span><b>${effetObjet(o.levels[n])}</b></p><p class="ligne"><span>Prix · ${prix} or</span><b class="or">${p.gold>=prix?'Après achat · '+nb(p.gold-prix)+' or':'Manque '+nb(prix-p.gold)+' or'}</b></p>${p.gold>=prix&&!profil.bataille?gerer('#intendance',n?'Voir l’amélioration ›':'Voir l’achat ›','objets'):''}`}</article>`}).join('')}</section>`;
  essaiForge(p,id);
  $('#comparer').onchange=e=>{
   etat.unite=e.target.value;

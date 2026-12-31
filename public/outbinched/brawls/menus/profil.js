@@ -1,5 +1,5 @@
 // Lecture seule du profil du moteur. Aucune écriture : ni ici, ni ailleurs dans menus/.
-import {UNITES,DEPART,CHEF,RANGS,PRIMES,EMBLEMES,CAUCHEMAR,CONTRATS,DIFFICULTES,REGLES} from './donnees.js';
+import {UNITES,DEPART,CHEF,RANGS,PRIMES,EMBLEMES,OBJETS,CAUCHEMAR,CONTRATS,DIFFICULTES,REGLES} from './donnees.js';
 export const CLE='outbinched.sentier.v1';
 export const unites=Object.fromEntries(UNITES.map(u=>[u.id,u])),emblemes=Object.fromEntries(EMBLEMES.map(e=>[e.id,e]));
 const a=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),entier=x=>Number.isSafeInteger(x)&&x>=0,objet=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
@@ -18,7 +18,7 @@ function valide(p){
  if(!objet(p.training)||!Object.entries(p.training).every(([id,x])=>connu(id)&&entier(x))||!armeeValide(p,p.army))return false;
  if(!Array.isArray(p.presets)||p.presets.length!==10||!p.presets.filter(Boolean).every(g=>armeeValide(p,g)))return false;
  if(!Object.entries(p.paliers||{}).every(([m,l])=>REGLES.some(r=>r.id===m)&&Array.isArray(l)&&l.every(x=>DIFFICULTES.some(d=>d.id===x))))return false;
- if(!objet(p.market)||Object.keys(p.market).length||!objet(p.equipped)||!Array.isArray(p.forge))return false;
+ if(!objet(p.market)||!Object.entries(p.market).every(([id,n])=>OBJETS.some(o=>o.id===id&&Number.isSafeInteger(n)&&n>0&&n<=o.levels.length))||!objet(p.equipped)||!Array.isArray(p.forge))return false;
  return Object.entries(p.equipped).every(([id,e])=>a(unites,id)&&possede(p,id)&&a(emblemes,e)&&p.forge.includes(e))
 }
 function ouvrir(texte){

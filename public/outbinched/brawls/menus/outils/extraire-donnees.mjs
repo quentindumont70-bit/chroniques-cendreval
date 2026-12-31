@@ -12,6 +12,7 @@ export const RANGS=${JSON.stringify(d.campaign.progression.campaignRank)};
 export const PRIMES=${JSON.stringify(Object.values(d.economy.seasonPass.standard.tiers))};
 export const CAUCHEMAR=${lignes(d.economy.seasonPass.hardcore.tiers)};
 export const EMBLEMES=${lignes(Object.entries(d.economy.emblems.list).map(([id,e])=>({id,...e})))};
+export const OBJETS=${lignes(Object.entries(d.economy.bazaar.items).map(([id,o])=>({id,...o})))};
 export const CONTRATS=${lignes(d.rotations.dailyQuestPool.quests)};
 export const DIFFICULTES=${lignes(Object.entries(d.roster.difficulties.tiers).map(([id,t])=>({id,...t})))};
 export const REGLES=${lignes(d.campaign.missions.map(({id,baseShardReward,enemyTotemHp,feats,objectives,nightmareRequirement:n,difficultyCap:c})=>({id,prime:baseShardReward,totem:enemyTotemHp,faits:feats.map(({label,...f})=>f),but:objectives[0],...(n&&{cauchemar:n}),...(c&&{plafond:c})})))};

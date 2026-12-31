@@ -19,3 +19,9 @@ Cinq paliers du jeu d’origine : Facile, Normal, Difficile, Cauchemar (rang 6),
 Une prime se touche une seule fois, multipliée par le palier joué ce jour-là. `p.paliers` note les paliers gagnés ; une ancienne sauvegarde ne l’a pas et reste valable.
 Mission 1 : vagues jamais accélérées et dégâts ennemis plafonnés à ×2, comme dans le jeu d’origine.
 Seul chiffre sans source : le mana maximum en Mythique, repris du Cauchemar (9).
+
+## Objets du Bazar
+
+Trois objets du jeu d’origine : Fiole de Willowhaze, Totem de Rage, Fiole de Givre. Achat unique, trois niveaux, prix et effets d’`Economie_pack`. Ils s’achètent dans l’Intendance de `play.html` ; la page Forge les montre en lecture seule.
+En bataille : `useItem` dans `play.html`, recharge gardée dans `s.sac`. Recharges (32, 38 et 34 s) sans source : valeurs de réglage reprises de la passe 3.
+Les six objets de l’extension (Sablier, Fanion, Cloche, Braise, Encre, Métronome) ne sont pas faits : chacun demande une mécanique de combat nouvelle, et quatre n’ont pas de chiffres.
