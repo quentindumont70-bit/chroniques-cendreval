@@ -114,3 +114,20 @@ test('V417 · équipe limitée aux fiches sélectionnées, actions explicites sa
  }
  assert.equal(JSON.stringify(packet),original);
 });
+
+test('V418 · only zen patient paper alternates by patient, including across continuation and photo pages',()=>{
+ const r=current(packet,{now,zen:true}),raw=Buffer.from(r.bytes).toString('latin1');
+ const pages=[...raw.matchAll(/^\d+ 0 obj\n<< \/Type \/Page \/Parent .*?\/Contents (\d+) 0 R/gm)].map(m=>Number(m[1]));
+ assert.equal(pages.length,30);
+ const papers=pages.map(ref=>{
+  const m=raw.match(new RegExp('^'+ref+' 0 obj\\n<< /Length \\d+[^\\n]*>>\\nstream\\n([\\s\\S]*?)\\nendstream','m'));assert(m);
+  const c=m[1].match(/(0\.973 0\.961 0\.925|0\.925 0\.949 0\.921) rg 14 32 m/);
+  return c?.[1]||null;
+ });
+ assert.equal(papers[0],null);assert.deepEqual(papers.slice(1,16),Array(15).fill('0.973 0.961 0.925'));
+ assert.deepEqual(papers.slice(16,23),Array(7).fill('0.925 0.949 0.921'));
+ assert.deepEqual(papers.slice(23),Array(7).fill('0.973 0.961 0.925'));
+ const p=current(packet,{now,zen:false}),plain=Buffer.from(p.bytes).toString('latin1');assert(!plain.includes('0.925 0.949 0.921'));
+ assert.equal(r.photos,19);assert.equal(topology(r).length,92);
+ const x=denseFixture(),dense=current(x,{now:Date.parse('2027-01-04T00:00Z'),zen:true});assert.equal(dense.patients,21);
+});
