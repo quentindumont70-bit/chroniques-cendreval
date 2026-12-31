@@ -319,7 +319,7 @@ function creer(champ, options) {
             }
             if(wind){cx.beginPath();cx.arc(0,0,r+4,-Math.PI/2,Math.PI*(1.5-2*target.wind/target.total));cx.stroke()}
             cx.restore();
-            if(wind&&target.wind<=.24&&h.stamina>=8&&!h.block&&!h.stun)
+            if(wind&&target.wind<=.24&&h.stamina>=8&&!h.block&&!h.stun&&h.inv<target.wind&&h.parry<target.wind)
               mot('PARADE',pt[0],pt[1]+r+19,mini?13:16,hue,'#451e24eb')
           }
         }

@@ -705,7 +705,11 @@ function technique(s,key,fx=()=>{}){
  u.riposte=0;fx('swing',u);return true}
  if(key==='q'&&!u.q){
  const v=nearby(s,u,126)[0];if(!v)return false;
- fx('rope',u,0,v);v.k=u.k;v.pos=clamp(u.pos+20,0,distances[u.k]);v.stun=.75;v.wind=0;u.q=6;return true}
+ fx('rope',u,0,v);
+ // M1: preserve the web stop distance without pushing a nearby enemy away
+ // or teleporting it across the hero (TacticalBattle._resolve_ranulf_grapple).
+ const gap=s.mission==='m1'?clamp(v.pos-u.pos,-20,20):20;
+ v.k=u.k;v.pos=clamp(u.pos+gap,0,distances[u.k]);v.stun=.75;v.wind=0;u.q=6;return true}
  if(key==='e'&&!u.e){
  const v=nearby(s,u,92)[0];if(!v)return false;u.taunt=4;u.e=9;fx('DÉFI',u);return true}
  if(key==='r'&&!u.r){
@@ -1749,6 +1753,22 @@ function start(){
  hud();view.draw(s,p.run,s.time,0,sel,hover)
 }
 function change(q,t){const el=$(q);if(el&&el.textContent!==t)el.textContent=t}
+// UI only. The first real melee contact takes precedence over lane hints.
+function m1Defense(s,h,mobile){
+ let threat;
+ for(const v of s.troops){
+  if(!v.red||v.hp<=0||!v.wind||v.target!==h.uid||v.k!==h.k||v.stun>0)continue;
+  if(!threat||v.wind<threat.wind)threat=v
+ }
+ if(!threat)return '';
+ const t=threat.wind;
+ if(h.inv>=t)return '⚠ Esquive en cours';
+ if(h.parry>=t&&h.stamina>=8)return '⚠ Parade engagée';
+ if(h.block)return h.stamina>=12?'⚠ Garde tenue · dégâts réduits':'⚠ Garde sans souffle';
+ if(h.stun>0||h.stamina<8)return h.stun>0?'⚠ Étourdi':'⚠ Souffle insuffisant';
+ if(t<=.24)return mobile?'⚠ Parade maintenant · Garde':'⚠ Parade maintenant · F';
+ return (threat.id==='brute'?'⚠ Brute':'⚠ Maraudeur')+' · attends le signal'
+}
 function hud(){
  const h=heroOf(s),controlled=s.control&&h;
  const hash=s.deck.join()+':'+sel+':'+s.heroUsed+':'+!!h+':'+!!controlled;
@@ -1805,10 +1825,11 @@ function hud(){
  else if(next)text='Dans '+Math.ceil(waveTime(next,s)-s.time)+' s · '+p.run.waves.slice(s.wave).filter(w=>w.at===next.at).map(w=>board.names[w.lane]).join(' + ');
  else text='Dernière ligne droite · défends le convoi'
  }
- if(controlled&&s.troops.some(v=>v.red&&v.wind>0&&v.target===h.uid))text='⚠ Impact imminent · parade !';
+ if(mission!=='m1'&&controlled&&s.troops.some(v=>v.red&&v.wind>0&&v.target===h.uid))text='⚠ Impact imminent · parade !';
  if(controlled&&h.riposte)text='Riposte prête · '+(input.mobile?'relâche la garde':'frappe avec J');
  if(!controlled&&danger&&sel===null)text=(s.escort?'Convoi menacé · ':'Totem menacé · renforce la voie ')+board.names[s.troops.find(q=>q.red&&q.pos<92).k];
  if(view.trois){M1_UI.maj(s,p.run,missions.m1,p.feats,view);M1_UI.front?.(s,sel,board);if(view.attente)text='En attente de mana · '+short(view.attente.id)+' → '+board.names[view.attente.k];else if(!controlled&&sel!==null&&sel<4)text=M1_UI.info(units[s.deck[sel]],short(s.deck[sel]))}
+ if(mission==='m1'&&controlled)text=m1Defense(s,h,input.mobile)||text;
  if(mission==='m1'&&controlled&&!text.startsWith('Gardien')&&postRange(h)<9&&s.posts&&!h.riposte&&!text.startsWith('⚠')){
  const post=s.posts[h.k];
  text=board.names[h.k]+' · '+postStatus(post)+(post.side===1&&!s.captured[h.k]?' · tiens la position':'')
@@ -1838,7 +1859,7 @@ function queued(){
 }
 function ability(k){
  if(!s||paused)return;
- if(k==='leave'){toggle(s);view.pan=0}
+ if(k==='leave'){toggle(s);view.pan=0;if(s.mission==='m1')input.axis=0}
  else if(!technique(s,k,event)&&['q','e','r','gate'].includes(k))say(k==='r'?'Approche un allié':k==='gate'?'Rejoins un losange doré':'Ennemi hors de portée');
  hud()
 }
@@ -1866,7 +1887,7 @@ function finish(abandon=false){
 }
 function pause(){
  if(!s||mode!=='fight'||s.end&&view.trois)return;
- view.son?.musique(false);paused=true;holding=null;input.axis=0;if(heroOf(s))heroOf(s).block=false;
+ view.son?.musique(false);paused=true;holding=null;input.axis=0;if(heroOf(s)){heroOf(s).block=false;if(s.mission==='m1')heroOf(s).parry=0}
  const ok=persist();
  $('#cover').innerHTML=`<article class="dialog panel"><h2>Pause</h2><small>${ok?'Bataille enregistrée':'La reprise n’est pas garantie'}</small>${button('resume','Continuer','primary')}${ok?button('home','Accueil · garder la bataille'):''}${ok?portal():''}${button('give','Abandonner la mission')}</article>`
 }
@@ -1903,7 +1924,15 @@ app.addEventListener('pointerdown',e=>{
  if(mode!=='fight'||paused||s.end)return;
  audioOn();const b=e.target.closest('button'),k=b?.dataset.skill;
  if(e.button===2){if(s.control)ability('attack');return}
- if(k){e.preventDefault();if(k==='block')holding=e.pointerId;ability(k);return}
+ if(k){
+  e.preventDefault();
+  if(k==='block'){
+   if(s.mission==='m1'&&typeof holding==='number')return;
+   holding=e.pointerId;
+   if(s.mission==='m1'&&b.hasPointerCapture?.(e.pointerId)===false&&e.isTrusted)b.setPointerCapture(e.pointerId)
+  }
+  ability(k);return
+ }
  if(holding!==null||s.control)return;
  if(b?.dataset.front!=null&&sel!==null){e.preventDefault();drop(+b.dataset.front);return}
  if(b?.dataset.index!=null){e.preventDefault();pickFigurine(+b.dataset.index);if(!s.control)holding={id:e.pointerId,from:'hand'};return}
@@ -1922,6 +1951,9 @@ function lift(e){
  const h=holding;holding=null;hover=-1;
  if(mode==='fight'&&!paused&&e.type==='pointerup'&&!h.drag){const k=near(e);if(k>=0)drop(k)}
 }
+addEventListener('lostpointercapture',e=>{
+ if(mode==='fight'&&s?.mission==='m1'&&holding===e.pointerId)lift(e)
+});
 addEventListener('pointerup',lift);addEventListener('pointercancel',lift);
 addEventListener('keydown',e=>{
  if(mode!=='fight'||e.repeat)return;
@@ -1938,6 +1970,14 @@ addEventListener('keydown',e=>{
  else if(['ArrowLeft','ArrowUp','ArrowRight'].includes(k))drop(['ArrowLeft','ArrowUp','ArrowRight'].indexOf(k))
 });
 addEventListener('keyup',e=>{if(mode!=='fight')return;if(e.code==='KeyF')ability('release');if(['KeyS','KeyW','KeyZ','ArrowDown','ArrowUp'].includes(e.code))input.axis=0});
+// Key-up may be delivered to another window. Never carry a held input back.
+addEventListener('blur',()=>{
+ if(mode!=='fight'||paused||s?.mission!=='m1'||s.end)return;
+ const h=heroOf(s);
+ input.axis=0;holding=null;hover=-1;
+ if(h){h.block=false;h.parry=0}
+ hud()
+});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='fight'&&!paused)pause()});
 addEventListener('pagehide',()=>{if(s)persist()});
 let lastHud=0;
@@ -1950,7 +1990,7 @@ function loop(now){
  if(view.trois)queued();
  if(s.end&&(!view.trois||view.fin(s.end==='won'?1:0)>1.75)){finish();return}
  if(s.time-lastSave>2){lastSave=s.time;persist()}
- if(now-lastHud>65){hud();lastHud=now}
+ if(now-lastHud>65||s.mission==='m1'&&s.control&&s.troops.some(u=>u.red&&u.wind>0)){hud();lastHud=now}
  view.draw(s,p.run,now/1000,dt,sel,hover)
 }
 if(['#mission','#m1','#m2','#m3','#m4'].includes(location.hash))start();else home();requestAnimationFrame(loop)
