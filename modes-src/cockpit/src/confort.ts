@@ -16,5 +16,22 @@ export function lireConfort(stockage?: Pick<Storage, 'getItem'>): Confort {
 export function ecrireConfort(c: Confort, stockage?: Pick<Storage, 'setItem'>): boolean {
   try { stockage?.setItem(CLE_CONFORT, JSON.stringify(c)); return !!stockage; } catch { return false; }
 }
-/** Vrai quand cette image doit être sautée pour tenir la cadence. La marge absorbe l'irrégularité de l'écran. */
-export const sauter = (cadence: Confort['cadence'], ecoule: number) => ecoule < 1 / Number(cadence) - 0.004;
+/** Horloge des images en ms. Conserver la phase entre deux rafraîchissements
+ * évite de tomber à 37,5 i/s sur un écran 75 Hz ou de dépasser les 60 demandées. */
+export function limiteur() {
+  let prochaine = 0, periode = 0;
+  return (cadence: Confort['cadence'], maintenant: number, reprise = false): boolean => {
+    const pas = 1000 / Number(cadence);
+    if (reprise || pas !== periode || maintenant >= prochaine + pas) {
+      // Pas de rattrapage après une pause, une image lente ou un changement de cadence.
+      periode = pas;
+      prochaine = maintenant + pas;
+      return false;
+    }
+    // Un horodatage arrondi à la milliseconde peut devancer l’échéance.
+    // Cette tolérance ne décale jamais la prochaine échéance.
+    if (maintenant + 0.5 < prochaine) return true;
+    prochaine += pas;
+    return false;
+  };
+}

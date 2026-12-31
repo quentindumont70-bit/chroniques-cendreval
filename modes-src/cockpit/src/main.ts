@@ -5,7 +5,7 @@ import { Globe } from './globes';
 import { Lanceur } from './lanceur';
 import { creerRepertoire } from './repertoire';
 import { Carnet } from './carnet';
-import { CONFORT, ecrireConfort, lireConfort, sauter, type Confort } from './confort';
+import { CONFORT, ecrireConfort, lireConfort, limiteur, type Confort } from './confort';
 import { lireVallee } from './recit';
 import { logo } from './logo';
 import { Pixel } from './pixel';
@@ -409,7 +409,13 @@ export class Cockpit {
     this.centrerPastille();
     const l = innerWidth, h = innerHeight; this.large = l > h || l > 900; (this.graphics ?? this.px).dimensionner(l, h, devicePixelRatio || 1);
     this.cam.aspect = l / h; this.cam.fov = this.large ? 42 : 56; this.cam.updateProjectionMatrix(); this.cabine.cadrer(this.cam.fov, this.cam.aspect);
-    const s = this.surface.cam; for (const i of this.iles) delete i.bouton.dataset.l; s.aspect = l / h; s.fov = this.large ? 42 : 58; this.cadrerSurface();
+    // Invalider aussi la présentation compacte avant de mesurer les noms.
+    // Sinon le losange de 44 px devient la largeur mémorisée du libellé.
+    for (const { bouton } of this.iles) {
+      bouton.classList.remove('point');
+      delete bouton.dataset.l;
+    }
+    const s = this.surface.cam; s.aspect = l / h; s.fov = this.large ? 42 : 58; this.cadrerSurface();
   }
 
   /** Avance d'un pas et dessine. Séparé de la boucle pour pouvoir filmer image par image. */
@@ -594,12 +600,13 @@ export class Cockpit {
   private porte(): Mode { const vus = this.mag.catalogue(ATELIER), d = parId.get(this.mag.s.joue || this.mag.s.dernier), ok = (m?: Mode) => !!m && vus.includes(m) && m.etat === 'jouable'; return d && ok(d) && this.mag.s.visites[d.id] ? d : (vus.find((m) => ok(m)) ?? vus[0]); }
 
   demarrer() {
+    const sauter = limiteur();
     let av = 0, n = 0, somme = 0, enAttente = false;
     const repos = () => document.hidden || this.etat === 'mode' || this.renduPerdu;
     const image = (m: number) => {
       enAttente = false;
       if (repos()) { av = 0; return; }
-      if (av && sauter(confort.cadence, (m - av) / 1000)) { this.programmer(); return; }
+      if (sauter(confort.cadence, m, !av)) { this.programmer(); return; }
       const brut = av ? (m - av) / 1000 : 1 / 60;
       av = m;
       this.manette();

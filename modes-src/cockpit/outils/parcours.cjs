@@ -1,5 +1,5 @@
 // Parcours réel sur la page publiée : vrais clics, vrai clavier, vrai tactile, vrais modes. Le cockpit ne sait pas qu'il est testé.
-// node outils/parcours.cjs [commandes|pc|reprise|carte|ensemble|chargement|confort|panneaux|atelier|telephone|paysage|sans3d]   (sans argument : tout, en parallèle)
+// node outils/parcours.cjs [commandes|pc|reprise|carte|ensemble|rotation|chargement|confort|panneaux|atelier|telephone|paysage|sans3d]   (sans argument : tout, en parallèle)
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert'), { spawn } = require('child_process');
 const PUBLIC = path.resolve(__dirname, '../../../public'), CLE = 'outbinched-cockpit-v1', TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 const TEMOINS = { 'cendreval-temoin': 'intact', 'outbinched-expedition3d-v1': '{"temoin":1}', 'outbinched-cockpit-render-v1': '[50,180]', 'outbinched-cockpit-volume-v1': '40' };
@@ -63,6 +63,30 @@ S.ensemble = async ({ page, lieu, nom, lancer, temoins }) => {
     if (!tactile) { await p.keyboard.press('v'); await p.waitForSelector('body.ensemble'); await p.keyboard.press('Escape'); await p.waitForSelector('body:not(.ensemble)'); await lieu(p, 'surface'); await p.keyboard.press('v'); await p.click('#v-cabine'); await lieu(p, 'cabine'); assert.equal(await p.locator('body.ensemble').count(), 0); await p.waitForSelector('#fiche', { state: 'visible' }); await p.waitForSelector('#vue-mer', { state: 'hidden' }); }
     await temoins(p); await p.context().close();
   }));
+};
+S.rotation = async ({ page, lieu, nom, temoins }) => {
+  const p = await page({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' }, ETAT);
+  await p.tap('#t-carte'); await lieu(p, 'surface');
+  await p.tap('#vue-mer');
+  for (const [width, height, cible] of [[393, 852], [320, 568, 'Brawls'], [568, 320], [320, 568, 'Vacarme'], [360, 740, 'La Fosse'], [852, 393], [393, 852]]) {
+    await p.setViewportSize({ width, height });
+    await p.waitForSelector('body.ensemble');
+    await p.waitForTimeout(700);
+    const iles = await p.locator('#lieux button').evaluateAll(boutons => boutons.map(b => {
+      const r = b.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+      return { nom: b.textContent, x, y, dedans: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight,
+        atteint: document.elementFromPoint(x, y) === b };
+    }));
+    assert.equal(iles.length, 17);
+    for (const i of iles) assert.ok(i.dedans && i.atteint, width + ' ' + JSON.stringify(i));
+    if (cible) {
+      const { x, y } = iles.find(i => i.nom === cible);
+      await p.touchscreen.tap(x, y); await nom(p, cible);
+      await p.waitForSelector('body:not(.ensemble)');
+      await p.tap('#vue-mer');
+    }
+  }
+  await temoins(p);
 };
 S.chargement = async ({ page, lieu, nom, sauve, lancer, temoins }) => {
   const p = await page({ ...PETIT, reducedMotion: 'reduce' }, ETAT, '#cabine'); await lieu(p, 'cabine'); await p.click('#apres'); await nom(p, 'Brawls'); const avant = await sauve(p); let bloque = true, demandes = 0; const retenues = [];
