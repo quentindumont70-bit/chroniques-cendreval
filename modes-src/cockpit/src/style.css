@@ -69,7 +69,7 @@ legend{float:left;padding:0 10px 0 0;color:var(--doux);font-size:17px}
 #atelier h2{font:700 19px/1.2 "Pixelify Sans",monospace;color:var(--laiton);margin:20px 0 8px}
 #atelier .tete{display:flex;justify-content:space-between;align-items:center;position:sticky;top:calc(var(--h)*-1);margin:calc(var(--h)*-1) 0 0;padding:var(--h) 0 8px;background:#121b2c;z-index:1}
 #atelier .tete h2{margin:0;font-size:24px}
-#atelier button{min-height:38px;padding:0 12px;background:#22304a;border:1px solid #4a5e84;font-size:15px}
+#atelier button{min-height:44px;padding:0 12px;background:#22304a;border:1px solid #4a5e84;font-size:15px}
 #atelier button:hover{background:#30436a}
 #atelier button.fort{background:var(--laiton);border-color:var(--laiton);color:var(--nuit);font-weight:700}
 #atelier button[aria-pressed=true]{background:var(--encre);border-color:var(--encre);color:var(--nuit)}
@@ -82,7 +82,7 @@ legend{float:left;padding:0 10px 0 0;color:var(--doux);font-size:17px}
 #atelier li.vise>button:first-child{color:var(--laiton);font-weight:700}
 #atelier li span{font-size:14px;color:var(--doux)}#atelier li span.jouable{color:#7ae0a0}
 #atelier label{display:grid;grid-template-columns:130px minmax(0,1fr);gap:8px;align-items:center}
-#atelier select,#atelier input,#atelier textarea{width:100%;min-height:40px;padding:0 10px;font-size:16px;background:#0a1220;border:1px solid #4a5e84}
+#atelier select,#atelier input,#atelier textarea{width:100%;min-height:44px;padding:0 10px;font-size:16px;background:#0a1220;border:1px solid #4a5e84}
 #atelier textarea{height:88px;padding:8px 10px;font:14px/1.35 ui-monospace,monospace;resize:vertical}
 #journal{font:14px/1.4 ui-monospace,monospace;color:var(--doux);margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 #atelier label{margin-top:8px}
@@ -122,8 +122,8 @@ body[data-lieu=surface] #fiche::before{content:"";position:absolute;z-index:-1;i
 #interface #lieux button{position:absolute;left:0;top:0;min-height:44px;padding:0 10px;background:none;border:0;font-size:17px;white-space:nowrap;color:#fff4dc;text-shadow:2px 0 #150f2c,-2px 0 #150f2c,0 2px #150f2c,0 -2px #150f2c,2px 2px #150f2c,-2px 2px #150f2c,0 4px 8px #150f2c}
 #lieux button::after{content:"";position:absolute;left:50%;bottom:0;width:8px;height:8px;margin-left:-4px;background:var(--c);box-shadow:0 0 0 2px #150f2c;transform:rotate(45deg)}
 #lieux button:hover{color:var(--c)}
-#lieux button[aria-current=true]{color:#fff;font-size:20px;font-weight:700}#lieux button[aria-current=true]::after{width:12px;height:12px;margin-left:-6px;bottom:-4px}
-@media(min-width:1600px) and (min-height:850px){#fiche,.outils,#reglette,#titre,#voyage{zoom:1.25}#interface #lieux button{font-size:21px}#interface #lieux button[aria-current=true]{font-size:25px}}
+#lieux button[aria-current=true]{color:#fff;font-weight:700}#lieux button[aria-current=true]::after{width:12px;height:12px;margin-left:-6px;bottom:-4px}
+@media(min-width:1600px) and (min-height:850px){#fiche,.outils,#reglette,#titre,#voyage{zoom:1.25}#interface #lieux button{font-size:21px}}
 /* Le journal : un vrai livre ouvert. */
 #carnet{width:min(980px,calc(100vw - 24px));height:min(620px,calc(100dvh - 24px));margin:auto;padding:14px;border:0;background:#6d2c22;color:#3a2130;box-shadow:0 0 0 4px #2a1220,0 0 0 8px #c98a45,0 0 0 12px #2a1220,0 30px 80px #000a;overflow:hidden}
 #carnet[open]{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);animation:monte .3s both}
@@ -200,7 +200,7 @@ body[data-lieu=surface] #fiche::before{content:"";position:absolute;z-index:-1;i
 #repertoire button:hover{filter:brightness(1.2)}
 #repertoire small{display:block;color:#c4d0ed;font:16px/1.1 "Alegreya Sans";margin-top:4px}
 #repertoire span{font-size:16px;color:#dfbd8c}
-#atelier .tete{position:sticky;top:0;background:#121b2c;z-index:1;padding:6px 0}
+
 #panne.liste ul{padding:0;list-style:none}#panne.liste li{border-bottom:1px solid #394262;padding:6px 0}
 @media(max-width:1000px){#interface #logo{width:min(200px,25vw)}#titre{gap:10px}#titre:before,#fiche:after{inset:-14px}#reglette{right:auto;max-width:calc(100vw - 390px)}}
 @media(max-width:760px){#repertoire .grille{grid-template-columns:1fr}#repertoire{padding:0 10px 12px}#repertoire h2{font-size:32px}#repertoire .grille button:first-child{font-size:17px;padding-left:43px}#repertoire .grille button:first-child:before{left:5px}}
@@ -313,3 +313,104 @@ body[data-lieu=surface] #fiche::before{content:"";position:absolute;z-index:-1;i
 #reprise-3d{position:fixed;z-index:8;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(340px,92vw);padding:20px;background:var(--profondeur);color:var(--encre);border:2px solid var(--cuivre);text-align:center;box-shadow:0 0 0 100vmax #030820a8}
 #reprise-3d a{display:block;margin-top:16px;line-height:46px;background:var(--ambre);color:var(--profondeur);font:600 18px/46px "Pixelify Sans";text-decoration:none}
 @media(prefers-reduced-motion:reduce){#interface.efface{visibility:hidden;transition:none!important}}
+
+/* Carte • cartouches au-dessus des îles, sans élargir la cible active. */
+#interface #lieux button{
+ background:linear-gradient(#0a1936ef,#070f28f5) center/100% 70% no-repeat;
+ font-family:"Alegreya Sans",sans-serif;font-weight:700;font-size:16px;letter-spacing:.4px;
+ text-shadow:0 1px 1px #030a1d
+}
+#interface #lieux button[aria-current=true]{
+ color:var(--ambre);
+ background:linear-gradient(#e8b36f,#613c2d 2px,#221730 5px,#221730 calc(100% - 2px),#c9894c calc(100% - 2px)) center/100% 70% no-repeat
+}
+#interface #lieux button:is(:hover,:focus-visible){color:var(--actif)}
+#interface #lieux button:after{bottom:4px}
+#voyage #accueil{min-width:44px}
+
+/* Journal • pages indépendantes, action toujours accessible. */
+#carnet{background:#672d29;box-shadow:inset 0 0 0 2px #efc17c,inset 0 0 0 5px #471e26,0 0 0 3px #2a1220,0 12px 36px #020719bf}
+#carnet .page{background:linear-gradient(115deg,#fff0ca,#efdaad)}
+#carnet .detail{overflow:hidden;gap:10px}
+#carnet .lecture{width:100%;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-color:#a8703c #e6cb98}
+#carnet .liste button{font:700 18px/1.1 "Alegreya Sans",sans-serif;padding-block:5px}
+#carnet .liste button.attente:before{background:transparent;box-shadow:0 0 0 2px currentColor}
+#carnet .liste small{font-weight:500;color:#633721}
+#carnet .go{background:linear-gradient(#bf402d,#982529);border:1px solid #ffc285;box-shadow:0 3px #69202a;flex:none}
+#carnet .ferme{background:#162442;color:var(--encre);border:1px solid #985630;box-shadow:inset 0 0 0 2px #273453}
+#carnet .go:hover,#carnet .ferme:hover{filter:brightness(1.15)}
+@media(orientation:portrait) and (max-width:900px){
+ #carnet[open]{grid-template-rows:minmax(0,45fr) minmax(0,55fr)}
+ #carnet .page{padding:10px 12px}
+ #carnet h2{padding-right:76px;font-size:clamp(17px,5.3vw,22px)}
+ #carnet .ferme{top:20px;right:20px;padding:0 8px;font-size:15px}
+ #carnet .go{width:100%;min-height:44px;font-size:19px}
+ #carnet .liste button{padding-inline:5px;gap:8px}
+ #carnet .genre{font-size:15px}#carnet h3{font-size:36px;margin:4px 0 8px}
+ #carnet .detail{line-height:1.2;padding-bottom:14px}
+}
+@media(max-width:355px){
+ #carnet .page{padding-inline:9px}#carnet .liste button{font-size:16px}
+ #carnet .liste small{font-size:14px}#carnet .detail{font-size:16px}
+}
+
+/* Les options externes gardent leurs gestionnaires et leur ordre de tabulation. */
+dialog#reglages-cabine,#atelier{
+ background:linear-gradient(120deg,#192e50,#08152f 72%);color:var(--encre);
+ border:2px solid var(--cuivre);box-shadow:inset 0 0 0 3px #071127,inset 0 0 0 4px #b47c5066,0 10px 34px #020718aa;
+ overscroll-behavior:contain;scrollbar-color:#ba854d #08152f
+}
+dialog#reglages-cabine h2,#atelier .tete h2{color:var(--ambre);font:400 36px/1 "Jacquard 24",serif}
+dialog#reglages-cabine .mesures{border-left:3px solid var(--cuivre);color:var(--actif);font:500 16px/1.3 "Alegreya Sans",sans-serif}
+dialog#reglages-cabine #tester-son,#atelier button{background:#132748;border:1px solid #967753;box-shadow:inset 0 0 0 2px #0d1a36}
+dialog#reglages-cabine .actions{position:sticky;bottom:-1px;background:#091832;padding:6px 0;border-top:1px solid #ad8354;gap:10px}
+dialog#reglages-cabine .actions button{flex:1}
+dialog#reglages-cabine .actions button:last-child,#atelier button.fort{
+ color:var(--nuit);background:linear-gradient(#ffdfa1,#e1a655);border:1px solid #ffd999;box-shadow:0 3px #784328
+}
+#reglages-cabine .aide-commandes summary{line-height:44px;min-height:44px}
+dialog#reglages-cabine .volume-cabine{display:flex}
+dialog#reglages-cabine .volume-cabine input{width:auto;flex:1}
+@media(max-width:410px),(max-height:680px){
+ dialog#reglages-cabine{width:calc(100vw - 20px);max-width:calc(100vw - 20px);max-height:calc(100dvh - 20px);padding:13px}
+ dialog#reglages-cabine h2{font-size:31px}
+ dialog#reglages-cabine fieldset{margin:6px 0}
+ dialog#reglages-cabine fieldset label{display:flex;font-size:16px;line-height:1.1;margin-top:5px}
+ dialog#reglages-cabine fieldset select{width:48%;padding-inline:4px;font-size:15px}
+ dialog#reglages-cabine .actions{bottom:-13px}
+ dialog#reglages-cabine .actions button{padding-inline:4px}
+ dialog#reglages-cabine .conseil{line-height:1.2;margin:8px 0}
+}
+@media(min-width:700px) and (max-height:550px){
+ dialog#reglages-cabine[open]{display:grid;grid-template-columns:1fr 1fr;gap:0 22px;width:min(820px,96vw);align-content:start}
+ #reglages-cabine :is(h2,fieldset,[role=status],.mesures,.conseil){grid-column:1}
+ #reglages-cabine .aide-commandes{grid-area:1/2;margin:0}
+ #reglages-cabine .volume-cabine{grid-area:2/2;align-self:start}
+ #reglages-cabine .controle-son{grid-area:2/2;align-self:end}
+ dialog#reglages-cabine .actions{grid-area:4/2;align-self:start;bottom:0}
+}
+#atelier{scroll-padding-top:80px}
+#atelier .tete{top:calc(-1 * var(--h));gap:6px;padding:12px 0;background:#102344;border-bottom:1px solid var(--cuivre)}
+#atelier .tete h2{font-size:30px}
+#atelier .tete button{padding-inline:8px;white-space:nowrap}
+#atelier .tete .note{font:500 15px "Alegreya Sans",sans-serif;white-space:nowrap}
+#atelier .note{overflow-wrap:anywhere}
+#atelier .tete+.note,#atelier label+.rang,#atelier .rang+.rang,#atelier textarea+.rang{margin-top:10px}
+#atelier button:hover{filter:brightness(1.16)}
+#atelier button[aria-pressed=true]{color:var(--nuit);background:var(--encre)}
+#atelier li.vise{background:#243250;box-shadow:inset 3px 0 var(--cuivre)}
+#atelier li>button:first-child{box-shadow:none;padding-left:8px;overflow-wrap:anywhere}
+#atelier :is(input,select,textarea){border-color:#957351}
+@media(max-width:370px){
+ #atelier{padding-inline:12px}
+ #atelier label{grid-template-columns:1fr;gap:4px}
+ #atelier .tete h2{font-size:26px}
+ #atelier li{grid-template-columns:minmax(0,1fr) auto}
+ #atelier li>button:first-child{grid-row:1/3}
+ #atelier li span{text-align:center}
+}
+@media(max-height:600px){
+ dialog#reglages-cabine .mesures{padding:6px 10px}
+ dialog#reglages-cabine .volume-cabine{margin:6px 0}
+ dialog#reglages-cabine .controle-son{margin-bottom:4px}
+}

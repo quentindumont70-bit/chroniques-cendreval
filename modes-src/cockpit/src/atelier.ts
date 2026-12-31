@@ -17,7 +17,7 @@ export class Atelier {
     else if (dessiner) this.dessiner();
   }
   dessinerJournal() { this.journal.textContent = this.c.journal.join('\n') || 'Rien pour l’instant.'; }
-  dessinerIps() { this.ips.textContent = this.c.ips + ' images/s'; }
+  dessinerIps() { this.ips.textContent = this.c.ips + ' i/s'; }
   dessiner() {
     if (this.hote.hidden) return;
     const c = this.c, s = c.mag.s, m = parId.get(c.vise)!, h = this.hote, haut = h.scrollTop, actif = document.activeElement?.closest('#atelier') ? [...h.querySelectorAll('button,select,input,textarea')].indexOf(document.activeElement!) : -1;
@@ -29,12 +29,12 @@ export class Atelier {
     const poser = () => { const v = url.value.trim(); if (v && !urlSure(v)) { this.message = 'Adresse refusée : http(s) ou chemin relatif seulement.'; this.dessiner(); return; } this.message = v ? 'Branché. Ce lien ne sert que quand l’atelier est ouvert.' : 'Débranché.'; c.mag.changer((x) => { if (v) x.branchements[m.id] = v; else delete x.branchements[m.id]; }); };
     const zone = el('textarea', { id: 'at-etat', value: JSON.stringify(s), spellcheck: false }); zone.setAttribute('aria-label', 'État du cockpit en JSON');
     h.replaceChildren(
-      el('div', { className: 'tete' }, el('h2', { textContent: 'Atelier' }), this.ips, bouton('Retour cabine', () => { c.ouvrirAtelier(false); document.getElementById('ouvrir-atelier')?.focus(); }, 'fort')),
+      el('div', { className: 'tete' }, el('h2', { textContent: 'Atelier' }), this.ips, bouton(c.lieu === 'surface' ? 'Retour carte' : 'Retour cabine', () => { c.ouvrirAtelier(false); document.getElementById('ouvrir-atelier')?.focus(); }, 'fort')),
       el('p', { className: 'note', textContent: 'F2 ferme les outils. Les états simulés restent indépendants du libre accès aux globes.' }),
       el('h2', { textContent: m.nom }),
       el('p', { className: 'note', textContent: ETATS[m.etat] + ' · ' + m.genre }),
       ...(m.options ?? []).map((o) => { const l = el('select', { id: 'at-' + o.id }, ...o.choix.map((x) => el('option', { value: x.id, textContent: x.nom }))); l.value = s.options[m.id]?.[o.id] ?? o.defaut; l.onchange = () => c.mag.changer((x) => { (x.options[m.id] ??= {})[o.id] = l.value; }); return el('label', {}, o.nom, l); }),
-      el('div', { className: 'rang' }, bouton(c.branche(m) ? 'Lancer sans transition' : 'Rien à lancer', () => c.plonger(true), c.branche(m) ? 'fort' : ''), ...(m.acces === 'secret' && !m.outil ? [bouton('Rejouer la découverte', () => c.rejouer(m.id))] : [bouton('Porte d’entrée', () => c.mag.changer((x) => { if (m.acces === 'connu') x.porte = m.id; }), '', s.porte === m.id)])),
+      el('div', { className: 'rang' }, bouton(c.branche(m) ? 'Lancer sans transition' : 'Voir le globe', () => c.plonger(true), c.branche(m) ? 'fort' : ''), ...(m.acces === 'secret' && !m.outil ? [bouton('Rejouer la découverte', () => c.rejouer(m.id))] : [bouton('Porte d’entrée', () => c.mag.changer((x) => { if (m.acces === 'connu') x.porte = m.id; }), '', s.porte === m.id)])),
       el('label', {}, 'Brancher une page', url), el('div', { className: 'rang' }, bouton('Brancher', poser), bouton('Débrancher', () => { url.value = ''; poser(); })), el('p', { className: 'note', textContent: this.message }),
       el('h2', { textContent: 'Progression simulée' }),
       el('div', { className: 'rang' }, prereglage('Début', []), prereglage('Une découverte', ['bazar']), prereglage('Cinq découvertes', ['bazar', 'fosse', 'ascension', 'role-critique', 'accalmie']), prereglage('Tout trouvé', secrets)),

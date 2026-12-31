@@ -1,5 +1,5 @@
 // Parcours réel sur la page publiée : vrais clics, vrai clavier, vrai tactile, vrais modes. Le cockpit ne sait pas qu'il est testé.
-// node outils/parcours.cjs [commandes|pc|carte|atelier|telephone|paysage|sans3d]   (sans argument : tout, en parallèle)
+// node outils/parcours.cjs [commandes|pc|carte|panneaux|atelier|telephone|paysage|sans3d]   (sans argument : tout, en parallèle)
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert'), { spawn } = require('child_process');
 const PUBLIC = path.resolve(__dirname, '../../../public'), CLE = 'outbinched-cockpit-v1', TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 const TEMOINS = { 'cendreval-temoin': 'intact', 'outbinched-expedition3d-v1': '{"temoin":1}', 'outbinched-cockpit-render-v1': '[50,180]', 'outbinched-cockpit-volume-v1': '40' };
@@ -46,10 +46,47 @@ S.carte = async ({ page, lieu, nom, sauve }) => {
   assert.ok(!(await sauve(p)).decouverts?.length);
   await p.context().close(); p = await page(PETIT, ETAT, '#carte'); await lieu(p, 'surface'); await p.context().close(); p = await page(PETIT, ETAT, '#journal'); await p.waitForSelector('#carnet[open]');
 };
+S.panneaux = async ({ page, lieu }) => {
+  for (const [width, height] of [[320,568], [360,740], [393,852], [844,390], [1280,800]]) {
+    const p = await page({ viewport: { width, height }, hasTouch: true, reducedMotion: 'reduce' }, ETAT, '#carte');
+    await lieu(p, 'surface');
+    const cibles = async (q) => {
+      const petites = await p.locator(q).evaluateAll(els => els
+        .filter(el => el.offsetWidth && (el.offsetHeight < 44 || el.offsetWidth < 44))
+        .map(el => el.id || el.textContent));
+      assert.deepEqual(petites, [], q + ' à ' + width);
+    };
+    await p.tap('#v-journal');
+    assert.equal(await p.locator('#carnet .liste button').count(), 17);
+    assert.ok(await p.evaluate(() => {
+      const titre = document.createRange();
+      titre.selectNodeContents(document.querySelector('#carnet h2'));
+      return titre.getBoundingClientRect().right < document.querySelector('#carnet .ferme').getBoundingClientRect().left;
+    }), 'Titre du journal masqué');
+    await cibles('#carnet button');
+    await p.tap('#carnet .liste li:last-child button');
+    assert.equal(await p.innerText('#carnet h3'), await p.innerText('#carnet .liste li:last-child span'));
+    await p.tap('#carnet .ferme');
+    await p.tap('#options-cabine');
+    await cibles('#reglages-cabine :is(button,select,input,summary)');
+    assert.ok(await p.locator('#reglages-cabine').evaluate(d => d.scrollWidth <= d.clientWidth && d.scrollHeight <= d.clientHeight + 1));
+    await p.tap('#reglages-cabine .actions button:last-child');
+    for (const [destination, retour] of [['surface','Retour carte'], ['cabine','Retour cabine']]) {
+      if (destination === 'cabine') await p.tap('#v-cabine');
+      await lieu(p, destination);
+      await p.tap('#ouvrir-atelier');
+      await cibles('#atelier :is(button,select,input)');
+      assert.equal(await p.innerText('#atelier .tete button'), retour);
+      await p.tap('#atelier .tete button');
+      await lieu(p, destination);
+    }
+    await p.context().close();
+  }
+};
 S.atelier = async ({ page, lieu, nom, sauve }) => {
   const p = await page(PETIT, ETAT); await lieu(p, 'titre'); await p.click('#ouvrir-atelier'); await p.waitForSelector('#atelier li'); await p.click('#atelier li:last-child button'); await nom(p, 'Gabarit de branchement'); await p.click('text=Lancer sans transition');
   const f = p.frameLocator('#hote iframe'); await f.locator('text=Branché.').waitFor({ timeout: 40000 }); await f.locator('#decouvrir').click(); await f.locator('#quitter').click(); await nom(p, 'Les Cryptes Muettes'); await p.waitForSelector('#atelier:not([hidden]) #at-url', { timeout: 40000 });
-  assert.equal((await sauve(p)).resultats.gabarit.titre, 'Test réussi'); await p.fill('#at-url', 'javascript:1'); await p.click('#atelier >> text="Brancher"'); assert.match(await p.textContent('#atelier'), /Adresse refusée/); await p.click('#atelier >> text="Tout trouvé"'); await p.click('#atelier >> text="Retour cabine"'); assert.equal(await p.locator('#lieux button').count(), 17); await p.keyboard.press('F2'); await p.click('#atelier >> text="Début"'); await p.keyboard.press('F2'); assert.equal(await p.locator('#lieux button').count(), 17);
+  assert.equal((await sauve(p)).resultats.gabarit.titre, 'Test réussi'); await p.fill('#at-url', 'javascript:1'); await p.click('#atelier >> text="Brancher"'); assert.match(await p.textContent('#atelier'), /Adresse refusée/); await p.click('#atelier >> text="Tout trouvé"'); await p.click('#atelier >> text="Retour carte"'); assert.equal(await p.locator('#lieux button').count(), 17); await p.keyboard.press('F2'); await p.click('#atelier >> text="Début"'); await p.keyboard.press('F2'); assert.equal(await p.locator('#lieux button').count(), 17);
 };
 const tactile = (viewport) => async ({ page, lieu, nom, lancer }) => {
   const p = await page({ viewport, hasTouch: true, isMobile: true }, ETAT); await lieu(p, 'titre'); const dedans = async (ids) => { const l = []; for (const id of ids) { const r = await p.locator('#' + id).boundingBox(); assert.ok(r && r.x >= 0 && r.y >= 0 && r.x + r.width <= viewport.width + 0.5 && r.y + r.height <= viewport.height + 0.5, id + ' sort de l’écran ' + JSON.stringify(r)); l.push([id, r]); } for (const [a, r] of l) for (const [z, q] of l) if (a < z) assert.ok(r.x + r.width <= q.x + 1 || q.x + q.width <= r.x + 1 || r.y + r.height <= q.y + 1 || q.y + q.height <= r.y + 1, a + ' recouvre ' + z); };
