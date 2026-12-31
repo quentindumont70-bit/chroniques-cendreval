@@ -1,4 +1,4 @@
-<!doctype html><html lang="fr"><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101627"><title>Outbinched · Le Sentier des Maraudeurs</title>
+<!doctype html><html lang="fr"><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101627"><title>Outbinched · Brawls</title>
 <style>/*
 Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jacquard)
 
@@ -287,7 +287,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font:16px/1.33 system-ui,sans-serif;background:#0d1723;color:#fff3d7;user-select:none;-webkit-user-select:none;overflow:hidden;touch-action:manipulation}#app{position:fixed;inset:0;overflow:auto}button,select{background:linear-gradient(#263c50,#142237);border:1px solid #6a8497;color:#fff2d2;border-radius:10px;font:inherit;font-weight:700;padding:11px 16px;cursor:pointer;box-shadow:0 3px #08111e;touch-action:manipulation;min-height:44px}button:active{transform:translateY(2px)}button:hover,button:focus-visible{border-color:#ffe195}button:disabled{opacity:.56;cursor:default}strong,.gold{color:#ffd578}small,.soft{color:#b7cbd5;font-size:14px}.primary{background:linear-gradient(#ffe995 0,#ffc352 43%,#ef8d2b 100%);color:#381c19;text-shadow:0 1px #ffe797;border:2px solid #ffdc80;box-shadow:0 4px #843424,0 7px #231424,0 0 24px #ff922643;font-weight:900}.row,.between{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.between{justify-content:space-between}.eyebrow{font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:900;color:#f8cd7e}h1,h2,h3,p{margin:.35em 0}h1,h2,h3{font-family:Georgia,serif;line-height:1.07}h2{font-size:clamp(24px,3vw,36px)}.panel{background:linear-gradient(135deg,#213548fa,#101d30fc);border:1px solid #927553;border-top:2px solid #ecc879;border-radius:14px;box-shadow:0 10px 28px #03071577;padding:19px}canvas,img{image-rendering:pixelated}#land{position:absolute;inset:0;width:100%;height:100%}
 .home{isolation:isolate;position:relative;min-height:100%;display:flex;flex-direction:column;padding:calc(16px + env(safe-area-inset-top)) 4vw calc(20px + env(safe-area-inset-bottom));overflow:hidden}
 .home:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#190f2ac7,transparent 68%),linear-gradient(#140f22ad,transparent 22% 65%,#0d0d22da);z-index:-1}#land{z-index:-2}.coin{padding:9px 15px;background:#14182ce0;border:1px solid #e5c28980;border-radius:30px;font-weight:750;font-size:14px}.homeMain{margin:auto 3vw;position:relative;width:max-content;max-width:100%;padding:30px 0}.home h1{display:flex;flex-direction:column;font:bold clamp(58px,8.3vw,126px)/.85 Georgia;letter-spacing:-.07em;filter:drop-shadow(0 4px 0 #782f20) drop-shadow(0 5px 0 #271124) drop-shadow(0 8px 8px #27112477);margin:8px 0 15px;width:max-content}.home h1 span{background:linear-gradient(#fffde2,#fff8c3 38%,#ffc354 65%,#f49633);background-clip:text;color:transparent;padding:0 .12em .07em 0;-webkit-text-stroke:1px #fff4b6}.home h1 em{font:bold italic .56em Georgia;color:#fff5cd;align-self:center;letter-spacing:.085em;line-height:.95}.homeMain .eyebrow{letter-spacing:4px;text-align:center;font-size:13px;color:#fff2cc;text-shadow:0 2px #471b2a}.cta{display:grid;gap:14px;margin:34px auto 0;width:min(350px,90%)}.cta .primary{font-size:24px;letter-spacing:1px;padding:14px}.cta .primary small{display:block;color:#633112;font-size:13px;letter-spacing:0}.home .bar{background:#0d1220b8;border:1px solid #d9ab7c73;border-radius:12px;padding:12px 17px;max-width:max-content;align-self:center;text-align:center}
-#fight{position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:#101728;touch-action:none}.hud{display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(#172738,#101724);padding:calc(6px + env(safe-area-inset-top)) 12px 7px;z-index:2;box-shadow:0 4px 16px #0b122167}.hud button,.mini{font-size:15px;padding:8px 12px}.hp{width:min(24vw,185px);text-align:center;font-size:14px;font-weight:800}.hp small{color:#fff2ce}.meter{border-radius:8px;overflow:hidden;height:9px;background:#070f20;margin:3px 0;box-shadow:inset 0 1px 2px #000}.meter i{display:block;height:100%;background:linear-gradient(#7bf9ff,#149cd0)}.bad .meter i{background:linear-gradient(#ff9364,#e83935)}#clock{font-weight:800;font-variant-numeric:tabular-nums;min-width:48px;text-align:center}
+#fight{position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:#101728;touch-action:pan-y}.hud{display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(#172738,#101724);padding:calc(6px + env(safe-area-inset-top)) 12px 7px;z-index:2;box-shadow:0 4px 16px #0b122167}.hud button,.mini{font-size:15px;padding:8px 12px}.hp{width:min(24vw,185px);text-align:center;font-size:14px;font-weight:800}.hp small{color:#fff2ce}.meter{border-radius:8px;overflow:hidden;height:9px;background:#070f20;margin:3px 0;box-shadow:inset 0 1px 2px #000}.meter i{display:block;height:100%;background:linear-gradient(#7bf9ff,#149cd0)}.bad .meter i{background:linear-gradient(#ff9364,#e83935)}#clock{font-weight:800;font-variant-numeric:tabular-nums;min-width:48px;text-align:center}
 #field{position:relative;overflow:hidden;cursor:crosshair;touch-action:none}#battle{width:100%;height:100%;display:block}.aside{position:absolute;top:50%;transform:translateY(-50%);left:2vw;width:19vw;max-width:265px;text-align:left;background:#0c1929df;border-radius:13px;padding:18px;border:1px solid #edbd7366;pointer-events:none}.aside.right{left:auto;right:2vw}.aside p{margin:.75em 0;color:#d1dfde;font-size:15px}.aside h3{font-size:24px}.aside .key{display:inline-block;padding:2px 7px;border-radius:4px;background:#3c5062;color:white}
 #tray{position:relative;background:linear-gradient(#223342,#0a1525);padding:6px 6px calc(9px + env(safe-area-inset-bottom));box-shadow:0 -3px 14px #0a112244;border-top:2px solid #dbb276;z-index:1}.deck{display:flex;gap:5px;justify-content:center;max-width:634px;margin:auto}.unit{flex:1;text-align:center;background:radial-gradient(ellipse at center,#40556888,transparent 72%);border:1px solid transparent;padding:0;position:relative;border-radius:12px;box-shadow:none;min-width:0}.unit img{display:block;margin:auto;width:min(95%,81px);pointer-events:none}.unit span{display:block;font-size:13px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}.unit b{position:absolute;top:0;left:0;background:#6838af;border:1px solid #d8b6ff;border-radius:12px;color:white;min-width:23px;padding:1px;font-size:14px;box-shadow:0 2px 3px #090613}.unit.lead{background:radial-gradient(#bd692498,transparent 74%);color:#ffdb79}.unit.lead b{background:#6a4121;border-color:#fac476;color:#ffdf88}.unit.sel,.unit[aria-pressed=true]{background:linear-gradient(#ecb3552b,#ffbb384d);border-color:#ffe09b;box-shadow:inset 0 -3px #fac358;transform:translateY(-3px)}.unit.dim img{filter:grayscale(.85) brightness(.6)}.unit.dim b{background:#462f5e;color:#bdadc3}
 #manaLine,#msg{max-width:630px;margin:0 auto;display:flex;align-items:center;gap:7px;font-weight:700;font-size:13px;justify-content:center;min-height:22px}#manaLine .meter{flex:1;height:11px}#mp{background:repeating-linear-gradient(to right,transparent 0 calc(10% - 2px),#211738 0 10%),linear-gradient(#ecb2ff,#a556ff);width:100%}#msg{color:#ffdf95;text-align:center;margin-bottom:3px}.skill{flex:1;min-width:0;padding:6px 2px;font-size:13px;min-height:68px}.skill small{display:block;font-size:12px}.skill.held{background:#296660}#cover{display:grid;place-items:center;position:absolute;inset:0;z-index:6;background:#080e1bc2;padding:16px;backdrop-filter:blur(4px);overflow:auto}#cover:empty{display:none}.dialog{text-align:center;width:min(440px,100%);margin:auto;display:grid;gap:13px}.dialog .row{justify-content:center}.dialog h2{font-size:36px}.dialog .panel{padding:12px}.reward{font-size:24px;font-weight:800;color:#e6b4ff}.vault{min-height:100%;padding:calc(12px + env(safe-area-inset-top)) 4vw calc(24px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 80% 10%,#294d54,#101a2e 65%)}.vault>div{max-width:1150px;margin:auto}.split{display:grid;grid-template-columns:1fr 340px;gap:18px;margin-top:18px;align-items:start}.split>div{min-width:0}.roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(85px,1fr));gap:8px}.roster .unit{padding:4px 0}.roster .unit small{font-size:12px}.sheet{position:sticky;top:12px;text-align:center}.sheet img{width:146px;display:block;margin:auto;filter:drop-shadow(0 7px 10px #051522)}.sheet p{margin:14px 0}.sheet select{max-width:100%;margin-bottom:10px}.vault h3{margin-top:18px}.vault h3 small{font-family:system-ui}.vault .row{margin-top:14px}.vault select{max-width:100%}#warn:not(:empty){position:fixed;left:5%;right:5%;z-index:10;background:#8f283c;top:10%;text-align:center;padding:10px;pointer-events:none}
@@ -342,8 +342,24 @@ button,select,.coin,.bar{background:#0a1638ec;border:2px solid var(--bord);color
 @media(max-width:760px){h1{font-size:16vw}.deck .unit span{font-size:12px}.hp,.hp small,#manaLine{font-size:13px}#msg{font-size:14px}.skill{font-size:12px;border-width:1px}.home .between{gap:3px}.home .between button,.home .between .coin{padding:5px;font-size:12px}.coin{font-size:12px}.vault h2{font-size:29px}.row{gap:4px}}
 @media(max-width:360px){.hp,.hp small,#manaLine,.skill,.deck .unit span{font-size:11px}#msg{font-size:12px}}
 @media(max-height:500px){.hud{padding-top:7px}#tray{padding-top:8px}#msg,#manaLine{font-size:12px}}
+
+.changes,.campgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.changes span{font:600 14px "Alegreya Sans",sans-serif;background:#203461;color:#c2fffe;padding:4px}
+.summary{gap:9px;max-height:calc(100dvh - 32px);overflow:auto;touch-action:pan-y}
+#cover:has(.summary){touch-action:pan-y}
+.campgrid{align-items:start;gap:16px;margin-top:16px}
+.campgrid h3{font-size:34px}.campgrid section{min-width:0}.campgrid button{font-size:16px}
+.campgrid .primary{margin:8px 0 12px;width:100%}
+.campgrid summary{color:var(--laiton);cursor:pointer;padding:10px 0}
+.receipt,.register,.forged{display:flex;gap:10px;justify-content:space-between;align-items:center}
+.receipt{border-top:1px solid #a9805b66;padding:9px 0;font-size:17px}
+.receipt button,.receipt strong{flex-shrink:0}
+.forged{justify-content:flex-start;margin:10px 0}
+.forged img{width:76px}.forged div{min-width:0}.forged small{display:block;margin:6px 0}
+.register{margin:12px 0;flex-wrap:wrap}.sheet .meter{clear:both;margin:9px 0 4px}
+@media(max-width:760px){.campgrid{grid-template-columns:1fr}.camp .between{flex-wrap:wrap}.camp .between strong{font-size:15px}.summary h2{font-size:38px;margin:2px}.summary button{font-size:16px}.camp .panel{padding:14px}.register{gap:4px}.register button{width:100%}}
 </style><div id="app"></div><div id="warn" role="alert"></div><script>(()=>{'use strict';
-const data={"roster":{"roster":[{"id":"gorlok","name":"Gorlok","race":"Orc","cost":3,"hp":150,"atk":16,"spd":24,"range":32,"atkSpd":1,"splash":false,"color":"#b0532e","rarity":"rare","role":"tank","taunt":true},{"id":"bramm","name":"Bramm","race":"Nain","cost":2,"hp":110,"atk":20,"spd":20,"range":30,"atkSpd":0.9,"splash":false,"color":"#6b7280","rarity":"common","role":"tank"},{"id":"kevin","name":"Kevin","race":"Gobelin","cost":1,"hp":45,"atk":10,"spd":52,"range":28,"atkSpd":0.6,"splash":false,"color":"#4a8a5a","rarity":"common","role":"dps_physical","critChance":0.22},{"id":"fizzwick","name":"Fizzwick","race":"Gobelin","cost":2,"hp":55,"atk":14,"spd":34,"range":110,"atkSpd":1.3,"splash":true,"color":"#c9a13a","rarity":"common","role":"dps_physical"},{"id":"marrow","name":"MC Marrow","race":"Mort-vivant","cost":3,"hp":90,"atk":22,"spd":26,"range":100,"atkSpd":1.1,"splash":false,"color":"#7a5aa8","rarity":"epic","role":"dps_magical"},{"id":"maribel","name":"Sr. Maribel","race":"Humaine","cost":2,"hp":70,"atk":6,"spd":22,"range":120,"atkSpd":1.4,"splash":false,"color":"#d8c56a","rarity":"rare","role":"healer","heal":14},{"id":"willow","name":"Willowhaze","race":"Elfe","cost":2,"hp":65,"atk":9,"spd":30,"range":105,"atkSpd":1.2,"splash":false,"color":"#5a9a6a","rarity":"rare","role":"dps_magical","dot":5},{"id":"cinderpocket","name":"Cinderpocket","race":"Gobelin","cost":4,"hp":80,"atk":25,"spd":16,"range":90,"atkSpd":1.6,"splash":true,"color":"#c96a3a","rarity":"legendary","role":"dps_physical"},{"id":"ossuar","name":"MC Ossuar","race":"Mort-vivant","cost":3,"hp":100,"atk":18,"spd":22,"range":34,"atkSpd":0.9,"splash":false,"color":"#8a6a9a","rarity":"epic","role":"tank","unlockCost":70},{"id":"sevan","name":"Éclaireur des Cimes","race":"Humaine","cost":3,"hp":120,"atk":19,"spd":28,"range":30,"atkSpd":0.85,"splash":false,"color":"#8ab0c9","rarity":"legendary","role":"tank","unlockCost":105},{"id":"widesky","name":"MC Widesky","race":"Plainsfolk","cost":2,"hp":60,"atk":12,"spd":40,"range":95,"atkSpd":1,"splash":false,"color":"#c9b06a","rarity":"rare","role":"dps_physical","critChance":0.14,"unlockCost":85},{"id":"lysander","name":"Lysander","race":"Haut-Elfe","cost":4,"hp":75,"atk":15,"spd":24,"range":130,"atkSpd":1.5,"splash":true,"color":"#7a8ac9","rarity":"legendary","role":"dps_magical","unlockCost":125},{"id":"tumba","name":"MC Tumba","race":"Troll","cost":3,"hp":95,"atk":13,"spd":26,"range":100,"atkSpd":1.1,"splash":false,"color":"#5a9a7a","rarity":"epic","role":"support","unlockCost":115,"slow":0.35},{"id":"brenna","name":"Sœur Brenna","race":"Haut-Elfe","cost":3,"hp":85,"atk":5,"spd":24,"range":125,"atkSpd":1.5,"splash":false,"color":"#c9d8a0","rarity":"epic","role":"healer","heal":20,"unlockCost":110},{"id":"grumsh","name":"Grumsh","race":"Orc","cost":4,"hp":170,"atk":20,"spd":22,"range":34,"atkSpd":1.1,"splash":false,"color":"#8a2a2a","rarity":"legendary","role":"tank","unlockCost":120},{"id":"fenwick","name":"Fenwick","race":"Troll","cost":2,"hp":70,"atk":8,"spd":28,"range":110,"atkSpd":1.3,"splash":false,"color":"#c98a5a","rarity":"rare","role":"support","unlockCost":80,"atkBuffAura":0.15},{"id":"korrin","name":"Korrin","race":"Nain","cost":3,"hp":80,"atk":19,"spd":26,"range":100,"atkSpd":1,"splash":false,"color":"#7a9ac9","rarity":"epic","role":"dps_magical","unlockCost":110},{"id":"yuna","name":"Yuna","race":"Plainsfolk","cost":2,"hp":55,"atk":11,"spd":44,"range":120,"atkSpd":0.9,"splash":false,"color":"#e0b060","rarity":"rare","role":"dps_physical","critChance":0.18,"unlockCost":85},{"id":"thornbark","name":"Thornbark, le Rempart Vivant","race":"Elfe","cost":3,"hp":155,"atk":14,"spd":16,"range":28,"atkSpd":0.8,"splash":false,"color":"#5a8a5a","rarity":"rare","role":"tank","unlockCost":90},{"id":"grubnak","name":"Grubnak le Rembourré","race":"Gobelin","cost":3,"hp":145,"atk":12,"spd":20,"range":30,"atkSpd":0.9,"splash":false,"color":"#8a9a4a","rarity":"rare","role":"tank","unlockCost":85},{"id":"skarn","name":"Skarn l'Éventreur","race":"Orc","cost":3,"hp":100,"atk":26,"spd":26,"range":30,"atkSpd":1.1,"splash":false,"color":"#8a3a2a","rarity":"epic","role":"dps_physical","unlockCost":115},{"id":"rooke","name":"Rooke, le Traceur de Routes","race":"Plainsfolk","cost":2,"hp":95,"atk":8,"spd":26,"range":40,"atkSpd":1.2,"splash":false,"color":"#b09a5a","rarity":"rare","role":"support","unlockCost":90,"atkBuffAura":0.12},{"id":"bulmog","name":"Bulmog, le Mur de Chair","race":"Troll","cost":4,"hp":185,"atk":13,"spd":14,"range":26,"atkSpd":0.8,"splash":false,"color":"#5a6a7a","rarity":"epic","role":"tank","unlockCost":120},{"id":"sylve","name":"Sylve, Chant-de-Sève","race":"Elfe","cost":2,"hp":60,"atk":7,"spd":30,"range":100,"atkSpd":1.3,"splash":false,"color":"#7ac98a","rarity":"rare","role":"healer","heal":12,"unlockCost":180},{"id":"mc_krash","name":"MC Krash","race":"Troll","cost":3,"hp":85,"atk":16,"spd":24,"range":95,"atkSpd":1.4,"splash":false,"color":"#c98a4a","rarity":"epic","role":"dps_physical","unlockCost":320},{"id":"brann","name":"Brann le Rebouteux","race":"Nain","cost":3,"hp":100,"atk":8,"spd":20,"range":90,"atkSpd":1.2,"splash":false,"color":"#c9a05a","rarity":"rare","role":"healer","heal":16,"unlockCost":240},{"id":"veranne","name":"Véranne Tisse-Voile","race":"Haut-Elfe","cost":3,"hp":80,"atk":10,"spd":24,"range":110,"atkSpd":1.1,"splash":false,"color":"#b09ad8","rarity":"epic","role":"support","unlockCost":340,"shield":25}],"deckOrder":["kevin","bramm","gorlok","fizzwick","maribel","willow","marrow","cinderpocket"],"heroes":[{"id":"sevan_leader","name":"Ranulf, Éclaireur des Cimes","race":"Humaine","passiveType":"racial","passiveLabel":"Synergie Humaine : +8% PV pour toutes les unités Humaines de ton armée.","color":"#8ab0c9"}],"roles":{"tank":{"name":"Tank"},"dps_physical":{"name":"DPS Physique"},"dps_magical":{"name":"DPS Magique"},"healer":{"name":"Soin"},"support":{"name":"Support"}},"difficulties":{"tiers":{"normal":{"hpMult":1,"atkMult":1,"spawnRateMult":1,"shardMult":1,"manaMaxBonus":0}}},"enemyTypes":{"raider":{"hp":60,"atk":12,"spd":26,"range":30,"atkSpd":1},"brute":{"hp":140,"atk":18,"spd":16,"range":32,"atkSpd":1.2}}},"campaign":{"missions":[{"id":"m1","name":"Le Sentier des Maraudeurs","enemyTotemHp":260,"baseShardReward":30,"spawns":[{"type":"raider","lane":1,"t":2},{"type":"raider","lane":0,"t":9},{"type":"raider","lane":2,"t":16},{"type":"brute","lane":1,"t":24},{"type":"raider","lane":0,"t":32},{"type":"raider","lane":2,"t":32}],"feats":[{"check":"hpAbove","id":"clean","label":"Sans perdre de Totem HP > 80%","val":0.8,"reward":25},{"check":"timeUnder","id":"fast","label":"En moins de 40 secondes","val":40,"reward":25}],"objectives":[{"type":"destroy_totem"}]}],"progression":{"campaignRank":{"rankNames":["Novice","Éclaireur","Combattant","Vétéran","Champion","Brise-Serment","Héraut","Gardien","Seigneur de Guerre","Légende","Mythe","Ancien","Éternel"],"xpThresholdsCumulative":[0,100,220,380,580,820,1100,1450,1850,2300,2850,3500,4200]}}},"kits":{"sevan_leader":{"passive":{"race":"Humaine","stat":"hpPct","val":0.08}},"gorlok":{"signature":"Défend les premières lignes · Provocation"},"bramm":{"signature":"Défend les premières lignes"},"kevin":{"signature":"Attaquant · Coup critique"},"fizzwick":{"signature":"Attaquant · Dégâts de zone"},"marrow":{"signature":"Frappe à distance"},"maribel":{"signature":"Soigne les alliés blessés"},"willow":{"signature":"Frappe à distance · Poison"},"cinderpocket":{"signature":"Attaquant · Dégâts de zone"},"ossuar":{"signature":"Défend les premières lignes"},"sevan":{"signature":"Défend les premières lignes"},"widesky":{"signature":"Attaquant · Coup critique"},"lysander":{"signature":"Frappe à distance · Dégâts de zone"},"tumba":{"signature":"Soutient ses alliés · Ralentissement"},"brenna":{"signature":"Soigne les alliés blessés"},"grumsh":{"signature":"Défend les premières lignes"},"fenwick":{"signature":"Soutient ses alliés · Aura offensive"},"korrin":{"signature":"Frappe à distance"},"yuna":{"signature":"Attaquant · Coup critique"},"thornbark":{"signature":"Défend les premières lignes"},"grubnak":{"signature":"Défend les premières lignes"},"skarn":{"signature":"Attaquant"},"rooke":{"signature":"Soutient ses alliés · Aura offensive"},"bulmog":{"signature":"Défend les premières lignes"},"sylve":{"signature":"Soigne les alliés blessés"},"mc_krash":{"signature":"Attaquant"},"brann":{"signature":"Soigne les alliés blessés"},"veranne":{"signature":"Soutient ses alliés · Bouclier"}},"rotations":{"dailyQuestPool":{"quests":[{"id":"win_any","target":1,"reward":35},{"id":"win_two","target":2,"reward":55},{"id":"deploy_ten","target":10,"reward":30},{"id":"kill_twenty","target":20,"reward":40},{"id":"feat_any","target":1,"reward":45},{"id":"win_diff","target":1,"reward":50},{"id":"crit_five","target":5,"reward":30},{"id":"win_hero","target":1,"reward":45}]}},"calendar":{"calendarEvents":[]},"relics":[],"synergy":[],"economy":{"bazaar":{"items":{}},"extension":{},"emblems":{"list":{}}}};
+const data={"roster":{"roster":[{"id":"gorlok","name":"Gorlok","race":"Orc","cost":3,"hp":150,"atk":16,"spd":24,"range":32,"atkSpd":1,"splash":false,"color":"#b0532e","rarity":"rare","role":"tank","taunt":true},{"id":"bramm","name":"Bramm","race":"Nain","cost":2,"hp":110,"atk":20,"spd":20,"range":30,"atkSpd":0.9,"splash":false,"color":"#6b7280","rarity":"common","role":"tank"},{"id":"kevin","name":"Kevin","race":"Gobelin","cost":1,"hp":45,"atk":10,"spd":52,"range":28,"atkSpd":0.6,"splash":false,"color":"#4a8a5a","rarity":"common","role":"dps_physical","critChance":0.22},{"id":"fizzwick","name":"Fizzwick","race":"Gobelin","cost":2,"hp":55,"atk":14,"spd":34,"range":110,"atkSpd":1.3,"splash":true,"color":"#c9a13a","rarity":"common","role":"dps_physical"},{"id":"marrow","name":"MC Marrow","race":"Mort-vivant","cost":3,"hp":90,"atk":22,"spd":26,"range":100,"atkSpd":1.1,"splash":false,"color":"#7a5aa8","rarity":"epic","role":"dps_magical"},{"id":"maribel","name":"Sr. Maribel","race":"Humaine","cost":2,"hp":70,"atk":6,"spd":22,"range":120,"atkSpd":1.4,"splash":false,"color":"#d8c56a","rarity":"rare","role":"healer","heal":14},{"id":"willow","name":"Willowhaze","race":"Elfe","cost":2,"hp":65,"atk":9,"spd":30,"range":105,"atkSpd":1.2,"splash":false,"color":"#5a9a6a","rarity":"rare","role":"dps_magical","dot":5},{"id":"cinderpocket","name":"Cinderpocket","race":"Gobelin","cost":4,"hp":80,"atk":25,"spd":16,"range":90,"atkSpd":1.6,"splash":true,"color":"#c96a3a","rarity":"legendary","role":"dps_physical"},{"id":"ossuar","name":"MC Ossuar","race":"Mort-vivant","cost":3,"hp":100,"atk":18,"spd":22,"range":34,"atkSpd":0.9,"splash":false,"color":"#8a6a9a","rarity":"epic","role":"tank","unlockCost":70},{"id":"sevan","name":"Éclaireur des Cimes","race":"Humaine","cost":3,"hp":120,"atk":19,"spd":28,"range":30,"atkSpd":0.85,"splash":false,"color":"#8ab0c9","rarity":"legendary","role":"tank","unlockCost":105},{"id":"widesky","name":"MC Widesky","race":"Plainsfolk","cost":2,"hp":60,"atk":12,"spd":40,"range":95,"atkSpd":1,"splash":false,"color":"#c9b06a","rarity":"rare","role":"dps_physical","critChance":0.14,"unlockCost":85},{"id":"lysander","name":"Lysander","race":"Haut-Elfe","cost":4,"hp":75,"atk":15,"spd":24,"range":130,"atkSpd":1.5,"splash":true,"color":"#7a8ac9","rarity":"legendary","role":"dps_magical","unlockCost":125},{"id":"tumba","name":"MC Tumba","race":"Troll","cost":3,"hp":95,"atk":13,"spd":26,"range":100,"atkSpd":1.1,"splash":false,"color":"#5a9a7a","rarity":"epic","role":"support","unlockCost":115,"slow":0.35},{"id":"brenna","name":"Sœur Brenna","race":"Haut-Elfe","cost":3,"hp":85,"atk":5,"spd":24,"range":125,"atkSpd":1.5,"splash":false,"color":"#c9d8a0","rarity":"epic","role":"healer","heal":20,"unlockCost":110},{"id":"grumsh","name":"Grumsh","race":"Orc","cost":4,"hp":170,"atk":20,"spd":22,"range":34,"atkSpd":1.1,"splash":false,"color":"#8a2a2a","rarity":"legendary","role":"tank","unlockCost":120},{"id":"fenwick","name":"Fenwick","race":"Troll","cost":2,"hp":70,"atk":8,"spd":28,"range":110,"atkSpd":1.3,"splash":false,"color":"#c98a5a","rarity":"rare","role":"support","unlockCost":80,"atkBuffAura":0.15},{"id":"korrin","name":"Korrin","race":"Nain","cost":3,"hp":80,"atk":19,"spd":26,"range":100,"atkSpd":1,"splash":false,"color":"#7a9ac9","rarity":"epic","role":"dps_magical","unlockCost":110},{"id":"yuna","name":"Yuna","race":"Plainsfolk","cost":2,"hp":55,"atk":11,"spd":44,"range":120,"atkSpd":0.9,"splash":false,"color":"#e0b060","rarity":"rare","role":"dps_physical","critChance":0.18,"unlockCost":85},{"id":"thornbark","name":"Thornbark, le Rempart Vivant","race":"Elfe","cost":3,"hp":155,"atk":14,"spd":16,"range":28,"atkSpd":0.8,"splash":false,"color":"#5a8a5a","rarity":"rare","role":"tank","unlockCost":90},{"id":"grubnak","name":"Grubnak le Rembourré","race":"Gobelin","cost":3,"hp":145,"atk":12,"spd":20,"range":30,"atkSpd":0.9,"splash":false,"color":"#8a9a4a","rarity":"rare","role":"tank","unlockCost":85},{"id":"skarn","name":"Skarn l'Éventreur","race":"Orc","cost":3,"hp":100,"atk":26,"spd":26,"range":30,"atkSpd":1.1,"splash":false,"color":"#8a3a2a","rarity":"epic","role":"dps_physical","unlockCost":115},{"id":"rooke","name":"Rooke, le Traceur de Routes","race":"Plainsfolk","cost":2,"hp":95,"atk":8,"spd":26,"range":40,"atkSpd":1.2,"splash":false,"color":"#b09a5a","rarity":"rare","role":"support","unlockCost":90,"atkBuffAura":0.12},{"id":"bulmog","name":"Bulmog, le Mur de Chair","race":"Troll","cost":4,"hp":185,"atk":13,"spd":14,"range":26,"atkSpd":0.8,"splash":false,"color":"#5a6a7a","rarity":"epic","role":"tank","unlockCost":120},{"id":"sylve","name":"Sylve, Chant-de-Sève","race":"Elfe","cost":2,"hp":60,"atk":7,"spd":30,"range":100,"atkSpd":1.3,"splash":false,"color":"#7ac98a","rarity":"rare","role":"healer","heal":12,"unlockCost":180},{"id":"mc_krash","name":"MC Krash","race":"Troll","cost":3,"hp":85,"atk":16,"spd":24,"range":95,"atkSpd":1.4,"splash":false,"color":"#c98a4a","rarity":"epic","role":"dps_physical","unlockCost":320},{"id":"brann","name":"Brann le Rebouteux","race":"Nain","cost":3,"hp":100,"atk":8,"spd":20,"range":90,"atkSpd":1.2,"splash":false,"color":"#c9a05a","rarity":"rare","role":"healer","heal":16,"unlockCost":240},{"id":"veranne","name":"Véranne Tisse-Voile","race":"Haut-Elfe","cost":3,"hp":80,"atk":10,"spd":24,"range":110,"atkSpd":1.1,"splash":false,"color":"#b09ad8","rarity":"epic","role":"support","unlockCost":340,"shield":25}],"deckOrder":["kevin","bramm","gorlok","fizzwick","maribel","willow","marrow","cinderpocket"],"heroes":[{"id":"sevan_leader","name":"Ranulf, Éclaireur des Cimes","race":"Humaine","passiveType":"racial","passiveLabel":"Synergie Humaine : +8% PV pour toutes les unités Humaines de ton armée.","color":"#8ab0c9"}],"roles":{"tank":{"name":"Tank"},"dps_physical":{"name":"DPS Physique"},"dps_magical":{"name":"DPS Magique"},"healer":{"name":"Soin"},"support":{"name":"Support"}},"difficulties":{"tiers":{"normal":{"hpMult":1,"atkMult":1,"spawnRateMult":1,"shardMult":1,"manaMaxBonus":0}}},"enemyTypes":{"raider":{"hp":60,"atk":12,"spd":26,"range":30,"atkSpd":1},"brute":{"hp":140,"atk":18,"spd":16,"range":32,"atkSpd":1.2},"archer":{"hp":40,"atk":10,"spd":24,"range":100,"atkSpd":1.3},"wraith":{"hp":70,"atk":14,"spd":34,"range":90,"atkSpd":1.1}}},"campaign":{"missions":[{"id":"m1","name":"Le Sentier des Maraudeurs","enemyTotemHp":260,"baseShardReward":30,"spawns":[{"type":"raider","lane":1,"t":2},{"type":"raider","lane":0,"t":9},{"type":"raider","lane":2,"t":16},{"type":"brute","lane":1,"t":24},{"type":"raider","lane":0,"t":32},{"type":"raider","lane":2,"t":32}],"feats":[{"check":"hpAbove","id":"clean","label":"Sans perdre de Totem HP > 80%","val":0.8,"reward":25},{"check":"timeUnder","id":"fast","label":"En moins de 40 secondes","val":40,"reward":25}],"objectives":[{"type":"destroy_totem"}]},{"id":"m2","name":"La Veillée du Bois du Rôdeur","enemyTotemHp":null,"baseShardReward":35,"spawns":[{"type":"raider","lane":0,"t":1},{"type":"raider","lane":2,"t":1},{"type":"archer","lane":1,"t":6},{"type":"raider","lane":0,"t":11},{"type":"brute","lane":1,"t":16},{"type":"archer","lane":2,"t":21},{"type":"raider","lane":0,"t":26},{"type":"raider","lane":2,"t":26},{"type":"brute","lane":1,"t":31},{"type":"wraith","lane":0,"t":36},{"type":"wraith","lane":2,"t":40}],"feats":[{"check":"hpAbove","id":"clean","label":"Sans perdre de Totem HP > 70%","val":0.7,"reward":30},{"check":"noUnitLost","id":"noloss","label":"Aucune unité perdue","reward":30}],"objectives":[{"type":"survive","duration":45}]}],"progression":{"campaignRank":{"rankNames":["Novice","Éclaireur","Combattant","Vétéran","Champion","Brise-Serment","Héraut","Gardien","Seigneur de Guerre","Légende","Mythe","Ancien","Éternel"],"xpThresholdsCumulative":[0,100,220,380,580,820,1100,1450,1850,2300,2850,3500,4200]}}},"kits":{"sevan_leader":{"passive":{"race":"Humaine","stat":"hpPct","val":0.08}},"gorlok":{"signature":"Défend les premières lignes · Provocation"},"bramm":{"signature":"Défend les premières lignes"},"kevin":{"signature":"Attaquant · Coup critique"},"fizzwick":{"signature":"Attaquant · Dégâts de zone"},"marrow":{"signature":"Frappe à distance"},"maribel":{"signature":"Soigne les alliés blessés"},"willow":{"signature":"Frappe à distance · Poison"},"cinderpocket":{"signature":"Attaquant · Dégâts de zone"},"ossuar":{"signature":"Défend les premières lignes"},"sevan":{"signature":"Défend les premières lignes"},"widesky":{"signature":"Attaquant · Coup critique"},"lysander":{"signature":"Frappe à distance · Dégâts de zone"},"tumba":{"signature":"Soutient ses alliés · Ralentissement"},"brenna":{"signature":"Soigne les alliés blessés"},"grumsh":{"signature":"Défend les premières lignes"},"fenwick":{"signature":"Soutient ses alliés · Aura offensive"},"korrin":{"signature":"Frappe à distance"},"yuna":{"signature":"Attaquant · Coup critique"},"thornbark":{"signature":"Défend les premières lignes"},"grubnak":{"signature":"Défend les premières lignes"},"skarn":{"signature":"Attaquant"},"rooke":{"signature":"Soutient ses alliés · Aura offensive"},"bulmog":{"signature":"Défend les premières lignes"},"sylve":{"signature":"Soigne les alliés blessés"},"mc_krash":{"signature":"Attaquant"},"brann":{"signature":"Soigne les alliés blessés"},"veranne":{"signature":"Soutient ses alliés · Bouclier"}},"rotations":{"dailyQuestPool":{"quests":[{"id":"win_any","target":1,"reward":35,"label":"Remporte 1 bataille"},{"id":"win_two","target":2,"reward":55,"label":"Remporte 2 batailles"},{"id":"deploy_ten","target":10,"reward":30,"label":"Déploie 10 unités (toutes games confondues)"},{"id":"kill_twenty","target":20,"reward":40,"label":"Élimine 20 ennemis"},{"id":"feat_any","target":1,"reward":45,"label":"Réussis 1 Haut Fait"},{"id":"win_diff","target":1,"reward":50,"label":"Gagne 1 combat en Difficile ou plus"},{"id":"crit_five","target":5,"reward":30,"label":"Inflige 5 coups critiques"},{"id":"win_hero","target":1,"reward":45,"label":"Gagne 1 bataille avec un Héros assigné à ton armée"}]}},"calendar":{"calendarEvents":[]},"relics":[],"synergy":[],"economy":{"bazaar":{"items":{}},"extension":{},"emblems":{"list":{"em_iron":{"name":"Emblème de Fer","stat":"hpPct","cost":90,"val":0.08,"desc":"+8% PV max."},"em_flame":{"name":"Emblème de Braise","stat":"atkPct","cost":110,"val":0.08,"desc":"+8% dégâts."},"em_wind":{"name":"Emblème du Vent","stat":"spdPct","cost":90,"val":0.1,"desc":"+10% vitesse de déplacement."},"em_focus":{"name":"Emblème de Focus","stat":"critAdd","cost":120,"val":0.06,"desc":"+6% chance de critique."},"em_thorn":{"name":"Emblème d'Épine","stat":"thorns","cost":100,"val":0.05,"desc":"Renvoie 5% des dégâts subis à l'attaquant."},"em_swift":{"name":"Emblème de Célérité","stat":"atkSpdPct","cost":130,"val":0.1,"desc":"-10% délai entre les attaques."}}},"seasonPass":{"standard":{"tiers":{"1":{"amount":50,"currency":"gold"},"2":{"amount":80,"currency":"gold"},"3":{"amount":40,"currency":"shards"},"4":{"amount":100,"currency":"gold"},"5":{"amount":60,"currency":"shards"},"6":{"amount":120,"currency":"gold"},"7":{"amount":80,"currency":"shards"},"8":{"amount":150,"currency":"gold"},"9":{"amount":100,"currency":"shards"},"10":{"amount":200,"currency":"gold"},"11":{"amount":130,"currency":"shards"},"12":{"amount":250,"currency":"gold"},"13":{"amount":200,"currency":"shards"}}},"hardcore":{"tiers":[]}}}};
 
 const {roster:R,campaign:C,economy:E,rotations:T,kits}=data;
 const indexById=rows=>Object.fromEntries(rows.map(x=>[x.id,x]));
@@ -443,6 +459,11 @@ function objective(run,b){
  const won=b.health>0&&(o.type==='survive'?b.seconds>=o.duration:o.type==='checkpoints'?b.posts===o.count:b.target===0);
  const feats=won?missions[run.mission].feats.filter(f=>({hpAbove:b.health>f.val,timeUnder:b.seconds<f.val,noUnitLost:b.lost===0,withHero:!!run.leader})[f.check]):[];
  return {won,feats,bonus:bonus?b.seconds<bonus.duration&&won:null}
+}
+function passes(p){
+ const s=E.seasonPass,n=p.nightmare;
+ return [...Object.entries(s.standard.tiers).map(([k,t])=>({...t,id:'s'+k,condition:'Rang '+k,open:rank(p)>=Number(k)})),
+ ...s.hardcore.tiers.map((t,i)=>({...t,amount:t.amount??parseInt(t.reward),open:[n.wins>=1,n.wins>=3,n.feats>0,n.wins>=6,n.noLoss][i]}))]
 }
 function spend(p,key,cost){
  check(amount(cost)>0&&p[key]>=cost,'Solde insuffisant');p[key]-=cost
@@ -547,15 +568,27 @@ function point(k,d){
 const gates=[[[0,143],[1,106]],[[1,279],[2,348]]];
 const relays=[236,0,208];
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-const waveTime=w=>w.at/.70;
+const sentier={point,distances,gates,relays,names:['Crête','Chaussée','Racines']};
+const wooded=[
+ [[200,459],[146,411],[70,392],[41,325],[92,267],[87,212],[38,169],[39,122]],
+ [[200,459],[200,371],[166,307],[189,255],[238,210],[232,154],[193,110],[200,61]],
+ [[200,459],[250,409],[333,372],[352,319],[303,273],[326,216],[365,189],[358,123]]
+].map(roundTrail);
+const spans=wooded.map(p=>p.map(([a,b],i)=>i?Math.hypot(a-p[i-1][0],b-p[i-1][1]):0));
+const clearing={paths:wooded,names:['Saule','Guet','Pins'],relays:[173,0,158],gates:[[[0,212],[1,146]],[[1,258],[2,285]]],distances:spans.map(l=>l.reduce((a,b)=>a+b,0)),
+ point(k,d){const p=wooded[k],l=spans[k];d=Math.max(0,d);
+ for(let i=1;i<p.length;i++){if(d<=l[i])return p[i].map((v,j)=>p[i-1][j]+(v-p[i-1][j])*d/l[i]);d-=l[i]}return p.at(-1)}};
+const fieldFor=s=>s.survive?clearing:sentier;
+const waveTime=(w,s)=>s?.survive?w.at:w.at/.70;
 function begin(run){
- return {time:0,active:false,hp:[260,run.enemyTotemHp],mana:5,deck:[...run.hand,...run.queue],troops:[],seq:1,wave:0,loss:0,kills:0,crit:0,played:{},captured:[0,0,0],heroUsed:false,control:false,lock:0,seed:123456,flash:[0,0],lostTime:0}
+ return {runId:run.id,survive:run.objectives[0].duration||0,time:0,active:false,hp:[260,run.enemyTotemHp],mana:5,deck:[...run.hand,...run.queue],troops:[],seq:1,wave:0,loss:0,kills:0,crit:0,played:{},captured:[0,0,0],heroUsed:false,control:false,lock:0,seed:123456,flash:[0,0],lostTime:0}
 }
 const heroOf=s=>s.troops.find(t=>t.hero&&t.hp>0);
 const maxMana=10;
 const codeRanulf={id:'sevan_leader',hp:140,atk:21,atkSpd:1.1,range:31,spd:29};
 function spawn(s,def,k,red=false,hero=false){
- const u={id:def.id,k,uid:s.seq++,hero,red,hp:def.hp,max:def.hp,guardHP:def.shield||0,atk:def.atk,spd:def.spd,reach:def.range,rate:def.atkSpd,pos:red?distances[k]-18:hero?14:s.captured[k]?relays[k]:22,cd:0,wind:0,stun:0,swing:0,flash:0,target:0,walk:0,venom:0,slow:0};
+ const {distances,relays}=fieldFor(s);
+ const u={thorns:def.thorns||0,id:def.id,k,uid:s.seq++,hero,red,hp:def.hp,max:def.hp,guardHP:def.shield||0,atk:def.atk,spd:def.spd,reach:def.range,rate:def.atkSpd,pos:red?distances[k]-18:hero?14:s.captured[k]?relays[k]:22,cd:0,wind:0,stun:0,swing:0,flash:0,target:0,walk:0,venom:0,slow:0};
  if(hero)Object.assign(u,{stamina:100,inv:0,parry:0,feet:0,q:0,e:0,r:0,taunt:0,tether:0});
  s.troops.push(u);return u
 }
@@ -563,7 +596,7 @@ function deploy(s,run,index,k){
  if(s.end||![0,1,2].includes(k))return false;
  if(index===4){
  if(s.heroUsed)return false;
- s.heroUsed=true;spawn(s,codeRanulf,k,false,true)
+ s.heroUsed=true;spawn(s,run.chiefStats||codeRanulf,k,false,true)
  }else{
  if(![0,1,2,3].includes(index))return false;
  const id=s.deck[index],def=run.active[id];if(s.mana<def.cost)return false;
@@ -582,7 +615,7 @@ function impact(s,u,v,damage,fx){
  if(v.parry>0&&v.stamina>=8){v.parry=0;v.feet=.16;v.stamina-=8;u.stun=1.5;u.cd=1.85;v.riposte=1.5;fx('PARADE',v);return}
  if(v.block&&v.stamina>=12){v.stamina-=12;damage*=.25;fx('GARDE',v)}
  }
- const shield=Math.min(v.guardHP,damage);v.guardHP-=shield;v.hp-=damage-shield;v.flash=.15;
+ const shield=Math.min(v.guardHP,damage);v.guardHP-=shield;v.hp-=damage-shield;if(v.thorns&&damage>shield){u.hp-=(damage-shield)*v.thorns;u.flash=.12;fx('hit',u,(damage-shield)*v.thorns,v)}v.flash=.15;
  if(v.hp<v.max*.1&&v.tether>0){const h=heroOf(s);if(h){v.hp=Math.max(1,v.hp)+v.max*.3;v.pos=h.pos;v.k=h.k;v.tether=0;fx('SAUVÉ',v)}}
  fx('hit',v,damage,u)
 }
@@ -594,6 +627,7 @@ function toggle(s){
  return true
 }
 function technique(s,key,fx=()=>{}){
+ const {distances,gates}=fieldFor(s);
  const u=heroOf(s);if(!s.control||!u||u.stun>0||s.end)return false;
  if(key==='block'){if(!u.block){u.block=true;u.parry=.24}return true}
  if(key==='release'){u.block=false;return true}
@@ -601,7 +635,7 @@ function technique(s,key,fx=()=>{}){
  if(key==='attack'&&!u.block&&!u.inv&&u.cd<=0&&u.stamina>=8){
  const v=nearby(s,u,u.reach)[0];
  // Only an explicit, in-range tower intent can damage a tower.
- const target=v?v.uid:distances[u.k]-u.pos<=u.reach?'tower':null;
+ const target=v?v.uid:!s.survive&&distances[u.k]-u.pos<=u.reach?'tower':null;
  u.stamina-=8;u.swing=.32;u.cd=.53;
  u.intent={left:.14,k:u.k,target,dmg:u.atk*(u.riposte>0?2.5:1)};
  u.riposte=0;fx('swing',u);return true}
@@ -618,6 +652,7 @@ function technique(s,key,fx=()=>{}){
  return false
 }
 function tower(s,u,dmg,fx){
+ if(!u.red&&s.survive)return;
  const side=u.red?0:1;const hit=dmg*(u.red?1:.68);
  s.hp[side]=Math.max(0,s.hp[side]-hit);s.flash[side]=.2;fx('base',{k:u.k,pos:side?distances[u.k]:0,red:!!side},hit,u)
 }
@@ -631,13 +666,14 @@ function strike(s,run,u,v,fx){
  }else tower(s,u,dmg,fx);
  u.swing=.22
 }
-function move(u,dx){const old=u.pos;u.pos=clamp(old+dx,10,distances[u.k]-10);u.walk+=Math.abs(old-u.pos)}
+function move(u,dx,distances){const old=u.pos;u.pos=clamp(old+dx,10,distances[u.k]-10);u.walk+=Math.abs(old-u.pos)}
 function tick(s,run,dt,input={},fx=()=>{}){
  if(s.end||!s.active)return;
- s.time+=dt;s.mana=Math.min(maxMana,s.mana+dt*.61);s.lock=Math.max(0,s.lock-dt);
+ const {distances,relays}=fieldFor(s);
+ s.time+=dt;if(s.survive&&s.time>=s.survive-1e-8)s.time=s.survive;s.mana=Math.min(maxMana,s.mana+dt*.61);s.lock=Math.max(0,s.lock-dt);
  s.breathe=Math.max(0,(s.breathe||0)-dt);
  for(const i of [0,1])s.flash[i]=Math.max(0,s.flash[i]-dt);
- while(run.waves[s.wave]&&waveTime(run.waves[s.wave])<=s.time+1e-8){const w=run.waves[s.wave++];const e=spawn(s,{...w.enemy,id:w.type},w.lane,true);fx('spawn',e)}
+ while(run.waves[s.wave]&&waveTime(run.waves[s.wave],s)<=s.time+1e-8){const w=run.waves[s.wave++];const e=spawn(s,{...w.enemy,id:w.type},w.lane,true);fx('spawn',e)}
  for(const u of s.troops){
  if(u.hp<=0)continue;
  for(const k of ['cd','stun','flash','swing','slow','feet','inv','parry','riposte','q','e','r','taunt','tether'])if(u[k]>0)u[k]=Math.max(0,u[k]-dt);
@@ -665,10 +701,10 @@ function tick(s,run,dt,input={},fx=()=>{}){
  }
  const def=run.active[u.id],targets=nearby(s,u,u.reach);
  const target=targets.find(v=>v.taunt>0)||targets.find(v=>run.active[v.id]?.taunt)||targets[0];
- const towerInRange=(u.red?u.pos:distances[u.k]-u.pos)<=u.reach;
+ const towerInRange=u.red?u.pos<=u.reach:!s.survive&&distances[u.k]-u.pos<=u.reach;
  if(controlled){
- if(input.mobile){if(!target&&!towerInRange&&!u.feet&&!u.block)move(u,dt*u.spd);else if(!u.block)technique(s,'attack',fx)}
- else if(!u.feet&&!u.block)move(u,dt*65*(input.axis||0));
+ if(input.mobile){if(!target&&!towerInRange&&!u.feet&&!u.block)move(u,dt*u.spd,distances);else if(!u.block)technique(s,'attack',fx)}
+ else if(!u.feet&&!u.block)move(u,dt*65*(input.axis||0),distances);
  continue
  }
  if(def?.heal){
@@ -684,7 +720,7 @@ function tick(s,run,dt,input={},fx=()=>{}){
  let speed=u.spd*(u.slow?.65:1);
  const front=s.troops.filter(a=>a.k===u.k&&a.red===u.red&&a.hp>0&&a!==u&&(a.pos-u.pos)*dir>=0&&((a.pos-u.pos)*dir>0||a.uid<u.uid));
  if(front.some(a=>Math.abs(a.pos-u.pos)<19))speed=0;
- move(u,dir*dt*speed)
+ move(u,dir*dt*speed,distances)
  }
  for(const k of [0,2]){
  const allies=s.troops.filter(u=>u.k===k&&u.hp>0&&Math.abs(u.pos-relays[k])<18);
@@ -692,7 +728,34 @@ function tick(s,run,dt,input={},fx=()=>{}){
  const n=allies[0].red?0:1;if(n!==s.captured[k]){s.captured[k]=n;fx(n?'RELAIS +':'RELAIS −',allies[0])}}
  }
  s.troops=s.troops.filter(u=>{if(u.hp>0)return true;if(u.red)s.kills++;else s.loss++;if(u.hero)s.control=false;fx('death',u);return false});
- if(!s.hp[0]||!s.hp[1])s.end=s.hp[0]>0?'won':'lost'
+ if(!s.hp[0])s.end='lost';
+ else if(s.survive?s.time>=s.survive:!s.hp[1])s.end='won'
+}
+
+
+
+function chief(p){
+ const mult=ratio(level(p.training[p.army.leader]));
+ return {...codeRanulf,hp:codeRanulf.hp*mult,atk:codeRanulf.atk*mult}
+}
+function launch(p,mission,iso){
+ check(['m1','m2'].includes(mission));
+ const next=transact(p,{type:'start',mission,iso});
+ next.run.chiefStats=chief(p);
+ return next
+}
+function closeRun(p,s,abandon=false){
+ const r=p.run;
+ check(r&&s&&s.runId===r.id&&(!abandon?!!s.end:true));
+ if(abandon){
+ const next=structuredClone(p);next.run=null;next.revision++;
+ next.latest={mission:r.mission,mode:'campaign',abandon:true,won:false,first:false,seconds:s.time,gold:0,shards:0,xp:0,fresh:[],training:{},id:r.id};
+ return next
+ }
+ const training={...s.played};if(s.heroUsed)training[r.leader]=1;
+ const result=transact(p,{type:'finish',id:r.id,report:{seconds:s.time,health:s.hp[0]/260,target:s.hp[1],lost:s.loss,kills:s.kills,crits:s.crit,deployed:Object.values(s.played).reduce((a,b)=>a+b,0),accountXP:p.wins[r.mission]?8:25,training}});
+ Object.assign(result.latest,{id:r.id,training,kills:s.kills,lost:s.loss,health:s.hp[0],day:r.iso,quests:result.days[r.iso].paid.filter(q=>!p.days[r.iso]?.paid.includes(q))});
+ return result
 }
 
 
@@ -941,7 +1004,18 @@ function sprite(id,pose=0){
  else if(robe||id==='fizzwick'){rect(gold,27,10,6,6);box('#43ebde',28,10,4,4);box(white,28,10,2,2);box(gold,26,16,8,2)}
  else if(orc||id==='bramm'){rect('#8997ab',26,9,11,8);box(white,35,9,2,8);box('#d1dee1',27,9,8,2);box(gold,28,10,3,6)}
  else {rect('#bbdde4',29,6,3,17);box(white,29,7,1,15);rect(gold,26,22,9,2)}
- x.restore();sprites.set(key,c);return c
+ x.restore();
+ if(id==='archer'){
+ poly(ink,5,15,18,0,29,9,31,14);poly('#b74252',7,13,18,3,28,12);box('#ffd38d',11,12,15,2);
+ stroke([[28,5],[38,14],[38,27],[29,36]],'#efad60',3);stroke([[28,5],[29,36]],white,1);box('#ffb965',16,20,24,2)
+ }
+ if(id==='wraith'){
+ x.clearRect(0,0,42,43);
+ poly('#452361',1,37,7,14,23,0,34,10,38,37,30,32,21,41,14,33);
+ poly('#bb87e7',4,32,9,14,24,3,32,12,35,31,24,23,21,37,17,25);
+ disc('#24153e',20,16,10,8);box('#8cffee',13,14,5,3);box('#8cffee',22,14,5,3);shine(20,18,16,'#4ac8ff77')
+ }
+ sprites.set(key,c);return c
 }
 function towerArt(red){
  const c=make(84,84);init(c,10);
@@ -958,6 +1032,73 @@ function towerArt(red){
  return c
 }
 const whiteColor='#ffffea';
+// The watch • a moonlit lake, three breaches and a single camp.
+function watchArt(board){
+ const c=make(1100,510);init(c,2398);x.translate(350,0);
+ box(wash(0,510,['#151637','#354989','#20546b','#152746']),-350,0,1100,510);
+ for(let i=0;i<260;i++)box('#b1eafe',r(1100)-350,r(150),1+r(1),1);
+ shine(114,53,94,'#84bfffaa');disc('#baf1fc',114,53,32);disc('#fff9c9',111,49,27);
+ for(let i=0;i<14;i++)disc('#8fc6ce44',102+r(31),34+r(36),r(5));
+ for(let i=0;i<46;i++)box('#aecefa33',r(560)-80,15+r(80),r(72)+8,2+r(3));
+ for(let j=0;j<3;j++)for(let a=-350;a<795;a+=26){
+ const y=88+j*25+r(18),h=25+r(48);poly(['#444577','#343764','#192850'][j],a-51,y,a,y-h,a+49,y);
+ }
+ for(let i=0;i<270;i++)pine(r(1100)-350,117+r(59),.45+r(1.58),1);
+ box('#1921539a',-350,80,1100,100);
+ for(let i=0;i<380;i++)disc('#14344c',r(1100)-350,160+r(354),28+r(37),18+r(39));
+ const lake=[[-360,288],[-90,272],[39,254],[139,229],[188,222],[277,193],[422,244],[750,184]];
+ for(const [w,col] of [[99,'#161835'],[88,'#636196'],[79,'#1b2656'],[65,'#234389'],[44,'#1e648c']])stroke(lake,col,w);
+ for(let i=0;i<920;i++){
+ const a=r(1100)-350,b=a<39?259: a<277?260-a*.24:193+(a-277)*.32;
+ box(choose(['#87ebfabb','#648bdd','#1a3865','#519baa']),a,b+r(61)-30,r(16)+1,1)
+ }
+ for(let i=0;i<55;i++)box('#b2feff88',90+r(31),195+r(62),r(20)+3,1);
+ for(let i=0;i<410;i++){
+ const a=r(1100)-350,b=132+r(418);
+ if(Math.abs(b-(a<277?260-a*.24:193+(a-277)*.32))<46)continue;
+ pine(a,b,.42+r(1.36),choose([1,0,1,1]))
+ }
+ box('#17134175',-350,103,1100,407);
+ for(let i=0;i<84;i++){
+ const a=r(440)-15,b=250+r(255);if(Math.abs(a-200)<52&&b>366)continue;
+ bush(a,b,5+r(13),1);disc('#675ac0',a,b-4,6,3);box('#81fdf7',a-2,b-7,3,2)
+ }
+ for(const [k,path] of board.paths.entries()){
+ for(const [w,col] of [[50,'#10162a'],[45,'#594468'],[41,'#b18479'],[38,'#674d60'],[32,'#9e7970'],[23,'#af897a']])stroke(path,col,w);
+ for(let d=12;d<board.distances[k];d+=7){
+ const [a,b]=board.point(k,d),[u,v]=board.point(k,d+1);
+ const pier=Math.abs(b-(a<277?260-a*.24:193+(a-277)*.32))<48;
+ x.save();x.translate(a,b);x.rotate(Math.atan2(v-b,u-a)-Math.PI/2);
+ if(pier){
+ box('#24233c',-20,-1,40,9);box('#956046',-18,0,36,6);box('#f5b374',-17,0,33,1);box('#644142',-13,3,17,1)
+ }else for(let i=0;i<8;i++)box(choose(['#64536177','#ffdd9988']),r(30)-15,r(7),r(4),1);
+ for(const dir of [-1,1]){
+ box(pier?'#261932':'#4a3e57',dir*19-2,0,5,6);box(pier?'#cd844e':'#a5a2ad',dir*19-1,0,3,5);
+ if((d-12)%63===0){box('#6f4543',dir*22-4,0,8,8);box('#fff7aa',dir*22-2,1,4,4);shine(dir*22,3,14,'#ff973bbd')}
+ }
+ x.restore()
+ }
+ }
+ for(const pair of board.gates){
+ const [a,b]=pair.map(z=>board.point(...z));stroke([a,b],'#19142d',16);stroke([a,b],'#d59243',11);stroke([a,b],'#704335',8);
+ for(let i=0;i<17;i++){const f=i/17;box('#ffe298',a[0]+f*(b[0]-a[0]),a[1]+f*(b[1]-a[1]),3,3)}
+ }
+ for(const [a,b] of board.paths.map(p=>p.at(-1))){
+ disc('#0b0b21',a,b-11,25,29);
+ for(let j=0;j<=10;j++){const f=j*Math.PI/10,u=a+Math.cos(f)*27,v=b-Math.sin(f)*42;box('#27213c',u-7,v-8,14,16);box('#675780',u-6,v-8,11,11);box('#b39ebc',u-6,v-8,10,2);box('#f08cee',u-1,v-6,3,6)}
+ for(let j=0;j<4;j++)disc(['#361753','#6b2677','#9b3295','#381554'][j],a,b-12,21-j*4,23-j*4);
+ shine(a,b-10,42,'#fa46cf66')
+ }
+ for(const a of [81,320]){
+ disc('#171729',a,456,32,9);
+ poly('#3f293d',a-32,455,a,414,a+32,455);poly('#af5141',a-28,452,a,416,a+26,452);
+ poly('#f1ab60',a-26,452,a,416,a-6,446);poly('#462337',a-8,454,a,431,a+9,454);
+ box('#ffd877',a-3,444,6,9);shine(a,449,29,'#ff772e99')
+ }
+ for(let i=0;i<35;i++)pine(r(460)-32,524+r(55),.7+r(1.23),1);
+ for(const a of [5,398])pine(a,445,2.8,1);
+ return c
+}
 
 
 
@@ -978,10 +1119,13 @@ function welcome(cv,t){
  g.globalAlpha=1
 }
 const routeNames=['Crête','Chaussée','Racines'];
-let env,temples;
-function scene(canvas){
+let lakeArt,trailArt,temples;
+function scene(canvas,state){
+ const survival=state.survive,board=fieldFor(state);
+ const {point,distances,relays,gates,names:routeNames}=board;
+ const env=survival?(lakeArt??=watchArt(board)):(trailArt??=terrain());
  const g=canvas.getContext('2d'),view={zoom:1,focus:0,fx:[],pan:0};
- if(!env){env=terrain();temples=[towerArt(false),towerArt(true)]}
+ if(!temples){temples=[towerArt(false),towerArt(true)]}
  const at=u=>point(u.k,u.pos);
  view.fxAdd=(type,u,n,v)=>{
  const [a,b]=at(u);const [c,d]=v?at(v):[a,b];
@@ -1022,14 +1166,14 @@ function scene(canvas){
  g.fillStyle='#06182dd1';g.fillRect(0,y,w,gap+1)
  }
  if(gap>33){
- label(s.control?'RANULF   ·   '+Math.ceil(hero.hp)+' PV':'Détruis le Totem rouge',w/2,gap/2+4,13);
- label(s.control?'Pare au dernier instant pour riposter':s.active?'Crête            •            Chaussée            •            Racines':'Capture les relais dorés pour avancer',w/2,h-gap/2+4,12,'#b7edff')
+ label(s.control?'RANULF   ·   '+Math.ceil(hero.hp)+' PV':survival?'La Veillée  •  Tiens 45 secondes':'Détruis le Totem rouge',w/2,gap/2+4,13);
+ label(s.control?'Pare au dernier instant pour riposter':survival?'Saule            •            Guet            •            Pins':s.active?'Crête            •            Chaussée            •            Racines':'Capture les relais dorés pour avancer',w/2,h-gap/2+4,12,'#b7edff')
  }
  }
  g.translate(view.ox,view.oy);
  if(view.shake>0){view.shake-=dt;g.translate(Math.sin(t*250)*2,Math.cos(t*130)*2)}
  g.scale(scale,scale);g.translate(-200,-255);g.drawImage(env,-350,0);
- for(let i=0;i<30;i++){g.globalAlpha=.62+.28*Math.sin(i*34+t*3);g.fillStyle='#b0ffff';const a=(t*13+i*113)%410-5;g.fillRect(a,(a<102?237+a*.18:a<218?252:252-(a-218)*.204)+Math.sin(i*42)*16,4,1)}
+ if(!survival)for(let i=0;i<30;i++){g.globalAlpha=.62+.28*Math.sin(i*34+t*3);g.fillStyle='#b0ffff';const a=(t*13+i*113)%410-5;g.fillRect(a,(a<102?237+a*.18:a<218?252:252-(a-218)*.204)+Math.sin(i*42)*16,4,1)}
  g.globalAlpha=1;
  for(const [k,d] of gates.flat()){const [a,b]=point(k,d);ellipse(a,b,6,5,'#4e3936','#ffdb72');label('◆',a,b+3,7)}
  for(const k of [0,2]){
@@ -1038,7 +1182,7 @@ function scene(canvas){
  ellipse(a,b,13,8,cap?'#0ededd91':'#211f3288',cap?'#53ffff':'#e4af50');
  label(cap?'⚑':'◇',a,b+3,15,cap?'#5bffff':'#ffe5ab')
  }
- for(const i of [0,1]){
+ for(const i of survival?[0]:[0,1]){
  const b=i?54:459;g.drawImage(temples[i],162,b-51,76,76);bar(200,b+24,s.hp[i]/260,i?'#ff5653':'#56f6ff',68);
  if(s.hp[i]<156){
  g.beginPath();g.moveTo(205,b-38);g.lineTo(199,b-25);g.lineTo(205,b-20);g.lineTo(194,b-9);
@@ -1047,6 +1191,17 @@ function scene(canvas){
  }
  if(s.flash[i]>0)ellipse(200,b,28,28,'#fff8c880')
  }
+ if(survival){
+ for(const [a,b] of board.paths.map(p=>p.at(-1))){
+ for(let i=0;i<10;i++){
+ const ang=t*1.9+i*.628;g.fillStyle=i%2?'#fc7aff':'#ffddd8';g.fillRect(a+Math.cos(ang)*14,b-12+Math.sin(ang)*17,3,2)
+ }}
+ for(let i=0;i<38;i++){
+ const a=(i*41+t*6)%400,b=(a<277?260-a*.24:193+(a-277)*.32)+Math.cos(i)*18;
+ if(a>120&&a<178||a>256&&a<293){g.fillStyle='#92f4ff88';g.fillRect(a,b,8,1)}
+ }
+ if(s.active&&survival-s.time<=10)label('Encore '+Math.ceil(survival-s.time)+' s',200,26,16,'#fff9b4')
+ }else{
  // currents, drifting spray, relay beacons
  for(const [a,b] of [[35,244],[125,249],[267,231],[379,213]]){
  for(let i=0;i<12;i++){
@@ -1058,10 +1213,12 @@ function scene(canvas){
  const glow=g.createRadialGradient(a,b,0,a,b,33+5*Math.cos(t*3));glow.addColorStop(0,c+'66');glow.addColorStop(1,c+'00');g.fillStyle=glow;g.fillRect(a-40,b-40,80,80);
  for(let j=0;j<6;j++){g.fillStyle=c;g.fillRect(a+Math.sin(j*11+t*.73)*15,b-((j*19+t*12)%30),2,2)}
  }
- const next=run.waves[s.wave];
- if(next&&waveTime(next)-s.time<4){
+ }
+ for(const next of run.waves.slice(s.wave,s.wave+2).filter(w=>w.at===run.waves[s.wave]?.at)){
+ if(next&&waveTime(next,s)-s.time<4){
  const [a,b]=point(next.lane,distances[next.lane]-88);
- ellipse(a,b,17+Math.sin(t*6)*2,11,'#b02921af','#ffb372');label('! '+Math.ceil(Math.max(0,waveTime(next)-s.time))+'s',a,b+4,11,'#fff594')
+ ellipse(a,b,17+Math.sin(t*6)*2,11,'#b02921af','#ffb372');label('! '+Math.ceil(Math.max(0,waveTime(next,s)-s.time))+'s',a,b+4,11,'#fff594')
+ }
  }
  const show=selection!=null&&!s.control;
  if(show||!s.active){
@@ -1083,7 +1240,7 @@ function scene(canvas){
  }}
  if(s.control&&hero){
  const [a,b]=at(hero);
- const can=s.troops.some(q=>q.red&&q.k===hero.k&&Math.abs(q.pos-hero.pos)<=hero.reach)||distances[hero.k]-hero.pos<=hero.reach;
+ const can=s.troops.some(q=>q.red&&q.k===hero.k&&Math.abs(q.pos-hero.pos)<=hero.reach)||!survival&&distances[hero.k]-hero.pos<=hero.reach;
  g.beginPath();for(let n=-hero.reach;n<=hero.reach;n++)g.lineTo(...point(hero.k,hero.pos+n));
  g.lineWidth=24;g.strokeStyle=can?'#ffdc4877':'#55fcff4d';g.stroke();
  for(const dir of [-1,1]){const [u,v]=point(hero.k,hero.pos+hero.reach*dir);ellipse(u,v,4,3,can?'#ffe66c':'#9affe9')}
@@ -1148,23 +1305,35 @@ function scene(canvas){
 
 
 
+
 const $=q=>document.querySelector(q),app=$('#app'),keyName='outbinched.sentier.v1',input={axis:0,mobile:matchMedia('(pointer:coarse)').matches};
 const initSave=()=>({p:create(),s:null,rev:0,defeats:0,sound:true});
 function readSave(){
- for(const key of [keyName,keyName+'.bak']){
- try{const obj=JSON.parse(localStorage.getItem(key));if(obj&&validate(obj.p)&&!!obj.s===!!obj.p.run)return obj}catch{}
+ let corrupt=false;for(const key of [keyName,keyName+'.bak']){
+ try{const raw=localStorage.getItem(key);if(!raw)continue;corrupt=true;
+ const obj=JSON.parse(raw);if(obj&&Number.isSafeInteger(obj.rev)&&validate(obj.p)&&!!obj.s===!!obj.p.run){
+ if(obj.s){
+ if(!['m1','m2'].includes(obj.p.run.mission)||!Array.isArray(obj.s.deck)||obj.s.deck.length!==8||!Array.isArray(obj.s.troops))continue;
+ obj.s.runId??=obj.p.run.id;obj.s.survive??=obj.p.run.objectives[0].duration||0;
+ if(obj.s.runId!==obj.p.run.id)continue
  }
- return initSave()
+ return obj
+ }}catch{corrupt=true}
+ }
+ return {...initSave(),corrupt}
 }
 const save=readSave();let {p,s}=save;
+let mission=p.run?.mission||(location.hash==='#m2'?'m2':'m1');
+const civil=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+if(save.corrupt)$('#warn').textContent='Sauvegarde illisible · aucune écriture autorisée';
 let paused=false,view,sel=null,hover=-1,mode='home',last=performance.now(),carry=0,lastSave=0,flashText='',until=0,prev='',detail='gorlok',targetSlot=0,preset=0,ac,holding=null;
 function warning(t){$('#warn').textContent=t}
 function persist(){
  try{
- const latest=readSave();if(latest.rev!==save.rev){warning('Autre onglet plus récent · recharge la page');return false}
+ const latest=readSave();if(latest.corrupt||save.corrupt){warning('Stockage indisponible · progression non enregistrée');return false}if(latest.rev!==save.rev){warning('Autre onglet plus récent · recharge la page');return false}
  const next=JSON.stringify({...save,p,s,rev:save.rev+1});
- if(latest.rev)try{localStorage.setItem(keyName+'.bak',JSON.stringify(latest))}catch{}
- localStorage.setItem(keyName,next);if(localStorage.getItem(keyName)!==next)throw Error();save.rev++;warning('');return true
+ if(latest.rev&&localStorage.getItem(keyName))try{localStorage.setItem(keyName+'.bak',JSON.stringify(latest))}catch{}
+ localStorage.setItem(keyName,next);if(localStorage.getItem(keyName)!==next)throw Error();save.rev++;if(!s)try{localStorage.setItem(keyName+'.bak',next)}catch{}warning('');return true
  }catch{warning('Sauvegarde impossible · garde cette page ouverte');return false}
 }
 function sound(type){
@@ -1187,34 +1356,75 @@ function home(){
  mode='home';view=null;paused=false;app.innerHTML=`<section class="home"><canvas id="land"></canvas>
  <div class="between">${portal()}<div class="coin">⚜ ${ranks.rankNames[rank(p)-1]} · ${p.xp} XP</div><div class="row"><div class="coin">◆ ${p.shards}　<span class="gold">● ${p.gold}</span></div>${button('sound',save.sound?'Son ✓':'Son ×','mini')}</div></div>
  <div class="homeMain"><div class="eyebrow">Les chroniques de Cendreval</div><h1><span>Outbinched</span><em>BRAWLS</em></h1>
- <div class="cta">${button('play',(s?'Reprendre':'Jouer')+'<small>01　Le Sentier des Maraudeurs</small>','primary')}${s?button('tuto','Comment jouer'):button('team','Collection & formation　›')}</div></div>
- <button class="bar" data-a="tuto">${s?'Bataille en cours · '+Math.floor(s.time)+' s':p.parties||save.defeats||p.wins.m1?'Victoires '+(p.wins.m1||0)+'　·　Défaites '+save.defeats+'　·　'+Object.keys(p.training).length+' combattants':'Comment jouer　?'}</button><div id="cover"></div></section>`;app.scrollTop=0
+ <div class="cta">${button('play',(s?'Reprendre':'Jouer')+'<small>'+(mission==='m1'?'01　Le Sentier des Maraudeurs':'02　La Veillée du Bois du Rôdeur')+'</small>','primary')}${s?button('tuto','Comment jouer'):button('swap',mission==='m1'?'02　La Veillée · survie 45 s':'01　Le Sentier · assaut')+button('team','Collection & formation　›')}</div></div>
+ <button class="bar" data-a="tuto">${s?'Bataille en cours · '+Math.floor(s.time)+' s':save.defeats||p.wins.m1||p.wins.m2?'Victoires ' +((p.wins.m1||0)+(p.wins.m2||0))+'　·　Défaites '+save.defeats+'　·　'+Object.keys(p.training).length+' combattants':'Comment jouer　?'}</button><div id="cover"></div></section>`;app.scrollTop=0
 }
 function guide(){
- $('#cover').innerHTML=`<article class="dialog panel"><h2>Le Sentier</h2><p>Choisis une figurine, puis touche la voie à défendre. La première menace arrive au centre.</p><p>Prends les anneaux dorés des ailes pour déployer plus près du Totem rouge. Le mana violet se recharge tout seul.</p><p>Place Ranulf une fois, puis touche son portrait pour le contrôler. Ses deux passages dorés relient les voies. Pare au dernier instant pour riposter.</p>${button('close','Compris','primary')}</article>`
+ $('#cover').innerHTML=`<article class="dialog panel"><h2>${mission==='m2'?'La Veillée':'Le Sentier'}</h2><p>Choisis une figurine, puis touche la voie à défendre. ${mission==='m2'?'Tiens 45 s. Les deux ailes sont attaquées ensemble.':'La première menace arrive au centre.'}</p><p>Prends les anneaux dorés des ailes pour déployer plus près du Totem rouge. Le mana violet se recharge tout seul.</p><p>Place Ranulf une fois, puis touche son portrait pour le contrôler. Ses deux passages dorés relient les voies. Pare au dernier instant pour riposter.</p>${button('close','Compris','primary')}</article>`
+}
+const amountLine=(v,max)=>`<div class="meter"><i style="width:${Math.min(100,v/max*100)}%"></i></div>`;
+function record(a){
+ const original=p;
+ try{p=transact(p,a)}catch{warning('Action indisponible · vérifie le solde et la formation');return false}
+ if(!persist()){p=original;return false}
+ return true
+}
+function progress(){
+ if(s)return;
+ mode='progress';
+ const n=rank(p),next=ranks.xpThresholdsCumulative[n],floor=ranks.xpThresholdsCumulative[n-1];
+ const day=civil(),d=p.days[day]||{paid:[],progress:{}};
+ const tiers=passes(p).filter(t=>t.id.startsWith('s'));
+ const available=tiers.filter(t=>t.open&&!p.claimed.includes(t.id));
+ const id=owns(p,detail)&&units[detail]?detail:p.army.ids[0],equipped=p.equipped[id];
+ const v=profile(p,id);
+ app.innerHTML=`<section class="vault"><div class="camp">
+ <div class="between">${button('team','‹ Collection')}<h2>Intendance</h2><strong>${p.gold} Or · ${p.shards} ◆</strong></div>
+ <div class="campgrid">
+ <section class="panel"><div class="eyebrow">Rang ${n} / 13 · ${ranks.rankNames[n-1]}</div>
+ <h3>${p.xp} XP</h3>${next?amountLine(p.xp-floor,next-floor)+'<small>'+ranks.rankNames[n]+' dans '+(next-p.xp)+' XP</small>':'Dernier rang atteint'}
+ <p>Première victoire par mission +25 XP, puis +8 XP. Une figurine gagne 1 XP par déploiement dans une bataille terminée, le chef inclus. Un abandon ne rapporte rien.</p>
+ ${available.map(t=>button('claim','Rang '+t.id.slice(1)+' · réclamer '+t.amount+(t.currency==='gold'?' Or':' ◆'),'primary').replace('data-a','data-id="'+t.id+'" data-a')).join('')}
+ ${!available.length?'<small>Primes disponibles déjà reçues.</small>':''}
+ <details><summary>Les 13 primes de rang</summary>${tiers.map(t=>'<div class="receipt"><span>'+ranks.rankNames[+t.id.slice(1)-1]+'</span><strong>'+t.amount+(t.currency==='gold'?' Or':' ◆')+(p.claimed.includes(t.id)?' ✓':'')+'</strong></div>').join('')}</details>
+ <h3>Contrats du jour</h3><small>Or versé automatiquement à la fin du combat.</small>
+ ${daily(day).map(q=>'<div class="receipt"><span>'+q.label+'<br><small>'+(d.progress[q.id]||0)+' / '+q.target+'</small></span><strong>'+q.reward+' Or'+(d.paid.includes(q.id)?' ✓':'')+'</strong></div>').join('')}
+ </section>
+ <section class="panel"><div class="eyebrow">Forge · un emplacement par unité</div>
+ <div class="forged">${pic(id)}<div><select id="forgeUnit" aria-label="Unité à équiper">${Object.keys(units).filter(k=>owns(p,k)).map(k=>'<option value="'+k+'" '+(k===id?'selected':'')+'>'+units[k].name+'</option>').join('')}</select>
+ <small>${Math.round(v.hp)} PV · ${v.atk.toFixed(1)} dégâts · vitesse ${v.spd.toFixed(1)}<br>${v.atkSpd.toFixed(2)} coups/s · critique ${Math.round(100*v.critChance)} %</small></div></div>
+ <small>Chaque achat est permanent. Équipe ou retire gratuitement l’emblème sur les unités de ton choix.</small>
+ ${Object.entries(seals).map(([k,e])=>`<div class="receipt"><span>${e.name}<br><small>${e.desc}</small></span><button data-id="${k}" data-unit="${id}" data-a="${p.forge.includes(k)?'equip':'forge'}" ${!p.forge.includes(k)&&p.gold<e.cost?'disabled':''}>${equipped===k?'Retirer':p.forge.includes(k)?'Équiper':e.cost+' Or'}</button></div>`).join('')}
+ </section></div></div></section>`
 }
 function team(){
  mode='team';const u=units[detail]||heroes[detail],own=owns(p,detail),h=!!heroes[detail],ready=p.army.ids.includes(detail),stats=h?null:profile(p,detail);
  function unit(id){return `<button class="unit ${owns(p,id)?'':'dim'}" data-info="${id}" aria-pressed="${id===detail}">${pic(id)}<span>${short(id)}</span><small>${owns(p,id)?'Niv. '+level(p.training[id]):price(id)+' ◆'}</small></button>`}
  const slots=p.army.ids.map((id,i)=>`<option value="${i}" ${targetSlot===i?'selected':''}>${i+1} · ${short(id)}</option>`).join('');
- app.innerHTML=`<section class="vault"><div><div class="between">${button('home','‹ Accueil')}<h2>La compagnie</h2><div class="coin">◆ ${p.shards} · ${p.xp} XP</div></div><div class="split"><div>
+ app.innerHTML=`<section class="vault"><div><div class="between">${button('home','‹ Accueil')}<h2>La compagnie</h2><div class="coin">◆ ${p.shards} · ${p.xp} XP</div></div><div class="register">${button('progress','Forge & rangs · '+p.gold+' Or'+(passes(p).some(t=>t.open&&!p.claimed.includes(t.id))?'　◆ Prime disponible':''),'mini')}<small>${ranks.rankNames[rank(p)-1]} · ${p.wins.m1||0} victoire(s) M1 · ${p.wins.m2||0} victoire(s) M2</small></div><div class="split"><div>
  <div class="panel"><div class="eyebrow">1 chef + 8 unités · les 4 premières en main</div><div class="roster">${[p.army.leader,...p.army.ids].map(unit).join('')}</div>
  <div class="row"><select aria-label="Formation" id="preset">${p.presets.map((a,i)=>`<option value="${i}" ${i===preset?'selected':''}>Équipe ${i+1} · ${a?'prête':'libre'}</option>`).join('')}</select>${button('saveTeam',p.presets[preset]?'Remplacer':'Mémoriser')}${p.presets[preset]?button('loadTeam','Charger'):''}</div></div>
  <h3>Unités　<small>${Object.keys(p.training).length-1} / 27</small></h3><div class="roster">${Object.keys(units).map(unit).join('')}</div></div>
  <div class="sheet panel">${pic(detail)}<div class="eyebrow">${u.race} · ${h?'Chef de mission':data.roster.roles[u.role].name}</div><h2>${u.name}</h2><strong>${own?'Niveau '+level(p.training[detail])+' · '+p.training[detail]+' XP':'Recrue · '+price(detail)+' ◆'}</strong>
- <p>${h?u.passiveLabel:data.kits[detail].signature}</p>${h?'<p>Corde d’assurage · Prise ferme · Corde tendue</p>':`<p class="soft">${Math.round(stats.hp)} PV · ${Math.round(stats.atk)} dégâts · ${u.cost} mana<br>${stats.atkSpd} coups/s · portée ${u.range}</p>${own?`<select id="slot" aria-label="Emplacement">${slots}</select> ${button('place',ready?'Permuter':'Intégrer')}`:p.shards>=price(detail)?button('buy','Recruter · '+price(detail)+' ◆','primary'):'Encore '+(price(detail)-p.shards)+' ◆'}`}
- <p>${button('play','Jouer la mission','primary')}</p></div></div></div></section>`;
+ ${own?amountLine(p.training[detail]-threshold(level(p.training[detail])),threshold(level(p.training[detail])+1)-threshold(level(p.training[detail])))+'<small>Prochain niveau dans '+(threshold(level(p.training[detail])+1)-p.training[detail])+' XP</small>':''}
+ ${p.equipped[detail]?'<p class="gold">'+seals[p.equipped[detail]].name+' · '+seals[p.equipped[detail]].desc+'</p>':''}
+ <p>${h?u.passiveLabel:data.kits[detail].signature}</p>${h?'<p>'+Math.round(chief(p).hp)+' PV · '+chief(p).atk.toFixed(1)+' dégâts<br>Corde d’assurage · Prise ferme · Corde tendue</p>':`<p class="soft">${Math.round(stats.hp)} PV · ${Math.round(stats.atk)} dégâts · ${u.cost} mana<br>${stats.atkSpd} coups/s · portée ${u.range}</p>${own?`<select id="slot" aria-label="Emplacement">${slots}</select> ${button('place',ready?'Permuter':'Intégrer')}`:p.shards>=price(detail)?button('buy','Recruter · '+price(detail)+' ◆','primary'):'Encore '+(price(detail)-p.shards)+' ◆'}`}
+ <p>${button('play',mission==='m2'?'Jouer La Veillée':'Jouer Le Sentier','primary')}</p></div></div></div></section>`;
 }
 function start(){
  if(!s){
- const d=new Date(),iso=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
- p=transact(p,{type:'start',mission:'m1',iso});s=begin(p.run);persist()
+ const next=launch(p,mission,civil());p=next;s=begin(p.run);persist()
  }
+ mission=p.run.mission;
  mode='fight';paused=false;sel=null;hover=-1;input.axis=0;lastSave=s.time;carry=0;hitStop=0;prev='';until=0;app.scrollTop=0;
  app.innerHTML=`<section id="fight"><div class="hud">${button('pause','Ⅱ')}<div class="hp">Alliés <small id="ours"></small><div class="meter"><i id="ally"></i></div></div><div id="clock"></div><div class="hp bad">Ennemis <small id="theirs"></small><div class="meter"><i id="enemy"></i></div></div>${button('zoom','＋')}</div>
  <div id="field"><canvas id="battle"></canvas><div class="aside"><div class="eyebrow">Mission 01</div><h3>Le Sentier des Maraudeurs</h3><p>Détruis le Totem rouge.</p><p>Garde plus de 80 % de vie<br><strong>+25 ◆</strong></p><p>Gagne en moins de 40 s<br><strong>+25 ◆</strong></p><small>Les deux relais dorés avancent le déploiement.</small></div><div class="aside right" id="tips"></div></div>
  <div id="tray"><div id="manaLine"><span id="value"></span><div class="meter"><i id="mp"></i></div><span id="future"></span></div><div id="msg" role="status"></div><div class="deck"></div></div><div id="cover"></div></section>`;
- view=scene($('#battle'));hud();view.draw(s,p.run,s.time,0,sel,hover)
+ if(s.survive){
+ $('.bad').innerHTML='Assauts <small id="theirs"></small><div class="meter"><i id="enemy"></i></div>';
+ $('.aside').innerHTML='<div class="eyebrow">Mission 02 · Défense</div><h3>La Veillée du Bois du Rôdeur</h3><p>Garde ton Totem debout pendant 45 s. Les premiers ennemis arrivent par les deux ailes.</p><p>Première victoire　<strong>35 ◆</strong></p><p>Plus de 70 % de vie　<strong>30 ◆</strong><br>Aucune perte　<strong>30 ◆</strong></p>'
+ }
+ view=scene($('#battle'),s);hud();view.draw(s,p.run,s.time,0,sel,hover)
 }
 function change(q,t){const el=$(q);if(el&&el.textContent!==t)el.textContent=t}
 function hud(){
@@ -1226,19 +1436,19 @@ function hud(){
  $('.deck').innerHTML=controlled?[['block','Garde'],[input.mobile?'dodge':'attack',input.mobile?'Pas':'Frappe'],['q','Corde'],['e','Défi'],['r','Lien'],['gate','Pont'],['leave','Sortir']].map(([a,t])=>`<button class="skill" data-skill="${a}"><i>${({block:'⬟',attack:'⚔',dodge:'»',q:'↜',e:'✹',r:'✚',gate:'⇄',leave:'↩'})[a]}</i>${t}<small></small></button>`).join(''):
  [...s.deck.slice(0,4),p.army.leader].map((id,i)=>`<button data-index="${i}" class="unit ${i===4?'lead':''} ${sel===i?'sel':''}" ${i===4&&s.heroUsed&&!h?'disabled':''}>${pic(id)}<b>${i===4?'♛':units[id].cost}</b><span>${i===4&&s.heroUsed?h?'Posséder':'Tombé':short(id)}</span></button>`).join('')
  }
- const next=p.run.waves[s.wave];
+ const next=p.run.waves[s.wave],board=fieldFor(s);
  const danger=s.troops.some(q=>q.red&&q.pos<92);
  $('.hud').classList.toggle('danger',danger);
  $('.hp').classList.toggle('hurt',s.hp[0]<156);
  $('.hp').classList.toggle('low',s.hp[0]<78);
- $('.bad').classList.toggle('low',s.hp[1]<78);
- change('#ours',Math.ceil(s.hp[0]));change('#theirs',Math.ceil(s.hp[1]));$('#ally').style.width=s.hp[0]/2.6+'%';$('#enemy').style.width=s.hp[1]/2.6+'%';
- change('#clock',Math.floor(s.time/60)+':'+String(Math.floor(s.time%60)).padStart(2,'0'));
+ $('.bad').classList.toggle('low',!s.survive&&s.hp[1]<78);
+ change('#ours',Math.ceil(s.hp[0]));change('#theirs',s.survive?s.wave+'/'+p.run.waves.length:Math.ceil(s.hp[1]));$('#ally').style.width=s.hp[0]/2.6+'%';$('#enemy').style.width=(s.survive?100*s.wave/p.run.waves.length:s.hp[1]/2.6)+'%';
+ change('#clock',s.survive?'0:'+String(Math.ceil(s.survive-s.time)).padStart(2,'0'):Math.floor(s.time/60)+':'+String(Math.floor(s.time%60)).padStart(2,'0'));
  change('#value',controlled?'Souffle '+Math.floor(h.stamina):'Mana '+Math.floor(s.mana)+'/10');
  $('#mp').style.width=(controlled?h.stamina:s.mana*10)+'%';
  change('#future',controlled?'Ranulf':'Puis '+short(s.deck[4]));
  if(controlled){
- const can=gates.flat().some(([k,d])=>k===h.k&&Math.abs(d-h.pos)<39);
+ const can=board.gates.flat().some(([k,d])=>k===h.k&&Math.abs(d-h.pos)<39);
  for(const b of document.querySelectorAll('[data-skill]')){
  const k=b.dataset.skill;b.classList.toggle('held',k==='block'&&h.block);b.disabled=(k==='gate'&&!can)||(['q','e','r'].includes(k)&&h[k]>0);
  b.querySelector('small').textContent=k==='gate'?(can?'Ouvert':'Loin'):h[k]>0?Math.ceil(h[k])+'s':''
@@ -1247,13 +1457,13 @@ function hud(){
  for(const b of document.querySelectorAll('[data-index]')){const i=+b.dataset.index;b.classList.toggle('dim',i<4&&units[s.deck[i]].cost>s.mana)}
  if(h&&s.lock>0)change('[data-index="4"] span',Math.ceil(s.lock)+' s');else if(h)change('[data-index="4"] span','Posséder')
  }
- let text=controlled?(input.mobile?'Avance et frappe auto · garde au dernier instant':'J frappe · F parade · Espace esquive · H sortir'):sel!==null?'Touche une voie · Crête, Chaussée ou Racines':!s.active?'Choisis une figurine · première attaque au centre':next?'Prochaine attaque · '+['Crête','Chaussée','Racines'][next.lane]+' dans '+Math.ceil(waveTime(next)-s.time)+' s':'Dernière poussée · abats le Totem rouge';
+ let text=controlled?(input.mobile?'Avance et frappe auto · garde au dernier instant':'J frappe · F parade · Espace esquive · H sortir'):sel!==null?'Touche une voie · '+board.names.join(' / '):!s.active?s.survive?'Tiens 45 s · attaque sur les deux ailes':'Choisis une figurine · première attaque au centre':next?'Prochaine attaque · '+board.names[next.lane]+' dans '+Math.ceil(waveTime(next,s)-s.time)+' s':s.survive?'Dernier assaut · protège le camp':'Dernière poussée · abats le Totem rouge';
  if(controlled&&s.troops.some(v=>v.red&&v.wind>0&&v.target===h.uid))text='⚠ Impact imminent · parade !';
  if(controlled&&h.riposte)text='Riposte prête · '+(input.mobile?'relâche la garde':'frappe avec J');
- if(!controlled&&danger&&sel===null)text='Totem menacé · renforce la voie '+['Crête','Chaussée','Racines'][s.troops.find(q=>q.red&&q.pos<92).k];
+ if(!controlled&&danger&&sel===null)text='Totem menacé · renforce la voie '+board.names[s.troops.find(q=>q.red&&q.pos<92).k];
  change('#msg',controlled&&text.startsWith('⚠')?text:performance.now()<until?flashText:text)
 }
-function pick(i){
+function pickFigurine(i){
  if(s.control||paused)return;
  if(i===4&&s.heroUsed){if(!toggle(s))say('Ranulf indisponible');else{sel=null;sound('deploy')}hud();return}
  sel=i;if(i<4&&units[s.deck[i]].cost>s.mana)say('Mana insuffisant');sound('click');hud()
@@ -1272,17 +1482,23 @@ function ability(k){
  else if(!technique(s,k,event)&&['q','e','r','gate'].includes(k))say(k==='r'?'Approche un allié':k==='gate'?'Rejoins un losange doré':'Ennemi hors de portée');
  hud()
 }
-function finish(){
+function finish(abandon=false){
  const r=p.run,won=s.end==='won';
- const training=Object.fromEntries(Object.keys(s.played).map(id=>[id,s.played[id]]));if(s.heroUsed)training[r.leader]=1;
- p=transact(p,{type:'finish',id:r.id,report:{seconds:s.time,health:s.hp[0]/260,target:s.hp[1],lost:s.loss,kills:s.kills,crits:s.crit,deployed:Object.values(s.played).reduce((a,b)=>a+b,0),accountXP:p.wins.m1?8:25,training}});
- if(!won)save.defeats++;
- s=null;mode='end';persist();sound(won?'win':'lose');const a=p.latest;
- $('#cover').innerHTML=`<article class="dialog panel"><div class="eyebrow">Le Sentier · ${a.seconds.toFixed(1)} s</div><h2>${won?'Victoire !':'Totem tombé'}</h2>
- <div class="reward">+${a.shards} ◆　+${a.gold} Or</div><strong>+${a.xp} XP de campagne</strong>
- ${a.fresh.map(f=>'<div>★ '+(f.includes('80')?'Totem préservé à plus de 80 %':f)+'</div>').join('')}
- <small>${Object.entries(training).map(([k,n])=>short(k)+' +'+n+' XP').join(' · ')}</small>
- ${button('play','Rejouer','primary')}<div class="row">${button('team','Collection')}${button('home','Accueil')}</div>${portal()}</article>`
+ const prevLevel=rank(p);
+ p=closeRun(p,s,abandon);
+ if(!won&&!abandon)save.defeats++;
+ s=null;mode='end';const ok=persist();sound(won?'win':'lose');const a=p.latest;
+ const m=missions[r.mission];
+ const changes=Object.entries(a.training).map(([k,n])=>{
+ const v=p.training[k],lv=level(v);return '<span>'+short(k)+' +'+n+' XP · '+(level(v-n)<lv?'↑ ':'')+'Niv. '+lv+'</span>'}).join('');
+ $('#cover').innerHTML=`<article class="dialog panel summary"><div class="eyebrow">${r.mission==='m2'?'La Veillée':'Le Sentier'} · ${a.seconds.toFixed(1)} s</div><h2>${abandon?'Retraite':won?'Victoire !':'Totem tombé'}</h2>
+ ${abandon?'<p>Aucun gain ni progression de quête.</p>':`<div class="reward">+${a.shards} ◆　+${a.gold} Or</div>
+ <strong>+${a.xp} XP · ${rank(p)>prevLevel?'↑ ':''}${ranks.rankNames[rank(p)-1]} · ${p.xp} XP</strong>
+ <small>${a.first?'Première victoire · +'+m.baseShardReward+' ◆':won?'Rejeu · première prime déjà obtenue':'Entraînement conservé'} · ${a.kills} élim. · ${a.lost} perte(s)</small>
+ ${m.feats.filter(f=>a.fresh.includes(f.label)).map(f=>'<div>★ '+(f.check==='hpAbove'?'Totem au-dessus de '+Math.round(100*f.val)+' %':f.label)+' · +'+f.reward+' ◆</div>').join('')}
+ ${daily(r.iso).filter(q=>a.quests.includes(q.id)).map(q=>'<small>'+q.label+' · +'+q.reward+' Or</small>').join('')}
+ <div class="changes">${changes}</div>`}
+ ${ok?button('play','Rejouer · '+(p.wins[mission]?'+8':'+25')+' XP si victoire','primary')+button('swap',mission==='m1'?'02　La Veillée · 45 s':'01　Le Sentier')+'<div class="row">'+button('team','Collection')+button('home','Accueil')+'</div>'+portal():button('retrySave','Réessayer la sauvegarde')}</article>`
 }
 function pause(){
  if(!s||mode!=='fight')return;
@@ -1296,17 +1512,24 @@ app.addEventListener('click',e=>{
  if(info){detail=info;team();if(innerWidth<761)app.scrollTop=0;return}
  if(!a)return;audioOn();sound('click');
  switch(a){
+ case 'progress':progress();app.scrollTop=0;break;
+ case 'claim':case 'forge':case 'equip':{
+ const id=b.dataset.id,k=b.dataset.unit;
+ const action=a==='equip'?{type:a,id:k,seal:p.equipped[k]===id?null:id}:{type:a,id};
+ const top=app.scrollTop;if(record(action)){progress();app.scrollTop=top}break}
+ case 'swap':if(!s){mission=mission==='m1'?'m2':'m1';start()}break;
+ case 'retrySave':if(persist())home();break;
  case 'portal':location.assign('./');break;case 'home':home();break;case 'team':team();break;case 'play':start();break;
  case 'sound':save.sound=!save.sound;persist();home();break;
- case 'pause':pause();break;case 'give':s.hp[0]=0;s.end='lost';finish();break;
+ case 'pause':pause();break;case 'give':if(paused&&s)finish(true);break;
  case 'resume':paused=false;$('#cover').innerHTML='';carry=0;break;
  case 'close':$('#cover').innerHTML='';break;case 'tuto':guide();break;
  case 'zoom':view.zoom=view.zoom===1?Math.max(1.1,Math.min(1.42,1.1*$("#battle").clientWidth/400/Math.min($("#battle").clientWidth/400,$("#battle").clientHeight/510))):1;view.pan=0;b.textContent=view.zoom===1?'＋':'−';break;
  case 'buy':case 'place':case 'saveTeam':case 'loadTeam':
- p=transact(p,{type:({buy:'recruit',place:'place',saveTeam:'save',loadTeam:'load'})[a],id:detail,slot:a==='place'?targetSlot:preset});persist();team();break
+ if(record({type:({buy:'recruit',place:'place',saveTeam:'save',loadTeam:'load'})[a],id:detail,slot:a==='place'?targetSlot:preset}))team();break
  }
 });
-app.addEventListener('change',e=>{if(e.target.id==='slot')targetSlot=+e.target.value;if(e.target.id==='preset'){preset=+e.target.value;team()}});
+app.addEventListener('change',e=>{if(e.target.id==='forgeUnit'){detail=e.target.value;progress()}if(e.target.id==='slot')targetSlot=+e.target.value;if(e.target.id==='preset'){preset=+e.target.value;team()}});
 function near(e){const b=$('#battle').getBoundingClientRect();return e.clientY>=b.bottom||e.clientY<b.top?-1:view.nearest(e.clientX-b.left,e.clientY-b.top)}
 app.addEventListener('contextmenu',e=>{if(mode==='fight')e.preventDefault()});
 app.addEventListener('pointerdown',e=>{
@@ -1315,7 +1538,7 @@ app.addEventListener('pointerdown',e=>{
  if(e.button===2){if(s.control)ability('attack');return}
  if(k){e.preventDefault();if(k==='block')holding=e.pointerId;ability(k);return}
  if(holding!==null||s.control)return;
- if(b?.dataset.index!=null){e.preventDefault();pick(+b.dataset.index);if(!s.control)holding={id:e.pointerId,from:'hand'};return}
+ if(b?.dataset.index!=null){e.preventDefault();pickFigurine(+b.dataset.index);if(!s.control)holding={id:e.pointerId,from:'hand'};return}
  if(e.target.id==='battle'){e.preventDefault();holding={id:e.pointerId,from:'ground',y:e.clientY,pan:view.pan}}
 });
 addEventListener('pointermove',e=>{
@@ -1336,12 +1559,12 @@ addEventListener('keydown',e=>{
  if(e.code==='Escape'){if(paused){paused=false;$('#cover').innerHTML=''}else pause();return}
  if(paused)return;audioOn();const k=e.code;
  if(['Space','ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(k))e.preventDefault();
- if(k==='KeyH')return s.control?ability('leave'):pick(4);
+ if(k==='KeyH')return s.control?ability('leave'):pickFigurine(4);
  if(s.control){
  if(['KeyW','KeyZ','ArrowUp'].includes(k))input.axis=1;
  if(['KeyS','ArrowDown'].includes(k))input.axis=-1;
  const a={KeyF:'block',Space:'dodge',KeyJ:'attack',KeyQ:'q',KeyE:'e',KeyR:'r',KeyX:'gate'}[k];if(a)ability(a)
- }else if(/^Digit[1-4]$/.test(k))pick(+k.at(-1)-1);
+ }else if(/^Digit[1-4]$/.test(k))pickFigurine(+k.at(-1)-1);
  else if(['ArrowLeft','ArrowUp','ArrowRight'].includes(k))drop(['ArrowLeft','ArrowUp','ArrowRight'].indexOf(k))
 });
 addEventListener('keyup',e=>{if(mode!=='fight')return;if(e.code==='KeyF')ability('release');if(['KeyS','KeyW','KeyZ','ArrowDown','ArrowUp'].includes(e.code))input.axis=0});
@@ -1358,6 +1581,6 @@ function loop(now){
  if(now-lastHud>65){hud();lastHud=now}
  view.draw(s,p.run,now/1000,dt,sel,hover)
 }
-if(location.hash==='#mission')start();else home();requestAnimationFrame(loop)
+if(['#mission','#m1','#m2'].includes(location.hash))start();else home();requestAnimationFrame(loop)
 
 })();</script></html>

@@ -1,0 +1,42 @@
+#options-cabine { min-height:44px }
+@media (max-width:1050px) {
+  header .outils {flex-wrap:wrap;justify-content:flex-end;gap:6px}
+  header .outils button {padding:0 8px;min-height:44px}
+}
+#reglages-cabine {
+  width:min(415px,94vw);max-height:90dvh;overflow:auto;
+  color:var(--encre);background:linear-gradient(#142954,#07122e);
+  border:3px double #db9b52;padding:clamp(14px,4vw,24px);
+  box-shadow:0 12px 40px #02061dcc;pointer-events:auto;
+}
+#reglages-cabine::backdrop {background:#02092388}
+#reglages-cabine h2 {font:500 24px/1.2 "Pixelify Sans",monospace;color:#ffdb91}
+#reglages-cabine fieldset {display:block;border:0;padding:0;margin:16px 0}
+#reglages-cabine label,#reglages-cabine .actions {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px
+}
+#reglages-cabine :is(select,button) {
+  padding:0 10px;min-height:44px;background:#081634;border:2px solid #c98a45;
+  color:var(--encre);font:500 16px "Pixelify Sans",monospace;cursor:pointer
+}
+#reglages-cabine select {width:min(155px,45vw);flex-shrink:0}
+#reglages-cabine button:last-child {background:#a72732;box-shadow:inset 0 3px #d74a41}
+#reglages-cabine button:hover {filter:brightness(1.3)}
+#reglages-cabine .mesures {white-space:pre-line;background:#050e24;padding:10px;font:16px/1.5 monospace;color:#94e7ff}
+#reglages-cabine .conseil {margin:12px 0;font-size:16px}
+#reglages-cabine [role=status] {color:#ffd590}
+@media (orientation:landscape) and (max-width:950px) {
+  header .volume-cabine input {width:72px}
+  header .outils {max-width:67vw}
+}
+@media (max-width:365px) {
+  #reglages-cabine label {display:block}
+  #reglages-cabine select {width:100%;display:block}
+}
+.outils #options-cabine {background:#932635;box-shadow:inset 0 3px #ce493e}
+.outils #options-cabine:hover {background:#b73337;color:var(--encre)}
+.outils #ouvrir-atelier {margin-left:6px;border-style:dashed}
+@media (orientation:portrait) and (max-width:900px) {
+  header .outils {max-width:min(60vw,258px)}
+  .outils #ouvrir-atelier {font-size:14px;min-height:44px}
+}
