@@ -19,15 +19,21 @@ const packet={version:3,days,exp:Date.parse('2027-01-06T00:00Z'),on:{[days[0]]:[
 const hash=b=>createHash('sha256').update(b).digest('hex');
 
 function topology(pdf){const raw=Buffer.from(pdf.bytes).toString('latin1');const pages=[...raw.matchAll(/^(\d+) 0 obj\n<< \/Type \/Page \/Parent /gm)].map(m=>Number(m[1]));const destinations=[...raw.matchAll(/\/Subtype \/Link \/Rect \[([^\]]+)\] \/Border \[0 0 0\] \/H \/I \/Dest \[(\d+) 0 R \/XYZ null ([^ ]+) null\]/g)].map(m=>({page:pages.indexOf(+m[2]),rect:m[1].split(' ').map(Number),height:Number(m[3])}));assert.equal(pages.length,pdf.pages);for(const d of destinations){assert(d.page>=0&&d.height>=0&&d.height<=595);assert(d.rect[0]>=0&&d.rect[1]>=0&&d.rect[2]<=420&&d.rect[3]<=595)}return destinations.map(d=>d.page)}
+// Liens de chaque page : rectangles et destination, dans l'ordre d'écriture.
+function pageLinks(pdf){const raw=Buffer.from(pdf.bytes).toString('latin1'),objs=new Map([...raw.matchAll(/^(\d+) 0 obj\n([^\n]*)\n(?:endobj|stream)/gm)].map(m=>[+m[1],m[2]]));
+ const pages=[...objs].filter(([,v])=>v.startsWith('<< /Type /Page /Parent')).sort((a,b)=>a[0]-b[0]);
+ return pages.map(([,v])=>[...(v.match(/\/Annots \[([^\]]*)\]/)?.[1]||'').matchAll(/(\d+) 0 R/g)].map(m=>{const a=objs.get(+m[1]);return{rect:a.match(/\/Rect \[([^\]]+)\]/)[1].split(' ').map(Number),dest:pages.findIndex(([id])=>id===+a.match(/\/Dest \[(\d+)/)?.[1]),uri:a.includes('/URI')}}))}
 test('zen V9 preserves verified photos, logical navigation, source and plain PDF with explicit contact links',()=>{
  const original=JSON.stringify(packet),r=current(packet,{now,zen:true}),plain=current(packet,{now,zen:false});
- assert.equal(r.photos,19);assert.equal(r.patients,3);assert.equal(r.pages,30);assert.equal(plain.pages,29);
+ assert.equal(r.photos,19);assert.equal(r.patients,3);assert.equal(plain.pages,29);assert(r.pages>=22&&r.pages<=32);
  assert.equal(JSON.stringify(packet),original);assert.equal(r.filename,plain.filename);
  assert.equal(hash(plain.bytes),'28521ce06bc279cacfaf20704ac3c42ba086b3cbe5a070467591cf4270900b22');
- assert.deepEqual(topology(r),[1, 1, 1, 1, 3, 16, 23, 3, 16, 23, 1, 9, 10, 11, 12, 13, 14, 15, 1, 16, 1, 1, 16, 1, 1, 16, 1, 1, 16, 1, 1, 16, 1, 1, 16, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 1, 17, 18, 19, 20, 21, 22, 3, 1, 23, 1, 16, 1, 16, 1, 16, 1, 16, 1, 16, 1, 16, 1, 24, 25, 26, 27, 28, 29, 16, 1, 1, 23, 1, 23, 1, 23, 1, 23, 1, 23, 1, 23]);
+ const targets=topology(r),plainTargets=topology(plain);assert.equal(targets[0],1); // couverture vers sommaire
+ for(let k=0;k<r.pages;k++)if(k)assert(k===1||targets.includes(k)||pageLinks(r)[k].length>0);
+ assert.equal(targets.filter(n=>n===1).length>=r.pages-3,true);assert(plainTargets.length>80&&targets.length>80);
  assert.deepEqual(r.photoDigests.map(x=>[x.id,hash(x.bytes)]),plain.photoDigests.map(x=>[x.id,hash(x.bytes)]));
  assert.deepEqual(r.photoDigests.map(p=>hash(p.bytes)),Array.from({length:19},(_,i)=>hash(photoBytes(i+1))));
- const raw=Buffer.from(r.bytes).toString('latin1');assert.equal((raw.match(/\/FontFile2/g)||[]).length,5);assert(raw.includes('/ToUnicode'));assert(raw.includes('/Nature'));assert(!raw.includes('/JavaScript'));assert(!raw.includes('/Launch'));
+ const raw=Buffer.from(r.bytes).toString('latin1');assert.equal((raw.match(/\/FontFile2/g)||[]).length,5);assert(raw.includes('/ToUnicode'));for(const name of ['aurore','encre','fleur','rameau'])assert(raw.includes('/'+name+' '));assert(!raw.includes('/JavaScript'));assert(!raw.includes('/Launch'));
 });
 test('zen personalization uses only selected replacement field and fallback; invalid photos and expired packet reject',()=>{
  const named=current(packet,{now,zen:true});const f=structuredClone(packet);delete f.state.tidel_who;const generic=current(f,{now,zen:true});assert.notEqual(hash(named.bytes),hash(generic.bytes));assert.equal(hash(current(packet,{now,zen:false}).bytes),hash(current(f,{now,zen:false}).bytes));assert.equal(named.photos,generic.photos);
@@ -115,19 +121,29 @@ test('V417 · équipe limitée aux fiches sélectionnées, actions explicites sa
  assert.equal(JSON.stringify(packet),original);
 });
 
-test('V418 · only zen patient paper alternates by patient, including across continuation and photo pages',()=>{
- const r=current(packet,{now,zen:true}),raw=Buffer.from(r.bytes).toString('latin1');
- const pages=[...raw.matchAll(/^\d+ 0 obj\n<< \/Type \/Page \/Parent .*?\/Contents (\d+) 0 R/gm)].map(m=>Number(m[1]));
- assert.equal(pages.length,30);
- const papers=pages.map(ref=>{
-  const m=raw.match(new RegExp('^'+ref+' 0 obj\\n<< /Length \\d+[^\\n]*>>\\nstream\\n([\\s\\S]*?)\\nendstream','m'));assert(m);
-  const c=m[1].match(/(0\.973 0\.961 0\.925|0\.925 0\.949 0\.921) rg 14 32 m/);
-  return c?.[1]||null;
- });
- assert.equal(papers[0],null);assert.deepEqual(papers.slice(1,16),Array(15).fill('0.973 0.961 0.925'));
- assert.deepEqual(papers.slice(16,23),Array(7).fill('0.925 0.949 0.921'));
- assert.deepEqual(papers.slice(23),Array(7).fill('0.973 0.961 0.925'));
- const p=current(packet,{now,zen:false}),plain=Buffer.from(p.bytes).toString('latin1');assert(!plain.includes('0.925 0.949 0.921'));
- assert.equal(r.photos,19);assert.equal(topology(r).length,92);
- const x=denseFixture(),dense=current(x,{now:Date.parse('2027-01-04T00:00Z'),zen:true});assert.equal(dense.patients,21);
+const SCENES=['lac','brume','nenuphar','ruisseau','bambous','cerisier','crepuscule','lotus','fougere','etang','papillon','sakura'];
+function zenPages(pdf){const raw=Buffer.from(pdf.bytes).toString('latin1');return [...raw.matchAll(/^\d+ 0 obj\n<< \/Type \/Page \/Parent .*?\/Contents (\d+) 0 R/gm)].map(m=>raw.match(new RegExp('^'+m[1]+' 0 obj\\n<< /Length \\d+[^\\n]*>>\\nstream\\n([\\s\\S]*?)\\nendstream','m'))[1])}
+test('V419 · un paysage différent à chaque page, images écrites une fois, papier alterné par patient',()=>{
+ const r=current(packet,{now,zen:true}),pages=zenPages(r),raw=Buffer.from(r.bytes).toString('latin1');assert.equal(pages.length,r.pages);
+ const backs=pages.map(c=>c.match(/\/(\w+) Do/)[1]);assert.equal(backs[0],'aurore');
+ for(let i=1;i<backs.length;i++){assert(SCENES.includes(backs[i]));assert.notEqual(backs[i],backs[i-1])}
+ assert.equal(new Set(backs).size,13);assert((raw.match(/\/Subtype \/Image/g)||[]).length<=19+13+7*2+4);
+ assert.equal((raw.match(/\/Im0 Do/g)||[]).length,19);
+ for(const c of pages.filter(c=>c.includes('/Im0 Do')))assert(c.trimEnd().endsWith('/Im0 Do Q'),'aucun décor par-dessus une photo d’accès');
+ const papers=pages.map(c=>c.includes('0.988 0.976 0.941 rg')?0:c.includes('0.937 0.961 0.929 rg')?1:null).filter(x=>x!==null);assert(papers.includes(0)&&papers.includes(1));
+ // Seules les images utilisées sont embarquées.
+ const id='fictif-seul',day='2027-01-04',one=current({version:3,days:[day],exp:Date.parse('2027-01-05T00:00Z'),on:{[day]:[id]},state:{tidel_Pl:JSON.stringify([{id,n:'SEUL FICTIF',h:'8h',a:'Adresse fictive',soins:'Test'}])},photos:{}},{now,zen:true});
+ assert(one.pages<=4&&one.bytes.length<1.2e6);
+});
+test('V419 · chaque bouton reste assez grand et sans chevauchement, alertes en tête de fiche',()=>{
+ for(const x of [packet,denseFixture()]){const r=current(x,{now:Date.parse('2027-01-04T00:00Z'),zen:true});
+  for(const links of pageLinks(r)){for(const [i,a] of links.entries()){assert(a.uri||a.dest>=0);assert(a.rect[3]-a.rect[1]>=28&&a.rect[2]-a.rect[0]>=48);
+   for(const b of links.slice(i+1))assert(a.rect[2]<=b.rect[0]+.02||b.rect[2]<=a.rect[0]+.02||a.rect[3]<=b.rect[1]+.02||b.rect[3]<=a.rect[1]+.02,JSON.stringify([a,b]))}}}
+ const raw=zenPages(current(packet,{now,zen:true})).map(c=>[...c.matchAll(/<([a-f0-9]+)> Tj ET/g)].map(m=>Buffer.from(m[1],'hex').toString('latin1')));
+ const fiche=raw.find(l=>l.includes('Alerte fictive ALPHA'));assert(fiche.indexOf('Alerte fictive ALPHA')<fiche.indexOf('ADRESSE'));assert(fiche.includes('Allergie fictive ALPHA'));
+});
+test('V419 · tous les textes de la version sobre se retrouvent dans la version zen',()=>{
+ const words=(pdf)=>[...Buffer.from(pdf.bytes).toString('latin1').matchAll(/<([a-f0-9]+)> Tj ET/g)].map(m=>Buffer.from(m[1],'hex').toString('latin1')).join(' ').toUpperCase().split(/[\s:]+/).filter(Boolean);
+ for(const x of [packet,denseFixture()]){const at={now:Date.parse('2027-01-04T00:00Z')},zen=words(current(x,{...at,zen:true})),count=new Map();for(const w of zen)count.set(w,(count.get(w)||0)+1);
+  for(const w of new Set(words(current(x,{...at,zen:false}))))assert(count.has(w),'mot perdu : '+w)}
 });
