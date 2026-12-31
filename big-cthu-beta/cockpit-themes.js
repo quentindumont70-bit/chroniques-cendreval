@@ -98,6 +98,9 @@ function setupGallery(toggle,menu){
 }
 
 function setup(){
+ if(document.body && !document.body.dataset.cthuPalette && document.querySelector('link[href="./cockpit-palette.css"]')){
+  document.body.dataset.cthuPalette='module';
+ }
  let toggle=document.getElementById('cthuThemeToggle');
  let menu=document.getElementById('cthuThemeMenu');
  if(document.body?.dataset.cthuPalette && document.body.dataset.profile!=='steph' && typeof HTMLDialogElement!=='undefined' && HTMLDialogElement.prototype.showModal){
