@@ -1,3 +1,4 @@
+import { commandePanneau } from './commandes';
 import type { Mode } from './registry';
 
 // Un raccourci vers les mêmes globes, sans état de progression propre.
@@ -8,7 +9,13 @@ export function repertoire(modes: Mode[], vise: string, ouvrir: (mode: Mode, jou
   d.innerHTML = '<div class="tete"><h2 id="titre-modes">Tous les modes</h2><button>Fermer</button></div>';
   d.querySelector('button')!.onclick = () => d.close();
   d.onclose = () => d.remove();
-  d.onkeydown = e => e.stopPropagation();
+  d.onkeydown = e => {
+    e.stopPropagation();
+    if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) {
+      e.preventDefault();
+      commandePanneau(d, e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? 32 : 16);
+    }
+  };
   d.onclick = e => { if (e.target === d) d.close(); };
   for (const jouable of [true, false]) {
     const liste = modes.filter(m => (m.etat === 'jouable') === jouable);

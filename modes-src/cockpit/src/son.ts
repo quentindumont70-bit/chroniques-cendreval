@@ -4,6 +4,8 @@ import type { Mode } from './registry';
 const RE = 146.83;
 export class Son {
   private c?: AudioContext; private maitre!: GainNode; private echo!: DelayNode; private bruit!: AudioBuffer;
+  private silence = false;
+  get disponible() { return this.c?.state === "running"; }
   private boucle = 0; private vol = 0.7; private muet = false; private vise?: Mode; private pas = 0; private prochain = 0;
   /** À appeler depuis un geste : les navigateurs refusent le son avant. */
   reveiller() {
@@ -19,9 +21,9 @@ export class Son {
     this.regler(this.vol, this.muet);
     this.prochain = c.currentTime + 0.1; this.boucle = window.setInterval(() => this.sequence(), 60);
   }
-  regler(vol: number, muet: boolean) { this.vol = vol; this.muet = muet; if (this.c) this.maitre.gain.setTargetAtTime(muet ? 0 : vol * 0.8, this.c.currentTime, 0.15); }
+  regler(vol: number, muet: boolean) { this.vol = vol; this.muet = muet; if (this.c) this.maitre.gain.setTargetAtTime(muet || this.silence ? 0 : vol * 0.8, this.c.currentTime, 0.15); }
   /** Silence pendant qu'un mode a la main. */
-  taire(oui: boolean) { if (this.c) this.maitre.gain.setTargetAtTime(oui || this.muet ? 0 : this.vol * 0.8, this.c.currentTime, 0.3); }
+  taire(oui: boolean) { this.silence = oui; if (this.c) this.maitre.gain.setTargetAtTime(oui || this.muet ? 0 : this.vol * 0.8, this.c.currentTime, 0.3); }
   private note(demi: number, quand: number, timbre: Mode['motif']['timbre'], force = 0.12) {
     const c = this.c!, o = c.createOscillator(), g = c.createGain(), f = RE * 2 * 2 ** (demi / 12); const t = { verre: ['sine', 1.4, 0.004], corde: ['triangle', 0.7, 0.004], cuivre: ['sawtooth', 0.55, 0.03], souffle: ['sine', 1.9, 0.22] }[timbre] as [OscillatorType, number, number];
     o.type = t[0]; o.frequency.value = timbre === 'cuivre' ? f / 2 : f; const q = c.createBiquadFilter(); q.frequency.value = timbre === 'cuivre' ? 900 : 4200;
@@ -36,7 +38,7 @@ export class Son {
     const d = quoi === 'caisse' ? 0.13 : 0.035; g.gain.setValueAtTime((quoi === 'caisse' ? 0.3 : 0.08) * force, quand); g.gain.exponentialRampToValueAtTime(0.001, quand + d); n.connect(q).connect(g); n.start(quand, Math.random()); n.stop(quand + d + 0.02);
   }
   private sequence() {
-    const c = this.c!; if (c.state !== 'running') return; if (this.prochain < c.currentTime - 0.5) this.prochain = c.currentTime;
+    const c = this.c!; if (c.state !== 'running' || this.silence || this.muet || !this.vol) return; if (this.prochain < c.currentTime - 0.5) this.prochain = c.currentTime;
     const m = this.vise, r = m?.motif.rythme, noire = r === 'break' ? 60 / 172 : 60 / 84, pas = noire / 4;
     while (this.prochain < c.currentTime + 0.15) {
       const p = this.pas % 32, t = this.prochain;
@@ -49,8 +51,8 @@ export class Son {
       this.pas++; this.prochain += pas;
     }
   }
-  viser(m: Mode) { if (this.vise?.id === m.id) return; this.vise = m; this.pas = 1; if (!this.c) return; this.prochain = Math.max(this.prochain, this.c.currentTime + 0.05); m.motif.notes.forEach((n, i) => this.note(n, this.c!.currentTime + i * 0.09, m.motif.timbre)); }
-  clic() { if (this.c) { const t = this.c.currentTime; this.frappe(t, 'charley', 1.6); this.note(24, t, 'corde', 0.04); } }
+  viser(m: Mode) { if (this.vise?.id === m.id) return; this.vise = m; this.pas = 1; if (!this.c || this.silence || this.muet || !this.vol) return; this.prochain = Math.max(this.prochain, this.c.currentTime + 0.05); m.motif.notes.forEach((n, i) => this.note(n, this.c!.currentTime + i * 0.09, m.motif.timbre)); }
+  clic() { if (this.c && !this.silence && !this.muet && this.vol) { const t = this.c.currentTime; this.frappe(t, 'charley', 1.6); this.note(24, t, 'corde', 0.04); } }
   private glisse(de: number, a: number, duree: number, force: number) { const c = this.c; if (!c) return; const t = c.currentTime, n = c.createBufferSource(); n.buffer = this.bruit; n.loop = true; const q = c.createBiquadFilter(); q.type = 'bandpass'; q.Q.value = 1.4; q.frequency.setValueAtTime(de, t); q.frequency.exponentialRampToValueAtTime(a, t + duree); const g = c.createGain(); g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(force, t + duree * 0.7); g.gain.linearRampToValueAtTime(0.0001, t + duree); n.connect(q).connect(g).connect(this.maitre); n.start(t); n.stop(t + duree); }
   plonger() { this.glisse(200, 2600, 1.2, 0.5); if (this.c) this.frappe(this.c.currentTime, 'grosse', 1); }
   remonter() { this.glisse(2200, 180, 0.9, 0.35); }

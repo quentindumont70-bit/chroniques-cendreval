@@ -27,22 +27,26 @@
   </section>
   <div id="lieux" role="group" aria-label="Mondes sur la carte"></div>
   <section id="fiche" aria-live="polite">
-    <p id="statut"></p><p id="genre"></p>
+    <div class="repere"><p id="statut"></p><span id="position"></span></div><p id="genre"></p>
     <h1 id="nom"></h1>
     <p id="accroche"></p>
     <div id="options"></div>
     <p id="souvenir"></p>
-    <button type="button" id="plonger">Plonger</button>
+    <div id="actions-globe"><button type="button" id="plonger">Jouer</button><button type="button" id="examiner">Examiner</button></div>
   </section>
   <nav id="reglette" aria-label="Modes">
     <button type="button" id="avant" aria-label="Mode précédent"></button>
-    <div id="pastilles"></div>
+    <div id="pastilles" role="group" aria-label="Choisir un globe"></div>
     <button type="button" id="apres" aria-label="Mode suivant"></button>
   </nav>
   <nav id="voyage" aria-label="Voyage"><button id="accueil" aria-label="Accueil">⌂</button><button id="v-modes" aria-haspopup="dialog">Modes</button><button type="button" id="v-carte">Carte</button><button type="button" id="v-cabine">Cabine</button><button type="button" id="v-journal">Journal</button></nav>
   <section id="approche" hidden>
     <p id="approche-texte"></p>
-    <button type="button" id="reculer">Reculer</button>
+    <div class="rotation">
+      <button id="tour-g" aria-label="Tourner à gauche">◀</button>
+      <button id="reculer">Retour</button>
+      <button id="tour-d" aria-label="Tourner à droite">▶</button>
+    </div>
   </section>
   <p id="annonce" role="status"></p>
 </div>

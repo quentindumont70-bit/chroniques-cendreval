@@ -241,3 +241,51 @@ body[data-lieu=surface] #fiche::before{content:"";position:absolute;z-index:-1;i
 @media(orientation:portrait){
  #hote[data-parle]:is([data-mode=raid-dernier-tableau],[data-mode=donjons]) #remonter{display:block}
 }
+
+/* Codes communs de la cabine, de la carte et de l'inspection. */
+:root{--cuivre:#e8b36f;--profondeur:#091634;--actif:#92f4d5;--ambre:#ffda92;--cristal:color-mix(in srgb,var(--lueur) 64%,white)}
+#fiche{isolation:isolate}
+#fiche:after{background:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--lueur) 18%,transparent),transparent 70%),linear-gradient(120deg,#07122bfa,#15254cec);border-color:var(--cuivre)}
+#genre{color:var(--cristal)}
+.repere{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #f2bd7055;padding-bottom:9px;margin-bottom:12px}
+.repere #statut,.repere #position{font:500 16px/1.15 "Pixelify Sans";color:var(--ambre);margin:0}
+.repere #statut.pret{color:var(--actif)}
+.repere #position{color:var(--encre);letter-spacing:2px}
+#actions-globe,.rotation,.controle-son{display:flex;align-items:center;gap:12px}
+#actions-globe{margin-top:18px}
+#actions-globe button,.rotation button{min-height:48px;font:600 20px "Pixelify Sans";padding:0 18px;border:1px solid var(--cuivre);background:var(--profondeur);box-shadow:inset 0 0 0 3px #192b4b,0 4px #040a1b;margin:0}
+#actions-globe #plonger{flex:1;min-width:0;width:auto;color:#fff;background:linear-gradient(#f26a4f,#cc3b2c);box-shadow:inset 0 2px #ff9977,0 4px #77221c;border-color:#ff9b7a}
+.observation #actions-globe #plonger{background:linear-gradient(#ffdfa1,#e1a655);color:var(--profondeur);border-color:var(--ambre);box-shadow:0 4px #744620}
+#actions-globe :is(button,#plonger):hover,.rotation button:hover{filter:brightness(1.15)}
+#actions-globe :is(button,#plonger):active,.rotation button:active{transform:translateY(3px)}
+#reglette{background:#07112bec;box-shadow:inset 0 0 0 2px #24304b,0 4px #040b20;border-color:var(--cuivre)}
+#reglette #pastilles{position:relative;pointer-events:auto;overscroll-behavior-x:contain}
+#pastilles button{position:relative;outline-offset:-3px}
+#pastilles button[aria-current=true]{background:linear-gradient(transparent,color-mix(in srgb,var(--c) 26%,transparent));box-shadow:inset 0 -3px var(--ambre)}
+#pastilles button[aria-current=true]:before{width:15px;height:15px}
+#pastilles button.attente:before{box-sizing:border-box}
+#pastilles button:not([aria-current=true]):before{opacity:.84}
+#approche{gap:10px;bottom:calc(var(--b) + 10px)}
+#approche-texte{color:var(--encre);font:400 clamp(26px,3vw,42px)/1 "Jacquard 24";text-shadow:0 2px 3px #060c24,0 0 10px #060c24,0 0 12px #060c24}
+.rotation{background:#07112be8;padding:7px 8px 10px;border:1px solid var(--cuivre)}
+.rotation button{font-size:17px;min-width:46px;min-height:44px;padding:0 14px}
+#reglages-cabine .controle-son{justify-content:space-between;margin-bottom:12px}
+#etat-son{font-size:16px;color:var(--ambre)}
+#repertoire .grille button[aria-current=true] small{color:var(--actif)}
+#repertoire .grille button:focus-visible{outline-offset:-3px}
+@media(orientation:portrait) and (max-width:900px){
+ .repere{margin-bottom:7px;padding-bottom:6px}.repere #statut,.repere #position{font-size:14px}
+ #actions-globe{margin-top:11px;gap:9px}#actions-globe button{font-size:18px;min-height:44px;padding:0 10px;flex:1}
+ #fiche #nom{font-size:clamp(32px,10vw,52px)}
+}
+@media(max-height:550px) and (orientation:landscape){
+ .repere{padding-bottom:4px;margin-bottom:5px}.repere #statut,.repere #position{font-size:13px}
+ #actions-globe{margin:8px 0 4px;gap:6px}#actions-globe button{font-size:16px;min-height:42px;padding:0 9px}
+ #approche{left:auto;right:8px;bottom:8px;max-width:290px}
+}
+#reglages-cabine .aide-commandes{margin:8px 0;border-block:1px solid #9d794b;padding:4px}
+.aide-commandes summary{cursor:pointer;line-height:36px;font:500 17px/36px "Pixelify Sans";color:var(--ambre)}
+.aide-commandes p{font-size:16px;line-height:1.25;margin:5px 0}
+.rotation :is(#tour-g,#tour-d){font-size:0}
+.rotation :is(#tour-g,#tour-d)::before{content:"";display:block;width:10px;height:10px;border:solid var(--ambre);border-width:3px 3px 0 0;transform:rotate(45deg)}
+.rotation #tour-g::before{transform:rotate(-135deg)}
