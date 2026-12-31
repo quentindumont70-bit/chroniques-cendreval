@@ -108,3 +108,90 @@ dialog{color:inherit;border:0;padding:18px;width:min(430px,calc(100vw - 24px));m
 }
 @media(max-width:360px){.marque b{font-size:21px}#bourse{font-size:14px}.appel h1{font-size:86px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
+/* Camp du Sentier */
+.devise,.raccourcis,.liens,.reperes,.reserve{display:flex;align-items:center;gap:8px}
+.devise{font:600 16px var(--pixel);letter-spacing:.08em;color:#ffdb89;text-shadow:0 2px 0 #280f29;margin:0 0 20px;text-transform:uppercase}
+.devise i{width:32px;height:2px;background:#ffd786;box-shadow:0 2px #502442}
+.raccourcis,.liens{flex-wrap:wrap;margin:12px 0;gap:6px}
+.raccourcis a,.liens a,.reperes button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;background:#08132def;border:1px solid #a97544;color:#ffe7b6;font:600 16px var(--pixel);padding:7px 12px}
+.raccourcis a:hover,.liens a:hover,.reperes button:hover,.capitaine:hover,.carte-main:hover{background:#27345d;border-color:#ffda8b}
+.appel .grand,.briefing .rouge{background:linear-gradient(#ef5c37,#bd291e);box-shadow:0 3px #852218,0 0 0 3px #ffaf60,0 0 32px #fc612a73}
+.appel .grand{width:min(390px,calc(100% - 6px))}
+.apercu{background:linear-gradient(#11224bf0,#09132ff5)}
+.pas .fig{filter:drop-shadow(0 6px 3px #070c1ddd)}
+.apercu .or{display:block;margin-top:6px}
+.preparation{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:22px}
+.briefing{display:grid;align-content:start;gap:14px;padding:18px;min-width:0}
+.panorama{position:relative;margin:-18px -18px 4px;height:clamp(164px,25vh,280px);background:center 58%/cover;image-rendering:pixelated;border-bottom:3px solid #c78a46}
+.panorama span{position:absolute;left:0;bottom:14px;background:#08102bd9;padding:7px 12px;font:600 17px var(--pixel);color:#ffdf9a}
+.panorama .fig{position:absolute;width:140px;height:150px;right:8%;bottom:6px;filter:drop-shadow(0 5px 2px #070e22aa)}
+.capitaine,.carte-main{background:linear-gradient(#16274a,#0a132f);border:2px solid #986c3b}
+.capitaine{display:flex;align-items:center;gap:12px;padding:8px 14px;background:radial-gradient(circle at 15% 30%,#633544,#101938 41%);line-height:1.25}
+.capitaine strong{margin-left:auto;font-size:32px;color:var(--laiton)}
+.capitaine b{font:400 31px "Jacquard 24";color:#ffde92}
+.capitaine small{display:block;color:#c8d9f6;font-size:16px}
+.capitaine .fig{width:84px;height:90px}
+.main-depart{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.carte-main{display:grid;justify-items:center;align-content:end;padding:8px 0;font:600 15px/1.25 var(--pixel);min-width:0}
+.carte-main small{color:#bfadff;font-size:14px}
+.carte-main b{overflow:hidden;text-overflow:ellipsis;max-width:100%;white-space:nowrap}
+.carte-main .fig{width:56px;height:60px}
+.carte-main .socle:before{width:54px;height:12px}
+.reserve{font:600 16px var(--pixel);color:var(--doux);justify-content:space-between;gap:0}
+.reserve button{min-width:44px;min-height:46px}
+.reserve .fig{width:42px;height:45px}
+.liens{margin:0}.liens a{flex:1}
+.ordre .vers-brief{margin:14px 0 0;background:#14294c}
+.ordre .vers-brief+.vignette{margin-top:0}
+.reperes{gap:3px;position:sticky;top:-1px;background:#0c1838;z-index:2;flex-wrap:wrap}
+.reperes button{flex:1;font-size:14px;padding:5px}
+.stats,.pouvoirs,.evolution,.histoire{scroll-margin-top:calc(var(--barre) + 66px)}
+.collection .fiche :is(.stats,.pouvoirs,.evolution,.histoire){scroll-margin-top:64px}
+dialog .reperes{top:48px}
+dialog .fermer{z-index:4;background:#142647}
+.portrait{border-bottom:1px solid #855f41;background:radial-gradient(ellipse at 50% 88%,color-mix(in srgb,var(--r) 45%,#0000),transparent 69%),linear-gradient(120deg,#111f47,#060e25)}
+dialog.gestion[open]{width:100vw;max-width:none;height:100dvh;max-height:none;display:flex;flex-direction:column;gap:0;inset:0;margin:0;padding:0;overflow:hidden}
+.gestion>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:max(5px,env(safe-area-inset-top)) 10px 5px;border-bottom:2px solid var(--bord)}
+.gestion>div a{min-height:44px;display:flex;align-items:center;font:16px var(--pixel);color:#ffdf90}
+.gestion iframe{flex:1;min-height:0;width:100%;border:0}
+.gestion p{padding:12px}
+body:has(dialog[open]){overflow:hidden}
+@media(max-width:899px){
+ .preparation{grid-template-columns:minmax(0,1fr)}
+ .monde{min-width:520px}
+ .ordre .vignette{height:92px}
+ .ordre{gap:10px}
+}
+@media(max-width:700px){
+ .devise,.raccourcis{justify-content:center}
+ .devise{font-size:14px;margin-bottom:13px}
+ .raccourcis a,.liens a{padding-inline:7px;font-size:15px;flex:auto}
+ .raccourcis{flex-wrap:nowrap}
+ .appel{padding-top:12px}.appel .sous{margin:18px 0 8px}
+ .appel .grand{padding:12px 8px}
+ .parade{padding:10px 0 16px}
+ .briefing{padding:12px;gap:10px}.panorama{margin:-12px -12px 0}
+ .capitaine{padding:7px;gap:7px}.capitaine .fig{width:56px;height:60px}
+ .main-depart{gap:4px}.carte-main{font-size:14px}
+ .monde{min-width:470px}
+ .carte .lieu span{font-size:13px}
+ .reperes button{font-size:13px;padding-inline:3px}
+ .gestion .bouton{font-size:16px;padding:8px 12px}
+}
+
+.essai{display:flex;align-items:center;gap:15px;padding:10px 16px;margin-bottom:20px;flex-wrap:wrap}
+.essai label{display:grid;gap:4px;max-width:100%;min-width:0;font:16px var(--pixel);color:#ffdf96}
+.essai select{min-height:44px;max-width:100%;width:100%;background:var(--nuit);color:var(--encre);padding:0 8px;border:1px solid var(--bord)}
+.essai small{font:16px "Alegreya Sans";color:var(--doux)}
+#modele .fig{width:84px;height:90px}
+#commande{margin-left:auto}.simulation{color:var(--eau);margin:8px 0;font-weight:bold}
+@media(max-width:700px){.essai{padding:10px;gap:10px}.essai label{flex:1}#commande,#commande .bouton{width:calc(100% - 6px)}}
+
+@media(max-width:375px){
+ .pas .fig{width:46px;height:50px}.pas:nth-child(5) .fig{width:70px;height:75px}
+ .pas{margin-inline:-9px}#nav a{font-size:12px}
+}
+@media(min-width:900px) and (max-width:990px) and (min-height:481px){
+ .pas .fig{width:92px;height:99px}.pas:nth-child(5) .fig{width:120px;height:129px}
+}

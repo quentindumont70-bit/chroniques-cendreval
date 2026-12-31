@@ -8,7 +8,7 @@ const base='http://localhost:'+srv.address().port+'/',K='outbinched.sentier.v1',
 async function ouvrir(v,sauvegarde){const c=await nav.newContext(v),p=await c.newPage();p.on('pageerror',e=>faute.push(String(e)));p.on('console',m=>m.type()==='error'&&faute.push(m.text()));p.on('response',r=>r.status()>=400&&!r.url().includes('favicon')&&faute.push(r.status()+' '+r.url()));
  await p.addInitScript(()=>{const s=Storage.prototype;window.ecrits=0;if(!location.pathname.includes('play'))for(const k of['setItem','removeItem','clear']){const f=s[k];s[k]=function(...a){window.ecrits++;return f.apply(this,a)}}});
  if(sauvegarde!==undefined){await p.goto(base+'menus/polices/OFL.txt');await p.evaluate(([k,x])=>localStorage.setItem(k,x),[K,sauvegarde])}return p}
-const pages=['','campagne','collection','chefs','armees','progression','contrats','forge','butin','succes'];
+const pages=['','preparer','campagne','collection','chefs','armees','progression','contrats','forge','butin','succes'];
 const aller=async(p,h)=>{await p.goto(base+'#'+h);await p.waitForSelector('#vue>*');await p.waitForTimeout(80)};
 const deborde=p=>p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
 const petits=p=>p.evaluate(()=>[...document.querySelectorAll('button,a,select,input[type=search]')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.height<43.5&&!e.closest('label')}).map(e=>e.className+':'+e.textContent.trim().slice(0,30)+':'+Math.round(e.getBoundingClientRect().height)));
@@ -28,4 +28,27 @@ await ok('Aller-retour réel avec le moteur : M1 à M4, bataille reprise',async(
   await p.evaluate(([k,x])=>{localStorage.clear();localStorage.setItem(k,x)},[K,plein]);await p.reload()}});
 await ok('Recrutement fait dans le moteur, visible dans les menus',async()=>{const p=await ouvrir(formats.pc,plein);await p.goto(base+'play.html#equipe');await p.click('[data-a=team]');await p.click('[data-info=fenwick]');await p.click('[data-a=buy]');await aller(p,'collection/fenwick');assert.match(await p.innerText('#fiche'),/Niveau 1/);assert.match(await p.innerText('#bourse'),/62,5/)});
 await ok('Anciennes adresses',async()=>{const p=await ouvrir(formats.pc,plein);await aller(p,'bazar');assert.match(await p.innerText('h1'),/Forge/);await aller(p,'nimporte');assert.match(await p.innerText('h1'),/Brawls/)});
+await ok('Sentier · chef, progression, collection et retour',async()=>{
+ const p=await ouvrir(formats.telephone,plein);await aller(p,'preparer');
+ assert.equal(await p.locator('.main-depart button').count(),4);
+ assert.equal(await p.locator('.reserve button').count(),4);
+ await p.click('.capitaine');await p.click('dialog [data-partie=".pouvoirs"]');
+ assert.match(await p.innerText('dialog'),/Corde tendue/);
+ await p.click('[data-fermer]');await aller(p,'collection');
+ assert.equal(await p.locator('.etagere button').count(),27);
+ assert.equal(await p.evaluate(()=>ecrits),0);await p.context().close()
+});
+await ok('Formation et forge · gestion par le moteur',async()=>{
+ const p=await ouvrir(formats.pc,plein);await aller(p,'armees');
+ await p.click('[data-equipe="1"]');await p.click('.actions [data-gestion]');
+ const jeu=p.frameLocator('.gestion iframe');
+ assert.equal(await jeu.locator('#preset').inputValue(),'1');
+ await jeu.locator('[data-a=loadTeam]').click();await p.click('.gestion .bouton');
+ await p.waitForSelector('.gestion',{state:'detached'});
+ assert.deepEqual(await p.evaluate(k=>JSON.parse(localStorage.getItem(k)).p.army,K),JSON.parse(plein).p.presets[1]);
+ await aller(p,'forge');await p.selectOption('#comparer','gorlok');
+ assert.match(await p.innerText('[data-essai=em_iron]'),/Équipé/);
+ await p.click('#commande a');assert.equal(await jeu.locator('#forgeUnit').inputValue(),'gorlok');
+ await p.click('.gestion .bouton');assert.equal(await p.evaluate(()=>ecrits),0);await p.context().close()
+});
 await nav.close();srv.close();await ok('aucune erreur de page',()=>assert.deepEqual(faute,[]));console.log(etapes.join('\n'))
