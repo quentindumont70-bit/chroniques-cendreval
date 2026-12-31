@@ -1,0 +1,254 @@
+import {UNITES,CHEF,RANGS,EMBLEMES,REGLES} from './donnees.js';
+import {LIEUX,MISSIONS,CHEFS_A_VENIR} from './campagne.js';
+import {CLE,unites,emblemes,niveau,seuil,rang,possede,lireProfil,stats,primes,contrats,victoires,faits,suite,succes} from './profil.js';
+import {HISTOIRES} from './histoires.js';
+import {figurine,silhouette} from './figurines.js';
+import {decor,atlas} from './decors.js';
+
+const $=q=>document.querySelector(q),vue=$('#vue'),feuille=$('#feuille');
+const ech=v=>String(v).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
+const nb=(v,d=0)=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:d}).format(v),nn=n=>String(n).padStart(2,'0');
+const ROLES={tank:'Tank',dps_physical:'DPS physique',dps_magical:'DPS magique',healer:'Soin',support:'Support'};
+const RARETES={common:'Commun',rare:'Rare',epic:'Épique',legendary:'Légendaire',mythic:'Mythique'},ORDRE=Object.keys(RARETES);
+const court=id=>id===CHEF.id?'Ranulf':unites[id].name.split(/,| le | l'/)[0];
+const nomDe=id=>id===CHEF.id?CHEF.name:unites[id].name;
+const ICONES={
+ accueil:'M3 11h2V9h2V7h2V5h2V3h2v2h2v2h2v2h2v2h2v2h-3v8h-5v-6H9v6H4v-8H1v-2h2z',campagne:'M3 3h2v18H3zM7 4h12v2h-2v2h2v3H7z M7 13h6v2H7z',
+ collection:'M9 2h6v2h2v6h-2v2H9v-2H7V4h2zM6 14h12v2h2v2H4v-2h2zM3 19h18v3H3z',armees:'M4 3h16v9h-2v4h-2v3h-3v2h-2v-2H8v-3H6v-4H4zM11 6v3H8v2h3v5h2v-5h3V9h-3V6z',
+ intendance:'M3 6h9V4h7v2h2v5h-6v2h-3v3h4v4H5v-4h4v-3H6v-2H3z',
+ or:'M8 3h8v2h3v3h2v8h-2v3h-3v2H8v-2H5v-3H3V8h2V5h3zM10 7v10h4V7z',eclat:'M11 1h2v3h2v4h2v3h2v3h-2v3h-2v4h-2v2h-2v-2H9v-4H7v-3H5v-3h2V8h2V4h2z',rang:'M4 4h4v4h2V3h4v5h2V4h4v11H4zM4 17h16v3H4z'};
+const icone=n=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" shape-rendering="crispEdges"><path fill-rule="evenodd" d="${ICONES[n]}"/></svg>`;
+const SECTIONS=[['accueil','Accueil',''],['campagne','Campagne','campagne'],['collection','Collection','collection'],['armees','Armées','armees'],['intendance','Intendance','progression']];
+const SOUS={collection:[['collection','Figurines'],['chefs','Chefs']],intendance:[['progression','Rangs'],['contrats','Contrats'],['forge','Forge'],['butin','Butin'],['succes','Succès']]};
+// Les anciennes adresses restent valables.
+const PAGES={'':'accueil',campagne:'campagne',collection:'collection',chefs:'collection',armees:'armees',progression:'intendance',contrats:'intendance',forge:'intendance',bazar:'intendance',butin:'intendance',succes:'intendance'};
+const etat={page:'',arg:'',mission:0,unite:'gorlok',filtre:{texte:'',role:'',rarete:'',possede:false,tri:'roster'},equipe:-1};
+let profil=lireProfil(),carteImage;
+
+const enJeu=(ancre,texte,classe='')=>`<a class="bouton ${classe}" href="./play.html${ancre}">${texte}</a>`;
+// #equipe et #intendance : ignorées par le moteur actuel (il ouvre son accueil), prêtes pour un lien direct.
+const gerer=(ancre,texte)=>profil.bataille?`<p class="note">Bataille en cours : le jeu rouvre la gestion une fois celle-ci terminée.</p>${enJeu('#m'+profil.bataille.mission,'Reprendre la bataille')}`:enJeu(ancre,texte);
+const barre=(v,max,texte)=>`<div class="barre" role="progressbar" aria-label="${ech(texte)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(Math.max(0,Math.min(1,max?v/max:1))*100)}"><i style="width:${Math.max(0,Math.min(100,max?v/max*100:100))}%"></i></div>`;
+const socle=(id,classe='')=>{const u=unites[id];return `<span class="socle r-${u?u.rarity:'legendary'} ${classe}">${figurine(id)}</span>`};
+const libelleFait=f=>f.check==='hpAbove'?`Finir avec plus de ${nb(f.val*100)} % de vie`:f.check==='timeUnder'?`Gagner en moins de ${f.val} secondes`:'Aucune figurine perdue';
+const libelleBut=(n)=>{const m=REGLES[n-1];return m.but.type==='survive'?`Tenir ${m.but.duration} secondes`:m.but.type==='checkpoints'?`Mener le convoi à ses ${m.but.count} carrefours, un toutes les ${m.but.interval} s`:`Détruire le Totem ennemi · ${m.totem} PV`};
+const avisProfil=()=>profil.etat==='neuf'?'<p class="avis">Aucune partie enregistrée ici. Voici la compagnie avec laquelle tu commences.</p>':profil.etat==='secours'?'<p class="avis">Sauvegarde principale illisible : ces chiffres viennent de la copie de secours du jeu.</p>':'';
+const illisible=()=>'<section class="cadre vide"><h2>Sauvegarde illisible</h2><p>Le jeu ne peut pas la relire non plus. Rien n’a été modifié, et aucun chiffre n’est supposé.</p>'+enJeu('','Ouvrir le jeu')+'</section>';
+const onglets=()=>SOUS[etat.page]?`<div class="onglets" role="navigation" aria-label="Rubriques">${SOUS[etat.page].map(([h,t])=>`<a href="#${h}" ${etat.route===h?'aria-current="page"':''}>${t}${h==='progression'&&profil.p&&primes(profil.p).some(x=>x.ouverte&&!x.recue)?'<i class="pastille" title="Prime à réclamer"></i>':''}</a>`).join('')}</div>`:'';
+const titre=(t,s='')=>`<div class="titre"><div><h1>${t}</h1>${s?`<p>${s}</p>`:''}</div>${onglets()}</div>`;
+
+/* ---------- Accueil ---------- */
+function accueil(){
+ const p=profil.p,c=suite(profil),m=MISSIONS[c.n-1],eq=p?p.army:null;
+ const manque=p&&c.type==='defi'?faits(p,c.n).filter(f=>!f.acquis).map(libelleFait)[0]:'';
+ const sous={reprise:`Bataille en cours${profil.bataille?.temps!=null?' · '+profil.bataille.temps+' s':''}`,neuf:'Première bataille',nouvelle:'Prochaine mission',defi:'Haut fait à décrocher : '+manque,rejouer:'Tout est gagné, rejoue pour l’expérience'}[c.type];
+ const ligne=eq?[...eq.ids.slice(0,4),eq.leader,...eq.ids.slice(4)]:[];
+ const r=p?rang(p):1,s=RANGS.xpThresholdsCumulative,q=p?contrats(p):[],d=p?.latest;
+ vue.innerHTML=`<section class="accueil">
+ <div class="appel"><h1>Brawls</h1><p class="sous">${ech(sous)}</p>
+ ${enJeu('#m'+c.n,`${c.type==='reprise'?'Reprendre':'Jouer'}<small>${nn(c.n)} · ${ech(m.titre)}</small>`,'rouge grand')}
+ <a class="bouton" href="#campagne">Voir la carte</a></div>
+ ${eq?`<a class="parade" href="#armees" aria-label="Voir mon armée">${ligne.map((id,i)=>`<span class="pas" style="--i:${i}">${figurine(id)}</span>`).join('')}</a>`:''}
+ ${p?`<div class="apercus">
+ <a class="cadre apercu" href="#progression"><h2>${ech(RANGS.rankNames[r-1])}</h2><p>Rang ${r} sur 13${s[r]?` · encore ${nb(s[r]-p.xp)} XP`:''}</p>${barre(p.xp-s[r-1],(s[r]??p.xp)-s[r-1],'Vers le rang suivant')}${primes(p).some(x=>x.ouverte&&!x.recue)?'<strong class="or">Prime à réclamer</strong>':''}</a>
+ <a class="cadre apercu" href="#contrats"><h2>Contrats du jour</h2>${q.map(x=>`<p class="mini ${x.paye?'fait':''}"><span>${ech(x.label)}</span><b>${x.paye?'✓':x.fait+'/'+x.target}</b></p>`).join('')}</a>
+ <a class="cadre apercu" href="#butin"><h2>Dernière bataille</h2>${d&&objetBilan(d)?`<p>${d.abandon?'Retraite':d.won?'Victoire':'Défaite'} · ${ech(MISSIONS[+String(d.mission).slice(1)-1]?.titre||'')}</p><p class="gains">${gains(d)}</p>`:'<p>Le premier butin t’attend sur le Sentier.</p>'}</a></div>`:illisible()}
+ </section>`
+}
+const objetBilan=d=>['xp','gold','shards'].every(k=>Number.isFinite(d[k]))&&/^m[1-4]$/.test(d.mission);
+const gains=d=>`<span class="ec">+${nb(d.shards,1)} ${icone('eclat')}</span><span class="or">+${nb(d.gold)} ${icone('or')}</span><span>+${nb(d.xp)} XP</span>`;
+
+/* ---------- Campagne ---------- */
+function campagne(){
+ const n=etat.mission||suite(profil).n;etat.mission=n;carteImage??=atlas(LIEUX,MISSIONS);
+ vue.innerHTML=titre('Campagne','Sept lieux, neuf missions. Quatre se jouent déjà.')+`<section class="campagne">
+ <div class="carte cadre" id="carte" tabindex="0" role="region" aria-label="Carte du monde"><div class="monde" style="background-image:url(${carteImage})">
+ ${LIEUX.map((l,i)=>{const ms=MISSIONS.filter(m=>m.loc===l.id),ouvert=ms.some(m=>m.jouable),g=ms.filter(m=>m.jouable&&profil.p&&victoires(profil.p,m.n)).length;
+  return `${ouvert?'':`<span class="brume" style="left:${l.x}%;top:${l.y}%;--i:${i}"></span>`}<button class="lieu ${ouvert?'ouvert':''} ${g?'gagne':''}" data-lieu="${l.id}" style="left:${l.x}%;top:${l.y}%" aria-label="${ech(l.nom)}, ${ms.map(m=>'mission '+m.n+(m.jouable?' jouable':' à venir')).join(', ')}"><b>${ms.map(m=>m.n).join('·')}</b><span>${ech(l.nom)}</span></button>`}).join('')}</div></div>
+ <div class="rail" role="group" aria-label="Missions">${MISSIONS.map(m=>{const v=profil.p&&m.jouable?victoires(profil.p,m.n):0;return `<button data-mission="${m.n}" class="${m.jouable?'ouvert':''}"><b>${nn(m.n)}</b><span>${ech(m.titre)}<small>${m.genre} · ${m.jouable?(v?nb(v)+(v>1?' victoires':' victoire'):'Jouable'):'À venir'}</small></span></button>`}).join('')}</div>
+ <article class="cadre ordre" id="ordre" aria-live="polite"></article></section>`;
+ choisirMission(n,true)
+}
+function choisirMission(n,centrer){
+ etat.mission=n;const m=MISSIONS[n-1],l=LIEUX.find(x=>x.id===m.loc),r=REGLES[n-1],p=profil.p,v=p&&m.jouable?victoires(p,n):0,autre=profil.bataille&&profil.bataille.mission!==n;
+ for(const b of vue.querySelectorAll('[data-mission]'))b.setAttribute('aria-pressed',b.dataset.mission==n);
+ for(const b of vue.querySelectorAll('[data-lieu]'))b.classList.toggle('choisi',b.dataset.lieu===m.loc);
+ const voisines=MISSIONS.filter(x=>x.loc===m.loc&&x.n!==n);
+ $('#ordre').innerHTML=`<div class="vignette ${m.jouable?'':'fermee'}" style="background-image:url(${decor(m.loc)})"><span>${ech(l.nom)}</span></div>
+ <h2>${ech(m.titre)}</h2><p class="etiquettes"><i>Mission ${nn(n)}</i><i>${m.genre}</i><i class="${m.jouable?'vert':''}">${m.jouable?(v?'Gagnée':'Jouable'):'À venir'}</i></p>
+ ${m.jouable?`<p>${m.texte}</p><p class="but">${libelleBut(n)}</p>
+ <ul class="primes"><li class="${v?'acquis':''}"><span>Première victoire</span><b class="ec">${r.prime} ${icone('eclat')}</b></li>${(p?faits(p,n):r.faits).map(f=>`<li class="${f.acquis?'acquis':''}"><span>${libelleFait(f)}</span><b class="ec">${f.reward} ${icone('eclat')}</b></li>`).join('')}</ul>
+ ${autre?`<p class="note">Une bataille est en cours en mission ${nn(profil.bataille.mission)}. Termine-la d’abord.</p>${enJeu('#m'+profil.bataille.mission,'Reprendre la bataille','rouge')}`:enJeu('#m'+n,profil.bataille?'Reprendre la bataille':v?'Rejouer':'Partir en bataille','rouge')}`:'<p>Cette mission n’existe pas encore dans le jeu.</p>'}
+ ${voisines.map(x=>`<button class="bouton discret" data-mission="${x.n}">Même lieu : ${ech(x.titre)}</button>`).join('')}`;
+ $('#annonce').textContent=m.titre+(m.jouable?', jouable':', à venir');
+ const c=$('#carte');if(c)c.scrollTo({left:c.scrollWidth*l.x/100-c.clientWidth/2,behavior:centrer?'instant':'smooth'});
+ const rb=vue.querySelector(`.rail [data-mission="${n}"]`),ra=rb?.parentElement;if(ra)ra.scrollTo({left:rb.offsetLeft-ra.offsetLeft-20,top:rb.offsetTop-ra.offsetTop-60,behavior:centrer?'instant':'smooth'})
+}
+
+/* ---------- Collection ---------- */
+const plat=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+function listeUnites(){
+ const f=etat.filtre,p=profil.p,q=plat(f.texte);
+ const l=UNITES.filter(u=>(!f.role||u.role===f.role)&&(!f.rarete||u.rarity===f.rarete)&&(!f.possede||p&&possede(p,u.id))&&(!q||plat([u.name,u.race,ROLES[u.role],RARETES[u.rarity]].join(' ')).includes(q)));
+ if(f.tri==='niveau')l.sort((a,b)=>(p?.training[b.id]??-1)-(p?.training[a.id]??-1));
+ if(f.tri==='mana')l.sort((a,b)=>a.cost-b.cost);if(f.tri==='rarete')l.sort((a,b)=>ORDRE.indexOf(b.rarity)-ORDRE.indexOf(a.rarity));
+ return l
+}
+function carteUnite(u){
+ const p=profil.p,o=p&&possede(p,u.id),x=o?p.training[u.id]:0,n=niveau(x);
+ return `<button class="piece r-${u.rarity} ${o||!p?'':'absente'}" data-unite="${u.id}" aria-pressed="${etat.unite===u.id}" aria-label="${ech(u.name)}, ${ROLES[u.role]}, ${RARETES[u.rarity]}, ${o?'niveau '+n:'non recrutée'}"><em>${u.cost}</em>${p&&p.army.ids.includes(u.id)?'<u title="Dans l’armée actuelle">⚑</u>':''}${socle(u.id)}<strong>${ech(court(u.id))}</strong>${o?`<small>Niv. ${n}</small>${barre(x-seuil(n),seuil(n+1)-seuil(n),'Vers le niveau suivant')}`:`<small class="ec">${p&&u.unlockCost?nb(u.unlockCost)+' '+icone('eclat'):ROLES[u.role]}</small>`}</button>`
+}
+function collection(){
+ const p=profil.p,k=p?UNITES.filter(u=>possede(p,u.id)).length:0,f=etat.filtre;
+ vue.innerHTML=titre('Collection',p?`${k} figurines sur 27. La gestion se fait dans le jeu.`:'27 figurines à rassembler.')+avisProfil()+`<section class="collection"><div>
+ <div class="filtres"><input id="cherche" type="search" placeholder="Nom, race, rôle…" aria-label="Chercher une figurine" value="${ech(f.texte)}">
+ <select data-f="role" aria-label="Rôle"><option value="">Tous les rôles</option>${Object.entries(ROLES).map(([v,t])=>`<option value="${v}" ${f.role===v?'selected':''}>${t}</option>`).join('')}</select>
+ <select data-f="rarete" aria-label="Rareté"><option value="">Toutes les raretés</option>${ORDRE.slice(0,4).map(v=>`<option value="${v}" ${f.rarete===v?'selected':''}>${RARETES[v]}</option>`).join('')}</select>
+ <select data-f="tri" aria-label="Trier">${[['roster','Ordre du jeu'],['niveau','Par niveau'],['mana','Par mana'],['rarete','Par rareté']].map(([v,t])=>`<option value="${v}" ${f.tri===v?'selected':''}>${t}</option>`).join('')}</select>
+ <label class="coche"><input type="checkbox" data-f="possede" ${f.possede?'checked':''}>Recrutées</label></div>
+ <div class="etagere" id="etagere"></div></div><aside class="cadre fiche" id="fiche"></aside></section>`;
+ etagere();$('#fiche').innerHTML=fiche(etat.unite);
+ if(etat.arg&&unites[etat.arg])ouvrirFiche(etat.arg)
+}
+function etagere(){const l=listeUnites();$('#etagere').innerHTML=l.map(carteUnite).join('')||'<p class="note">Aucune figurine ne correspond.</p>';$('#annonce').textContent=l.length+' figurines'}
+const MAX={hp:220,atk:32,atkSpd:1.8,range:140,spd:60};
+function capacites(u,s){
+ const c=[];
+ if(u.taunt)c.push(['Provocation','Les ennemis à sa portée la visent en priorité.']);
+ if(u.heal)c.push(['Soin',`Rend ${nb(s.heal,1)} PV à un allié blessé à portée. Elle n’attaque que si personne n’a besoin d’elle.`]);
+ if(u.critChance||s.critChance)c.push(['Critique',`${nb(s.critChance*100)} % de chance de doubler ses dégâts.`]);
+ if(u.splash)c.push(['Zone','Les ennemis proches de la cible prennent 65 % des dégâts.']);
+ if(u.dot)c.push(['Poison','5 PV par seconde pendant 3 secondes.']);
+ if(u.slow)c.push(['Ralentissement','Cible 35 % plus lente pendant 2 secondes.']);
+ if(u.atkBuffAura)c.push(['Aura',`+${nb(u.atkBuffAura*100)} % de dégâts pour les alliés proches.`]);
+ if(u.shield)c.push(['Voile',`Absorbe ${u.shield} dégâts avant d’entamer ses PV.`]);
+ return c
+}
+function lignesStats(s,base){
+ return `<dl class="stats">${[['PV','hp',0],['Dégâts','atk',1],['Coups/s','atkSpd',2],['Portée','range',0],['Vitesse','spd',1]].map(([t,k,d])=>{const bonus=s[k]-base[k];return `<div><dt>${t}</dt><dd><span class="jauge"><i style="width:${Math.min(100,s[k]/MAX[k]*100)}%"></i><b style="width:${Math.min(100,base[k]/MAX[k]*100)}%"></b></span><strong>${nb(s[k],d)}</strong><small>${bonus>.049?'+'+nb(bonus,k==='atkSpd'?2:1):''}</small></dd></div>`}).join('')}</dl>`
+}
+function xpBloc(x){const n=niveau(x),a=seuil(n),b=seuil(n+1);return `<div class="xp"><b>Niveau ${nb(n)}</b><span>${nb(x)} XP · niveau ${n+1} dans ${nb(b-x)}</span>${barre(x-a,b-a,'Vers le niveau suivant')}</div>`}
+function fiche(id){
+ const u=unites[id],p=profil.p,o=p&&possede(p,id),s=o?stats(p,id):{...u,critChance:u.critChance||0,heal:u.heal||0},e=o&&emblemes[p.equipped[id]],place=p?p.army.ids.indexOf(id):-1,c=capacites(u,s);
+ return `<div class="portrait r-${u.rarity}">${socle(id,'geant')}</div><h2>${ech(u.name)}</h2>
+ <p class="etiquettes"><i class="rar">${RARETES[u.rarity]}</i><i>${ROLES[u.role]}</i><i>${ech(u.race)}</i><i>${u.cost} mana</i></p>
+ ${o?xpBloc(p.training[id]):''}
+ ${lignesStats(s,u)}
+ <p class="ligne"><span>Capacité</span><b>${ech(HISTOIRES[id][0])}</b></p>${c.length?`<ul class="capacites">${c.map(([t,x])=>`<li><b>${t}</b> ${x}</li>`).join('')}</ul>`:`<p class="note">${ech(u.signature)}. Pas d’effet particulier.</p>`}
+ ${o?`<p class="ligne"><span>Emblème</span><b>${e?ech(e.name)+' · '+ech(e.desc):'Aucun'}</b></p><p class="ligne"><span>Armée</span><b>${place<0?'Pas alignée':place<4?'En main, place '+(place+1):'En réserve, place '+(place+1)}</b></p>`:''}
+ <p class="ligne"><span>Talents</span><b>Pas encore dans le jeu</b></p>
+ ${!p?'':o?gerer('#equipe','Gérer dans le jeu'):`<p class="ligne"><span>Recrutement</span><b class="ec">${nb(u.unlockCost)} ${icone('eclat')}</b></p>${barre(p.shards,u.unlockCost,'Éclats réunis')}<p class="note">${p.shards>=u.unlockCost?'Tu as assez d’éclats.':`Encore ${nb(u.unlockCost-p.shards,1)} éclats.`}</p>${gerer('#equipe',p.shards>=u.unlockCost?'Recruter dans le jeu':'Ouvrir la compagnie')}`}${histoire(id)}`
+}
+const histoire=id=>{const[,t,q]=HISTOIRES[id];return `<section class="histoire"><h3>Histoire</h3><p>${ech(t)}</p><blockquote>${ech(q)}</blockquote></section>`};
+const large=()=>matchMedia('(min-width:900px)').matches;
+function montrer(html){feuille.innerHTML=`<button class="fermer" data-fermer aria-label="Fermer">✕</button>${html}`;if(!feuille.open)feuille.showModal();feuille.scrollTop=0}
+function ouvrirFiche(id){
+ etat.unite=id;for(const b of vue.querySelectorAll('[data-unite]'))b.setAttribute('aria-pressed',b.dataset.unite===id);
+ if(etat.route==='collection'&&large()){$('#fiche').innerHTML=fiche(id);$('#annonce').textContent=nomDe(id)}else montrer(id===CHEF.id?ficheChef():fiche(id))
+}
+function ficheChef(){
+ const p=profil.p,s=p?stats(p,CHEF.id):{...CHEF},allies=p?p.army.ids.filter(i=>unites[i].race===CHEF.race):[];
+ return `<div class="portrait r-legendary">${socle(CHEF.id,'geant')}</div><h2>${ech(CHEF.name)}</h2><p class="etiquettes"><i class="rar">Légendaire</i><i>Chef</i><i>${CHEF.race}</i><i class="vert">Jouable</i></p>
+ ${p?xpBloc(p.training[CHEF.id]):''}${lignesStats(s,CHEF)}
+ <ul class="capacites"><li><b>Passif</b> +8 % de PV pour les Humains de l’armée${p?` (${allies.length?allies.map(court).join(', '):'aucun aligné pour l’instant'})`:''}.</li><li><b>Au combat</b> Corde d’assurage, Prise ferme, Corde tendue. Touche son portrait pour le contrôler.</li></ul>
+ <p class="ligne"><span>Talents</span><b>Pas encore dans le jeu</b></p>${p?gerer('#equipe','Gérer dans le jeu'):''}${histoire(CHEF.id)}`
+}
+function chefs(){
+ vue.innerHTML=titre('Chefs','Une armée part toujours avec un chef. Un seul est jouable sur les douze prévus.')+avisProfil()+`<section class="chefs"><article class="cadre fiche">${ficheChef()}</article>
+ <div class="galerie">${CHEFS_A_VENIR.map(c=>`<div class="piece inconnu r-${c.rarete}"><span class="socle r-${c.rarete}"><img class="fig" src="${silhouette(c.race)}" alt="" width="56" height="60"></span><strong>${c.race}</strong><small>${RARETES[c.rarete]}<br>À venir</small></div>`).join('')}</div></section>`
+}
+
+/* ---------- Armées ---------- */
+function bilanArmee(p,g){
+ const us=g.ids.map(i=>unites[i]),r={};for(const u of us)r[u.role]=(r[u.role]||0)+1;
+ const h=us.filter(u=>u.race===CHEF.race);
+ return `<div class="bilan"><p class="ligne"><span>Mana moyen</span><b>${nb(us.reduce((a,u)=>a+u.cost,0)/8,1)}</b></p><p class="ligne"><span>PV cumulés</span><b>${nb(g.ids.reduce((a,i)=>a+stats(p,i).hp,0))}</b></p>
+ <p class="ligne"><span>Rôles</span><b>${Object.entries(ROLES).filter(([k])=>r[k]).map(([k,t])=>r[k]+' '+t).join(' · ')}</b></p><p class="ligne"><span>Passif de Ranulf</span><b>${h.length?'+8 % PV : '+h.map(u=>court(u.id)).join(', '):'Aucun Humain aligné'}</b></p></div>`
+}
+const memes=(a,b)=>a&&b&&a.leader===b.leader&&a.ids.every((x,i)=>x===b.ids[i]);
+function armees(){
+ const p=profil.p;if(!p){vue.innerHTML=titre('Armées')+illisible();return}
+ const i=etat.equipe,g=i>=0&&p.presets[i]||p.army,place=(id,t)=>`<button class="poste" data-unite="${id}" aria-label="${ech(nomDe(id))}, niveau ${niveau(p.training[id])}">${id!==CHEF.id?`<em>${unites[id].cost}</em>`:''}${socle(id)}<strong>${ech(court(id))}</strong><small>Niv. ${niveau(p.training[id])}</small></button>`;
+ vue.innerHTML=titre('Armées','Un chef et huit figurines. Les quatre premières ouvrent la bataille.')+avisProfil()+`<section class="armees">
+ <article class="cadre terrain"><div class="scene" style="background-image:url(${decor('route')})"><h2>${g===p.army?'Armée actuelle':'Équipe '+(i+1)}</h2>
+ <div class="rangee chef">${place(g.leader)}</div><h3>En main</h3><div class="rangee">${g.ids.slice(0,4).map(place).join('')}</div><h3>En réserve</h3><div class="rangee">${g.ids.slice(4).map(place).join('')}</div></div>
+ ${bilanArmee(p,g)}<div class="actions">${gerer('#equipe',g===p.army?'Modifier dans le jeu':'Charger dans le jeu')}</div></article>
+ <div class="presets"><h2>Dix équipes</h2><button class="preset ${g===p.army?'choisi':''}" data-equipe="-1" aria-pressed="${g===p.army}"><b>Actuelle</b><span>${[p.army.leader,...p.army.ids].map(x=>figurine(x)).join('')}</span></button>
+ ${p.presets.map((a,k)=>a?`<button class="preset ${g===a?'choisi':''}" data-equipe="${k}" aria-pressed="${g===a}"><b>Équipe ${k+1}${memes(a,p.army)?' · alignée':''}</b><span>${[a.leader,...a.ids].map(x=>figurine(x)).join('')}</span></button>`:`<div class="preset libre"><b>Équipe ${k+1}</b><small>Libre</small></div>`).join('')}</div></section>`
+}
+
+/* ---------- Intendance ---------- */
+function progression(){
+ const p=profil.p;if(!p){vue.innerHTML=titre('Rangs')+illisible();return}
+ const r=rang(p),s=RANGS.xpThresholdsCumulative,t=primes(p),du=t.filter(x=>x.ouverte&&!x.recue);
+ vue.innerHTML=titre('Rangs')+avisProfil()+`<section class="deux"><article class="cadre bloc"><div class="blason">${icone('rang')}<b>${r}</b></div><h2>${ech(RANGS.rankNames[r-1])}</h2><p>${nb(p.xp)} XP${s[r]?` · ${ech(RANGS.rankNames[r])} dans ${nb(s[r]-p.xp)}`:' · dernier rang'}</p>${barre(p.xp-s[r-1],(s[r]??p.xp)-s[r-1],'Vers le rang suivant')}
+ <p class="note">Première victoire d’une mission : 25 XP. Les suivantes : 8 XP. Une défaite ou un abandon n’en donne pas.</p>
+ <h3>Campagne</h3>${MISSIONS.filter(m=>m.jouable).map(m=>`<p class="ligne"><span>${ech(m.titre)}</span><b>${nb(victoires(p,m.n))} ${victoires(p,m.n)>1?'victoires':'victoire'} · ${faits(p,m.n).filter(f=>f.acquis).length}/2 hauts faits</b></p>`).join('')}<p class="ligne"><span>Défaites</span><b>${nb(profil.defaites)}</b></p></article>
+ <article class="cadre bloc"><h2>Primes de rang</h2>${du.length?`<p class="or">${du.length>1?du.length+' primes t’attendent':'Une prime t’attend'} dans l’Intendance du jeu.</p>${gerer('#intendance','Réclamer dans le jeu')}`:'<p class="note">Toutes tes primes ouvertes sont encaissées.</p>'}
+ <ol class="echelle">${t.map(x=>`<li class="${x.recue?'acquis':x.ouverte?'due':''}" ${x.rang===r?'aria-current="step"':''}><i>${x.rang}</i><span>${ech(RANGS.rankNames[x.rang-1])}<small>${nb(s[x.rang-1])} XP</small></span><b class="${x.currency==='gold'?'or':'ec'}">${x.recue?'✓ ':''}${x.amount} ${icone(x.currency==='gold'?'or':'eclat')}</b></li>`).join('')}</ol></article></section>`
+}
+function pageContrats(){
+ const p=profil.p;if(!p){vue.innerHTML=titre('Contrats')+illisible();return}
+ vue.innerHTML=titre('Contrats','Trois par jour. L’or tombe tout seul à la fin de la bataille.')+avisProfil()+`<section class="contrats">${contrats(p).map(q=>`<article class="cadre bloc ${q.paye?'acquis':''}"><h2>${ech(q.label)}</h2><p class="ligne"><span>${q.paye?'Payé':q.fait+' sur '+q.target}</span><b class="or">${q.reward} ${icone('or')}</b></p>${barre(q.fait,q.target,'Avancement')}${q.impossible?'<p class="note">Irréalisable pour l’instant : le jeu n’a qu’une seule difficulté.</p>':''}</article>`).join('')}</section>`
+}
+function forge(){
+ const p=profil.p;if(!p){vue.innerHTML=titre('Forge')+illisible();return}
+ vue.innerHTML=titre('Forge','Un emblème s’achète une fois, puis s’équipe gratuitement. Un par figurine.')+avisProfil()+`<section class="forge">${EMBLEMES.map((e,i)=>{const a=p.forge.includes(e.id),qui=Object.keys(p.equipped).filter(u=>p.equipped[u]===e.id);
+  return `<article class="cadre bloc embleme ${a?'acquis':''}" style="--t:${['#9fb2c9','#ff7a4a','#8fe6c8','#ffd66a','#8fcf5a','#9f8fff'][i]}"><span class="sceau" aria-hidden="true">${['⬢','♦','≋','✦','✹','»'][i]}</span><h2>${ech(e.name)}</h2><p>${ech(e.desc)}</p>${a?`<p class="ligne"><span>Acquis</span><b>${qui.length?qui.map(court).join(', '):'Sur personne'}</b></p>`:`<p class="ligne"><span>Prix</span><b class="or">${e.cost} ${icone('or')}</b></p>${barre(p.gold,e.cost,'Or réuni')}<p class="note">${p.gold>=e.cost?'Tu peux te l’offrir.':`Encore ${nb(e.cost-p.gold)} or.`}</p>`}</article>`}).join('')}</section><div class="actions">${gerer('#intendance','Ouvrir la Forge du jeu')}</div>`
+}
+function butin(){
+ const p=profil.p;if(!p){vue.innerHTML=titre('Butin')+illisible();return}
+ const d=p.latest&&objetBilan(p.latest)?p.latest:null,m=d&&MISSIONS[+d.mission.slice(1)-1];
+ const xp=d&&d.training&&typeof d.training==='object'?Object.entries(d.training).filter(([i,x])=>(unites[i]||i===CHEF.id)&&Number.isFinite(x)&&x>0):[];
+ vue.innerHTML=titre('Butin','Tout est annoncé d’avance. Aucun tirage au sort.')+avisProfil()+`<section class="deux"><article class="cadre bloc">${d?`<div class="vignette" style="background-image:url(${decor(m.loc)})"><span>${d.abandon?'Retraite':d.won?'Victoire':'Défaite'}</span></div><h2>${ech(m.titre)}</h2><p>${Number.isFinite(d.seconds)?nb(d.seconds)+' secondes':''}${Number.isFinite(d.kills)?` · ${nb(d.kills)} ennemis abattus`:''}${Number.isFinite(d.lost)?` · ${nb(d.lost)} ${d.lost>1?'pertes':'perte'}`:''}</p><p class="gains gros">${gains(d)}</p>${d.first?'<p class="or">Première victoire</p>':''}${xp.length?`<h3>Expérience des figurines</h3><div class="rangee petite">${xp.map(([i,x])=>`<div class="poste">${socle(i)}<strong>${ech(court(i))}</strong><small>+${nb(x)} XP</small></div>`).join('')}</div>`:''}`:'<h2>Pas encore de butin</h2><p>Termine une bataille pour lire son bilan ici.</p>'}</article>
+ <article class="cadre bloc"><h2>Ce qui rapporte</h2>${MISSIONS.filter(x=>x.jouable).map(x=>{const r=REGLES[x.n-1],f=faits(p,x.n),tot=r.prime+r.faits.reduce((a,b)=>a+b.reward,0),eu=(victoires(p,x.n)?r.prime:0)+f.filter(y=>y.acquis).reduce((a,b)=>a+b.reward,0);return `<a class="gisement" href="#campagne/${x.n}"><span>${ech(x.titre)}<small>${eu===tot?'Tout est pris':`Encore ${tot-eu} éclats`}</small></span><b class="ec">${eu}/${tot} ${icone('eclat')}</b>${barre(eu,tot,'Éclats obtenus')}</a>`}).join('')}
+ <p class="ligne"><span>Or</span><b>Contrats du jour et primes de rang</b></p><p class="ligne"><span>XP de figurine</span><b>1 par déploiement, bataille terminée</b></p></article></section>`
+}
+
+function pageSucces(){
+ const p=profil.p;if(!p){vue.innerHTML=titre('Succès')+illisible();return}
+ const l=succes(p),k=l.filter(x=>x.acquis).length;
+ vue.innerHTML=titre('Succès',`${k} sur ${l.length}. Pour la gloire, sans récompense.`)+avisProfil()+`<section class="succes">${l.map(x=>`<article class="cadre bloc ${x.acquis?'acquis':''}"><span class="medaille" aria-hidden="true">${icone(x.icone)}</span><div><h2>${ech(x.nom)}</h2><p>${ech(x.texte)}</p>${x.acquis?'<p class="obtenu">Obtenu</p>':`${barre(x.fait,x.but,x.nom)}<p class="note">${nb(x.fait)} sur ${nb(x.but)}${x.attente?' · '+x.attente:''}</p>`}</div></article>`).join('')}</section>`
+}
+
+/* ---------- Navigation ---------- */
+const RENDU={collection,chefs,progression,contrats:pageContrats,forge,bazar:forge,butin,succes:pageSucces};
+const FOND={campagne:'fleches',collection:'bazar',chefs:'ruines',armees:'route',progression:'ile',contrats:'bois',forge:'forge',butin:'bazar',succes:'fleches'};
+function entete(){
+ $('#nav').innerHTML=SECTIONS.map(([id,t,h])=>`<a href="#${h}" ${etat.page===id?'aria-current="page"':''}>${icone(id)}<span>${t}</span></a>`).join('');
+ const p=profil.p;$('#bourse').innerHTML=p?`<span class="or" title="Or">${icone('or')}<b>${nb(p.gold)}</b></span><span class="ec" title="Éclats d’âme">${icone('eclat')}<b>${nb(p.shards,1)}</b></span><span class="rg" title="Expérience du compte">${icone('rang')}<b>${rang(p)}</b></span>`:''
+}
+function aller(rafraichir){
+ const[r,arg='']=location.hash.slice(1).split('/'),brut=Object.hasOwn(PAGES,r)?r:'';
+ etat.route=brut==='bazar'?'forge':brut;etat.page=PAGES[brut];etat.arg=rafraichir?'':arg;
+ if(etat.page==='campagne'&&!rafraichir&&+arg>=1&&+arg<=9)etat.mission=Math.floor(+arg);
+ if(feuille.open)feuille.close();
+ document.body.dataset.page=etat.page;$('#fond').style.backgroundImage=`url(${decor(etat.page==='accueil'?'accueil':FOND[etat.route])})`;
+ document.title=(etat.page==='accueil'?'':(SOUS[etat.page]?.find(x=>x[0]===etat.route)?.[1]||SECTIONS.find(x=>x[0]===etat.page)[1])+' · ')+'Outbinched Brawls';
+ entete();({accueil,campagne,armees}[etat.page]||RENDU[etat.route])();
+ if(!rafraichir)scrollTo({top:0,behavior:'instant'})
+}
+function relire(){profil=lireProfil();aller(true)}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-unite],[data-mission],[data-lieu],[data-equipe],[data-fermer]');
+ if(!b){if(e.target===feuille)feuille.close();return}
+ const d=b.dataset;
+ if('fermer'in d)feuille.close();
+ else if(d.unite)ouvrirFiche(d.unite);
+ else if(d.mission)choisirMission(+d.mission);
+ else if(d.lieu){const ms=MISSIONS.filter(m=>m.loc===d.lieu),i=ms.findIndex(m=>m.n===etat.mission);choisirMission(ms[(i+1)%ms.length].n)}
+ else if(d.equipe){etat.equipe=+d.equipe;const y=scrollY;armees();scrollTo({top:large()?y:0,behavior:'instant'});vue.querySelector(`[data-equipe="${d.equipe}"]`)?.focus({preventScroll:true})}
+});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='cherche')etat.filtre.texte=t.value;else if(t.dataset.f)etat.filtre[t.dataset.f]=t.type==='checkbox'?t.checked:t.value;else return;etagere()});
+// Flèches du clavier dans les grilles.
+document.addEventListener('keydown',e=>{
+ const g=document.activeElement?.closest?.('.etagere,.rail,.presets,.terrain');if(!g||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+ const l=[...g.querySelectorAll('button')],i=l.indexOf(document.activeElement);if(i<0)return;
+ const y=l[0].offsetTop,col=Math.max(1,l.findIndex(x=>x.offsetTop!==y));
+ const k=i+({ArrowLeft:-1,ArrowRight:1,ArrowUp:-col,ArrowDown:col})[e.key];if(l[k]){e.preventDefault();l[k].focus();if(g.classList.contains('etagere')&&large())ouvrirFiche(l[k].dataset.unite)}
+});
+addEventListener('hashchange',()=>aller());
+addEventListener('pageshow',e=>{if(e.persisted)relire()});
+addEventListener('storage',e=>{if(e.key===null||e.key===CLE||e.key===CLE+'.bak')relire()});
+if(location.hash.startsWith('#mission'))location.replace('./play.html'+location.hash);
+aller();
