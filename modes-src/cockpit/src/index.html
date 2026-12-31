@@ -12,7 +12,7 @@
 <canvas id="vue" aria-hidden="true"></canvas>
 <div id="interface">
   <header>
-    <canvas id="logo" width="107" height="13" role="img" aria-label="Outbinched"></canvas>
+    <canvas tabindex="0" id="logo" title="Accueil" width="107" height="13" role="img" aria-label="Outbinched"></canvas>
     <div class="outils">
       <button type="button" id="son" aria-pressed="false">Son coupé</button>
       <label class="volume-cabine" for="volume-cabine"><span>Volume</span><input id="volume-cabine" type="range" min="0" max="100" step="1" value="70" aria-label="Volume de la cabine"><output id="volume-cabine-valeur" for="volume-cabine">70%</output></label>
@@ -23,11 +23,11 @@
     <canvas id="enseigne" role="img" aria-label="Outbinched"></canvas>
     <p id="devise"></p>
     <button type="button" id="entrer"></button>
-    <div><button type="button" id="t-carte">Ouvrir la carte</button><button type="button" id="t-cabine">Descendre à la cabine</button><button type="button" id="t-journal">Journal</button></div>
+    <button id="t-modes" aria-haspopup="dialog">Tous les modes</button><div><button type="button" id="t-carte">Carte</button><button type="button" id="t-cabine">Cabine</button><button type="button" id="t-journal">Journal</button></div>
   </section>
   <div id="lieux" role="group" aria-label="Mondes sur la carte"></div>
   <section id="fiche" aria-live="polite">
-    <p id="genre"></p>
+    <p id="statut"></p><p id="genre"></p>
     <h1 id="nom"></h1>
     <p id="accroche"></p>
     <div id="options"></div>
@@ -39,7 +39,7 @@
     <div id="pastilles"></div>
     <button type="button" id="apres" aria-label="Mode suivant"></button>
   </nav>
-  <nav id="voyage" aria-label="Voyage"><button type="button" id="v-carte">Carte</button><button type="button" id="v-cabine">Cabine</button><button type="button" id="v-journal">Journal</button></nav>
+  <nav id="voyage" aria-label="Voyage"><button id="accueil" aria-label="Accueil">⌂</button><button id="v-modes" aria-haspopup="dialog">Modes</button><button type="button" id="v-carte">Carte</button><button type="button" id="v-cabine">Cabine</button><button type="button" id="v-journal">Journal</button></nav>
   <section id="approche" hidden>
     <p id="approche-texte"></p>
     <button type="button" id="reculer">Reculer</button>
@@ -47,7 +47,7 @@
   <p id="annonce" role="status"></p>
 </div>
 <aside id="atelier" aria-label="Atelier" hidden></aside>
-<div id="hote" hidden><button type="button" id="remonter">Remonter</button></div>
+<div id="hote" hidden><button type="button" id="remonter">← Cockpit</button></div>
 <p id="panne" hidden></p>
 <script src="./cockpit-options.js"></script>
 <script>/*SCRIPT*/</script>

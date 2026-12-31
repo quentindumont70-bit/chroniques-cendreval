@@ -90,6 +90,13 @@ export class Magasin {
     const connus = MODES.filter((m) => m.acces === 'connu' && m.id !== 'campagne').sort((a, b) => Number(b.id === porte) - Number(a.id === porte));
     return [...connus, ...this.s.decouverts.map((id) => parId.get(id)!)];
   }
+  /** L’inspection développeur n’accorde aucune découverte au joueur. */
+  catalogue(ouvert: boolean): Mode[] {
+    if (!ouvert) return this.visibles();
+    const porte = this.s.porte === 'campagne' ? 'brawls' : this.s.porte;
+    return MODES.filter(m => !m.outil && m.id !== 'campagne')
+      .sort((a,b) => Number(b.id === porte) - Number(a.id === porte));
+  }
   /** Vue atelier : les visibles d'abord, puis tout le reste. */
   tous(): Mode[] {
     const vus = this.visibles();

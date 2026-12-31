@@ -16,7 +16,7 @@ export function lireVallee(stockage?: Pick<Storage, 'getItem'>): Vallee {
 /** Les lignes du journal pour un monde. Rien n'est inventé : pas de trace, pas de ligne. */
 export function lignes(m: Mode, mag: Magasin, v: Vallee): string[] {
   const s = mag.s, l: string[] = [], n = s.visites[m.id] ?? 0, r = s.resultats[m.id];
-  if (m.acces === 'secret') l.push('Remonté des profondeurs.');
+  if (m.acces === 'secret' && s.decouverts.includes(m.id)) l.push('Remonté des profondeurs.');
   if (m.etat !== 'jouable') return [...l, 'Pas encore ouvert. On peut seulement l’observer.'];
   l.push(n ? n + (n > 1 ? ' plongées.' : ' plongée.') : 'Pas encore exploré.');
   if (r) l.push('Dernière fois : ' + [r.titre ?? 'terminé', r.score !== undefined ? r.score.toLocaleString('fr-FR') + ' points' : '', r.texte].filter(Boolean).join(', ') + '.');
