@@ -1,5 +1,5 @@
 // Parcours réel sur la page publiée : vrais clics, vrai clavier, vrai tactile, vrais modes. Le cockpit ne sait pas qu'il est testé.
-// node outils/parcours.cjs [pc|carte|atelier|telephone|paysage|sans3d]   (sans argument : tout, en parallèle)
+// node outils/parcours.cjs [commandes|pc|carte|atelier|telephone|paysage|sans3d]   (sans argument : tout, en parallèle)
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert'), { spawn } = require('child_process');
 const PUBLIC = path.resolve(__dirname, '../../../public'), CLE = 'outbinched-cockpit-v1', TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 const TEMOINS = { 'cendreval-temoin': 'intact', 'outbinched-expedition3d-v1': '{"temoin":1}', 'outbinched-cockpit-render-v1': '[50,180]', 'outbinched-cockpit-volume-v1': '40' };
@@ -10,7 +10,7 @@ async function principal() {
   // Les modes et Brawls viennent de public/ ; le gabarit d'essai et l'accueil sont ceux de cette page.
   const srv = http.createServer((q, r) => { let f = path.join(PUBLIC, decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (f.endsWith('/')) f += 'index.html'; if (!f.startsWith(PUBLIC) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
   await new Promise((ok) => srv.listen(0, '127.0.0.1', ok)); const base = `http://127.0.0.1:${srv.address().port}/outbinched/`;
-  const b = await chromium.launch({ args: quoi === 'sans3d' ? ['--disable-3d-apis'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), err = [];
+  const b = await chromium.launch({ executablePath: process.env.CHROMIUM, args: quoi === 'sans3d' ? ['--disable-3d-apis'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), err = [];
   const page = async (o, etat, ancre = '') => {
     const c = await b.newContext(o); await c.addInitScript(([e, t]) => { Object.defineProperty(navigator, 'webdriver', { get: () => false }); if (top !== window || sessionStorage.pose) return; sessionStorage.pose = 1; for (const [k, v] of Object.entries(t)) localStorage.setItem(k, v); if (e) localStorage.setItem('outbinched-cockpit-v1', JSON.stringify(e)); }, [etat, TEMOINS]);
     const p = await c.newPage(); p.on('pageerror', (e) => err.push('page : ' + e.message)); p.on('console', (m) => m.type() === 'error' && !/WebGL|Refused|favicon/i.test(m.text()) && err.push(m.text())); await p.goto(base + ancre); return p;
@@ -63,5 +63,35 @@ S.sans3d = async ({ page, temoins, base }) => {
     const p = await page({ viewport }, ETAT); await p.waitForSelector('main#panne'); assert.equal(await p.locator('.plan canvas').count(), 1); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'pas de défilement de côté'); if (process.env.PHOTOS) await p.screenshot({ path: process.env.PHOTOS + '/sans3d-' + viewport.width + '.png' });
     await p.click('#panne .outils button'); await p.waitForSelector('#carnet[open]'); await p.keyboard.press('Escape'); await temoins(p); await p.click('#panne .outils .go'); await p.waitForURL(base + 'brawls/'); await p.waitForFunction(() => document.body.innerText.trim().length > 40); await p.goto(base + 'brawls/play.html#m1'); await p.waitForSelector('canvas'); await p.context().close();
   }
+};
+S.commandes = async ({ page, lieu, nom, temoins }) => {
+  const p = await page({viewport:{width:393,height:852}, hasTouch:true, reducedMotion:'reduce'}, {v:1});
+  await lieu(p,'titre');
+  await p.tap('#t-cabine');
+  await lieu(p,'cabine');
+  await p.waitForSelector('#fiche:not([hidden])');
+  const noms = new Set();
+  for (let n=0;n<17;n++) {
+    const titre = await p.innerText('#nom');
+    noms.add(titre);
+    assert.equal(await p.innerText('#position'), String(n+1).padStart(2,'0')+' / 17');
+    const jouable = await p.isVisible('#examiner');
+    assert.equal(await p.textContent('#plonger'), jouable ? 'Jouer' : 'Voir le globe');
+    const r = await p.locator('#plonger').boundingBox(), v = await p.locator('#voyage').boundingBox();
+    assert.ok(r.y+r.height < v.y, titre);
+    await p.tap('#apres');
+  }
+  assert.equal(noms.size,17);
+  await nom(p,'Valbrume');
+  await p.tap('#examiner'); await p.tap('#tour-d'); await p.tap('#tour-g');
+  assert.equal(await p.locator('#hote iframe').count(),0);
+  await p.keyboard.press('Escape');
+  await p.keyboard.press('g'); await p.keyboard.press('ArrowDown');
+  assert.ok(await p.locator('#repertoire .grille button:focus').count());
+  await p.keyboard.press('Escape');
+  await p.tap('#options-cabine'); await p.tap('#tester-son');
+  assert.equal(await p.inputValue('#volume-cabine'),'40');
+  await p.click('#reglages-cabine .actions button:last-child');
+  await temoins(p);
 };
 principal();
