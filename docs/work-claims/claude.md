@@ -135,3 +135,5 @@ choix explicite. Cache v411. Ne pas remettre ces boutons sans demande de l'utili
 - 30/12 (suite) : PDF de passation remis en page (cartes lisibles) et copie du lien réparée sur iPhone ; cache v412.
 
 - 30/12 (soir) : ambiance zen du PDF (désactivable) et feuilles sur la page remplaçant (désactivables) ; cache v413.
+
+- 31/12 : PDF remplaçant zen, un paysage par page, modules `tournee-passation-zen.mjs` et `tournee-passation-zen-scenes.mjs` ; cache v419.
