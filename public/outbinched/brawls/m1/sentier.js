@@ -14,7 +14,7 @@ const bruit = (x, z) => { const i = Math.floor(x), j = Math.floor(z), u = doux(x
 
 let pertes = 0, R = null; // rendu unique : une seule toile WebGL pour toutes les parties de la page
 
-function construire(champ) {
+function construire(champ,soft) {
   // ---------- tracés ----------
   const voies = [0, 1, 2].map((k) => { const L = []; for (let d = 0; d <= champ.distances[k]; d += 4) { const [a, b] = champ.point(k, d), [x, z] = monde(a, b); L.push({ d, x, z }); } return L; });
   const riviereX = (z) => { const a = z / KZ + 200, P = [[-420, 215], [-75, 225], [16, 240], [102, 257], [173, 249], [220, 252], [300, 229], [395, 220], [800, 196]]; let i = 0; while (i < P.length - 2 && P[i + 1][0] < a) i++; const f = borne((a - P[i][0]) / (P[i + 1][0] - P[i][0])); return (256.5 - lerp(P[i][1], P[i + 1][1], f)) * KX + Math.sin(z * 0.7) * 0.25; };
@@ -43,7 +43,7 @@ function construire(champ) {
     if (d < LARGE + 0.75) col = mel(C.bord[k], col, (d - LARGE) * 1.2); if (d < LARGE - 0.05 + g * 0.22) col = mel(C.terre[k], mel(C.terre[k], C.bord[k], 0.7), (g - 0.58) * 1.6 + (d > LARGE * 0.7 ? 0.25 : 0));
     const r = Math.abs(x - riviereX(z)); if (r < 2.35 && y < 0.35 && d > LARGE - 0.3) col = mel(C.sable, col, (r - 1.6) * 1.4); if (y < -0.75) col = rgb('#3b5f62');
     if (n[1] < 0.74 && d > LARGE * 0.8) col = mel(C.roc, C.roc2, g * 1.4); if (y > 5.4 && n[1] > 0.6) col = C.neige;
-    for (const p of [a, b, c]) T.push(...p, ...n, ...col, 0);
+    for (const p of [a, b, c]) T.push(...p, ...n, ...col, d<LARGE?-1:0);
   };
   for (let j = 0; j < NZ - 1; j++) for (let i = 0; i < NX - 1; i++) { const S = (u, v) => [X0 + u * P0, H[v * NX + u], Z0 + v * P0], a = S(i, j), b = S(i, j + 1), c = S(i + 1, j + 1), d = S(i + 1, j); if ((i + j) % 2) { tri(a, b, c); tri(a, c, d); } else { tri(a, b, d); tri(b, c, d); } }
   const eauY = (z) => (z < -13 ? 1.2 : -0.42); // rivière : la rouge du sommet code la distance à la rive, le bleu l'écume
@@ -56,14 +56,14 @@ function construire(champ) {
   const feuillu = (s, L) => { m.s(s); m.c(0, 0.65, 0, 0.28, 1.3, 0.28, rgb('#6b4a32')); const v = choix(L); m.o(0, 1.65, 0, 1.7, 1.35, 1.7, v.map((q) => q * 0.85), -0.03); m.o(0.35, 2.05, 0.25, 1.15, 0.95, 1.15, v, -0.05); m.o(-0.35, 2.15, -0.1, 0.9, 0.8, 0.9, v.map((q) => q * 1.18), -0.06); };
   const rocher = (s) => { const c = choix([C.roc, C.roc2, rgb('#9c9384')]); m.s(s); m.push().rz(al() * 0.5 - 0.25).rx(al() * 0.4).f(BOITE, 1, 0.9, 0.8, c).pop(); m.push().t(0.45, -0.1, 0.25).ry(al() * 3).f(BOITE, 0.6, 0.55, 0.6, c.map((q) => q * 0.85)).pop(); m.push().t(-0.05, 0.45, 0).rz(al() * 0.3).f(BOITE, 0.75, 0.08, 0.6, rgb('#7fa04a')).pop(); };
   const devant = (x, z, r) => tous.some((p) => (Math.abs(p.x - x) < 1.5 && z > p.z && z - p.z < r) || (Math.abs(p.z - z) < 1.3 && x < p.x && p.x - x < r * 0.75)); // ne jamais cacher une route, ni en paysage ni en portrait
-  for (let n = 0; n < 2300; n++) {
+  for (let n = 0; n < (soft?820:2300); n++) {
     const x = X0 + 1.5 + al() * 65, z = Z0 + 1.5 + al() * 53, d = dist(x, z); if (d < LARGE + 0.45 || Math.abs(x - riviereX(z)) < 2.35 || Math.hypot(x - 16, z) < 4.2 || Math.hypot(x + 16, z) < 4.2) continue; const y = h(x, z), L = feuillage[al() < doux((x - 3) / 10) ? 1 : 0], u = al();
     m.push().t(x, y - 0.05, z).ry(al() * 6.28); const loin = d > 3.6 && !devant(x, z, 3.6);
     if (loin && u < 0.72) { if (z < -6 || x > 7 ? al() < 0.75 : al() < 0.4) sapin(0.72 + al() * 0.6 + Math.min(0.45, d * 0.03), L); else feuillu(0.68 + al() * 0.5, L); }
     else if (u < 0.5) { const v = choix(L); m.s(0.55 + al() * 0.5); m.o(0, 0.25, 0, 0.95, 0.7, 0.85, v, -0.03); m.o(0.35, 0.18, 0.2, 0.6, 0.5, 0.6, v.map((q) => q * 1.2), -0.03); } else if (u < 0.66) { m.t(0, 0.15, 0); rocher(0.35 + al() * 0.55); }
     m.pop();
   }
-  for (let n = 0; n < 1500; n++) { const x = -20 + al() * 40, z = -13 + al() * 25, d = dist(x, z); if (d < LARGE - 0.1 || d > 5 || Math.abs(x - riviereX(z)) < 2) continue; m.push().t(x, h(x, z), z).ry(al() * 6); const u = al(), r = x > 5; if (u < 0.72) for (let i = 0; i < 3; i++) m.push().t(i * 0.09 - 0.09, 0.13, 0).rz(i * 0.35 - 0.35).f(BOITE, 0.05, 0.3 + al() * 0.16, 0.05, rgb(r ? choix(['#c08a3c', '#a8632e']) : choix(['#a8d455', '#74b84a'])), -0.07).pop(); else m.c(0, 0.13, 0, 0.03, 0.26, 0.03, rgb('#5a8a3a')).o(0, 0.29, 0, 0.17, 0.12, 0.17, rgb(choix(['#fff3c8', '#ff8fa8', '#ffd84a', '#b79aff'])), 0.35); m.pop(); }
+  for (let n = 0; n < (soft?450:1500); n++) { const x = -20 + al() * 40, z = -13 + al() * 25, d = dist(x, z); if (d < LARGE - 0.1 || d > 5 || Math.abs(x - riviereX(z)) < 2) continue; m.push().t(x, h(x, z), z).ry(al() * 6); const u = al(), r = x > 5; if (u < 0.72) for (let i = 0; i < 3; i++) m.push().t(i * 0.09 - 0.09, 0.13, 0).rz(i * 0.35 - 0.35).f(BOITE, 0.05, 0.3 + al() * 0.16, 0.05, rgb(r ? choix(['#c08a3c', '#a8632e']) : choix(['#a8d455', '#74b84a'])), -0.07).pop(); else m.c(0, 0.13, 0, 0.03, 0.26, 0.03, rgb('#5a8a3a')).o(0, 0.29, 0, 0.17, 0.12, 0.17, rgb(choix(['#fff3c8', '#ff8fa8', '#ffd84a', '#b79aff'])), 0.35); m.pop(); }
   // chaussée pavée, terre battue bordée, sentier de racines
   for (let d = 26; d < champ.distances[1] - 24; d += 6.2) { const p = pt(1, d); if (Math.abs(p.x - riviereX(p.z)) < 1.9) continue; const dec = al() * 0.7 - 0.35; for (const [a, b] of [[-1.05, dec - 0.35], [dec - 0.35, dec + 0.35], [dec + 0.35, 1.05]]) { if (al() < 0.07) continue; const v = 0.86 + al() * 0.24; m.push().t(p.x, p.y - 0.03 + al() * 0.03, p.z).ry(p.dir).t((a + b) / 2, 0, 0).ry(al() * 0.06).f(BOITE, b - a - 0.06, 0.1, 0.45, rgb('#c9bfa6').map((q) => q * v)).pop(); } }
   for (const k of [0, 2]) for (let d = 28; d < champ.distances[k] - 26; d += 9 + al() * 4) for (const s of [-1, 1]) { const p = pt(k, d, s * (LARGE - 0.02)); if (Math.abs(p.x - riviereX(p.z)) < 2) continue; m.push().t(p.x, p.y + 0.02, p.z).ry(al() * 6).f(BOITE, 0.3 + al() * 0.2, 0.22, 0.24, k ? rgb('#7d6a52') : rgb('#cbb38c')).pop(); }
@@ -90,7 +90,7 @@ function construire(champ) {
   const feux = [[12.8, -3.2, 1], [12.9, 3.4, 1], [18.2, -2.6, 1.3], [-12.8, -3.2, 0.9], [-12.9, 3.4, 0.9]].map(([x, z, s]) => ({ x, z, s, y: h(x, z) })); for (const f of feux) m.push().t(f.x, f.y, f.z).c(0, 0.35, 0, 0.16, 0.8, 0.16, rgb('#4a3a38')).c(0, 0.8, 0, 0.62 * f.s, 0.24, 0.62 * f.s, rgb('#5d5462')).pop();
   for (const [x, z] of [[14, -5.4], [13.6, 5.5]]) m.push().t(x, h(x, z), z).b(0, 0.8, 0, 0.12, 1.7, 0.12, rgb('#5b3a25')).o(0, 1.8, 0, 0.5, 0.5, 0.45, rgb('#efe7cc')).b(-0.13, 1.8, 0.22, 0.13, 0.13, 0.05, ROUGE, 0.8).b(0.13, 1.8, 0.22, 0.13, 0.13, 0.05, ROUGE, 0.8).pop();
   const bannieres = [[0, 60, -1.75, 0], [2, 60, 1.75, 0], [0, champ.distances[0] - 58, -1.75, 1], [2, champ.distances[2] - 58, 1.75, 1], [1, champ.distances[1] - 60, 1.8, 1]].map(([k, d, c, camp]) => { const p = pt(k, d, c); return { x: p.x, z: p.z, y: h(p.x, p.z), camp }; });
-  const relais = [0, null, 2].map((k) => { if (k === null) return null; const c = k ? 1 : -1, p = pt(k, champ.relays[k], c * 2.5), q = pt(k, champ.relays[k]); return { x: p.x, z: p.z, y: h(p.x, p.z), rx: q.x, rz: q.z, ry: q.y, dir: q.dir }; });
+  const relais = [0, 1, 2].map((k) => { const c = k===0 ? 1 : -1, p = pt(k, champ.relays[k], c * (k===1?2.35:2.15)), q = pt(k, champ.relays[k]); return { x: p.x, z: p.z, y: k===1?q.y:h(p.x, p.z), rx: q.x, rz: q.z, ry: q.y, dir: q.dir }; });
   return { terrain: new Float32Array(T), decor: lot, h, pt, voies, riviereX, passages, feux, bannieres, relais, source: { x: cx, y: cy, z: cz }, champ };
 }
 
@@ -108,8 +108,8 @@ function totem(m, camp, f, t, choc, chute) {
 function banniere(m, x, y, z, c, t, haut = 2.7) { m.push().t(x, y, z).b(0, haut / 2, 0, 0.1, haut, 0.1, rgb('#5b3a25')).o(0, haut + 0.05, 0, 0.2, 0.2, 0.2, OR, 0.3); for (let i = 0; i < 4; i++) m.push().t(0.17 + i * 0.27, haut - 0.45 + Math.sin(t * 4 - i * 0.9 + x) * 0.05 * i, Math.sin(t * 4.4 - i * 0.9 + x) * 0.1 * i).f(BOITE, 0.29, 0.8 - i * 0.1, 0.05, c.map((v) => v * (i % 2 ? 0.95 : 0.78)), 0.12).pop(); m.b(0.3, haut - 0.45, 0.05, 0.22, 0.22, 0.04, rgb('#fff1cf'), 0.2); m.pop(); }
 
 function creer(champ, options) {
-  const cv = document.createElement('canvas'), sur = document.createElement('canvas'); cv.id = 'battle'; sur.className = 'surcouche'; const G = creerGL(cv); if (!G) return null; const cx = sur.getContext('2d'), M = construire(champ), lot = new Lot(), m = new Pile(lot); G.terrain(M.terrain); G.decor(M.decor);
-  let W = 1, Hh = 1, ratio = 1, iw = 1, ih = 1, qualite = 700, vp = null, oeil = [0, 9, 9], lent = 0, rapide = 0, cam = null, melange = 0, cale = '', tactique = null, portraits = {};
+  const cv = document.createElement('canvas'), sur = document.createElement('canvas'); cv.id = 'battle'; sur.className = 'surcouche'; const G = creerGL(cv); if (!G) return null; const cx = sur.getContext('2d'), M = construire(champ,G.soft), lot = new Lot(), m = new Pile(lot); G.terrain(M.terrain); G.decor(M.decor);
+  let W = 1, Hh = 1, ratio = 1, iw = 1, ih = 1, qualite = G.soft?370:700, vp = null, oeil = [0, 9, 9], lent = 0, rapide = 0, cam = null, melange = 0, cale = '', tactique = null, portraits = {};
   const V = { trois: true, zoom: 1, pan: 0, ips: 60, anim: new Map(), fx: [], txt: [], morts: [], traits: [], choc: [0, 0], cumul: [0, 0], secousse: 0, t: 0, finale: null, marge: { h: 50, b: 130 }, perdu: false };
   cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); V.perdu = true; R = null; pertes++; });
   const petit = () => Math.min(W, Hh) < 520, fig = () => paysage() ? (petit() ? 2.15 : 1.85) : 1.75;
@@ -121,7 +121,7 @@ function creer(champ, options) {
   const REP = M.voies.flatMap((L) => L.filter((_, i) => i % 5 === 0).flatMap((p) => [-1, 1].map((e) => [p.x + e * 0.5, p.y + (e < 0 ? 2.6 : 0.2), p.z + e * 1.15]))).concat([[-16.5, 5.4, 0], [16.5, 5.4, 0], [-18, 0.5, 0], [18, 0.5, 0]]);
   function cadrer() {
     const cle = [W, Hh, V.marge.h, V.marge.b].join(); if (cle === cale) return tactique; cale = cle; const P = paysage(), f = P ? [0, 0, -1] : [1, 0, 0], p = P ? (petit() ? 0.76 : 0.9) : 0.98, dir = [f[0] * Math.cos(p), -Math.sin(p), f[2] * Math.cos(p)], dr = P ? [1, 0, 0] : [0, 0, 1], fov = 0.5; let c = [0, 0, 0], D = 50;
-    const x0 = -0.98, x1 = 0.98, y1 = 1 - 2 * (V.marge.h - 12) / Hh, y0 = -1 + 2 * (V.marge.b - (petit() ? 4 : 26)) / Hh;
+    const x0 = -0.98, x1 = 0.98, y1 = 1 - 2 * (V.marge.h - 4) / Hh, y0 = -1 + 2 * (V.marge.b + (petit() ? 2 : 8)) / Hh;
     for (let n = 0; n < 24; n++) { const e = c.map((v, i) => v - dir[i] * D), v = M4.mul(M4.persp(fov, W / Hh, 1, 200), M4.vue(e, c)); let a0 = 9, a1 = -9, b0 = 9, b1 = -9; for (const q of REP) { const s = M4.proj(v, ...q); a0 = Math.min(a0, s[0]); a1 = Math.max(a1, s[0]); b0 = Math.min(b0, s[1]); b1 = Math.max(b1, s[1]); } const k = Math.max((a1 - a0) / (x1 - x0), (b1 - b0) / (y1 - y0)), dh = D * Math.tan(fov / 2); c = c.map((q, i) => q + dr[i] * ((a0 + a1) / 2 - (x0 + x1) / 2) * dh * W / Hh + f[i] * ((b0 + b1) / 2 - (y0 + y1) / 2) * dh / Math.sin(p)); D = lerp(D, D * k, 0.8); }
     return (tactique = { c, D, dir, f, dr, fov });
   }
@@ -130,7 +130,10 @@ function creer(champ, options) {
     const k = (1 - z) / 0.36, c = T.c.map((v, i) => v + T.dr[i] * respire + (paysage() ? T.dr[i] : T.f[i]) * pa * port * k), D = T.D * z; let but = { e: c.map((v, i) => v - T.dir[i] * D), c, fov: T.fov };
     if (V.finale) { const g = V.finale.camp, x = g ? 16.4 : -16.4, a = V.finale.t * 0.16 + (g ? 0.35 : -0.35), q = doux(V.finale.t / 0.9), e = [x - Math.sin(a) * 9 * (g ? 1 : -1), 6.4, 12.5], f = [x, 2.2, 0]; but = { e: but.e.map((v, i) => lerp(v, e[i], q)), c: but.c.map((v, i) => lerp(v, f[i], q)), fov: lerp(but.fov, 0.66, q) }; }
     melange = lerp(melange, heros ? 1 : 0, Math.min(1, dt * 5)); if (!heros && melange < 0.004) melange = 0;
-    if (melange > 0) { if (heros) { const a = heros, dir = V.yaw = angle(V.yaw ?? a.route, a.route, Math.min(1, dt * 3.5)), F = [Math.sin(dir), 0, Math.cos(dir)], S = [Math.cos(dir), 0, -Math.sin(dir)], h = paysage() ? 1 : 1.35, e = [a.x - F[0] * 7.4 * h - S[0] * 1.5, a.y + 4.5 * h, a.z - F[2] * 7.4 * h - S[2] * 1.5]; e[1] = Math.max(e[1], M.h(e[0], e[2]) + 1.4); V.pc = { e, c: [a.x + F[0] * 4.2, a.y + (paysage() ? 0.1 : -0.9), a.z + F[2] * 4.2], fov: 0.86 }; } const q = doux(melange); if (V.pc) but = { e: but.e.map((v, i) => lerp(v, V.pc.e[i], q)), c: but.c.map((v, i) => lerp(v, V.pc.c[i], q)), fov: lerp(but.fov, V.pc.fov, q) }; } else V.yaw = undefined;
+    if (melange > 0) { if (heros) { const a = heros, dir = V.yaw = angle(V.yaw ?? a.route, a.route, Math.min(1, dt * 3.5)), F = [Math.sin(dir), 0, Math.cos(dir)], S = [Math.cos(dir), 0, -Math.sin(dir)], h = paysage() ? 1 : 1.35, e = [a.x - F[0] * 7.4 * h - S[0] * 1.5, a.y + 4.5 * h, a.z - F[2] * 7.4 * h - S[2] * 1.5]; // Maintain clearance on the whole boom, including the shoulder after a crossing.
+      for(let i=1;i<=6;i++){const f=i/6,ground=M.h(lerp(a.x,e[0],f),lerp(a.z,e[2],f));
+        e[1]=Math.max(e[1],a.y+1.4+(ground-a.y)/f)}
+      V.pc = { e, c: [a.x + F[0] * 4.2, a.y + (paysage() ? 0.1 : -0.9), a.z + F[2] * 4.2], fov: 0.86 }; } const q = doux(melange); if (V.pc) but = { e: but.e.map((v, i) => lerp(v, V.pc.e[i], q)), c: but.c.map((v, i) => lerp(v, V.pc.c[i], q)), fov: lerp(but.fov, V.pc.fov, q) }; } else V.yaw = undefined;
     const u = V.secousse * V.secousse; if (u > 0.0001) { const q = V.t * 48; but.e = [but.e[0] + Math.sin(q) * u * 1.3, but.e[1] + Math.cos(q * 1.3) * u * 0.9, but.e[2] + Math.sin(q * 0.8 + 2) * u * 1.3]; }
     oeil = but.e; vp = M4.mul(M4.persp(but.fov, W / Hh, 0.5, 200), M4.vue(but.e, but.c)); return but;
   }
@@ -181,7 +184,23 @@ function creer(champ, options) {
   function decorVivant(s, t, run) {
     for (const i of [0, 1]) { const f = s.hp[i] / (i ? run.enemyTotemHp : 260), ch = V.finale?.camp === i ? doux(V.finale.t / 1.1) : 0; m.push().t(i ? 16.4 : -16.4, 0.5, 0); totem(m, i, f, t, V.choc[i], ch); m.pop(); if (f < 0.5 && Math.random() < 0.09) fumee((i ? 16.4 : -16.4), 2.4, 0, rgb('#4a4048'), 1, 0.7); }
     for (const b of M.bannieres) banniere(m, b.x, b.y, b.z, CAMPS[b.camp], t);
-    for (const k of [0, 2]) { const r = M.relais[k], c = s.captured[k] ? BLEU : rgb('#e8d9b0'), v = (V.hisse ||= [0, 0, 0])[k] = lerp(V.hisse[k], s.captured[k] ? 1 : 0, 0.06); m.push().t(r.rx, r.ry + 0.1, r.rz).f(ANNEAU, 2.9, 1, 2.9, s.captured[k] ? BLEU : OR, s.captured[k] ? 0.9 : 0.55 + Math.sin(t * 4) * 0.3).pop(); m.push().t(r.x, r.y, r.z).c(0, 0.2, 0, 1.7, 0.4, 1.7, rgb('#8a8378')).c(0, 0.5, 0, 1.1, 0.3, 1.1, rgb('#aaa294')); for (let i = 0; i < 6; i++) m.push().ry(i * 1.047).t(0, 0.45, 0.75).f(BOITE, 0.2, 0.18, 0.08, c, 0.8).pop(); m.pop(); banniere(m, r.x, r.y + 0.6, r.z, c, t, 1.9 + v * 1.3); }
+    for(const k of [0,1,2]){
+      const r=M.relais[k],p=s.posts?.[k],progress=p?.progress||0,held=s.captured[k],enemy=p?.owner===-1;
+      const c=held?BLEU:enemy?ROUGE:OR, tint=p?.side===2?OR:progress<0?ROUGE:BLEU;
+      const amount=Math.round(12*Math.abs(progress)), rise=(V.hisse||=[0,0,0])[k]=lerp(V.hisse[k],held||enemy?1:0,.08);
+      m.push().t(r.rx,r.ry+.13,r.rz).f(ANNEAU,4.5,1,4.5,c,.38).pop();
+      for(let i=0;i<12;i++){
+        const lit=i<amount;
+        m.push().t(r.rx,r.ry+.17,r.rz).ry(i*Math.PI/6).t(0,0,2.08).f(BOITE,.68,.10,.24,lit?tint:rgb('#55465a'),lit?.93:.04).pop()
+      }
+      m.push().t(r.x,r.y,r.z).ry(r.dir);
+      const stone=rgb(k===2?'#714128':'#54556b');
+      if(k===1)m.b(0,-1.45,0,1.25,3,1.25,stone);
+      m.c(0,.16,0,1.8,.38,1.8,stone).c(0,.41,0,1.45,.18,1.45,rgb('#dbb572')).c(0,.59,0,1.15,.23,1.15,stone);
+      for(const j of [-1,1])m.push().t(.63*j,.73,0).rz(j*(k===2?-.43:.12)).b(0,0,0,.34,1.1,.45,stone).f(BOITE,.36,.14,.48,c,.84).pop();
+      m.push().t(0,1.35+Math.sin(t*2+k)*.14,0).ry(t).rz(.785).f(BOITE,.63,.63,.63,c,1).pop();m.pop();
+      if(held||enemy)banniere(m,r.x,r.y+1.7,r.z,c,t,1.6+rise*.8)
+    }
     for (const f of M.feux) { m.push().t(f.x, f.y + 0.95, f.z); for (let i = 0; i < 4; i++) { const q = (t * 1.7 + i / 4) % 1; m.push().t(Math.sin(i * 2 + t * 3) * 0.12, q * 0.75 * f.s, Math.cos(i * 2.6) * 0.1).ry(t * 3 + i).f(BOITE, 0.4 * f.s * (1 - q), 0.42 * f.s * (1 - q), 0.4 * f.s * (1 - q), i % 2 ? rgb('#ffcf4a') : rgb('#ff7a2a'), 1).pop(); } m.pop(); if (Math.random() < 0.03) V.fx.push({ k: 'p', x: f.x, y: f.y + 1.4, z: f.z, vx: 0.3, vy: 1.6, vz: (Math.random() - 0.5), t: 0, d: 1.2, c: rgb('#ffb04a'), e: 1, s: 0.09, g: -0.6 }); }
     { const z = -12.6, x = M.riviereX(z); for (let i = 0; i < 15; i++) { const q = (t * 0.95 + i * 0.37) % 1, u = (i % 5 - 2) * 0.62; m.push().t(x + u, 3.3 - q * q * 3.6, z - 0.3 + q * 0.75).f(BOITE, 0.62, 0.95, 0.16, i % 3 ? rgb('#a8f0ee') : BLANC, 0.65).pop(); } for (const e of [-1, 0, 1]) m.o(x + e * 1.1, -0.3 + Math.sin(t * 5 + e) * 0.08, z + 0.8, 1.3, 0.5, 0.9, rgb('#e8fffb'), 0.6); }
     for (let i = 0; i < 16; i++) { const a = i * 2.4 + t * 0.12, r = 5 + (i * 7) % 13, x = Math.sin(a) * r, z = Math.cos(a * 0.8 + i) * 8.5; m.push().t(x, 1.6 + Math.sin(t * 0.8 + i) * 0.8 + (i % 3), z).ry(t + i).rx(t * 1.3 + i).f(BOITE, 0.13, 0.03, 0.13, x > 4 ? rgb('#ff9a4a') : rgb('#d8ff8a'), 0.7).pop(); }
@@ -191,7 +210,7 @@ function creer(champ, options) {
     taille(); V.t += dt; const t = V.t; lot.vider(); m.flash = m.fantome = 0; V.secousse = Math.max(0, V.secousse - dt * 1.7); V.choc = V.choc.map((x) => Math.max(0, x - dt * 5)); if (V.finale) V.finale.t += dt;
     const h = s.troops.find((u) => u.hero && u.hp > 0), pris = s.control && h && !V.finale; decorVivant(s, t, run);
     // voies : aperçu du déploiement, menaces annoncées, passages
-    const cible = (k) => { const d = choix === 4 ? 14 : s.captured[k] ? champ.relays[k] : 22; return d; }, cout = choix != null && choix < 4 ? run.active[s.deck[choix]].cost : 0, pret = s.mana >= cout;
+    const cible = (k) => { const d = choix === 4 ? 14 : s.captured[k] ? champ.behind(k) : 22; return d; }, cout = choix != null && choix < 4 ? run.active[s.deck[choix]].cost : 0, pret = s.mana >= cout;
     if (choix != null && !s.control) for (let k = 0; k < 3; k++) { const on = vise === k, d = cible(k), p = M.pt(k, d), c = !pret ? rgb('#ff9a6a') : on ? OR : BLEU; voieSol(k, d + 10, d + (on ? 150 : 74), c, on ? 0.95 : 0.6, on ? 1.5 : 1.15, 13, 26); m.push().t(p.x, p.y + 0.12, p.z).f(ANNEAU, on ? 3.2 : 2.6 + Math.sin(t * 5) * 0.14, 1, on ? 3.2 : 2.6 + Math.sin(t * 5) * 0.14, c, 1).pop(); if (on) { const id = choix === 4 ? run.leader : s.deck[choix]; m.push().t(p.x, p.y + 0.15 + Math.abs(Math.sin(t * 3)) * 0.12, p.z).ry(p.dir).s(fig()); m.fantome = pret ? 0.45 : 0.15; dessinerFigurine(m, id, { t, marche: 0, va: 0 }, { camp: 0, plat: true }); m.fantome = 0; m.pop(); } }
     if (V.attente && !s.control) { const p = M.pt(V.attente.k, cible(V.attente.k)); m.push().t(p.x, p.y + 0.1, p.z).f(ANNEAU, 2.8, 1, 2.8, OR, 0.6).ry(p.dir).s(fig()); m.fantome = 0.2 + 0.15 * Math.sin(t * 5); dessinerFigurine(m, V.attente.id, { t, marche: 0, va: 0 }, { camp: 0, plat: true }); m.fantome = 0; m.pop(); }
     for (const w of prochaines(s, run)) if (w.dans < 4) voieSol(w.lane, champ.distances[w.lane] - 120, champ.distances[w.lane] - 24, ROUGE.map((v) => v * (0.75 + 0.25 * Math.sin(t * 9))), 0.85, 1.25, 15, -20);
@@ -224,7 +243,7 @@ function creer(champ, options) {
       else if (q.k === 'corde') { const { a, b } = q, dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz); m.push().t(a.x + dx / 2, a.y + 1.3, a.z + dz / 2).ry(Math.atan2(dx, dz)).f(BOITE, 0.08, 0.08, l, rgb('#f0d08a'), 0.7).pop(); } return true;
     });
     const a0 = pris ? V.anim.get(h.uid) : null, C = viser(s, a0, dt), q = melange, pc = pris && a0 ? [a0.x, 0, a0.z] : [0, 0, 0];
-    G.rendre({ lot, vp, oeil: C.e, near: 0.5, far: 200, amb: AMB, w: iw, h: ih, ombre: { centre: [pc[0] * q, pc[2] * q], demi: lerp(24, 13, q) }, t, tension: s.hp[0] < 78 ? 0.6 : 0, brumeDist: q > 0.5 ? [24, 58] : [tactique.D + 12, tactique.D + 46] });
+    G.rendre({ lot, vp, libre: doux(q)* (paysage()?6.1:9.1), oeil: C.e, near: 0.5, far: 200, amb: AMB, w: iw, h: ih, ombre: { centre: [pc[0] * q, pc[2] * q], demi: lerp(24, 13, q) }, t, tension: s.hp[0] < 78 ? 0.6 : 0, brumeDist: q > 0.5 ? [24, 58] : [tactique.D + 12, tactique.D + 46] });
     surcouche(s, run, dt, choix, vise, pris);
     // définition adaptative : on mesure, on ne promet pas
     V.ips = lerp(V.ips, 1 / Math.max(dt, 0.004), 0.05); if (V.t > 2) { lent = V.ips < 40 ? lent + dt : 0; rapide = V.ips > 57 ? rapide + dt : 0; if (lent > 1.5 && qualite > 330) { qualite = Math.max(330, qualite * 0.8); definir(); lent = 0; V.ips = 50; } }
@@ -239,16 +258,28 @@ function creer(champ, options) {
     if (!pris || melange < 0.5) for (const i of [0, 1]) { const mx = i ? run.enemyTotemHp : 260, p = ecran(i ? 16.4 : -16.4, 6.6, 0); if (!p) continue; const f = s.hp[i] / mx; V.tt ||= [1, 1]; V.tt[i] = Math.max(f, V.tt[i] - dt * 0.35); const w = mini ? 66 : 104, x = borne(p[0], w / 2 + 6, W - w / 2 - 6), y = Math.max(V.marge.h + 8, p[1]); jauge(x, y, w, mini ? 7 : 10, f, V.tt[i], i ? '#ff5a48' : '#4fd0ff', 3); if (V.cumul[i] > 0.5) { V.cumulT = (V.cumulT || [0, 0]); V.cumulT[i] += dt; if (V.cumulT[i] > 0.3) { texte(i ? 15.6 : -15.6, 5.2, 1, '-' + Math.round(V.cumul[i]), i ? '#ffd45a' : '#ff7a6a', V.cumul[i] > 24 ? 1.7 : 1.3); V.cumul[i] = 0; V.cumulT[i] = 0; } } }
     for (const u of s.troops) { const a = V.anim.get(u.uid); if (!a || (pris && u.hero)) continue; const p = ecran(a.x, a.y + (hauteurFigurine(u.id) + 0.35) * e, a.z); if (!p) continue; const w = (u.hero ? 40 : u.id === 'brute' ? 44 : 30) * (mini ? 0.85 : 1); jauge(p[0], p[1], w, u.hero || u.id === 'brute' ? 6 : 4.5, a.pv, a.trace, u.red ? '#ff5a48' : '#56d7ff'); if (u.hero) mot('♛', p[0], p[1] - 5, g0, '#ffd45a'); if (u.wind > 0) mot('!', p[0], p[1] - 6, mini ? 18 : 24, u.wind < 0.24 ? '#fff08a' : '#ff5a48'); }
     if (!pris) {
-      const noms = champ.names, P = paysage(), touches = P ? ['↑', '→', '↓'] : null; if (choix != null || !s.active) for (let k = 0; k < 3; k++) { const d = choix != null && s.captured[k] && choix !== 4 ? champ.relays[k] : 60, p = M.pt(k, d), q = ecran(p.x, p.y + (choix != null ? 3.2 : 0.4), p.z); if (!q) continue; const on = vise === k; mot((touches && options.clavier ? touches[k] + '  ' : '') + noms[k], borne(q[0], 44, W - 44), q[1], on ? g0 + 4 : g0 + 1, on ? '#1d1420' : '#fff1cf', on ? '#ffd45a' : '#1a1426d9'); }
+      const noms = champ.names, P = paysage(), touches = P ? ['↑', '→', '↓'] : null; if (choix != null || !s.active) for (let k = 0; k < 3; k++) { const d = choix != null && s.captured[k] && choix !== 4 ? champ.behind(k) : 75, p = M.pt(k, d), q = ecran(p.x, p.y + (choix != null ? 3.2 : 0.4), p.z); if (!q) continue; const on = vise === k; mot((touches && options.clavier ? touches[k] + '  ' : '') + noms[k], borne(q[0], 44, W - 44), q[1], on ? g0 + 4 : g0 + 1, on ? '#1d1420' : '#fff1cf', on ? '#ffd45a' : '#1a1426d9'); }
       for (const w of prochaines(s, run)) { if (!s.active || w.dans > 7) continue; const p = M.pt(w.lane, champ.distances[w.lane] - 74), q = ecran(p.x, p.y + 1.2, p.z), r = mini ? 17 : 24; if (!q) continue; const f = borne(1 - w.dans / 7), vif = w.dans < 3; cx.beginPath(); cx.arc(q[0], q[1], r + (vif ? Math.sin(V.t * 10) * 1.5 : 0), 0, 7); cx.fillStyle = '#2a0f18ee'; cx.fill(); const I = V.images?.[w.type]; if (I) { cx.save(); cx.clip(); cx.imageSmoothingEnabled = false; cx.drawImage(I, q[0] - r, q[1] - r, r * 2, r * 2); cx.restore(); } cx.beginPath(); cx.arc(q[0], q[1], r, -1.571, -1.571 + 6.283 * f); cx.lineWidth = mini ? 3 : 4; cx.strokeStyle = vif ? '#ffd45a' : '#ff5a48'; cx.stroke(); mot(Math.ceil(w.dans) + ' s', q[0], q[1] + r + g0, g0, vif ? '#ffd45a' : '#ffb0a0'); }
-      if (!s.active) for (const k of [0, 2]) { const r = M.relais[k], q = ecran(r.rx, r.ry + 0.3, r.rz); if (q) mot('Relais', q[0], q[1] + g0 * 2, g0, '#ffd45a', '#1a1426c0'); }
+      for(const k of [0,1,2]){
+        const r=M.relais[k],p=s.posts?.[k],q=ecran(r.rx,r.ry+.3,r.rz);
+        if(!q)continue;
+        if(choix!=null||s.active&&(!p?.side||p.side===p.owner))continue;
+        const x=borne(q[0],39,W-39),y=Math.min(Hh-V.marge.b-28,q[1]+g0*1.65);
+        const hue=p?.side===1?'#72f6ff':p?.side===-1?'#ff9476':'#ffdb82';
+        cx.save();cx.translate(x,y);cx.fillStyle='#101529e8';cx.strokeStyle=hue;cx.lineWidth=1.2;
+        cx.beginPath();cx.roundRect(-37,-10,74,21,7);cx.fill();cx.stroke();
+        cx.beginPath();cx.moveTo(0,-17);cx.lineTo(5,-11);cx.lineTo(0,-6);cx.lineTo(-5,-11);cx.closePath();cx.fillStyle=hue;cx.fill();cx.restore();
+
+        const txt=s.active?champ.postStatus(p):['Pierres','Porte','Racines'][k];
+        mot(txt,x,y+4,mini?12:13,hue)
+      }
     }
     V.txt = V.txt.filter((q) => { q.t += dt; if (q.t > 0.85) return false; const p = ecran(q.x, q.y + q.t * 1.7, q.z); if (p) { const z = (mini ? 14 : 19) * q.g * (q.t < 0.1 ? 0.6 + q.t * 7 : 1.3 - Math.min(0.3, (q.t - 0.1) * 2)); cx.globalAlpha = Math.min(1, (0.85 - q.t) * 4); mot(q.s, p[0], p[1], z, q.c); cx.globalAlpha = 1; } return true; });
   }
 
   /** Portraits des cartes, rendus par le même moteur : ce que tu poses est ce que tu vois. */
   function portrait(id, camp = 0) {
-    const cle = id + camp; if (portraits[cle]) return portraits[cle]; const n = 176, w0 = cv.width, h0 = cv.height; cv.width = cv.height = n; lot.vider(); m.flash = m.fantome = 0; const H = hauteurFigurine(id); m.push().ry(0.55); dessinerFigurine(m, id, { t: 0.6, marche: 0.5, va: 0.25 }, { camp, socle: false }); m.pop(); const hy = H * 0.6, d = H * 1.75 + 0.75, e = [0, hy + d * 0.14, d], f = rgb(camp ? '#5a2028' : id === options.chef ? '#7a4a22' : '#24456a');
+    const cle = id + camp; if (portraits[cle]) return portraits[cle]; const n = 176, w0 = cv.width, h0 = cv.height; cv.width = cv.height = n; lot.vider(); m.flash = m.fantome = 0; const H = hauteurFigurine(id); m.push().ry(0.55); dessinerFigurine(m, id, { t: 0.6, marche: 0.5, va: 0.25 }, { camp, socle: false }); m.pop(); const hy = H * 0.72, d = H * 1.28 + 0.42, e = [0, hy + d * 0.14, d], f = rgb(camp ? '#5a2028' : id === options.chef ? '#874121' : ({gorlok:'#602844',kevin:'#422861',bramm:'#194868',fizzwick:'#135654'}[id]||'#263858'));
     G.rendre({ lot, vp: M4.mul(M4.persp(0.5, 1, 0.1, 40), M4.vue(e, [0, hy, 0])), oeil: e, near: 0.1, far: 40, amb: { sol: [0.5, 0.8, 0.7], solC: [1.3, 1.15, 0.9], brume: f, ciel: [0.66, 0.72, 0.9] }, w: n, h: n, decor: false, ombre: { centre: [0, 0], demi: 4 }, t: 0, brumeDist: [90, 99] });
     const c = document.createElement('canvas'); c.width = c.height = n; c.getContext('2d').drawImage(cv, 0, 0); cv.width = w0; cv.height = h0; return (portraits[cle] = c);
   }

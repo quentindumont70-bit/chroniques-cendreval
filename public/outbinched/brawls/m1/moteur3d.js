@@ -14,13 +14,24 @@ void main(){ vN=n; vW=p; vK=vec4(k.rgb,k.a); vO=uOmbre*vec4(p,1.); gl_Position=u
 const FS = `#version 300 es
 precision highp float; precision highp sampler2DShadow;
 in vec3 vN, vW; in vec4 vK, vO; layout(location=0) out vec4 o;
-uniform vec3 uSol, uSolC, uCielC, uBrumeC, uOeil; uniform vec2 uBrume; uniform float uT, uSolTex, uTension; uniform sampler2DShadow uCarte;
+uniform vec3 uSol, uSolC, uCielC, uBrumeC, uOeil; uniform vec2 uBrume; uniform float uT, uSolTex, uTension, uLibre; uniform sampler2DShadow uCarte; uniform sampler2D uForet,uRoche;
 float h2(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
-void main(){ vec3 N=normalize(vN); vec3 c=vK.rgb; float e=max(vK.a,0.);
+void main(){
+ // Dégager la vue derrière Ranulf, y compris au pied du Totem.
+ if(uLibre>0. && uSolTex<.5 && distance(vW,uOeil)<uLibre)discard;
+ vec3 N=normalize(vN); vec3 c=vK.rgb; float e=max(vK.a,0.);
  if(e>1.5){ float bord=c.r, f=e-2.; vec2 g=floor(vW.xz*6.)/6.; float co=sin(g.y*2.1+uT*2.6+sin(g.x*3.1+uT)*1.4)*.5+.5, n=h2(floor(vec2(g.x*2.,g.y*.7+uT*1.7)*3.));
   c=mix(vec3(.05,.33,.46),vec3(.12,.62,.66),smoothstep(.0,.9,bord)); c+=vec3(.10,.2,.2)*step(.86,n)+.05*step(.72,co);
   float ec=smoothstep(.62,.95,bord+.16*sin(uT*2.+g.x*4.+g.y*5.)); c=mix(c,vec3(.86,1.,.96),ec*.8+f*step(.35,n)*.8); e=.12+.3*f; }
- if(uSolTex>.5){ vec2 g=floor(vW.xz*5.); float r=h2(g), r2=h2(floor(vW.xz*1.25)+7.); c*=.88+.16*r+.12*r2; if(r>.965) c*=1.22; }
+ if(uSolTex>.5 && vK.a<1.5){
+ // Normales OpenGL, occlusion et rugosité regroupées pour le mobile.
+ vec2 uv=vW.xz*.25;
+ float lane=step(.5,-vK.a);
+ vec3 detail=mix(texture(uForet,uv),texture(uRoche,uv),lane).rgb;
+ float relief=mix(.8,.6,lane);
+ N=normalize(N+vec3(detail.x-.5,0.,.5-detail.y)*relief*1.45);
+ c*=.66+.39*detail.b+.08*h2(floor(vW.xz*6.));
+ }
  float nl=dot(N,uSol); vec3 q=vO.xyz/vO.w*.5+.5; float s=1.;
  if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.&&q.z<1.) s=texture(uCarte,vec3(q.xy,q.z-.0022-.0016*(1.-max(nl,0.))));
  float d=h2(gl_FragCoord.xy)*.09; float l=smoothstep(-.06,.1,nl*s-.02)*.5+smoothstep(.34,.46,nl*s+d)*.32+smoothstep(.72,.82,nl*s+d)*.18;
@@ -81,13 +92,26 @@ function creerGL(cv) {
   const vaoInst = (geo, ib) => { const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, geo); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12); gl.bindBuffer(gl.ARRAY_BUFFER, ib); for (let i = 0; i < 4; i++) { gl.enableVertexAttribArray(2 + i); gl.vertexAttribPointer(2 + i, 4, gl.FLOAT, false, 64, i * 16); gl.vertexAttribDivisor(2 + i, 1); } gl.bindVertexArray(null); return v; };
   const groupe = () => F.map((f) => { const b = gl.createBuffer(); return { b, v: vaoInst(f.b, b), n: 0, geo: f.n }; });
   const envoyer = (G, lot, mode) => G.forEach((g, i) => { const d = lot.d[i]; g.n = d.n; if (d.n) { gl.bindBuffer(gl.ARRAY_BUFFER, g.b); gl.bufferData(gl.ARRAY_BUFFER, d.a.subarray(0, d.n * 16), mode); } });
-  const TO = 1536, to = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, to); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, TO, TO); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  const ext=gl.getExtension('WEBGL_debug_renderer_info');
+  const soft=!!ext&&/swiftshader|llvmpipe/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
+  const surface=(name)=>{
+    const tex=gl.createTexture(),target=gl.TEXTURE_2D;
+    gl.bindTexture(target,tex);gl.texImage2D(target,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([128,128,216,255]));
+    const img=new Image();
+    img.onload=()=>{if(gl.isContextLost())return;
+      gl.activeTexture(gl.TEXTURE3);gl.bindTexture(target,tex);gl.texImage2D(target,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
+      gl.generateMipmap(target);gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.activeTexture(gl.TEXTURE0)
+    };
+    img.src='m1/'+name+'.webp';return tex
+  };
+  const foret=surface('foret'),roche=surface('roche');
+  const TO = soft?512:matchMedia('(pointer:coarse)').matches?1024:1536, to = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, to); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, TO, TO); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   const fo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, to, 0); gl.drawBuffers([gl.NONE]);
   let bw = 0, bh = 0, fb, tc, td; const vide = gl.createVertexArray();
   const cadre = (w, h) => { if (w === bw && h === bh) return; bw = w; bh = h; if (fb) { gl.deleteFramebuffer(fb); gl.deleteTexture(tc); gl.deleteTexture(td); } const T = (f) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, f, w, h); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); return t; }; tc = T(gl.RGBA8); td = T(gl.DEPTH_COMPONENT24); fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tc, 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, td, 0); };
   let terrain = null; const fixe = groupe(), mobile = groupe();
   return {
-    gl, perdu: () => gl.isContextLost(),
+    gl, soft, perdu: () => gl.isContextLost(),
     terrain(d) { if (terrain) gl.deleteBuffer(terrain.b); const b = gl.createBuffer(), v = terrain?.v || gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); [[0, 3, 0], [1, 3, 12], [2, 4, 24]].forEach(([i, n, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 40, o); }); gl.bindVertexArray(null); terrain = { b, v, n: d.length / 10 }; },
     decor(lot) { envoyer(fixe, lot, gl.STATIC_DRAW); },
     /** o = { lot, vp, oeil, near, far, amb, w, h, ombre:{centre, demi}, decor, tension, t } */
@@ -97,7 +121,9 @@ function creerGL(cv) {
       const dessiner = (pi, ps, reg) => { if (scene && terrain) { gl.useProgram(ps.p); reg(ps.u, 1); gl.bindVertexArray(terrain.v); gl.drawArrays(gl.TRIANGLES, 0, terrain.n); } gl.useProgram(pi.p); reg(pi.u, 0); for (const g of G) for (const x of g) if (x.n) { gl.bindVertexArray(x.v); gl.drawArraysInstanced(gl.TRIANGLES, 0, x.geo, x.n); } };
       gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.bindFramebuffer(gl.FRAMEBUFFER, fo); gl.viewport(0, 0, TO, TO); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); dessiner(P.oi, P.os, (u) => { gl.uniformMatrix4fv(u.uVP, false, LV); if (u.uT) gl.uniform1f(u.uT, o.t); }); gl.disable(gl.POLYGON_OFFSET_FILL);
       cadre(o.w, o.h); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, o.w, o.h); gl.clearColor(...A.brume, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, to);
-      dessiner(P.inst, P.sol, (u, sol) => { gl.uniformMatrix4fv(u.uVP, false, o.vp); gl.uniformMatrix4fv(u.uOmbre, false, LV); gl.uniform3fv(u.uSol, s); gl.uniform3fv(u.uSolC, A.solC); gl.uniform3fv(u.uCielC, A.ciel); gl.uniform3fv(u.uBrumeC, A.brume); gl.uniform3fv(u.uOeil, o.oeil); gl.uniform2fv(u.uBrume, o.brumeDist); gl.uniform1f(u.uT, o.t); gl.uniform1f(u.uSolTex, sol); gl.uniform1f(u.uTension, o.tension || 0); gl.uniform1i(u.uCarte, 0); });
+      gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,foret);
+      gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,roche);gl.activeTexture(gl.TEXTURE0);
+      dessiner(P.inst, P.sol, (u, sol) => { gl.uniformMatrix4fv(u.uVP, false, o.vp); gl.uniformMatrix4fv(u.uOmbre, false, LV); gl.uniform3fv(u.uSol, s); gl.uniform3fv(u.uSolC, A.solC); gl.uniform3fv(u.uCielC, A.ciel); gl.uniform3fv(u.uBrumeC, A.brume); gl.uniform3fv(u.uOeil, o.oeil); gl.uniform2fv(u.uBrume, o.brumeDist); gl.uniform1f(u.uT, o.t); gl.uniform1f(u.uSolTex, sol); gl.uniform1f(u.uTension, o.tension || 0); gl.uniform1i(u.uCarte, 0);gl.uniform1f(u.uLibre,o.libre||0);gl.uniform1i(u.uForet,2);gl.uniform1i(u.uRoche,3); });
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); gl.disable(gl.DEPTH_TEST); gl.useProgram(P.fin.p); gl.bindVertexArray(vide); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tc); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, td); const u = P.fin.u; gl.uniform1i(u.uC, 0); gl.uniform1i(u.uD, 1); gl.uniform2f(u.uPx, 1 / o.w, 1 / o.h); gl.uniform2f(u.uNF, o.near, o.far); gl.uniform1f(u.uTension, o.tension || 0); gl.uniform1f(u.uContour, 1); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null); gl.activeTexture(gl.TEXTURE0);
     },
   };

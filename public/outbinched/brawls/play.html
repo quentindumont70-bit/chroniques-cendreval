@@ -568,9 +568,35 @@ function point(k,d){
  return p.at(-1)
 }
 const gates=[[[0,143],[1,106]],[[1,279],[2,348]]];
-const relays=[236,0,208];
+// TacticalBattle, M1. Project the 93 m front onto the three existing curved routes.
+const relays=[-18,0,18].map((x,k)=>distances[k]*(x+46.5)/93);
+const postPositions=relays.map((d,k)=>point(k,d));
+const behind=k=>relays[k]-1.35*distances[k]/93;
+function postRange(u){
+ const [x,y]=point(u.k,u.pos),[a,b]=postPositions[u.k];
+ return Math.hypot((x-a)*.066,(y-b)*.083)
+}
+function advancePosts(s,dt,fx){
+ const posts=s.posts??=s.captured.map(n=>({owner:n,progress:n,side:0}));
+ for(let k=0;k<3;k++){
+ const p=posts[k],old=p.owner;let ally,enemy;
+ for(const u of s.troops)if(u.k===k&&u.hp>0&&postRange(u)<=2.25){if(u.red)enemy=u;else ally=u}
+ p.side=ally&&enemy?2:ally?1:enemy?-1:0;
+ if(!p.side)p.progress+=clamp(old-p.progress,-dt/3.84,dt/3.84);
+ else if(p.side!==2)p.progress=clamp(p.progress+p.side*dt/2.4,-1,1);
+ if(Math.abs(p.progress)<1e-8)p.progress=0;
+ p.owner=p.progress>=.999?1:p.progress<=-.999?-1:old*p.progress<=0?0:old;
+ s.captured[k]=+(p.owner===1);
+ if(old!==p.owner)fx(p.owner===1?'RELAIS +':p.owner===-1?'RELAIS −':'NEUTRE',{k,pos:relays[k],red:p.owner===-1})
+ }
+}
+function postStatus(p){
+ if(p.side===2)return 'Disputé';
+ if(p.side&&p.owner!==p.side)return (p.side===1?'Prise ':'Ennemi ')+Math.round((1+p.side*p.progress)*50)+' %';
+ return p.owner===1?'Avancé':p.owner===-1?'Perdu':'Neutre'
+}
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-const sentier={point,distances,gates,relays,names:['Crête','Chaussée','Racines']};
+const sentier={behind,postStatus,point,distances,gates,relays,names:['Crête','Chaussée','Racines']};
 const wooded=[
  [[200,459],[146,411],[70,392],[41,325],[92,267],[87,212],[38,169],[39,122]],
  [[200,459],[200,371],[166,307],[189,255],[238,210],[232,154],[193,110],[200,61]],
@@ -620,7 +646,7 @@ const maxMana=10;
 const codeRanulf={id:'sevan_leader',hp:140,atk:21,atkSpd:1.1,range:31,spd:29};
 function spawn(s,def,k,red=false,hero=false){
  const {distances,relays}=fieldFor(s);
- const u={thorns:def.thorns||0,id:def.id,k,uid:s.seq++,hero,red,hp:def.hp,max:def.hp,guardHP:def.shield||0,atk:def.atk,spd:def.spd,reach:def.range,rate:def.atkSpd,pos:red?distances[k]-18:s.escort?45:hero?14:s.captured[k]?relays[k]:22,cd:0,wind:0,stun:0,swing:0,flash:0,target:0,walk:0,venom:0,slow:0};
+ const u={thorns:def.thorns||0,id:def.id,k,uid:s.seq++,hero,red,hp:def.hp,max:def.hp,guardHP:def.shield||0,atk:def.atk,spd:def.spd,reach:def.range,rate:def.atkSpd,pos:red?distances[k]-18:s.escort?45:hero?14:s.captured[k]?(s.mission==='m1'?behind(k):relays[k]):22,cd:0,wind:0,stun:0,swing:0,flash:0,target:0,walk:0,venom:0,slow:0};
  if(hero)Object.assign(u,{stamina:100,inv:0,parry:0,feet:0,q:0,e:0,r:0,taunt:0,tether:0});
  s.troops.push(u);return u
 }
@@ -763,7 +789,7 @@ function tick(s,run,dt,input={},fx=()=>{}){
  if(s.escort&&!u.red)speed=Math.min(speed,Math.max(0,255-u.pos)/dt);
  move(u,dir*dt*speed,distances)
  }
- if(!s.escort)for(const k of [0,2]){
+ if(s.mission==='m1')advancePosts(s,dt,fx);else if(!s.escort)for(const k of [0,2]){
  const allies=s.troops.filter(u=>u.k===k&&u.hp>0&&Math.abs(u.pos-relays[k])<18);
  if(allies.length&&!allies.some(a=>a.red!==allies[0].red)){
  const n=allies[0].red?0:1;if(n!==s.captured[k]){s.captured[k]=n;fx(n?'RELAIS +':'RELAIS −',allies[0])}}
@@ -1388,7 +1414,7 @@ function scene(canvas,state){
  }
  if(gap>33){
  label(s.control?'RANULF   ·   '+Math.ceil(hero.hp)+' PV':escort?'Escorte  •  '+['Les Étoffes','Les Lanternes','La Porte du Bazar'][escort.posts]:survival?'La Veillée  •  Tiens 45 secondes':oath?'Le Serment Brisé  ·  Détruis le Totem':'Détruis le Totem rouge',w/2,gap/2+4,13);
- label(s.control?'Pare au dernier instant pour riposter':escort?'★ Plus de 75 % de vie   •   Aucune perte':oath?(s.time<55?'★ Moins de 55 s   •   Aucune perte   •   Bonus < 70 s':s.time<70?'Objectif bonus · encore '+Math.ceil(70-s.time)+' s':'Bonus expiré · termine l’assaut'):survival?'Saule            •            Guet            •            Pins':s.active?'Crête            •            Chaussée            •            Racines':'Capture les relais dorés pour avancer',w/2,h-gap/2+4,12,'#b7edff')
+ label(s.control?'Pare au dernier instant pour riposter':escort?'★ Plus de 75 % de vie   •   Aucune perte':oath?(s.time<55?'★ Moins de 55 s   •   Aucune perte   •   Bonus < 70 s':s.time<70?'Objectif bonus · encore '+Math.ceil(70-s.time)+' s':'Bonus expiré · termine l’assaut'):survival?'Saule            •            Guet            •            Pins':s.active?'Crête            •            Chaussée            •            Racines':'Tiens un relais 2,4 s pour avancer',w/2,h-gap/2+4,12,'#b7edff')
  }
  }
  g.translate(view.ox,view.oy);
@@ -1419,11 +1445,12 @@ function scene(canvas,state){
  if(!survival&&!oath)for(let i=0;i<30;i++){g.globalAlpha=.62+.28*Math.sin(i*34+t*3);g.fillStyle='#b0ffff';const a=(t*13+i*113)%410-5;g.fillRect(a,(a<102?237+a*.18:a<218?252:252-(a-218)*.204)+Math.sin(i*42)*16,4,1)}
  g.globalAlpha=1;
  if(!escort||s.control)for(const [k,d] of gates.flat()){const [a,b]=point(k,d);ellipse(a,b,6,5,'#4e3936','#ffdb72');label('◆',a,b+3,7)}
- if(!escort)for(const k of [0,2]){
+ if(!escort)for(const k of s.mission==='m1'?[0,1,2]:[0,2]){
  const [a,b]=point(k,relays[k]),cap=s.captured[k];
  ellipse(a,b,19,12,'#433029af',cap?'#8fffee':'#ffe7a3',2);
  ellipse(a,b,13,8,cap?'#0ededd91':'#211f3288',cap?'#53ffff':'#e4af50');
- label(cap?'⚑':'◇',a,b+3,15,cap?'#5bffff':'#ffe5ab')
+ label(cap?'⚑':'◇',a,b+3,15,cap?'#5bffff':'#ffe5ab');
+ if(s.mission==='m1'&&s.posts){const p=s.posts[k];ring(a,b,19,Math.abs(p.progress),p.progress<0?'#ff7959':'#50ffff');if(p.side)label(postStatus(p),a,b+27,11)}
  }
  if(!escort)for(const i of survival?[0]:[0,1]){
  const baseMax=i?run.enemyTotemHp:260,b=i?54:459;g.drawImage(temples[i],162,b-51,76,76);bar(200,b+24,s.hp[i]/baseMax,i?'#ff5653':'#56f6ff',68);
@@ -1488,7 +1515,7 @@ function scene(canvas,state){
  g.beginPath();for(let n=23;n<=d+21;n+=3)g.lineTo(...point(i,n));
  g.lineCap='round';g.lineWidth=33;g.strokeStyle=color+'57';g.stroke();
  g.setLineDash([5,8]);g.lineDashOffset=t*18;g.strokeStyle=color;g.lineWidth=2;g.stroke();g.setLineDash([]);g.lineDashOffset=0;
- const [cx,cy]=point(i,escort?45:s.captured[i]&&selection!==4?relays[i]:selection===4?14:22);
+ const [cx,cy]=point(i,escort?45:s.captured[i]&&selection!==4?(s.mission==='m1'?behind(i):relays[i]):selection===4?14:22);
  if(hot){g.globalAlpha=.74;g.drawImage(sprite(selection===4?run.leader:s.deck[selection]),cx-23,cy-46,46,46);g.globalAlpha=1}
  }
  const offset=s.troops.some(u=>u.k===i&&Math.abs(u.pos-d)<32)?(i===2?-38:38):0;
@@ -1682,7 +1709,7 @@ function start(){
  mission=p.run.mission;
  mode='fight';paused=false;sel=null;hover=-1;input.axis=0;lastSave=s.time;carry=0;hitStop=0;prev='';until=0;app.scrollTop=0;
  app.innerHTML=`<section id="fight"><div class="hud">${button('pause','Ⅱ')}<div class="hp">Alliés <small id="ours"></small><div class="meter"><i id="ally"></i></div></div><div id="clock"></div><div class="hp bad">Ennemis <small id="theirs"></small><div class="meter"><i id="enemy"></i></div></div>${button('zoom','＋')}</div>
- <div id="field"><canvas id="battle"></canvas><div class="aside"><div class="eyebrow">Mission 01</div><h3>Le Sentier des Maraudeurs</h3><p>Détruis le Totem rouge.</p><p>Garde plus de 80 % de vie<br><strong>+25 ◆</strong></p><p>Gagne en moins de 40 s<br><strong>+25 ◆</strong></p><small>Les deux relais dorés avancent le déploiement.</small></div><div class="aside right" id="tips"></div></div>
+ <div id="field"><canvas id="battle"></canvas><div class="aside"><div class="eyebrow">Mission 01</div><h3>Le Sentier des Maraudeurs</h3><p>Détruis le Totem rouge.</p><p>Garde plus de 80 % de vie<br><strong>+25 ◆</strong></p><p>Gagne en moins de 40 s<br><strong>+25 ◆</strong></p><small>Tiens un des trois relais 2,4 s pour y envoyer tes renforts.</small></div><div class="aside right" id="tips"></div></div>
  <div id="tray"><div id="manaLine"><span id="value"></span><div class="meter"><i id="mp"></i></div><span id="future"></span></div><div id="msg" role="status"></div><div class="deck"></div></div><div id="cover"></div></section>`;
  if(s.survive){
  $('.bad').innerHTML='Assauts <small id="theirs"></small><div class="meter"><i id="enemy"></i></div>';
@@ -1745,7 +1772,11 @@ function hud(){
  if(controlled&&s.troops.some(v=>v.red&&v.wind>0&&v.target===h.uid))text='⚠ Impact imminent · parade !';
  if(controlled&&h.riposte)text='Riposte prête · '+(input.mobile?'relâche la garde':'frappe avec J');
  if(!controlled&&danger&&sel===null)text=(s.escort?'Convoi menacé · ':'Totem menacé · renforce la voie ')+board.names[s.troops.find(q=>q.red&&q.pos<92).k];
- if(view.trois){M1_UI.maj(s,p.run,missions.m1,p.feats,view);if(view.attente)text='En attente de mana · '+short(view.attente.id)+' → '+board.names[view.attente.k];else if(!controlled&&sel!==null&&sel<4)text=M1_UI.info(units[s.deck[sel]],short(s.deck[sel]))}
+ if(view.trois){M1_UI.maj(s,p.run,missions.m1,p.feats,view);M1_UI.front?.(s,sel,board);if(view.attente)text='En attente de mana · '+short(view.attente.id)+' → '+board.names[view.attente.k];else if(!controlled&&sel!==null&&sel<4)text=M1_UI.info(units[s.deck[sel]],short(s.deck[sel]))}
+ if(mission==='m1'&&controlled&&postRange(h)<9&&s.posts&&!h.riposte&&!text.startsWith('⚠')){
+ const post=s.posts[h.k];
+ text=board.names[h.k]+' · '+postStatus(post)+(post.side===1&&!s.captured[h.k]?' · tiens la position':'')
+ }
  change('#msg',controlled&&text.startsWith('⚠')?text:performance.now()<until?flashText:text)
 }
 function pickFigurine(i){
@@ -1838,6 +1869,7 @@ app.addEventListener('pointerdown',e=>{
  if(e.button===2){if(s.control)ability('attack');return}
  if(k){e.preventDefault();if(k==='block')holding=e.pointerId;ability(k);return}
  if(holding!==null||s.control)return;
+ if(b?.dataset.front!=null&&sel!==null){e.preventDefault();drop(+b.dataset.front);return}
  if(b?.dataset.index!=null){e.preventDefault();pickFigurine(+b.dataset.index);if(!s.control)holding={id:e.pointerId,from:'hand'};return}
  if(e.target.id==='battle'){e.preventDefault();holding={id:e.pointerId,from:'ground',y:along(e),pan:view.pan}}
 });

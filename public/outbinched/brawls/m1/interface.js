@@ -9,6 +9,25 @@ window.M1_UI = (() => { 'use strict';
       fight.classList.add('trois'); prets = {}; const b = document.createElement('div'); b.className = 'm1buts'; fight.append(b);
       const mesure = () => { const h = fight.querySelector('.hud'), t = fight.querySelector('#tray'); if (h && t) view.marge = { h: h.offsetHeight, b: t.offsetHeight }; }; obs?.disconnect(); if (window.ResizeObserver) { obs = new ResizeObserver(mesure); obs.observe(fight.querySelector('#tray')); obs.observe(fight.querySelector('.hud')); } mesure();
     },
+    front(s,sel,board){
+      let el=document.querySelector('#lignesM1');
+      if(!el){
+        el=document.createElement('div');el.id='lignesM1';
+        document.querySelector('#tray').prepend(el)
+      }
+      el.hidden=!!s.control||!!s.end;
+      if(el.hidden)return;
+      const html=board.names.map((name,k)=>{
+        const p=s.posts?.[k]||{owner:s.captured[k],progress:s.captured[k],side:0};
+        let amis=0,ennemis=0;
+        for(const u of s.troops)if(u.k===k&&u.hp>0)u.red?ennemis++:amis++;
+        const action=sel!=null,desc=action?(sel!==4&&s.captured[k]?'Au relais':'Au départ'):s.active?board.postStatus(p):'Tenir 2,4 s';
+        const color=p.side===2?'#ffd071':p.progress<0?'#ff7856':p.progress>0?'#56e6ff':'#baa895';
+        const tag=action?'button':'div';
+        return '<'+tag+' data-front="'+k+'" style="--clr:'+color+';--prise:'+Math.round(100*Math.abs(p.progress))+'%"><b>'+name+'</b><small>'+desc+'</small><i>'+amis+' <em>'+ennemis+'</em></i></'+tag+'>'
+      }).join('');
+      if(el.dataset.last!==html){el.innerHTML=html;el.dataset.last=html}
+    },
     carte(id, i, u, view, etat) { return `<button data-index="${i}" class="unit ${i === 4 ? 'lead' : ''} ${etat.sel ? 'sel' : ''}" ${etat.mort ? 'disabled' : ''} aria-label="${etat.nom}${u ? ', ' + u.cost + ' mana, ' + ROLE[u.role] : ''}"><img draggable="false" alt="" src="${view.img(id)}"><b>${u ? u.cost : '♛'}</b><kbd>${i === 4 ? 'H' : i + 1}</kbd><span>${etat.texte || etat.nom}</span><em class="${u ? u.role : 'chef'}">${u ? ROLE[u.role] : 'Chef'}</em></button>`; },
     info: (u, nom) => nom + ' · ' + talent(u),
     maj(s, run, mission, acquis, view) {
