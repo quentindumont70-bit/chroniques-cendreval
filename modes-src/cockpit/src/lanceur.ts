@@ -13,14 +13,23 @@ export class Lanceur {
     this.fermer();
     const jeton = ++this.jeton, vivant = () => jeton === this.jeton;
     const cadre = document.createElement('div'); cadre.className = 'cadre'; this.hote.append(cadre);
-    this.stop = () => { this.monte?.demonter(); this.monte = undefined; cadre.remove(); };
+    this.stop = () => {
+      const instance = this.monte;
+      this.monte = undefined;
+      try { instance?.demonter(); }
+      finally { cadre.remove(); }
+    };
     const quitter = (r?: unknown) => { if (vivant()) a.quitter(nettoyer(r)); };
     const decouvrir = (id: unknown) => { if (vivant() && typeof id === 'string') a.decouvrir(id); };
     const e = mode.entree;
     if (!url && e?.type === 'module') {
-      const { default: m } = await e.load();
+      const charge = await e.load().catch(err => { if (vivant()) throw err; });
+      if (!charge) return;
+      const m = charge.default;
       if (!vivant()) return;
-      const monte = await m.mount(cadre, { ...contexte, quitter, decouvrir });
+      let monte: ModeMonte;
+      try { monte = await m.mount(cadre, { ...contexte, quitter, decouvrir }); }
+      catch (err) { if (vivant()) throw err; return; }
       if (!vivant()) { monte.demonter(); return; }
       this.monte = monte; a.pret(); return;
     }
@@ -28,17 +37,35 @@ export class Lanceur {
     if (!src) throw new Error('Aucune entrée pour ' + mode.id);
     const f = document.createElement('iframe'); f.title = mode.nom; f.allow = 'autoplay; fullscreen; gamepad'; f.src = src;
     const dire = (type: string, x: object = {}) => f.contentWindow?.postMessage({ type: 'outbinched:' + type, ...x }, '*');
+    const vie = new AbortController();
     let salue = false;
+    let attente: number | undefined;
     const ecoute = (ev: MessageEvent) => {
-      if (ev.source !== f.contentWindow || typeof ev.data?.type !== 'string') return;
+      if (!vivant() || ev.source !== f.contentWindow || typeof ev.data?.type !== 'string') return;
       const t = ev.data.type as string;
-      if (t === 'outbinched:pret') { salue = true; this.hote.dataset.parle = ''; dire('bienvenue', { contexte }); a.journal(mode.id + ' : protocole reconnu'); }
+      if (t === 'outbinched:pret') { salue = true; clearTimeout(attente); this.hote.dataset.parle = ''; dire('bienvenue', { contexte }); a.journal(mode.id + ' : protocole reconnu'); }
       else if (t === 'outbinched:quitter') quitter(ev.data.resultat);
       else if (t === 'outbinched:decouvrir') decouvrir(ev.data.id);
     };
-    addEventListener('message', ecoute);
-    this.monte = { pause: () => dire('pause'), reprise: () => dire('reprise'), demonter: () => removeEventListener('message', ecoute) };
-    f.addEventListener('load', () => { if (!vivant()) return; a.pret(); f.focus(); setTimeout(() => { if (vivant() && !salue) a.journal(mode.id + ' : chargé, mais ne parle pas au cockpit'); }, 3000); }, { once: true });
+    addEventListener('message', ecoute, { signal: vie.signal });
+    this.monte = {
+      pause: () => dire('pause'), reprise: () => dire('reprise'),
+      demonter: () => {
+        vie.abort();
+        clearTimeout(attente);
+        // Retirer le cadre décharge son document, y compris pour une URL externe.
+        f.remove();
+      },
+    };
+    f.addEventListener('load', () => {
+      if (!vivant()) return;
+      a.pret();
+      if (!vivant()) return;
+      f.focus();
+      if (!salue) attente = window.setTimeout(() => {
+        if (vivant() && !salue) a.journal(mode.id + ' : chargé, mais ne parle pas au cockpit');
+      }, 3000);
+    }, { once: true, signal: vie.signal });
     cadre.append(f);
   }
   pause() { this.monte?.pause?.(); }

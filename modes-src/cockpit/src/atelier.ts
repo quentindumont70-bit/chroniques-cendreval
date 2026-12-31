@@ -11,7 +11,11 @@ const ETATS = { jouable: 'jouable', attendu: 'à brancher', concept: 'idée' };
 export class Atelier {
   private journal = el('pre', { id: 'journal' }); private ips = el('span', { className: 'note' }); private message = '';
   constructor(private c: Cockpit, private hote: HTMLElement) { this.dessiner(); }
-  montrer(o: boolean) { this.hote.hidden = !o; if (o) this.dessiner(); }
+  montrer(o: boolean, dessiner = true) {
+    this.hote.hidden = !o;
+    if (!o) this.hote.replaceChildren();
+    else if (dessiner) this.dessiner();
+  }
   dessinerJournal() { this.journal.textContent = this.c.journal.join('\n') || 'Rien pour l’instant.'; }
   dessinerIps() { this.ips.textContent = this.c.ips + ' images/s'; }
   dessiner() {

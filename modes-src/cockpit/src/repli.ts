@@ -22,7 +22,7 @@ export function repli(mag: Magasin, stockage?: Storage, ouvertDev = false) {
   const el = (t: string, texte = '', dans: HTMLElement = p) => { const e = document.createElement(t); e.textContent = texte; dans.append(e); return e; };
   for (const id of ['vue', 'interface', 'atelier', 'hote']) { const e = document.getElementById(id)!; e.hidden = true; e.style.display = 'none'; }
   const vus = mag.catalogue(ouvertDev), lien = (m: Mode) => (m.etat === 'jouable' && m.entree?.type === 'iframe' ? m.entree.src : undefined), titre = el('h1'), cv = document.createElement('canvas'); titre.tabIndex = -1; titre.setAttribute('aria-label', 'Outbinched'); titre.append(cv); logo(cv);
-  el('p', 'Ce navigateur refuse la 3D (WebGL 2), alors le voyage se fait sur la carte à plat. Brawls se joue sans 3D ; les autres modes jouables la réclament. Une version récente de Chrome, Safari ou Firefox devrait suffire. Tes sauvegardes ne bougent pas.');
+  el('p', 'Carte 2D · Brawls reste accessible ici. Les autres jeux peuvent nécessiter WebGL 2. Tu peux ouvrir le Journal ou réessayer la 3D sans modifier tes sauvegardes.');
   const outils = el('p'); outils.className = 'outils'; const brawls = vus.find((m) => m.sans3D), jb = document.createElement('button'); jb.type = 'button'; jb.textContent = 'Journal';
   if (brawls) { const a = el('a', 'Jouer à ' + brawls.nom, outils) as HTMLAnchorElement; a.className = 'go'; a.href = lien(brawls)!; }
   outils.append(jb); const re = el('a', 'Réessayer la 3D', outils) as HTMLAnchorElement; re.href = 'index.html';
