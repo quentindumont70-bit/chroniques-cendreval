@@ -269,7 +269,7 @@ function ouvrir(o) {
   if (pertes > 1) return null; // la carte graphique lâche à répétition : vue 2D
   try {
     fiches({ ...o.unites, ...o.heros, ...Object.fromEntries(Object.entries(o.ennemis).map(([id, e]) => [id, { ...e, id, race: { raider: 'Orc', brute: 'Orc' }[id] || 'Mort-vivant', color: { raider: '#7a3b2c', brute: '#5e2c2a' }[id] || '#5a5068' }])) });
-    if (!R || R.perdu) { R = creer(o.champ, o); if (!R) return null; for (const id of ['raider', 'brute']) R.images[id] = R.portrait(id, 1); }
+    if (!R || R.perdu) { R = creer(o.champ, o); if (!R) return null; for (const id of ['raider', 'brute', 'archer']) R.images[id] = R.portrait(id, 1); }
     R.neuf(); o.toile.replaceWith(R.cv); R.cv.after(R.sur); return R;
   } catch (e) { console.warn('Vue 3D indisponible, vue 2D conservée.', e); R = null; return null; }
 }
