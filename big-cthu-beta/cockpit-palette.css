@@ -1,0 +1,122 @@
+/* Each preview shares its photograph and tokens with the corresponding page. */
+html[data-cthu-theme=premium] body[data-cthu-palette], [data-palette=premium] {
+  --photo:url('./skin-poste-v1.webp'); --crop:58% 44%;
+  --sea:#0d243c; --glass:#173d5c; --trim:#98d9ff; --rim:#739bb9;
+}
+body[data-cthu-skin-live] [data-palette=premium],
+html[data-cthu-theme=premium] body[data-cthu-skin-live] {
+  --photo:url("https://images.unsplash.com/photo-1649401691853-6ecfa00f044e?auto=format&fit=crop&w=2100&q=85"),url('./skin-poste-v1.webp');
+}
+html[data-cthu-theme=organic] body[data-cthu-palette], [data-palette=organic] {
+  --photo:url('./skin-abyss-v1.webp'); --crop:64% 42%;
+  --sea:#071e22; --glass:#103637; --trim:#f3ce88; --rim:#b09564;
+}
+html[data-cthu-theme=medical] body[data-cthu-palette], [data-palette=medical] {
+  --photo:url('./skin-poste-v1.webp'); --crop:51% 47%;
+  --sea:#101e3a; --glass:#173960; --trim:#7ef4ea; --rim:#6ba5ba;
+}
+html[data-cthu-theme=garden] body[data-cthu-palette], [data-palette=garden] {
+  --photo:url('./skin-jardin-v1.webp'); --crop:41% 50%;
+  --sea:#14291f; --glass:#294832; --trim:#deefa8; --rim:#91ae78;
+}
+html[data-cthu-theme=tidecrypt] body[data-cthu-palette], [data-palette=tidecrypt] {
+  --photo:url('./skin-tidecrypt-horizon-v2.webp'); --crop:58% 40%;
+  --sea:#061f2b; --glass:#0b414a; --trim:#74f1d9; --rim:#58aaac;
+}
+html[data-cthu-theme] body[data-cthu-palette]:not([data-profile=steph]) {
+  --cthu-accent:var(--trim); --cthu-line:var(--rim); --cthu-deep:var(--sea);
+  --cthu-sub:#dae7ea; --cthu-surface:var(--glass);
+  --cthu-hero:linear-gradient(115deg,var(--glass),var(--sea));
+  --cthu-glow:color-mix(in srgb,var(--trim) 20%,transparent);
+  isolation:isolate; background:var(--sea)!important;
+}
+html[data-cthu-theme] body[data-cthu-palette]:not([data-profile=steph]) .page {background:transparent!important}
+html[data-cthu-theme] body[data-cthu-palette]:not([data-profile=steph]) .page::before,
+html[data-cthu-theme] body[data-cthu-palette]:not([data-profile=steph]) .page::after {display:none!important}
+html[data-cthu-theme] body[data-cthu-palette]:not([data-profile=steph])::before {
+  content:""; display:block!important; position:fixed; inset:0; height:100vh; height:100lvh;
+  z-index:-1; pointer-events:none; background-image:var(--photo)!important;
+  background-size:cover!important; background-position:var(--crop)!important;
+  background-repeat:no-repeat; filter:none!important; opacity:.64!important;
+  transform:none!important; animation:none!important; transition:none!important;
+}
+html[data-cthu-theme] body[data-cthu-palette]:not([data-profile=steph]):not([data-cthu-skin-live])::before {opacity:.31!important}
+html[data-cthu-theme] body[data-cthu-palette]:not([data-profile=steph]) :is(
+  .topinner,#compactDay,#routineHost,#priorities,#daySettings,#cockpitDecor,.cthu-shared-nav,
+  main>.panel,main>.disco-context,main>.notice,main>.metric,main>.sp-entry) {
+  background:var(--sea)!important;
+  background:color-mix(in srgb,var(--sea) 89%,transparent)!important;
+  border-color:var(--rim)!important; color:#f6faf8;
+}
+html body[data-cthu-palette]:not([data-profile=steph]) :is(#dailyWeather,#compactDay .compact-stat,.routine-sub,.routine-rule,.daily-scope-notice) {
+  background:var(--glass)!important; border-color:var(--rim)!important; color:#f6faf8!important;
+}
+html body[data-cthu-palette]:not([data-profile=steph]) :is(#compactDay .compact-kicker,#compactDay .compact-label,#compactDay time,.routine-head,.cthu-shared-nav a:not([aria-current])) {
+  color:var(--trim)!important; border-color:var(--rim)!important;
+}
+html body[data-cthu-palette]:not([data-profile=steph]) .cthu-shared-nav a[aria-current] {
+  background:var(--trim)!important; color:var(--sea)!important;
+}
+html body[data-cthu-palette]:not([data-profile=steph]) #compactDay .compact-day-head {
+  min-height:94px; align-items:end; margin:-9px -9px 10px; padding:14px 10px;
+  background:linear-gradient(90deg,var(--sea),transparent 90%);
+  background-size:cover; background-position:var(--crop); border-radius:12px;
+}
+html body[data-cthu-palette]:not([data-profile=steph]) #compactDayTitle {font:600 clamp(21px,4vw,32px)/1.08 Georgia,serif;color:#fff}
+html body[data-cthu-palette]:not([data-profile=steph]) .cthu-theme-wrap:has(#cthuThemeToggle) {display:block!important}
+.palette-holder {display:flex;justify-content:flex-end;margin-bottom:8px}
+html body[data-cthu-palette]:not([data-profile=steph]) #cthuThemeToggle,html #paletteGallery button {
+  box-sizing:border-box; min-height:44px; min-width:44px; margin:0; padding:8px 12px;
+  font:650 14px/1.2 system-ui; background:var(--sea); color:var(--trim);
+  border:1px solid var(--rim); border-radius:13px; cursor:pointer; box-shadow:none;
+}
+html body[data-cthu-palette] #cthuThemeStatus:empty {display:none}
+html #paletteGallery {
+  box-sizing:border-box; width:min(390px,94vw); max-height:94vh; max-height:94dvh;
+  overflow:auto; padding:14px; border-radius:22px; background:var(--sea); color:white;
+  border:1px solid var(--rim); margin:auto; box-shadow:0 24px 80px #0009;
+}
+#paletteGallery::backdrop {background:#020a10bf}
+#paletteGallery #paletteTitle {font:600 21px/1.2 Georgia,serif; color:var(--trim); margin:0 0 12px}
+#paletteGallery .palette-photo {
+  display:flex; align-items:end; padding:12px; height:clamp(72px,18vh,155px);
+  border-radius:14px; background-image:linear-gradient(transparent 25%,#010a10ed),var(--photo);
+  background-position:var(--crop);background-size:cover;font:18px Georgia,serif;
+}
+.palette-list {display:grid;gap:6px;margin:12px 0}
+html #paletteGallery .palette-list button {
+  display:flex; align-items:center; gap:9px; text-align:left; padding:5px 8px; color:white;
+}
+.palette-list button::before {content:""; flex:none;width:42px;height:32px;border-radius:8px;background:var(--photo) var(--crop)/cover}
+html #paletteGallery button[aria-pressed=true] {background:var(--glass);border-color:var(--trim)}
+.palette-list button[aria-pressed=true]::after {content:"✓";margin-left:auto;color:var(--trim)}
+.palette-actions {display:flex;gap:8px}
+.palette-actions button {flex:1}
+html #paletteGallery .palette-actions button:last-child {background:var(--trim);color:var(--sea)}
+html #paletteGallery button:focus-visible,html body #cthuThemeToggle:focus-visible {outline:2px solid white!important;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){
+  #paletteGallery *,#cthuThemeToggle {transition:none!important;animation:none!important}
+}
+html body[data-cthu-palette]:not([data-profile=steph]) #cockpitLocalDock.cthu-shared-nav {background:var(--sea)!important}
+html body[data-cthu-palette]:not([data-profile=steph]) #compactDay :is(.compact-nav a,.compact-waste,#dailyWeather button) {
+  background:var(--glass)!important;border-color:var(--rim)!important; color:white!important; min-height:44px;
+}
+/* The header is a window onto the same fixed image, with no second scrolling crop. */
+html[data-cthu-theme] body[data-cthu-palette]:not([data-profile=steph]) #compactDay.panel {
+  -webkit-backdrop-filter:none!important; backdrop-filter:none!important;
+  background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--sea) 95%,transparent) 100px)!important;
+}
+html body[data-cthu-palette]:not([data-profile=steph]) #compactDay time {
+  padding:4px 6px; border-radius:6px; background:var(--sea);
+}
+html body[data-cthu-palette]:not([data-profile=steph]) #cthuModuleNav.cthu-shared-nav {background:var(--sea)!important}
+body[data-cthu-palette=module] main {--gold:var(--trim);--line:var(--rim);--muted:#dbe5e7}
+body[data-cthu-palette=module] main>:is(.hero,.sp-hero,.nav,.quicklinks),
+body[data-cthu-palette=module] main>section>.panel {
+  background-color:var(--sea); border-color:var(--rim);
+}
+body[data-cthu-palette=module] main>.hero {
+  background:linear-gradient(120deg,var(--glass),var(--sea));
+}
+body[data-cthu-palette=module] main>.quicklinks {padding:8px;border-radius:12px}
+body[data-cthu-palette=module] main>.quicklinks a {color:var(--trim)}

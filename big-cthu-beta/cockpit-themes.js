@@ -29,11 +29,86 @@ function apply(name,persist){
  });
  return true;
 }
+// Preview stays inside the dialog. Only confirmation touches the live skin or storage.
+function setupGallery(toggle,menu){
+ if(!toggle){
+  const host=document.querySelector('main');
+  if(!host)return;
+  const holder=document.createElement('div');
+  holder.className='palette-holder';
+  toggle=document.createElement('button');
+  toggle.type='button';
+  toggle.id='cthuThemeToggle';
+  holder.append(toggle);
+  host.prepend(holder);
+ }
+ const gallery=document.createElement('dialog');
+ gallery.id='paletteGallery';
+ gallery.setAttribute('aria-labelledby','paletteTitle');
+ gallery.innerHTML=`
+  <h2 id="paletteTitle">Ambiance du cockpit</h2>
+  <div class="palette-photo"><strong aria-live="polite"></strong></div>
+  <div class="palette-list" role="group" aria-label="Prévisualiser un fond"></div>
+  <div class="palette-actions"><button type="button">Annuler</button><button type="button">Appliquer</button></div>`;
+ const list=gallery.querySelector('.palette-list');
+ const [cancel,confirm]=gallery.querySelectorAll('button');
+ const status=document.createElement('span');
+ status.id='cthuThemeStatus';
+ status.setAttribute('role','status');
+ menu?.remove();
+ toggle.after(status);
+ document.body.append(gallery);
+ toggle.textContent='Apparence';
+ toggle.setAttribute('aria-haspopup','dialog');
+ toggle.setAttribute('aria-controls',gallery.id);
+ toggle.setAttribute('aria-expanded','false');
+ function preview(name){
+  gallery.dataset.palette=name;
+  gallery.querySelector('strong').textContent=themes[name];
+  for(const item of list.children)item.setAttribute('aria-pressed',String(item.dataset.palette===name));
+ }
+ for(const [name,title] of Object.entries(themes)){
+  const item=document.createElement('button');
+  item.type='button';
+  item.dataset.palette=name;
+  item.textContent=title;
+  item.addEventListener('click',()=>preview(name));
+  list.append(item);
+ }
+ toggle.addEventListener('click',()=>{
+  preview(root.dataset.cthuTheme);
+  toggle.setAttribute('aria-expanded','true');
+  gallery.showModal();
+  list.querySelector('[aria-pressed=true]').focus();
+ });
+ cancel.addEventListener('click',()=>gallery.close());
+ confirm.addEventListener('click',()=>{
+  status.textContent='';
+  apply(gallery.dataset.palette,true);
+  gallery.close();
+ });
+ gallery.addEventListener('close',()=>{
+  toggle.setAttribute('aria-expanded','false');
+  toggle.focus();
+ });
+ window.addEventListener('pageshow',event=>{
+  if(event.persisted)apply(stored(),false);
+ });
+ apply(stored(),false);
+}
+
 function setup(){
+ if(document.body && !document.body.dataset.cthuPalette && document.querySelector('link[href="./cockpit-palette.css"]')){
+  document.body.dataset.cthuPalette='module';
+ }
  let toggle=document.getElementById('cthuThemeToggle');
  let menu=document.getElementById('cthuThemeMenu');
+ if(document.body?.dataset.cthuPalette && document.body.dataset.profile!=='steph' && typeof HTMLDialogElement!=='undefined' && HTMLDialogElement.prototype.showModal){
+  setupGallery(toggle,menu);
+  return;
+ }
  // En dehors du cockpit, monter un sélecteur local seulement dans les pages explicitement opt-in.
- if((!toggle||!menu)&&document.body&&document.body.dataset.cthuThemeTentacle==='yes'){
+ if((!toggle||!menu)&&document.body&&(document.body.dataset.cthuThemeTentacle==='yes'||document.body.dataset.cthuPalette)){
   const host=document.querySelector('header')||document.querySelector('main');
   if(host){
    const holder=document.createElement('div');
@@ -45,6 +120,7 @@ function setup(){
     '<button type="button" class="cthu-theme-choice" data-cthu-choice="organic" data-theme="organic" aria-pressed="false"><span class="cthu-theme-swatch" aria-hidden="true"></span><span><strong>Les Abysses</strong><small>Violet · cuivre</small></span></button>'+
     '<button type="button" class="cthu-theme-choice" data-cthu-choice="medical" data-theme="medical" aria-pressed="false"><span class="cthu-theme-swatch" aria-hidden="true"></span><span><strong>Poste 07</strong><small>Cyan · précision</small></span></button>'+
     '<button type="button" class="cthu-theme-choice" data-cthu-choice="garden" data-theme="garden" aria-pressed="false"><span class="cthu-theme-swatch" aria-hidden="true"></span><span><strong>Le Jardin</strong><small>Verts doux</small></span></button>'+
+    '<button type="button" class="cthu-theme-choice" data-cthu-choice="tidecrypt" data-theme="tidecrypt" aria-pressed="false"><span class="cthu-theme-swatch" aria-hidden="true"></span><span><strong>La Crypte des marées</strong><small>Port englouti</small></span></button>'+
     '<span id="cthuThemeStatus" role="status">Préférence locale à cet appareil.</span></div>';
    if(host.tagName==='MAIN')host.prepend(holder);
    else host.append(holder);

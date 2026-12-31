@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<title>Outbinched, cockpit des modes</title>
+<meta name="claude:search" content="Cockpit de sélection des modes du jeu Outbinched, en pixel art 3D. Depuis une cabine de plongée en cuivre, on choisit un monde miniature enfermé dans un globe, pendu à une chaîne ou tenu par un tentacule, puis on y plonge. Un panneau Atelier sert au développement.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>/*STYLE*/</style>
+<link rel="stylesheet" href="./cockpit-options.css">
+</head>
+<body>
+<canvas id="vue" aria-hidden="true"></canvas>
+<div id="interface">
+  <header>
+    <canvas tabindex="0" id="logo" title="Accueil" width="107" height="13" role="img" aria-label="Outbinched"></canvas>
+    <div class="outils">
+      <button type="button" id="son" aria-pressed="false">Son coupé</button>
+      <label class="volume-cabine" for="volume-cabine"><span>Volume</span><input id="volume-cabine" type="range" min="0" max="100" step="1" value="70" aria-label="Volume de la cabine"><output id="volume-cabine-valeur" for="volume-cabine">70%</output></label>
+      <button type="button" id="ouvrir-atelier" aria-expanded="false" aria-controls="atelier">Atelier</button>
+    </div>
+  </header>
+  <section id="titre" hidden>
+    <canvas id="enseigne" role="img" aria-label="Outbinched"></canvas>
+    <p id="devise"></p>
+    <button type="button" id="entrer"></button>
+    <button id="t-modes" aria-haspopup="dialog">Tous les modes</button><div><button type="button" id="t-carte">Carte</button><button type="button" id="t-cabine">Cabine</button><button type="button" id="t-journal">Journal</button></div>
+  </section>
+  <div id="lieux" role="group" aria-label="Mondes sur la carte"></div>
+  <section id="fiche" aria-live="polite">
+    <div class="repere"><p id="statut"></p><span id="position"></span></div><p id="genre"></p>
+    <h1 id="nom"></h1>
+    <p id="accroche"></p>
+    <div id="options"></div>
+    <p id="souvenir"></p>
+    <div id="actions-globe"><button type="button" id="plonger">Jouer</button><button type="button" id="examiner">Examiner</button></div>
+  </section>
+  <nav id="reglette" aria-label="Modes">
+    <button type="button" id="avant" aria-label="Mode précédent"></button>
+    <div id="pastilles" role="group" aria-label="Choisir un globe"></div>
+    <button type="button" id="apres" aria-label="Mode suivant"></button>
+  </nav>
+  <nav id="voyage" aria-label="Voyage"><button id="accueil" aria-label="Accueil">⌂</button><button id="v-modes" aria-haspopup="dialog">Modes</button><button type="button" id="v-carte">Carte</button><button type="button" id="v-cabine">Cabine</button><button type="button" id="v-journal">Journal</button></nav>
+  <section id="approche" hidden>
+    <p id="approche-texte"></p>
+    <div class="rotation">
+      <button id="tour-g" aria-label="Tourner à gauche">◀</button>
+      <button id="reculer">Retour</button>
+      <button id="tour-d" aria-label="Tourner à droite">▶</button>
+    </div>
+  </section>
+  <p id="annonce" role="status"></p>
+</div>
+<aside id="atelier" aria-label="Atelier" hidden></aside>
+<dialog id="echec-mode" aria-labelledby="echec-titre" aria-describedby="echec-detail">
+  <h2 id="echec-titre"></h2>
+  <p id="echec-detail">Le chargement a échoué. Ta sélection est conservée.</p>
+  <div><button type="button" id="reessayer" autofocus>Réessayer</button><button type="button" id="revenir">Retour</button></div>
+</dialog>
+<div id="hote" hidden><button type="button" id="remonter">← Cockpit</button></div>
+<p id="panne" hidden></p>
+<aside id="reprise-3d" role="status" hidden>Rendu 3D interrompu. Reprise automatique si le navigateur le permet.
+  <a href="?rendu=2d">Ouvrir la carte 2D</a>
+</aside>
+<script src="./cockpit-options.js"></script>
+<script>/*SCRIPT*/</script>
+</body>
+</html>

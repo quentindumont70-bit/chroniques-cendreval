@@ -1,0 +1,98 @@
+/* Sentier en relief : habillage du combat M1 seulement (#fight.trois). M2 à M4 gardent leur mise en page. */
+#fight.trois{--net:'Alegreya Sans',system-ui,sans-serif;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;background:#1b3a3c}
+#fight.trois #field{position:absolute;inset:0;box-shadow:none}
+#fight.trois #battle{image-rendering:auto;touch-action:none}
+#fight.trois .surcouche{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:auto}
+#fight.trois #field:after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,transparent 58%,#0b142699),linear-gradient(#0b1426b3,transparent 13% 74%,#0b1426e6)}
+#fight.trois .aside{display:none}
+#fight.trois .hud{grid-row:1;background:none;border:0;box-shadow:none;pointer-events:none;gap:14px;padding:calc(8px + env(safe-area-inset-top)) 12px 4px;text-shadow:0 2px 0 #0b1020,0 0 6px #0b1020}
+#fight.trois .hud button{pointer-events:auto;min-width:46px}
+#fight.trois .hud .hp{width:min(29vw,270px);font-size:16px}
+#fight.trois .hud .meter{height:13px;border:2px solid #0e1328;border-radius:3px;box-shadow:0 0 0 1px #d8a55a}
+#fight.trois #clock{font-size:25px;line-height:1;min-width:62px}
+#fight.trois #tray{grid-row:3;justify-self:center;width:min(690px,100%);background:none;box-shadow:none;border:0;padding:0 8px calc(10px + env(safe-area-inset-bottom));pointer-events:none}
+#fight.trois #tray button{pointer-events:auto}
+#fight.trois #msg{width:max-content;max-width:100%;min-height:26px;padding:1px 14px;margin:0 auto 5px;background:#0d1428cc;border-radius:3px;font-size:16px}
+#fight.trois #manaLine{max-width:none;min-height:20px;margin-bottom:5px;text-shadow:0 2px 0 #0b1020}
+#fight.trois #manaLine .meter{height:14px;border:2px solid #0e1328;border-radius:3px;box-shadow:0 0 0 1px #d8a55a}
+#fight.trois .deck{max-width:none;gap:8px;align-items:flex-end}
+#fight.trois .deck .unit{--plein:1;overflow:visible;border:2px solid #d8a55a;border-radius:6px;background:#14233f;box-shadow:0 4px 0 #2b1620,0 8px 18px #04081799;touch-action:none}
+#fight.trois .deck .unit img{width:100%;height:min(12.5svh,104px);object-fit:cover;object-position:50% 30%;image-rendering:auto;border-radius:4px 4px 0 0;filter:none}
+#fight.trois .deck .unit:before{content:'';position:absolute;inset:0;border-radius:4px;background:#0a0f22b8;transform-origin:top;transform:scaleY(calc(1 - var(--plein)));pointer-events:none;z-index:1}
+#fight.trois .deck .unit.dim{border-color:#5d6a90}
+#fight.trois .deck .unit.pret{animation:m1pret .35s ease-out}
+#fight.trois .deck .unit.sel{border-color:#fff3b8;transform:translateY(-4px) scale(1.015);box-shadow:0 0 0 2px #ffb63d,0 0 24px #ffb63dcc}
+#fight.trois .deck .unit.attend{border-color:#ffb63d;animation:m1attend .8s infinite alternate}
+#fight.trois .deck .unit b{left:-7px;top:-8px;min-width:30px;height:30px;line-height:26px;padding:0;font-size:18px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#f0a5ff,#7a38d0 62%,#43208a);border:2px solid #f5d9ff;z-index:3;box-shadow:0 2px 0 #1d0f38}
+#fight.trois .deck .unit.lead b{background:radial-gradient(circle at 35% 28%,#ffe7a0,#d2802c 65%,#7a3b1c);border-color:#fff0c0}
+#fight.trois .deck .unit kbd{position:absolute;right:4px;top:4px;z-index:2;font:800 14px/1 var(--net);color:#ffe9bd;background:#0d1428cc;padding:3px 6px;border-radius:3px}
+#fight.trois .deck .unit span{position:relative;z-index:2;font-size:15px;padding:4px 2px 1px;border:0;background:#0d1428}
+#fight.trois .deck .unit em{position:relative;z-index:2;display:block;font:normal 800 14px/1.1 var(--net);padding:0 2px 5px;background:#0d1428;color:#9fc4dc;border-radius:0 0 4px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fight.trois .deck .unit em.tank{color:#8fc7ff}#fight.trois .deck .unit em.healer{color:#8dffa0}#fight.trois .deck .unit em.dps_physical{color:#ffb27a}#fight.trois .deck .unit em.dps_magical{color:#d5a6ff}#fight.trois .deck .unit em.support,#fight.trois .deck .unit em.chef{color:#ffe08a}
+#fight.trois .skill{background:#14233fe6;border:2px solid #d8a55a;min-height:66px}
+#fight.trois .skill:disabled{opacity:.5}
+.m1buts{position:absolute;z-index:2;left:14px;top:calc(76px + env(safe-area-inset-top));display:grid;gap:5px;pointer-events:none;font:800 17px/1.1 var(--net);text-shadow:0 2px 0 #0b1020}
+.m1buts div{background:#0d1428c4;padding:5px 11px 5px 8px;border-left:3px solid #ffd45a;border-radius:2px;color:#fff1cf}
+.m1buts div.rate{border-color:#6f7894;color:#98a3bd;text-decoration:line-through}
+.m1buts i{font-style:normal;color:#ffd45a}.m1buts .rate i{color:#6f7894}
+.m1etoiles{display:flex;justify-content:center;gap:12px}.m1etoiles div{flex:1;font-size:14px;color:#8b96b4;line-height:1.2}
+.m1etoiles b{display:block;font-size:46px;line-height:1;color:#3a4566}.m1etoiles .oui{color:#fff1cf}.m1etoiles .oui b{color:#ffd45a;text-shadow:0 0 18px #ff9c3a,0 3px 0 #7a3b1c;animation:m1etoile .5s backwards cubic-bezier(.2,1.8,.5,1)}
+.m1etoiles div:nth-child(2) b{animation-delay:.18s!important}.m1etoiles div:nth-child(3) b{animation-delay:.36s!important}
+#fight.trois .m1suite{color:#ffd99a;font-size:17px;margin:0}
+@keyframes m1etoile{from{transform:scale(0) rotate(-90deg)}}
+@keyframes m1attend{to{box-shadow:0 0 0 3px #ffb63d,0 0 18px #ffb63d}}
+@keyframes m1pret{40%{transform:translateY(-8px);box-shadow:0 0 20px #fff}}
+@media(max-width:760px){#fight.trois .hud{gap:8px;padding-left:8px;padding-right:8px}#fight.trois .hud .hp{font-size:14px;width:31vw}#fight.trois #clock{font-size:20px;min-width:46px}#fight.trois .deck{gap:6px}#fight.trois .deck .unit img{height:min(10svh,78px)}#fight.trois .deck .unit span{font-size:13px}#fight.trois .deck .unit em{font-size:12px}#fight.trois .deck .unit b{left:-4px;min-width:26px;height:26px;line-height:22px;font-size:16px}#fight.trois #msg{font-size:14px}.m1buts{left:8px;top:calc(66px + env(safe-area-inset-top));font-size:12px;gap:3px}.m1buts div{padding:3px 7px}}
+@media(pointer:coarse){#fight.trois .deck .unit kbd{display:none}}
+@media(max-height:500px){#fight.trois .hud .hp{font-size:13px;line-height:1.05}#fight.trois .hud button{min-height:44px;padding:4px 10px}#fight.trois .hud{padding-top:3px}#fight.trois #clock{font-size:19px}.m1buts{top:56px;font-size:12px;gap:3px}.m1buts div{padding:3px 7px}#fight.trois #tray{padding-bottom:calc(5px + env(safe-area-inset-bottom));width:min(560px,100%)}#fight.trois .deck .unit img{height:46px;object-position:50% 22%}#fight.trois .deck .unit em{display:none}#fight.trois .deck .unit span{font-size:12px;padding:2px}#fight.trois #msg{position:fixed;left:50%;transform:translateX(-50%);top:54px;font-size:13px;min-height:20px;margin:0}#fight.trois #manaLine{min-height:14px;margin-bottom:7px;font-size:12px}#fight.trois #manaLine .meter{height:9px}#fight.trois .deck .unit.sel{transform:translateY(-6px)}#fight.trois .skill{min-height:48px}}
+@media(prefers-reduced-motion:reduce){#fight.trois *{animation:none!important}}
+/* Chiffres et noms en Alegreya Sans : la police pixel confond 2 et 8, 5 et S à ces tailles. */
+#fight.trois .hp,#fight.trois .hp small,#fight.trois #clock,#fight.trois #manaLine,#fight.trois .deck .unit b,#fight.trois .deck .unit span,#fight.trois .skill,#fight.trois .m1etoiles div{font-family:var(--net);font-weight:800}
+#fight.trois{font-variant-numeric:lining-nums}
+#fight.trois .hp small{font-size:1.15em}
+.m1buts[hidden]{display:none}
+#fight.trois .hud,#fight.trois #tray,.m1buts{transition:opacity .35s}#fight.trois.fini .hud,#fight.trois.fini #tray,.fini .m1buts{opacity:0;pointer-events:none!important}
+
+#lignesM1:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-width:534px;margin:0 auto 4px}
+#fight.trois #lignesM1>*{position:relative;text-align:left;font:700 14px/1.1 var(--net);color:#fff3cf;background:linear-gradient(120deg,#16243afa,#060e21e8);border-radius:9px;border:1px solid #c0985c;box-shadow:0 2px 4px #07101e88;min-height:44px;min-width:0;padding:5px 7px;overflow:hidden}
+#fight.trois #lignesM1>button{border-color:#99fcff;background:linear-gradient(#1c5965,#102747);cursor:pointer}
+#lignesM1>*:after{content:"";position:absolute;bottom:0;left:0;height:3px;width:var(--prise);background:var(--clr)}
+#lignesM1 small{display:block;color:var(--clr);font:700 12px/1.2 var(--net)}
+#lignesM1 i{position:absolute;right:6px;top:5px;color:#74ebff;font:800 13px/1 var(--net)}
+#lignesM1 em{font-style:normal;color:#ff947c}
+#fight.trois .deck .unit{border-radius:10px}
+#fight.trois .deck .unit img{filter:drop-shadow(0 3px 2px #080c1b85)}
+#fight.trois .deck .unit.dim img{filter:saturate(.42) brightness(.68)}
+/* Keep lane targets mounted at short heights. ResizeObserver also uses the
+   tray for camera framing, so selecting a unit must not change its height. */
+#fight.trois #lignesM1 button:focus-visible{outline:3px solid white;outline-offset:1px}
+@media(max-height:580px) and (orientation:portrait){
+  #fight.trois .deck .unit img{height:40px}
+  #fight.trois #tray{padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+}
+@media(max-height:500px) and (min-width:520px){
+  #fight.trois #tray:has(#lignesM1:not([hidden])){
+    display:grid;grid-template-columns:minmax(0,1fr) 38%;column-gap:10px;
+    width:min(760px,100% - env(safe-area-inset-left) - env(safe-area-inset-right))
+  }
+  #fight.trois #manaLine{grid-column:1/-1;grid-row:1;width:100%}
+  #fight.trois .deck{grid-column:1;grid-row:2;width:100%;min-width:0}
+  #fight.trois #lignesM1:not([hidden]){grid-column:2;grid-row:2;margin:0;align-self:stretch}
+  #fight.trois #lignesM1>*{padding:5px 1px;text-align:center;font-size:13px}
+  #lignesM1 i{position:static;display:block;margin-top:3px}
+  #lignesM1 small{font-size:11px}
+}
+@media(max-width:365px){#lignesM1 i{display:none}#fight.trois #lignesM1>*{font-size:13px}}
+
+#fight.trois #msg{margin-bottom:10px}
+#fight.trois .deck .unit img{border-radius:9px 9px 0 0}
+#fight.trois .deck .unit b{top:-4px}
+#fight.trois #lignesM1>button:active{background:#256879}
+
+/* Actual spend and missing mana, scoped to the tactical hand. */
+#fight.trois #manaLine .m1cost{position:relative}
+#fight.trois #manaLine .m1cost::before,
+#fight.trois #manaLine .m1cost::after{content:"";position:absolute;pointer-events:none;inset:0 auto 0 0;z-index:3;width:var(--price);box-sizing:border-box}
+#fight.trois #manaLine .m1cost::before{border-right:2px solid #fff3ad;background:repeating-linear-gradient(120deg,transparent 0 4px,#fff5c653 4px 7px)}
+#fight.trois #manaLine .m1cost.m1short::after{left:var(--mana);width:calc(var(--price) - var(--mana));background:#f39744c4}
+#fight.trois .deck .unit.sel em,#fight.trois .deck .unit.attend em{color:#fff4b9}
