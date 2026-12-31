@@ -365,7 +365,8 @@ function contratsVerses(p,d){
  if(!d||d.abandon||!Array.isArray(d.quests)||!d.quests.length||typeof d.day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(d.day))return '';
  // La partie peut dater d’hier. Ne jamais déduire les gains du solde actuel.
  const payes=contrats(p,d.day).filter(q=>d.quests.includes(q.id));
- if(!payes.length||payes.reduce((s,q)=>s+q.reward,0)!==d.gold)return '';
+ if(new Set(d.quests).size!==d.quests.length||payes.length!==d.quests.length)return '';
+ if(payes.reduce((s,q)=>s+q.reward,0)!==d.gold)return '';
  return `<div class="versements"><h3>Contrats inclus dans le gain d’or</h3>
  ${payes.map(q=>`<p class="ligne"><span>${ech(q.label)}</span><b class="or">+${nb(q.reward)} or</b></p>`).join('')}</div>`;
 }

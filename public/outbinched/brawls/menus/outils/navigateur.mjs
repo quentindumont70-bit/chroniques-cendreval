@@ -155,4 +155,16 @@ for(const v of [formats.telephone,formats.pc])await parcours('Bilan → collecti
  await p.waitForSelector(fiche+' [data-personnage=kevin]');
  assert.equal(await p.evaluate(()=>ecrits),0);assert.equal(await p.evaluate(k=>localStorage.getItem(k),K),brut);
 });
+for(const v of [formats.telephone,formats.pc])await parcours('Bilan · reçus incomplets ou incohérents · '+v.viewport.width,async()=>{
+ const h=JSON.parse(plein),day='2026-12-01',q=contrats(h.p,day)[0];
+ for(const [quests,gold] of [[[q.id,'unknown'],q.reward],[[q.id,q.id],q.reward],[[q.id],q.reward+1]]){
+  Object.assign(h.p.latest,{day,quests,gold,mission:'m1'});
+  const brut=JSON.stringify(h),p=await ouvrir(v,brut);
+  await aller(p,'butin');await aller(p,'collection');await aller(p,'butin');
+  assert.ok(await p.isVisible('.gain-unite'));
+  assert.equal(await p.locator('.versements').count(),0,JSON.stringify({quests,gold}));
+  assert.equal(await p.evaluate(()=>ecrits),0);assert.equal(await p.evaluate(k=>localStorage.getItem(k),K),brut);
+  await p.context().close();
+ }
+});
 await nav.close();srv.close();await ok('aucune erreur de page',()=>assert.deepEqual(faute,[]));console.log(etapes.join('\n'))
