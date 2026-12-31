@@ -1,25 +1,62 @@
-/* Atelier only. The fictional journey lives for the lifetime of one modal. */
+/* The chart and logbook share the cockpit registry and its normal launch path. */
 (() => {
   'use strict';
-  const workshop = document.getElementById('atelier');
-  if (!workshop || !window.HTMLDialogElement?.prototype.showModal) return;
-  const trigger = document.createElement('button');
-  trigger.type = 'button';
-  trigger.textContent = 'Prototype du hub joueur';
-  trigger.setAttribute('aria-haspopup', 'dialog');
-  trigger.style.cssText = 'width:100%;min-height:46px;margin:8px 0;color:#ffda8c;border-color:#bd8043';
-  trigger.onclick = () => openPreview(trigger);
-  // The cockpit rebuilds the Atelier when the selection changes.
-  function mount() {
-    const heading = workshop.querySelector('.tete');
-    if (heading && !trigger.isConnected) heading.after(trigger);
+  let active = false;
+  const el = (tag, label) => {
+    const node = document.createElement(tag);
+    if (label) node.textContent = label;
+    return node;
+  };
+  window.PlayerHub = {mount, get active() { return active; }};
+  function mount(mag, cockpit) {
+    if (!window.HTMLDialogElement?.prototype.showModal) return;
+    const buttons = el('nav');
+    buttons.setAttribute('aria-label','Carnet de voyage');
+    buttons.className = 'voyage';
+    const style = el('style', `
+      .voyage{display:flex;gap:7px;align-items:center;margin:12px 0}
+      .voyage button{min-height:44px;padding:0 12px;background:#0a1638e8;border:2px solid #c98a45;color:#ffe6ad;font:600 16px "Pixelify Sans",monospace;cursor:pointer}
+      .voyage button:hover,.voyage button:focus-visible{background:#71352a;color:white}
+      #interface .voyage{position:absolute;bottom:calc(var(--b) + 2px);right:var(--d);margin:0}
+      body.etabli #interface .voyage,#reglette[hidden]+.voyage{display:none}
+      @media(max-width:900px){
+        #interface .voyage{bottom:calc(var(--b) + 62px);right:50%;transform:translateX(50%)}
+        #interface:has(.voyage) #fiche{bottom:calc(var(--b) + 122px)}
+      }
+      @media(max-width:900px) and (orientation:landscape){
+        #interface .voyage{right:var(--d);transform:none}
+        #interface:has(.voyage) #fiche{bottom:auto}
+      }
+    `);
+    document.head.append(style);
+    const visible = () => mag.visibles().filter(mode =>
+      mode && (cockpit || (mode.etat==='jouable' && mode.entree?.type==='iframe')));
+    for (const [tab,label] of [['world','Carte'],['log','Journal']]) {
+      const trigger = el('button',label);
+      trigger.type = 'button';
+      trigger.setAttribute('aria-haspopup','dialog');
+      trigger.onclick = () => {
+        if (active || (cockpit && (cockpit.etat!=='cabine' || cockpit.atelierOuvert))) return;
+        const modes = visible();
+        if (!modes.length) return;
+        const launch = mode => {
+          if (!visible().includes(mode)) return;
+          if (!cockpit) return location.assign(mode.entree.src);
+          if (cockpit.etat!=='cabine' || cockpit.atelierOuvert) return;
+          cockpit.viser(mode.id);
+          cockpit.plonger();
+        };
+        openBook(trigger,tab,modes,mag.s,cockpit?.vise,launch);
+      };
+      buttons.append(trigger);
+    }
+    if (cockpit) document.getElementById('reglette').after(buttons);
+    else if (visible().length) document.querySelector('#panne h1')?.after(buttons);
   }
-  new MutationObserver(mount).observe(workshop, {childList:true});
-  mount();
 
-  function openPreview(trigger) {
-    const dialog = document.createElement('dialog');
-    dialog.setAttribute('aria-label', 'Prototype du hub joueur · Aperçu fictif');
+  function openBook(trigger,page,modes,state,current,launch) {
+    const dialog = el('dialog');
+    dialog.setAttribute('aria-label','Carte du monde et journal de bord');
     dialog.style.cssText = 'margin:0;padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;background:#080e25;overflow:hidden';
     const host = document.createElement('div');
     const root = host.attachShadow({mode:'open'});
@@ -45,11 +82,16 @@
       .primary{font-size:21px;padding:12px 26px;background:linear-gradient(#ff6642,#cc3022);color:white;border-color:#ff9358;box-shadow:0 4px #751a21,0 0 24px #fa4c3488;min-height:54px}
       .primary:hover{background:#e54422;color:white}
       .tip{font-size:17px;color:#bfd6fa}
-      .marker{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);border-radius:50%;width:48px;height:48px;padding:0;box-shadow:0 0 18px #ffa72b;color:#ffdb86;font-size:23px}
+      .status{color:#8de8e4;font-weight:bold}
+      .marker{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);width:15vw;max-width:188px;padding:5px 3px;color:#ffebba;font-size:clamp(14px,1.3vw,19px);overflow-wrap:anywhere;line-height:1.05}
+      select{max-width:100%;min-height:46px;color:#ffe9b4;background:#0a1934;border:2px solid #c98a45;font:17px "Pixelify Sans";padding:8px}
+      h1{overflow-wrap:anywhere;font-size:clamp(46px,5vw,74px)}
       .marker[aria-pressed=true]{background:#962e20;border-color:#fff1a1}
       @media(max-width:800px){
+        .marker{width:30vw;font-size:clamp(13px,3.6vw,16px)}
+        select{width:100%}
         article{padding-inline:14px}
-        main{width:100%;margin:clamp(245px,39svh,430px) 0 24px;padding:0 5px}
+        main{width:100%;margin:clamp(270px,36svh,370px) 0 24px;padding:0 5px}
         h1{font-size:50px;margin:6px 0}
         p{margin:8px 0 15px;font-size:19px}
         .shade{background:linear-gradient(#080e25cc,transparent 100px,transparent calc(var(--scene) - 78px),#080e25 var(--scene))}
@@ -64,7 +106,7 @@
     </style>
     <article>
       <canvas aria-hidden="true"></canvas><div class="shade"></div>
-      <header><div><strong>OUTBINCHED</strong><small>APERÇU FICTIF · NON SAUVEGARDÉ</small></div><button type="button" id="close">Fermer</button></header>
+      <header><div><strong>OUTBINCHED</strong><small></small></div><button type="button" id="close">Fermer</button></header>
       <section></section>
       <footer></footer>
     </article>`;
@@ -72,61 +114,80 @@
     $('#close').onclick = () => dialog.close();
     const canvas = $('canvas');
     const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    
     dialog.append(host);
     dialog.addEventListener('keydown', event => event.stopPropagation());
     dialog.addEventListener('pointerdown', event => event.stopPropagation());
     document.body.append(dialog);
     dialog.showModal();
 
-    let page = 'shore', inspected = false, pin = 'cabin';
-    const tabs = {cabin:'Cabine', world:'Monde', log:'Journal'};
-    const button = (to,label,attrs='') => `<button data-to="${to}" ${attrs}>${label}</button>`;
+    active = true;
+    let selected = Math.max(0,modes.findIndex(m=>m.id===(current || state.dernier)));
+    const visits = mode => state.visites[mode.id] || 0;
+    const count = modes.filter(m=>visits(m)>0).length;
+    const select = el('select');
+    select.setAttribute('aria-label','Destination');
+    modes.forEach((m,i) => select.add(new Option(m.nom,i)));
+    select.onchange = () => { selected = select.selectedIndex; render(); };
+    const pins = el('div');
+    pins.className = 'pins';
+    $('article').insertBefore(pins,$('section'));
+    $('section').innerHTML = `<main>
+      <b></b><h1 tabindex="-1"></h1><div class="status"></div><p></p>
+      <button class="primary"></button><p class="tip"></p>
+    </main>`;
+    $('footer').innerHTML = `<nav aria-label="Carnet de voyage">
+       <button data-tab="world">Carte</button><button data-tab="log">Journal</button>
+    </nav>`;
+    $('footer').append(select);
+    root.querySelectorAll('[data-tab]').forEach(button => {
+      button.onclick = () => { page=button.dataset.tab; render(); };
+    });
+    $('.primary').onclick = () => { dialog.close(); launch(modes[selected]); };
+
     function render() {
-      const onRoute = page === 'shore' || page === 'bridge';
-      const guide = inspected ? 'Le signal a été examiné. Reviens à la cabine ou retrouve le pont sur la carte.' :
-        'Une lueur traverse le globe. Examine le signal depuis la première tentacule.';
-      const places = {
-        cabin:['La cabine','La tentacule éclairée mène au signal.','cabin','Revenir à la cabine'],
-        bridge:['Le pont','Point de départ possible à Valbrume. Revisiter le pont conserve tes notes pendant cet essai.','bridge','Revoir le pont'],
-        signal:['Le signal',inspected?'Signal examiné pendant cet essai.':guide,'signal',inspected?'Revoir le signal':'Suivre la lueur']
-      };
-      const views = {
-        shore:['Prologue possible · Valbrume','Les cloches se sont tues. Au-delà du pont, quelque chose veille encore.','bridge','Traverser le pont','Valbrume'],
-        bridge:['Transition fictive','Une lanterne s’allume sous le pont. Dans son reflet, tu distingues la vitre d’une cabine.','cabin','Essayer la transition','Le reflet'],
-        cabin:['Tentacule d’essai · 01',guide,'signal',inspected?'Revoir le signal':'Suivre la lueur','La cabine'],
-        signal:['Exploration d’essai',inspected?'Le globe reflète à nouveau le pont. Ton journal garde cette observation jusqu’à la fin de l’essai.':'Une pulsation dorée parcourt le verre. Pose la main sur le globe pour en chercher la source.',inspected?'log':'inspect',inspected?'Lire le journal':'Examiner le globe','Le signal'],
-        log:['Journal de bord · Essai',inspected?'Sur le pont, la lanterne et le globe ont brillé ensemble. Tu as atteint la fin de cette piste d’essai.':'Du pont à la cabine, la même lumière te suit. Prochaine étape : examine le globe de la tentacule éclairée.', 'world','Situer sur la carte',inspected?'Note du pont':'Suivre la lueur'],
-        world:['Carte du monde · '+places[pin][0],...places[pin].slice(1),'Les passages']
-      };
-      const [label,copy,to,action,title] = views[page];
-      $('section').innerHTML = `<main><b>${label}</b><h1 tabindex="-1">${title}</h1>
-        <p>${copy}</p>${button(to,action,'class="primary"')}
-        <p class="tip">${onRoute?'Introduction à l’étude · Aucun accès réel débloqué.':
-          page==='world'?'Choisis un repère pour voir sa destination.':
-          page==='log'?'Trajet de cet essai · Pont → Cabine'+(inspected?' → Signal examiné':''):
-          'Première destination à définir · Essai uniquement.'}</p></main>`;
-      $('footer').innerHTML = (onRoute?'':`<nav aria-label="Orientation">${Object.entries(tabs).map(([id,name])=>button(id,name,id===page?'aria-current="page"':'')).join('')}</nav>`)+
-        (page==='shore'?'':button('reset','Recommencer l’essai'));
+      const mode = modes[selected], map = page==='world';
+      const playable = mode.etat==='jouable', n=visits(mode);
+      const score=state.resultats[mode.id]?.score;
+      const visited=n ? n+(n===1?' plongée':' plongées') : 'À explorer';
+      $('small').textContent = map ? 'CARTE DU MONDE' : 'JOURNAL DE BORD';
+      $('b').textContent = (selected+1)+' / '+modes.length+'  ·  '+mode.genre;
+      $('h1').textContent = mode.nom;
+      $('.status').textContent = (playable ? visited : 'Globe à observer') +
+        (Number.isFinite(score) ? '  ·  Dernier score '+score.toLocaleString('fr-FR') : '');
+      $('main p').textContent = playable ? (mode.id==='brawls' ?
+        'Choisis une mission sur la carte de campagne ou prépare ton armée dans la collection.' : mode.accroche)
+        : 'Ce monde est encore fermé. Fais tourner son globe dans la cabine ou choisis une autre destination.';
+      $('.primary').textContent = playable ? (n?'Rejouer':'Jouer') : 'Voir le globe';
+      $('.tip').textContent = map ?
+        'Repères de voyage · '+count+' sur '+modes.length+' visités. Les tracés indiquent l’ordre des globes.' :
+        (playable ? 'Ouvre la carte pour situer ce monde ou choisis une autre page du journal.' :
+         'Choisis un autre monde dans la liste pour jouer.');
+      select.selectedIndex = selected;
+      root.querySelectorAll('[data-tab]').forEach(b => {
+        if (b.dataset.tab===page) b.setAttribute('aria-current','page');
+        else b.removeAttribute('aria-current');
+      });
+      pins.replaceChildren();
+      if (map) {
+        const start = Math.floor(selected/9)*9;
+        modes.slice(start,start+9).forEach((m,i) => {
+          const marker = el('button',m.nom);
+          marker.className = 'marker';
+          marker.title = m.nom;
+          marker.setAttribute('aria-pressed',String(i+start===selected));
+          marker.setAttribute('aria-label',m.nom+' · '+(m.etat==='jouable'?'Jouer':'Voir le globe'));
+          marker.onclick = () => { selected=start+i; render(); };
+          pins.append(marker);
+        });
+      }
       draw();
-      host.scrollTop = 0;
+      host.scrollTop=0;
       $('h1').focus({preventScroll:true});
     }
-    root.addEventListener('click', event => {
-      const target = event.target.dataset.to;
-      if (!target) return;
-      if (target.startsWith('pin-')) pin = target.slice(4);
-      else if (target==='inspect') inspected = true;
-      else if (target==='reset') { page='shore'; inspected=false; pin='cabin'; }
-      else {
-        if (target==='world') pin = page==='log' ? 'signal' : 'cabin';
-        page = target;
-      }
-      render();
-      if (target.startsWith('pin-')) $('.primary').focus({preventScroll:true});
-    });
     // Pixel diorama. All artwork is drawn locally at the scene's native aspect.
     function draw() {
+      if (!dialog.open || !ctx) return;
       const mobile = matchMedia('(max-width:800px)').matches;
       const h = mobile ? $('main').offsetTop + 12 : $('article').clientHeight;
       host.style.setProperty('--scene',h+'px');
@@ -184,28 +245,6 @@
         rect(x-7,y-1,15,3,'#bb5122');rect(x-6,y+14,13,2,'#ed8823');
         glow(x,y+7,17,'#ffae2988');
       }
-      function bridge(){
-        const y=Y+27;
-        for(let i=-9;i<10;i++){
-          const x=X+i*35;
-          rect(x-18,y,35,22,'#171733');disk(x,y+20,14,'#192d53');
-          rect(x-18,y,35,2,'#cf7756');rect(x-17,y-5,2,6,'#1c1730');
-          rect(x-18,y-5,35,1,'#42223a');
-          if(Math.abs(i)<3){
-            rect(x-17,y-16,1,13,'#0d1533');glow(x-17,y-16,11,'#ff7b32');rect(x-18,y-17,3,4,'#ffea8a');
-          }
-        }
-        ridge(Y+63,'#0c1631',12);
-        for(let i=0;i<55;i++){
-          const x=rnd()*W;if(Math.abs(x-X)<60)continue;
-          const t=Y-16+rnd()*74;
-          for(let j=0;j<64;j++){
-            const a=Math.floor((j%15+j*.32)*.45);
-            rect(x-a,t+j,2*a+1,1,'#0b132b');
-          }
-          rect(x-4,t+62,9,H,'#0b132b');
-        }
-      }
       function cabin(){
         rect(0,0,W,H,'#061439b8');
         for(let i=0;i<95;i++)rect(rnd()*W,rnd()*H,1,1,'#87dfff99');
@@ -246,35 +285,32 @@
           disk(x,deck+18,6,'#ffe184');rect(x,deck+14,2,6,'#b83821');
         }
       }
-      const focused = root.activeElement?.dataset.to;
-      root.querySelectorAll('.marker').forEach(el=>el.remove());
-      if(page==='shore'||page==='bridge') bridge();
-      else if(page==='world'){
+      if(page==='world'){
         rect(0,0,W,H,'#0b2143');
         for(let x=0;x<W;x+=15)rect(x,0,1,H,'#234062');
         for(let y=0;y<H;y+=15)rect(0,y,W,1,'#234062');
         for(let i=0;i<380;i++)rect(rnd()*W,rnd()*H,4,1,'#38608088');
-        const nodes=[['bridge',-53,28,'Ⅰ'],['cabin',0,-12,'Ⅱ'],['signal',51,18,'Ⅲ']];
-        for(const [,dx,dy] of nodes){
-          for(let i=0;i<14;i++){
+        const nodes=Array.from(pins.children,(button,i)=>{
+          const row=Math.floor(i/3),col=row%2 ? 2-i%3 : i%3;
+          const x=(mobile ? .18+col*.32 : .51+col*.185)*W;
+          const y=(mobile ? 78 + (h-105)*(.14+row*.34+(col===1?-.06:0)) :
+            h*(.29+row*.225+(col===1?-.05:0)))*H/h;
+          button.style.setProperty('--x',x*w/W+'px');
+          button.style.setProperty('--y',y*h/H+'px');
+          return [x,y];
+        });
+        nodes.forEach(([x,y],i)=>{
+          if(i)for(let j=1;j<15;j++){
+            const t=j/15;
+            disk(x*t+nodes[i-1][0]*(1-t),y*t+nodes[i-1][1]*(1-t)+Math.sin(t*Math.PI)*8,1,'#ffe082');
+          }
+          const selectedPin=pins.children[i].getAttribute('aria-pressed')==='true';
+          glow(x,y,31,selectedPin?'#ffaa3c':'#6cd4ce');
+          for(let j=0;j<14;j++){
             const a=rnd()*6.28;
-            const x=X+dx+Math.cos(a)*13,y=Y+dy+Math.sin(a)*9;
-            disk(x,y,10,'#3b7c87');disk(x,y-2,9,'#d39259');disk(x,y-4,8,'#639575');
+            const u=x+Math.cos(a)*12,v=y+Math.sin(a)*9;
+            disk(u,v,10,'#3b7c87');disk(u,v-2,9,'#d39259');disk(u,v-4,8,selectedPin?'#b75a39':'#639575');
           }
-        }
-        nodes.forEach(([key,dx,dy,label],i)=>{
-          if(i)for(let j=1;j<12;j++){
-            const t=j/12;
-            disk(X+dx*t+nodes[i-1][1]*(1-t),Y+dy*t+nodes[i-1][2]*(1-t)+Math.sin(t*Math.PI)*9,1,'#ffe082');
-          }
-          const el=document.createElement('button');
-          el.className='marker';el.dataset.to='pin-'+key;el.textContent=label;
-          el.setAttribute('aria-label',['Pont','Cabine','Signal'][i]);
-          el.setAttribute('aria-pressed',String(pin===key));
-          el.style.setProperty('--x',(X+dx)*w/W+'px');
-          el.style.setProperty('--y',(Y+dy)*h/H+'px');
-          $('article').append(el);
-          if (el.dataset.to===focused) el.focus({preventScroll:true});
         });
       } else {
         cabin();
@@ -286,12 +322,6 @@
           }
           rect(X-6,Y-38,4,81,'#b93226');disk(X+32,Y+21,10,'#ab291f');disk(X+32,Y+21,6,'#eb5533');
         }
-        if(page==='signal'){
-          glow(X,Y,55,inspected?'#87ffff':'#ffd047');
-          for(let i=-19;i<=19;i++){
-            const d=Math.floor(10/(1+Math.abs(i)*.6));rect(X+i,Y-d,1,2*d+1,'#fff9c7');
-          }
-        }
       }
     }
     render();
@@ -299,9 +329,10 @@
     observer.observe($('article'));
     document.fonts.ready.then(() => { if (dialog.open) draw(); });
     dialog.addEventListener('close', () => {
+      active = false;
       observer.disconnect();
       dialog.remove();
-      if (trigger.isConnected) trigger.focus({preventScroll:true});
+      if (trigger.isConnected && trigger.offsetWidth) trigger.focus({preventScroll:true});
     }, {once:true});
   }
 })();
