@@ -195,3 +195,69 @@ body:has(dialog[open]){overflow:hidden}
 @media(min-width:900px) and (max-width:990px) and (min-height:481px){
  .pas .fig{width:92px;height:99px}.pas:nth-child(5) .fig{width:120px;height:129px}
 }
+
+/* Galerie et fiches de la compagnie. Textures CC0 déjà livrées pour le Sentier. */
+.groupes,.choix-fiche,.ordres,.relais>div{display:flex;align-items:center;gap:6px}
+.groupes{margin:0 0 14px}
+.groupes button,.reperes button{flex:1;min-height:44px;text-align:center;font:600 15px/1 var(--pixel);background:#101f41;color:#c5d7ed;border:1px solid #53668b;padding:6px 4px}
+.groupes button[aria-pressed=true],.reperes button[aria-pressed=true]{background:#ebbb70;color:#0b1634;border-color:#ffdf9e;box-shadow:inset 0 -3px #b77a42}
+.groupes button:disabled{opacity:.5}
+.etagere .piece{background:radial-gradient(ellipse at 50% 43%,color-mix(in srgb,var(--r) 44%,transparent),transparent 63%),linear-gradient(#060e24ca,#08132ff7 66%),url(../m1/roche.webp) center/230px}
+.piece:after{position:absolute;top:0;left:30%;width:40%;height:3px;background:var(--r);content:""}
+.piece u{font:16px/26px var(--pixel);color:#211320;background:#f3c270;width:19px;top:0;right:4px;clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%)}
+.metier{color:#c2d4ee;font-size:15px;line-height:1.25}
+.piece.absente .fig{filter:grayscale(.72) brightness(.78)}
+.piece .financable{padding:1px 7px;background:#134143;color:#b8ffdc}
+.piece[aria-pressed=true]{box-shadow:0 0 0 3px #ffe0a1,0 0 17px #ffd27555}
+#feuille[open],.fiche{gap:9px}
+#feuille[open]{max-height:94dvh;overscroll-behavior:contain}
+#feuille .fermer{margin-bottom:-53px;top:0}
+.vitrine{position:relative;display:flex;align-items:center;justify-content:center;isolation:isolate;min-height:155px;padding:12px 0 13px;background:radial-gradient(ellipse at 50% 73%,color-mix(in srgb,var(--r) 45%,transparent),transparent 58%),linear-gradient(#081326a3,#0a1636ed),url(../m1/foret.webp) center/cover;border:1px solid var(--r)}
+.vitrine:before{content:"";position:absolute;width:120px;height:120px;z-index:-1;border-radius:50%;border:1px dashed var(--r);outline:1px solid color-mix(in srgb,var(--r) 48%,transparent);outline-offset:6px}
+.vitrine .socle.geant .fig{width:112px;height:120px;filter:drop-shadow(0 6px 3px #020819)}
+.vitrine .socle.geant:before{width:115px;height:23px}
+.position{position:absolute;left:0;top:0;color:#0b1026;background:var(--r);font:14px/1.2 var(--pixel);padding:4px 7px}
+.vitrine [data-pas]{position:absolute;top:50%;transform:translateY(-50%);font:36px/1 var(--pixel);width:44px;height:48px;text-align:center;background:#06102ac9;color:#ffd993;border:1px solid #ab713f}
+.vitrine [data-pas="-1"]{left:4px}.vitrine [data-pas="1"]{right:4px}
+.vitrine~.etiquettes{gap:4px}
+.volet{display:grid;gap:10px;min-width:0;padding:5px 0}
+.choix-fiche{position:sticky;bottom:-16px;padding:8px 0;background:#0c1838;z-index:2}
+.choix-fiche .bouton{flex:1;margin:3px;padding:9px;font-size:17px}
+.choix-fiche .bouton:first-child,.ordres .actions .bouton{background:linear-gradient(#ed5838,#b62a21);--c:#fa9862;color:white}
+.choix-fiche:empty{display:none}
+#feuille .reperes,.fiche .reperes{position:static;flex-wrap:nowrap}
+.volet .capacites li b{color:#ffce80}
+.ordres{flex-wrap:wrap;justify-content:center;padding:10px}
+.ordres .actions{margin:0;padding:0}
+.ordres .bouton{font-size:16px;padding-inline:10px}
+a.preset.libre{opacity:1;color:#b9cdee}a.preset.libre:hover{--c:#ffd27b}
+.relais{background:linear-gradient(#081029db,#0a132aea),url(../m1/foret.webp) center/cover;border:1px solid #775532;padding:12px}
+.relais>div{position:relative;justify-content:space-around;margin:10px 0}
+.relais>div:before{content:"";position:absolute;inset:10px 14% auto;border-top:2px dashed #e4b05b}
+.relais span{display:grid;justify-items:center;position:relative;font:16px/1.5 var(--pixel);flex:1}
+.relais i{width:18px;height:22px;background:#ffc055;box-shadow:0 0 15px #ffa64c;clip-path:polygon(50% 0,100% 35%,75% 72%,100% 100%,0 100%,25% 72%,0 35%)}
+.relais p{font-size:17px;color:#dee9ff}
+@media(max-width:700px){
+ .groupes{gap:4px}.groupes button{font-size:14px}
+ .groupes button:last-child{flex:1.3}
+ #feuille[open]{padding:12px 12px max(12px,env(safe-area-inset-bottom))}
+ .choix-fiche{bottom:-12px}
+ .reperes button{font-size:14px}
+ .piece .metier{font-size:14px}
+ .filtres{gap:5px;margin-bottom:8px}.filtres>*{padding-inline:7px}
+ .filtres input[type=search]{flex-basis:100%}
+ .filtres>select{flex:1 1 27%;font-size:15px}
+ .ordres{gap:6px;padding:10px 4px}.ordres .bouton{padding-inline:6px;font-size:15px}
+ .chefs .choix-fiche{position:static}
+}
+
+.bande-carte{display:none}
+@media(max-width:540px){
+ .bande-carte{display:flex;position:sticky;left:0;align-items:center;justify-content:space-between;padding:0 9px;color:#ffda90;font:18px var(--pixel)}
+ .bande-carte button{min-height:44px;color:#bcdfff;padding:0 8px;font:16px var(--pixel)}
+ .carte:not(.grand) .monde{min-width:0;width:100%}
+ .carte:not(.grand) .lieu span{display:none}
+ .carte:not(.grand) .lieu{min-width:44px;min-height:44px}
+ .carte:not(.grand) .lieu b{font-size:17px;min-width:34px;padding:7px 5px 10px}
+ .carte:not(.grand) .lieu.choisi b{background:#f4bc5f;color:#101932}
+}
