@@ -118,4 +118,24 @@ await parcours('Forge · or insuffisant et cible inconnue',async()=>{
  assert.match(await p.innerText('.forge'),/Manque 90 or/);
  assert.equal(await p.evaluate(()=>localStorage.length),0)
 });
+await parcours('Fiches · filtres tactiles, onglet conservé et formation active',async()=>{
+ const p=await ouvrir(formats.telephone,plein);await aller(p,'armees');
+ await p.click('[data-equipe="1"]');await aller(p,'collection');
+ assert.equal(await p.isVisible('#criteres'),false);
+ await p.click('.affiner');await p.selectOption('[data-f=role]','healer');
+ assert.equal(await p.locator('.piece').count(),4);
+ await p.click('.resultats [data-effacer]');await p.click('[data-groupe=acquises]');
+ assert.equal(await p.locator('.piece').count(),11);
+ await p.click('[data-groupe=armee]');
+ assert.deepEqual(await p.locator('.piece').evaluateAll(l=>l.map(b=>b.dataset.unite)),JSON.parse(plein).p.army.ids);
+ await p.click('.piece:first-child');await p.click('#feuille [data-partie=".pouvoirs"]');
+ await p.click('#feuille [data-pas="1"]');assert.match(await p.innerText('#feuille'),/Provocation/);
+ await p.click('#feuille .position');await p.waitForSelector('.scene');assert.match(await p.innerText('.scene h2'),/Armée actuelle/);
+ await aller(p,'chefs');assert.equal(await p.locator('.compagnie button').count(),8);
+ assert.equal(await p.locator('.compagnie .aide').count(),1);
+ assert.equal(await p.innerText('.chefs .cartouche'),'Rare');
+ await p.click('.compagnie .aide');await p.click('#feuille .inscription');
+ assert.equal(await p.inputValue('#comparer'),'maribel');
+ assert.equal(await p.evaluate(()=>ecrits),0);assert.equal(await p.evaluate(k=>localStorage.getItem(k),K),plein)
+});
 await nav.close();srv.close();await ok('aucune erreur de page',()=>assert.deepEqual(faute,[]));console.log(etapes.join('\n'))
