@@ -381,7 +381,20 @@ const threshold=n=>Math.ceil((Math.max(0,amount(n)-1)/.9)**(1/.62));
 const ratio=n=>1+.6*(1-1/Math.max(1,n)**.059);
 const rank=p=>ranks.xpThresholdsCumulative.filter(n=>n<=p.xp).length;
 const owns=(p,id)=>has(p.training,id);
-function create(leader='sevan_leader'){
+// Combat definitions stay outside saved profiles. Only scalar stats are snapshotted.
+const ranulf=Object.freeze({
+ stats:Object.freeze({id:'sevan_leader',hp:140,atk:21,atkSpd:1.1,range:31,spd:29}),
+ name:'Ranulf',
+ skills:Object.freeze({
+  q:Object.freeze({label:'Corde',hint:'Attirer',use:pullEnemy}),
+  e:Object.freeze({label:'Défi',hint:'Provoquer',use:challengeEnemy}),
+  r:Object.freeze({label:'Lien',hint:'Sauver un allié',use:linkAlly})
+ })
+});
+// Single internal binding. No selection through URL, roster or saved input.
+const m1Chief=ranulf;
+const combatChief=mission=>mission==='m1'?m1Chief:ranulf;
+function create(leader=ranulf.stats.id){
  check(has(heroes,leader));
  return {schema:1,revision:0,xp:0,gold:0,shards:0,training:Object.fromEntries([...R.deckOrder,leader].map(id=>[id,0])),
  army:{leader,ids:[...R.deckOrder]},presets:Array(10).fill(null),market:{},forge:[],equipped:{},relics:[],cosmetics:[],titles:[],
@@ -649,7 +662,6 @@ function begin(run){
 }
 const heroOf=s=>s.troops.find(t=>t.hero&&t.hp>0);
 const maxMana=10;
-const codeRanulf={id:'sevan_leader',hp:140,atk:21,atkSpd:1.1,range:31,spd:29};
 function spawn(s,def,k,red=false,hero=false){
  const {distances,relays}=fieldFor(s);
  const u={thorns:def.thorns||0,id:def.id,k,uid:s.seq++,hero,red,hp:def.hp,max:def.hp,guardHP:def.shield||0,atk:def.atk,spd:def.spd,reach:def.range,rate:def.atkSpd,pos:red?distances[k]-18:s.escort?45:hero?14:s.captured[k]?(s.mission==='m1'?behind(k):relays[k]):22,cd:0,wind:0,stun:0,swing:0,flash:0,target:0,walk:0,venom:0,slow:0};
@@ -660,7 +672,7 @@ function deploy(s,run,index,k){
  if(s.end||![0,1,2].includes(k))return false;
  if(index===4){
  if(s.heroUsed)return false;
- s.heroUsed=true;spawn(s,run.chiefStats||codeRanulf,k,false,true)
+ s.heroUsed=true;spawn(s,run.chiefStats||combatChief(s.mission).stats,k,false,true)
  }else{
  if(![0,1,2,3].includes(index))return false;
  const id=s.deck[index],def=run.active[id];if(s.mana<def.cost)return false;
@@ -690,6 +702,21 @@ function toggle(s){
  if(!s.first){s.first=true;s.breathe=1.2}
  return true
 }
+function pullEnemy(s,u,fx,distances){
+ const v=nearby(s,u,126)[0];if(!v)return false;
+ fx('rope',u,0,v);
+ // M1 preserves the side and never pushes an enemy away.
+ const gap=s.mission==='m1'?clamp(v.pos-u.pos,-20,20):20;
+ v.k=u.k;v.pos=clamp(u.pos+gap,0,distances[u.k]);v.stun=.75;v.wind=0;u.q=6;return true
+}
+function challengeEnemy(s,u,fx){
+ const v=nearby(s,u,92)[0];if(!v)return false;
+ u.taunt=4;u.e=9;fx('DÉFI',u);return true
+}
+function linkAlly(s,u,fx){
+ const v=nearby(s,u,100,true)[0];if(!v)return false;
+ v.tether=8;u.r=22;fx('LIEN',v);return true
+}
 function technique(s,key,fx=()=>{}){
  const {distances,gates}=fieldFor(s);
  const u=heroOf(s);if(!s.control||!u||u.stun>0||s.end)return false;
@@ -703,17 +730,10 @@ function technique(s,key,fx=()=>{}){
  u.stamina-=8;u.swing=.32;u.cd=.53;
  u.intent={left:.14,k:u.k,target,dmg:u.atk*(u.riposte>0?2.5:1)};
  u.riposte=0;fx('swing',u);return true}
- if(key==='q'&&!u.q){
- const v=nearby(s,u,126)[0];if(!v)return false;
- fx('rope',u,0,v);
- // M1: preserve the web stop distance without pushing a nearby enemy away
- // or teleporting it across the hero (TacticalBattle._resolve_ranulf_grapple).
- const gap=s.mission==='m1'?clamp(v.pos-u.pos,-20,20):20;
- v.k=u.k;v.pos=clamp(u.pos+gap,0,distances[u.k]);v.stun=.75;v.wind=0;u.q=6;return true}
- if(key==='e'&&!u.e){
- const v=nearby(s,u,92)[0];if(!v)return false;u.taunt=4;u.e=9;fx('DÉFI',u);return true}
- if(key==='r'&&!u.r){
- const v=nearby(s,u,100,true)[0];if(!v)return false;v.tether=8;u.r=22;fx('LIEN',v);return true}
+ if(key==='q'||key==='e'||key==='r'){
+  if(u[key])return false;
+  return combatChief(s.mission).skills[key].use(s,u,fx,distances)
+ }
  if(key==='gate'){
  for(const pair of gates)for(const [i,[k,d]] of pair.entries())if(k===u.k&&Math.abs(d-u.pos)<39){[u.k,u.pos]=pair[1-i];fx('PASSAGE',u);return true}
  }
@@ -824,14 +844,15 @@ function tick(s,run,dt,input={},fx=()=>{}){
 
 
 
-function chief(p){
+function chief(p,mission){
+ const stats=combatChief(mission).stats;
  const mult=ratio(level(p.training[p.army.leader]));
- return {...codeRanulf,hp:codeRanulf.hp*mult,atk:codeRanulf.atk*mult}
+ return {...stats,hp:stats.hp*mult,atk:stats.atk*mult}
 }
 function launch(p,mission,iso){
  check(['m1','m2','m3','m4'].includes(mission));
  const next=transact(p,{type:'start',mission,iso});
- next.run.chiefStats=chief(p);
+ next.run.chiefStats=chief(p,mission);
  return next
 }
 function closeRun(p,s,abandon=false){
@@ -1430,7 +1451,7 @@ function scene(canvas,state){
  g.fillStyle='#06182dd1';g.fillRect(0,y,w,gap+1)
  }
  if(gap>33){
- label(s.control?'RANULF   ·   '+Math.ceil(hero.hp)+' PV':escort?'Escorte  •  '+['Les Étoffes','Les Lanternes','La Porte du Bazar'][escort.posts]:survival?'La Veillée  •  Tiens 45 secondes':oath?'Le Serment Brisé  ·  Détruis le Totem':'Détruis le Totem rouge',w/2,gap/2+4,13);
+ label(s.control?combatChief(s.mission).name.toUpperCase()+'   ·   '+Math.ceil(hero.hp)+' PV':escort?'Escorte  •  '+['Les Étoffes','Les Lanternes','La Porte du Bazar'][escort.posts]:survival?'La Veillée  •  Tiens 45 secondes':oath?'Le Serment Brisé  ·  Détruis le Totem':'Détruis le Totem rouge',w/2,gap/2+4,13);
  label(s.control?'Pare au dernier instant pour riposter':escort?'★ Plus de 75 % de vie   •   Aucune perte':oath?(s.time<55?'★ Moins de 55 s   •   Aucune perte   •   Bonus < 70 s':s.time<70?'Objectif bonus · encore '+Math.ceil(70-s.time)+' s':'Bonus expiré · termine l’assaut'):survival?'Saule            •            Guet            •            Pins':s.active?'Crête            •            Chaussée            •            Racines':'Tiens un relais 2,4 s pour avancer',w/2,h-gap/2+4,12,'#b7edff')
  }
  }
@@ -1652,7 +1673,7 @@ function event(type,u,n,v){
  if(type==='PARADE'||type==='hit'&&(v?.hero||u.hero))hitStop=type==='PARADE'?.082:.043;
  view.fxAdd(type,u,n,v);if(type!=='swing')sound(type)}
 function say(t){flashText=t;until=performance.now()+1600}
-const short=id=>({sevan_leader:'Ranulf',marrow:'Marrow',maribel:'Maribel',cinderpocket:'Cinder',willow:'Willow',ossuar:'Ossuar'})[id]||units[id]?.name.split(/,| le | l’/)[0];
+const short=id=>id===ranulf.stats.id?ranulf.name:({marrow:'Marrow',maribel:'Maribel',cinderpocket:'Cinder',willow:'Willow',ossuar:'Ossuar'})[id]||units[id]?.name.split(/,| le | l’/)[0];
 const imgs={};
 const pic=id=>'<img draggable="false" alt="" src="'+(imgs[id]??=sprite(id).toDataURL())+'">';
 const button=(a,t,c='')=>`<button data-a="${a}" class="${c}">${t}</button>`;
@@ -1774,8 +1795,9 @@ function hud(){
  const hash=s.deck.join()+':'+sel+':'+s.heroUsed+':'+!!h+':'+!!controlled;
  if(hash!==prev){
  prev=hash;
- $('#tips').innerHTML=controlled?`<h3>Ranulf</h3><p>↑ ↓ ou Z / S　Avancer, reculer</p><p>J / clic droit　Frapper<br>F　Garde et parade<br>Espace　Esquive</p><p>Q　Attirer<br>E　Provoquer<br>R　Sauver un allié</p><p>X　Passage doré<br>H　Quitter</p>`:`<h3>Commandement</h3><p>Choisis une figurine ou appuie sur <strong>1 à 4</strong>.</p><p>Touche une voie ou utilise <strong>← ↑ →</strong>.</p><p><strong>H</strong>　Déployer ou contrôler Ranulf.</p><small>Glisser-déposer fonctionne aussi.</small>`;
- $('.deck').innerHTML=controlled?[['block','Garde'],[input.mobile?'dodge':'attack',input.mobile?'Pas':'Frappe'],['q','Corde'],['e','Défi'],['r','Lien'],['gate','Pont'],['leave','Sortir']].map(([a,t])=>`<button class="skill" data-skill="${a}"><i>${({block:'⬟',attack:'⚔',dodge:'»',q:'↜',e:'✹',r:'✚',gate:'⇄',leave:'↩'})[a]}</i>${t}<small></small></button>`).join(''):
+ const {name,skills}=combatChief(s.mission);
+ $('#tips').innerHTML=controlled?`<h3>${name}</h3><p>↑ ↓ ou Z / S　Avancer, reculer</p><p>J / clic droit　Frapper<br>F　Garde et parade<br>Espace　Esquive</p><p>Q　${skills.q.hint}<br>E　${skills.e.hint}<br>R　${skills.r.hint}</p><p>X　Passage doré<br>H　Quitter</p>`:`<h3>Commandement</h3><p>Choisis une figurine ou appuie sur <strong>1 à 4</strong>.</p><p>Touche une voie ou utilise <strong>← ↑ →</strong>.</p><p><strong>H</strong>　Déployer ou contrôler ${name}.</p><small>Glisser-déposer fonctionne aussi.</small>`;
+ $('.deck').innerHTML=controlled?[['block','Garde'],[input.mobile?'dodge':'attack',input.mobile?'Pas':'Frappe'],['q',skills.q.label],['e',skills.e.label],['r',skills.r.label],['gate','Pont'],['leave','Sortir']].map(([a,t])=>`<button class="skill" data-skill="${a}"><i>${({block:'⬟',attack:'⚔',dodge:'»',q:'↜',e:'✹',r:'✚',gate:'⇄',leave:'↩'})[a]}</i>${t}<small></small></button>`).join(''):
  [...s.deck.slice(0,4),p.army.leader].map((id,i)=>view.trois?M1_UI.carte(id,i,i<4?units[id]:null,view,{sel:sel===i,nom:short(id),mort:i===4&&s.heroUsed&&!h,texte:i===4&&s.heroUsed?h?'Posséder':'Tombé':''}):`<button data-index="${i}" class="unit ${i===4?'lead':''} ${sel===i?'sel':''}" ${i===4&&s.heroUsed&&!h?'disabled':''}>${pic(id)}<b>${i===4?'♛':units[id].cost}</b><span>${i===4&&s.heroUsed?h?'Posséder':'Tombé':short(id)}</span></button>`).join('')
  }
  const next=p.run.waves[s.wave],board=fieldFor(s);
@@ -1790,7 +1812,7 @@ function hud(){
  change('#clock',s.survive?'0:'+String(Math.ceil(s.survive-s.time)).padStart(2,'0'):Math.floor(s.time/60)+':'+String(Math.floor(s.time%60)).padStart(2,'0'));
  change('#value',controlled?'Souffle '+Math.floor(h.stamina):'Mana '+Math.floor(s.mana)+'/10');
  $('#mp').style.width=(controlled?h.stamina:s.mana*10)+'%';
- change('#future',controlled?'Ranulf':'Puis '+short(s.deck[4]));
+ change('#future',controlled?combatChief(s.mission).name:'Puis '+short(s.deck[4]));
  if(controlled){
  const can=board.gates.flat().some(([k,d])=>k===h.k&&Math.abs(d-h.pos)<39);
  for(const b of document.querySelectorAll('[data-skill]')){
@@ -1838,7 +1860,7 @@ function hud(){
 }
 function pickFigurine(i){
  if(s.control||paused)return;
- if(i===4&&s.heroUsed){if(!toggle(s))say('Ranulf indisponible');else{sel=null;sound('deploy')}hud();return}
+ if(i===4&&s.heroUsed){if(!toggle(s))say(combatChief(s.mission).name+' indisponible');else{sel=null;sound('deploy')}hud();return}
  sel=view.trois&&sel===i?null:i;if(!view.trois&&i<4&&units[s.deck[i]].cost>s.mana)say('Mana insuffisant');sound('click');hud()
 }
 function drop(k){
