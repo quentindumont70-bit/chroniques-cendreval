@@ -137,10 +137,15 @@ function creer(champ, options) {
     const k = (1 - z) / 0.36, c = T.c.map((v, i) => v + (paysage() ? T.dr[i] : T.f[i]) * pa * port * k), D = T.D * z; let but = { e: c.map((v, i) => v - T.dir[i] * D), c, fov: T.fov };
     if (V.finale) { const g = V.finale.camp, x = g ? 16.4 : -16.4, a = V.finale.t * 0.16 + (g ? 0.35 : -0.35), q = doux(V.finale.t / 0.9), e = [x - Math.sin(a) * 9 * (g ? 1 : -1), 6.4, 12.5], f = [x, 2.2, 0]; but = { e: but.e.map((v, i) => lerp(v, e[i], q)), c: but.c.map((v, i) => lerp(v, f[i], q)), fov: lerp(but.fov, 0.66, q) }; }
     melange = lerp(melange, heros ? 1 : 0, Math.min(1, dt * 5)); if (!heros && melange < 0.004) melange = 0;
-    if (melange > 0) { if (heros) { const a = heros, dir = V.yaw = angle(V.yaw ?? a.route, a.route, Math.min(1, dt * 3.5)), F = [Math.sin(dir), 0, Math.cos(dir)], S = [Math.cos(dir), 0, -Math.sin(dir)], h = paysage() ? 1 : 1.35, e = [a.x - F[0] * 7.4 * h - S[0] * 1.5, a.y + 4.5 * h, a.z - F[2] * 7.4 * h - S[2] * 1.5]; // Maintain clearance on the whole boom, including the shoulder after a crossing.
+    if (melange > 0) { if (heros) { const a = heros, chef=s.troops.find(u=>u.hero&&u.hp>0);
+      // Move over the shoulder before melee. Ease back as the lane clears.
+      const gap=chef?s.troops.reduce((d,u)=>u.red&&u.hp>0&&u.k===chef.k?Math.min(d,Math.abs(u.pos-chef.pos)):d,Infinity):Infinity;
+      const duel=V.duel=lerp(V.duel||0,borne((98-gap)/55),1-Math.exp(-dt*5));
+      const offset=1.45+duel*(paysage()?3.2:3.4);
+      const dir = V.yaw = angle(V.yaw ?? a.route, a.route, Math.min(1, dt * 3.5)), F = [Math.sin(dir), 0, Math.cos(dir)], S = [Math.cos(dir), 0, -Math.sin(dir)], h = paysage() ? 1 : 1.35, e = [a.x - F[0] * 7.4 * h - S[0] * offset, a.y + 4.5 * h + duel*.86, a.z - F[2] * 7.4 * h - S[2] * offset]; // Maintain clearance on the whole boom, including the shoulder after a crossing.
       for(let i=1;i<=6;i++){const f=i/6,ground=M.h(lerp(a.x,e[0],f),lerp(a.z,e[2],f));
         e[1]=Math.max(e[1],a.y+1.4+(ground-a.y)/f)}
-      V.pc = { e, c: [a.x + F[0] * 4.2, a.y + (paysage() ? 0.1 : -0.9), a.z + F[2] * 4.2], fov: 0.86 }; } const q = doux(melange); if (V.pc) but = { e: but.e.map((v, i) => lerp(v, V.pc.e[i], q)), c: but.c.map((v, i) => lerp(v, V.pc.c[i], q)), fov: lerp(but.fov, V.pc.fov, q) }; } else V.yaw = undefined;
+      V.pc = { e, c: [a.x + F[0] * (4.2-duel*2.8), a.y + (paysage() ? 0.1 : -0.9) + duel*.95, a.z + F[2] * (4.2-duel*2.8)], fov: 0.86 }; } const q = doux(melange); if (V.pc) but = { e: but.e.map((v, i) => lerp(v, V.pc.e[i], q)), c: but.c.map((v, i) => lerp(v, V.pc.c[i], q)), fov: lerp(but.fov, V.pc.fov, q) }; } else V.yaw = undefined; if(!melange)V.duel=0;
     const u = V.secousse * V.secousse;
     // Apply tactical camera kick at composition time to retain the depth cache.
     V.chocEcran=!melange&&!V.finale?[Math.sin(V.t*48)*u*.022,Math.cos(V.t*62)*u*.022]:[0,0];
@@ -171,7 +176,11 @@ function creer(champ, options) {
     switch (type) {
       case 'deploy': { a.nait = 0.001; const c = BLEU; plus(0.24, () => { onde(p.x, p.y + 0.1, p.z, 3.4, c, 0.5); fumee(p.x, p.y + 0.2, p.z, rgb('#d9c7a0'), 9, 0.55); etinc(p.x, p.y + 0.3, p.z, c, 12, 5); V.secousse = Math.max(V.secousse, u.hero ? 0.42 : 0.24); }); break; }
       case 'spawn': a.nait = 0.4; onde(p.x, p.y + 0.1, p.z, 3.6, ROUGE, 0.6); fumee(p.x, p.y + 0.2, p.z, rgb('#7a3a34'), 7, 0.6); break;
-      case 'hit': impact(p, n || 0, w, () => { if (n >= 1) texte(p.x, p.y + 2.8, p.z, String(Math.round(n)), u.red ? (n >= 28 ? '#ffd45a' : '#fff4e2') : '#ff9c8c', n >= 28 ? 1.5 : 1); }); break;
+      case 'hit': impact(p, n || 0, w, () => { if (n >= 1) {
+        const side=u.red?1:-1;
+        texte(p.x,p.y+2.8,p.z,(u.red?'':'−')+Math.round(n),u.red?'#ffed9b':'#ff9282',n>=28?1.4:1);
+        const q=V.txt[V.txt.length-1];q.side=side;
+      } }); break;
       case 'seal': onde(16.4,1,0,5,rgb('#cc96ff'),.45);break;
       case 'base': { const i = u.red ? 1 : 0, T = { x: i ? 15.4 : -15.4, y: 0.6, z: p.z * 0.35 }; impact(T, n, w, () => { V.choc[i] = 1; V.cumul[i] += n; V.secousse = Math.max(V.secousse, i ? 0.16 : 0.3); etinc(T.x, 2.2, T.z, rgb(i ? '#c87a54' : '#a99c88'), 6, 4.5, 0, 0.26); etinc(T.x, 2.6, T.z, CAMPS[i], 5, 5); }); break; }
       case 'heal': { const b = w && V.anim.get(w.uid); if (b) { geste(b, 'leve', 0.6, 0.3); trait(b, [p.x, p.y + 1.4, p.z], rgb('#8dffa0'), 0.2, () => {}, 0.18, 1.2); } onde(p.x, p.y + 0.15, p.z, 2.2, rgb('#7dff9a'), 0.5); etinc(p.x, p.y + 0.4, p.z, rgb('#8dffa0'), 8, 2.4, 1, 0.16, 0.7); texte(p.x, p.y + 2.8, p.z, '+' + Math.round(n), '#8dffa0', 1); break; }
@@ -234,7 +243,7 @@ function creer(champ, options) {
     const h = s.troops.find((u) => u.hero && u.hp > 0), pris = s.control && h && !V.finale; decorVivant(s, t, run);
     // voies : aperçu du déploiement, menaces annoncées, passages
     const cible = (k) => { const d = choix === 4 ? 14 : s.captured[k] ? champ.behind(k) : 22; return d; }, cout = choix != null && choix < 4 ? run.active[s.deck[choix]].cost : 0, pret = s.mana >= cout;
-    if (choix != null && !s.control) for (let k = 0; k < 3; k++) { const on = vise === k, d = cible(k), p = M.pt(k, d), c = !pret ? rgb('#ff9a6a') : on ? OR : BLEU; voieSol(k, d + 10, d + (on ? 150 : 74), c, on ? 0.95 : 0.6, on ? 1.5 : 1.15, 13, 26); m.push().t(p.x, p.y + 0.12, p.z).f(ANNEAU, on ? 3.2 : 2.6 + Math.sin(t * 5) * 0.14, 1, on ? 3.2 : 2.6 + Math.sin(t * 5) * 0.14, c, 1).pop(); if (on) { const id = choix === 4 ? run.leader : s.deck[choix]; m.push().t(p.x, p.y + 0.15 + Math.abs(Math.sin(t * 3)) * 0.12, p.z).ry(p.dir).s(fig()); m.fantome = pret ? 0.45 : 0.15; dessinerFigurine(m, id, { t, marche: 0, va: 0 }, { camp: 0, plat: true }); m.fantome = 0; m.pop(); } }
+    if (choix != null && !s.control) for (let k = 0; k < 3; k++) { const on = vise === k, d = cible(k), p = M.pt(k, d), c = !pret ? rgb('#ff9a6a') : on ? OR : BLEU; if(on)voieSol(k,d+120,d+177,c,.7,1.1,15,26); m.push().t(p.x, p.y + 0.12, p.z).f(ANNEAU, on ? 3.2 : 2.6 + Math.sin(t * 5) * 0.14, 1, on ? 3.2 : 2.6 + Math.sin(t * 5) * 0.14, c, 1).pop(); if (on) { const id = choix === 4 ? run.leader : s.deck[choix]; m.push().t(p.x, p.y + 0.15 + Math.abs(Math.sin(t * 3)) * 0.12, p.z).ry(p.dir).s(fig()); m.fantome = pret ? 0.45 : 0.15; dessinerFigurine(m, id, { t, marche: 0, va: 0 }, { camp: 0, plat: true }); m.fantome = 0; m.pop(); } }
     if (V.attente && !s.control) { const p = M.pt(V.attente.k, cible(V.attente.k)); m.push().t(p.x, p.y + 0.1, p.z).f(ANNEAU, 2.8, 1, 2.8, OR, 0.6).ry(p.dir).s(fig()); m.fantome = 0.2 + 0.15 * Math.sin(t * 5); dessinerFigurine(m, V.attente.id, { t, marche: 0, va: 0 }, { camp: 0, plat: true }); m.fantome = 0; m.pop(); }
     for (const w of prochaines(s, run)) if (w.dans < 4) voieSol(w.lane, champ.distances[w.lane] - 120, champ.distances[w.lane] - 24, ROUGE.map((v) => v * (0.75 + 0.25 * Math.sin(t * 9))), 0.85, 1.25, 15, -20);
     if (pris) for (const [a, b] of M.passages) for (const p of [a, b]) m.push().t(p.x, p.y + 0.12, p.z).f(ANNEAU, 2 + Math.sin(t * 4) * 0.15, 1, 2, OR, 1).pop();
@@ -284,13 +293,95 @@ function creer(champ, options) {
     cx.setTransform(ratio, 0, 0, ratio, 0, 0); cx.clearRect(0, 0, W, Hh); cx.textAlign = 'center'; cx.lineJoin = 'round'; if (V.finale) return; const mini = petit(), g0 = mini ? 13 : 17, e = lerp(fig(), 1.12, melange);
     if (!pris || melange < 0.5) for (const i of [0, 1]) { const mx = i ? run.enemyTotemHp : 260, p = ecran(i ? 16.4 : -16.4, 6.6, 0); if (!p) continue; const f = s.hp[i] / mx; V.tt ||= [1, 1]; V.tt[i] = Math.max(f, V.tt[i] - dt * 0.35); const w = mini ? 66 : 104, x = borne(p[0], w / 2 + 6, W - w / 2 - 6), y = Math.max(V.marge.h + 8, p[1]); jauge(x, y, w, mini ? 7 : 10, f, V.tt[i], i ? '#ff5a48' : '#4fd0ff', 3); if (V.cumul[i] > 0.5) { V.cumulT = (V.cumulT || [0, 0]); V.cumulT[i] += dt; if (V.cumulT[i] > 0.3) { texte(i ? 15.6 : -15.6, 5.2, 1, '-' + Math.round(V.cumul[i]), i ? '#ffd45a' : '#ff7a6a', V.cumul[i] > 24 ? 1.7 : 1.3); V.cumul[i] = 0; V.cumulT[i] = 0; } } }
     for (const u of s.troops) { const a = V.anim.get(u.uid); if (!a || (pris && u.hero)) continue; const p = ecran(a.x, a.y + (hauteurFigurine(u.id) + 0.35) * e, a.z); if (!p) continue; const w = (u.hero ? 40 : u.id === 'brute' ? 44 : 30) * (mini ? 0.85 : 1); jauge(p[0], p[1], w, u.hero || u.id === 'brute' ? 6 : 4.5, a.pv, a.trace, u.red ? '#ff5a48' : '#56d7ff'); if (u.hero) mot('♛', p[0], p[1] - 5, g0, '#ffd45a'); if (u.wind > 0) mot('!', p[0], p[1] - 6, mini ? 18 : 24, u.wind < 0.24 ? '#fff08a' : '#ff5a48'); }
+    if(pris&&melange>.65){
+      const h=s.troops.find(u=>u.hero&&u.hp>0);
+      if(h){
+        // Personal health stays visible when the tactical crown fades.
+        const actor=V.anim.get(h.uid);
+        if(actor&&h.hp<h.max){
+          const foot=ecran(actor.x,actor.y+.2,actor.z);
+          if(foot&&foot[1]<Hh-V.marge.b-24)
+            jauge(foot[0],foot[1]+18,mini?54:72,6,actor.pv,actor.trace,h.hp/h.max<.3?'#ff805b':'#6ff0ff')
+        }
+        const target=s.troops.filter(u=>u.red&&u.hp>0&&u.k===h.k)
+          .sort((a,b)=>Math.abs(a.pos-h.pos)-Math.abs(b.pos-h.pos))[0];
+        const a=target&&V.anim.get(target.uid),gap=target?Math.abs(target.pos-h.pos):Infinity;
+        if(a&&(gap<=h.reach||target.wind>0||(!h.q&&gap<=126))){
+          const pt=ecran(a.x,a.y+hauteurFigurine(target.id)*e*.74,a.z);
+          if(pt){
+            const hit=gap<=h.reach,wind=target.wind>0&&target.target===h.uid;
+            const hue=wind?(target.wind<=.24?'#fff294':'#ff7354'):hit?'#ffda80':'#91e4ff';
+            const r=mini?37:42;
+            cx.save();cx.translate(pt[0],pt[1]);cx.lineWidth=3;cx.strokeStyle=hue;
+            cx.shadowColor='#281729';cx.shadowBlur=3;
+            for(const side of [-1,1]){
+              cx.beginPath();cx.moveTo(side*(r+6),-9);cx.lineTo(side*r,0);cx.lineTo(side*(r+6),9);cx.stroke()
+            }
+            if(wind){cx.beginPath();cx.arc(0,0,r+4,-Math.PI/2,Math.PI*(1.5-2*target.wind/target.total));cx.stroke()}
+            cx.restore();
+            if(wind&&target.wind<=.24&&h.stamina>=8&&!h.block&&!h.stun)
+              mot('PARADE',pt[0],pt[1]+r+19,mini?13:16,hue,'#451e24eb')
+          }
+        }
+      }
+    }
     if (!pris) {
-      const noms = champ.names, P = paysage(), touches = P ? ['↑', '→', '↓'] : null; if (choix != null || !s.active) for (let k = 0; k < 3; k++) { const d = choix != null && s.captured[k] && choix !== 4 ? champ.behind(k) : 75, p = M.pt(k, d), q = ecran(p.x, p.y + (choix != null ? 3.2 : 0.4), p.z); if (!q) continue; const on = vise === k; mot((touches && options.clavier ? touches[k] + '  ' : '') + noms[k], borne(q[0], 44, W - 44), q[1], on ? g0 + 4 : g0 + 1, on ? '#1d1420' : '#fff1cf', on ? '#ffd45a' : '#1a1426d9'); }
+      const selected=choix!=null?choix:V.attente?s.deck.indexOf(V.attente.id):-1;
+      if(selected>=0&&selected<=4){
+        const def=selected===4?run.chiefStats:run.active[s.deck[selected]];
+        if(def){
+          const cost=selected===4?0:def.cost,ready=s.mana>=cost;
+          const hue=ready?'#79f9ff':'#ffb463';
+          for(let k=0;k<3;k++){
+            if(choix==null&&V.attente.k!==k)continue;
+            const d=selected===4?14:s.captured[k]?champ.behind(k):22;
+            const path=new Path2D(),tint=vise===k&&ready?'#ffe693':hue;
+            let first,last;
+            // Project the reachable interval along the curved lane, including elevated bridges.
+            for(let i=0;i<=10;i++){
+              const pt=M.pt(k,Math.min(champ.distances[k],d+def.range*i/10));
+              const q=ecran(pt.x,pt.y+.18,pt.z);if(!q)continue;
+              if(!first){first=q;path.moveTo(q[0],q[1])}else path.lineTo(q[0],q[1]);
+              last=q
+            }
+            if(!last)continue;
+            cx.save();cx.lineCap='round';cx.lineJoin='round';
+            cx.strokeStyle='#07172fc9';cx.lineWidth=7;cx.stroke(path);
+            cx.strokeStyle=tint;cx.lineWidth=3;cx.stroke(path);
+            const dir=Math.atan2(last[1]-first[1],last[0]-first[0]);
+            cx.translate(last[0],last[1]);cx.rotate(dir);
+            cx.beginPath();cx.moveTo(-3,-8);cx.lineTo(0,0);cx.lineTo(-3,8);
+            cx.lineWidth=6;cx.strokeStyle='#101d32';cx.stroke();cx.lineWidth=3;cx.strokeStyle=tint;cx.stroke();
+            cx.restore();
+            const radius=vise===k?11:8;
+            cx.save();cx.translate(first[0],first[1]);cx.fillStyle='#0c2034';cx.strokeStyle=tint;cx.lineWidth=2;
+            cx.beginPath();cx.arc(0,0,radius,0,Math.PI*2);cx.fill();cx.stroke();
+            cx.fillStyle=tint;cx.rotate(Math.PI/4);cx.fillRect(-3,-3,6,6);cx.restore();
+            if(choix!=null){
+              const at=M.pt(k,Math.max(80,d+def.range+24)),pos=ecran(at.x,at.y+.5,at.z);
+              const key=options.clavier&&paysage()?['↑ ','→ ','↓ '][k]:'';
+              if(pos&&pos[1]>V.marge.h+18&&pos[1]<Hh-V.marge.b-4)
+                mot(key+champ.names[k],borne(pos[0],44,W-44),pos[1],mini?12:15,tint,'#09172bea')
+            }
+          }
+        }
+      }
+      if(!s.active&&choix==null)for(let k=0;k<3;k++){
+        const p=M.pt(k,83),q=ecran(p.x,p.y+.4,p.z);
+        if(q)mot(champ.names[k],borne(q[0],44,W-44),q[1],g0+1,'#fff1cf','#1a1426d9')
+      }
       for (const w of prochaines(s, run)) { if (!s.active || w.dans > 7) continue; const p = M.pt(w.lane, champ.distances[w.lane] - 74), q = ecran(p.x, p.y + 1.2, p.z), r = mini ? 17 : 24; if (!q) continue; const f = borne(1 - w.dans / 7), vif = w.dans < 3; cx.beginPath(); cx.arc(q[0], q[1], r + (vif ? Math.sin(V.t * 10) * 1.5 : 0), 0, 7); cx.fillStyle = '#2a0f18ee'; cx.fill(); const I = V.images?.[w.type]; if (I) { cx.save(); cx.clip(); cx.imageSmoothingEnabled = false; cx.drawImage(I, q[0] - r, q[1] - r, r * 2, r * 2); cx.restore(); } cx.beginPath(); cx.arc(q[0], q[1], r, -1.571, -1.571 + 6.283 * f); cx.lineWidth = mini ? 3 : 4; cx.strokeStyle = vif ? '#ffd45a' : '#ff5a48'; cx.stroke(); mot(Math.ceil(w.dans) + ' s', q[0], q[1] + r + g0, g0, vif ? '#ffd45a' : '#ffb0a0'); }
       for(const k of [0,1,2]){
         const r=M.relais[k],p=s.posts?.[k],q=ecran(r.rx,r.ry+.3,r.rz);
         if(!q)continue;
         if(choix!=null||s.active&&(!p?.side||p.side===p.owner))continue;
+        if(p&&s.active&&p.side!==2){
+          const amount=borne(Math.abs(p.progress)),angle=-Math.PI/2;
+          cx.save();cx.translate(q[0],q[1]-3);cx.scale(1,.68);
+          cx.lineWidth=5;cx.strokeStyle='#111833d9';cx.beginPath();cx.arc(0,0,19,0,2*Math.PI);cx.stroke();
+          cx.lineWidth=3;cx.strokeStyle=p.progress<0?'#ff9064':'#7ef7ff';
+          cx.beginPath();cx.arc(0,0,19,angle,angle+amount*2*Math.PI);cx.stroke();cx.restore()
+        }
         const x=borne(q[0],39,W-39),y=Math.min(Hh-V.marge.b-28,q[1]+g0*1.65);
         const hue=p?.side===1?'#72f6ff':p?.side===-1?'#ff9476':'#ffdb82';
         cx.save();cx.translate(x,y);cx.fillStyle='#101529e8';cx.strokeStyle=hue;cx.lineWidth=1.2;
@@ -298,10 +389,17 @@ function creer(champ, options) {
         cx.beginPath();cx.moveTo(0,-17);cx.lineTo(5,-11);cx.lineTo(0,-6);cx.lineTo(-5,-11);cx.closePath();cx.fillStyle=hue;cx.fill();cx.restore();
 
         const txt=s.active?champ.postStatus(p):['Pierres','Porte','Racines'][k];
-        mot(txt,x,y+4,mini?12:13,hue)
+        mot(txt,x,y+4,mini?12:13,hue);
       }
     }
-    V.txt = V.txt.filter((q) => { q.t += dt; if (q.t > 0.85) return false; const p = ecran(q.x, q.y + q.t * 1.7, q.z); if (p) { const z = (mini ? 14 : 19) * q.g * (q.t < 0.1 ? 0.6 + q.t * 7 : 1.3 - Math.min(0.3, (q.t - 0.1) * 2)); cx.globalAlpha = Math.min(1, (0.85 - q.t) * 4); mot(q.s, p[0], p[1], z, q.c); cx.globalAlpha = 1; } return true; });
+    V.txt = V.txt.filter((q) => { q.t += dt; if (q.t > 0.85) return false; const p = ecran(q.x, q.y + q.t * (q.side&&pris?.86:1.7) - (q.side&&pris?.7:0), q.z); if (p) { const z = (mini ? 14 : 19) * q.g * (q.t < 0.1 ? 0.6 + q.t * 7 : 1.3 - Math.min(0.3, (q.t - 0.1) * 2)); cx.globalAlpha = Math.min(1, (0.85 - q.t) * 4); const side=q.side||0,shift=side*(pris?28:12)*(1+q.t*.7);
+      const x=borne(p[0]+shift,18,W-18),y=p[1]+(side<0?12:-4);
+      if(side&&q.t<.22){
+        cx.save();cx.translate(x,y-z*.38);cx.strokeStyle=q.c;cx.lineWidth=2;
+        for(let i=0;i<6;i++){cx.rotate(Math.PI/3);cx.beginPath();cx.moveTo(z*.77+q.t*26,0);cx.lineTo(z*.77+6+q.t*9,0);cx.stroke()}
+        cx.restore()
+      }
+      mot(q.s,x,y,z,q.c); cx.globalAlpha = 1; } return true; });
   }
 
   /** Portraits des cartes, rendus par le même moteur : ce que tu poses est ce que tu vois. */
@@ -314,7 +412,7 @@ function creer(champ, options) {
   V.nearest = (a, b) => { if (!vp || b < V.marge.h - 4 || b > Hh - V.marge.b + 4) return -1; let r = -1, bd = Infinity; for (let k = 0; k < 3; k++) for (const p of M.voies[k]) { const q = ecran(p.x, p.y, p.z); if (!q) continue; const d = Math.hypot(q[0] - a, q[1] - b) - (p.d < 30 || p.d > champ.distances[k] - 30 ? -14 : 0); if (d < bd) { bd = d; r = k; } } return bd < Math.max(74, Math.min(W, Hh) * 0.17) ? r : -1; };
   V.draw = (s, run, now, dt, choix, vise) => { if (V.perdu) return; if (!cv.clientWidth) return; image(s, run, Math.min(dt, 0.1), choix, vise); };
   V.fin = (camp) => { if (!V.finale) { cv.closest('#fight')?.classList.add('fini'); V.finale = { camp, t: 0 }; V.choc[camp] = 1; V.secousse = 1; const x = camp ? 16.4 : -16.4; for (let i = 0; i < 4; i++) plus(i * 0.16 + 0.01, () => { onde(x, 0.9, 0, 5 + i * 4, CAMPS[camp], 0.8); etinc(x, 2.6, 0, i % 2 ? OR : CAMPS[camp], 34, 11, 1, 0.3, 0.9); fumee(x, 1.4, 0, rgb('#6a5a58'), 10, 1.1); V.secousse = 0.75; }); } return V.finale.t; };
-  V.neuf = () => { V.anim.clear(); V.fx = []; V.txt = []; V.morts = []; V.traits = []; V.finale = null; V.attente = null; V.zoom = 1; V.pan = 0; V.hisse = [0, 0, 0]; V.tt = null; V.cumul = [0, 0]; melange = 0; cale = ''; };
+  V.neuf = () => { V.duel=0; V.anim.clear(); V.fx = []; V.txt = []; V.morts = []; V.traits = []; V.finale = null; V.attente = null; V.zoom = 1; V.pan = 0; V.hisse = [0, 0, 0]; V.tt = null; V.cumul = [0, 0]; melange = 0; cale = ''; };
   // ---------- son : les impacts sonnent au contact, le reste à l'ordre du moteur ----------
   const SONS = { deploy: 'deploie', heal: 'soin', wind: 'elan', win: 'gagne', lose: 'perdu', click: 'choisir', attente: 'refuser', PARADE: 'parade', GARDE: 'garde', ESQUIVE: 'roulade', death: 'mort', rope: 'capacite', 'DÉFI': 'capacite', LIEN: 'capacite', PASSAGE: 'capacite', 'SAUVÉ': 'sursaut', 'RELAIS +': 'capture', 'RELAIS −': 'perdu' };
   V.son = window.M1_SON?.() || null; V.muet = true; V.bruit = (n) => { if (!V.muet) V.son?.jouer(n); }; V.sonne = (type) => { if (SONS[type]) V.bruit(SONS[type]); };

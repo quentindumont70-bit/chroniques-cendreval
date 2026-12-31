@@ -70,3 +70,11 @@
 #fight.trois .deck .unit img{border-radius:9px 9px 0 0}
 #fight.trois .deck .unit b{top:-4px}
 #fight.trois #lignesM1>button:active{background:#256879}
+
+/* Actual spend and missing mana, scoped to the tactical hand. */
+#fight.trois #manaLine .m1cost{position:relative}
+#fight.trois #manaLine .m1cost::before,
+#fight.trois #manaLine .m1cost::after{content:"";position:absolute;pointer-events:none;inset:0 auto 0 0;z-index:3;width:var(--price);box-sizing:border-box}
+#fight.trois #manaLine .m1cost::before{border-right:2px solid #fff3ad;background:repeating-linear-gradient(120deg,transparent 0 4px,#fff5c653 4px 7px)}
+#fight.trois #manaLine .m1cost.m1short::after{left:var(--mana);width:calc(var(--price) - var(--mana));background:#f39744c4}
+#fight.trois .deck .unit.sel em,#fight.trois .deck .unit.attend em{color:#fff4b9}
