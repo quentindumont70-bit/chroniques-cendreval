@@ -154,7 +154,8 @@ export class Cockpit {
     $('souvenir').textContent = res ? ['Dernière fois : ' + (res.titre ?? 'terminé'), res.score !== undefined ? res.score.toLocaleString('fr-FR') + ' points' : '', res.texte].filter(Boolean).join(', ') : v > 1 ? v + ' plongées' : '';
     const o = $('options'); o.replaceChildren();
     for (const op of m.options ?? []) {
-      if (op.atelier) continue;
+      // Une fiche d’observation ne lance aucun jeu. Ses réglages restent en Atelier.
+      if (op.atelier || !this.branche(m)) continue;
       const f = document.createElement('fieldset'), l = document.createElement('legend'), c = document.createElement('div'); c.className = 'choix'; l.textContent = op.nom; f.append(l, c);
       for (const ch of op.choix) { const b = document.createElement('button'); b.type = 'button'; b.textContent = ch.nom; b.setAttribute('aria-pressed', String((s.options[m.id]?.[op.id] ?? op.defaut) === ch.id)); b.onclick = () => { this.son.clic(); this.mag.changer((x) => { (x.options[m.id] ??= {})[op.id] = ch.id; }); $('options').querySelectorAll('button')[op.choix.indexOf(ch)]?.focus(); }; c.append(b); }
       o.append(f);
@@ -189,6 +190,11 @@ export class Cockpit {
       b.classList.toggle('attente',!jouable);
       b.classList.toggle('cache',!vus.has(m));
     });
+    this.centrerPastille(focus);
+  }
+  private centrerPastille(focus = false) {
+    const rail = $('pastilles');
+    if (!rail.clientWidth) return;
     const actif = rail.querySelector<HTMLElement>('[aria-current=true]');
     if (focus) actif?.focus({preventScroll:true});
     if (actif) rail.scrollLeft = actif.offsetLeft - rail.clientWidth / 2 + actif.offsetWidth / 2;
@@ -198,7 +204,9 @@ export class Cockpit {
   private url(m: Mode) { return ATELIER && this.atelierOuvert ? this.mag.s.branchements[m.id] : undefined; }
   branche(m: Mode) { return m.etat === 'jouable' || !!this.url(m); }
 
-  private passer(e: Etat) { this.etat = e; this.depuis = this.temps; $('interface').classList.toggle('efface', e === 'plongee' || e === 'mode' || e === 'retour' || e === 'passage'); $('fiche').hidden = $('reglette').hidden = $('voyage').hidden = e !== 'cabine'; $('titre').hidden = e !== 'titre'; $('lieux').hidden = e !== 'cabine' || this.lieu !== 'surface'; document.body.dataset.lieu = e === 'titre' ? 'titre' : this.lieu; $('v-carte').setAttribute('aria-current', String(this.lieu === 'surface')); $('v-cabine').setAttribute('aria-current', String(this.lieu === 'cabine')); $('approche').hidden = e !== 'approche'; if (this.atelier) this.atelier.montrer(this.atelierOuvert && e === 'cabine'); }
+  private passer(e: Etat) { this.etat = e; this.depuis = this.temps; $('interface').classList.toggle('efface', e === 'plongee' || e === 'mode' || e === 'retour' || e === 'passage'); $('fiche').hidden = $('reglette').hidden = $('voyage').hidden = e !== 'cabine'; $('titre').hidden = e !== 'titre'; $('lieux').hidden = e !== 'cabine' || this.lieu !== 'surface'; document.body.dataset.lieu = e === 'titre' ? 'titre' : this.lieu; $('v-carte').setAttribute('aria-current', String(this.lieu === 'surface')); $('v-cabine').setAttribute('aria-current', String(this.lieu === 'cabine')); $('approche').hidden = e !== 'approche'; if (this.atelier) this.atelier.montrer(this.atelierOuvert && e === 'cabine');
+    if (e === 'cabine') this.centrerPastille();
+  }
 
   private examiner() {
     if (this.etat !== 'cabine') return;
@@ -324,6 +332,7 @@ export class Cockpit {
     return mieux;
   }
   dimensionner() {
+    this.centrerPastille();
     const l = innerWidth, h = innerHeight; this.large = l > h || l > 900; (this.graphics ?? this.px).dimensionner(l, h, devicePixelRatio || 1);
     this.cam.aspect = l / h; this.cam.fov = this.large ? 42 : 56; this.cam.updateProjectionMatrix(); this.cabine.cadrer(this.cam.fov, this.cam.aspect);
     const s = this.surface.cam; for (const i of this.iles) delete i.bouton.dataset.l; s.aspect = l / h; s.fov = this.large ? 42 : 58; this.cadrerSurface();
@@ -363,7 +372,7 @@ export class Cockpit {
     const s = this.secousse; this.cam.rotation.set(this.tang + Math.sin(t * 0.4) * 0.006 + Math.sin(t * 47) * s, -this.cap + Math.sin(t * 0.27) * 0.008 + Math.sin(t * 39) * s, Math.sin(t * 0.31) * 0.006 + Math.sin(t * 43) * s * 0.6);
     this.cabine.tire = tire; this.cabine.retrait = Math.max(doux(a), borne(plonge * 3, 0, 1));
     for (const p of this.pieces) {
-      const moi = p === cible; p.choix += ((moi ? 1 : 0) - p.choix) * Math.min(1, dt * 4); const c = doux(p.choix);
+      const moi = p === cible; p.choix += ((moi ? 1 : 0) - p.choix) * (vite ? 1 : Math.min(1, dt * 4)); const c = doux(p.choix);
       let r = mix(p.r, this.large ? 6.5 : 7.8, c); if (moi) { r = mix(r, 3.75 - (this.large ? 0 : -1.6), doux(a)); r = mix(r, 0.55, plonge); }
       const gauche = this.large && !this.atelierOuvert ? THREE.MathUtils.smoothstep(Math.atan2(Math.sin(this.cap - p.angle), Math.cos(this.cap - p.angle)), 0.06, 0.3) * (1 - c) : 0; if (!moi) r += gauche * 5;
       const y = mix(p.y, 0, c) + Math.sin(t * 0.7 + p.angle * 3) * 0.07 * (1 - plonge) - (1 - p.leve) * 9.5, an = p.angle;
@@ -371,7 +380,7 @@ export class Cockpit {
       const vu = Math.abs(Math.atan2(Math.sin(an - this.cap), Math.cos(an - this.cap))) < 0.95; p.nacelle.visible = vu; if (!vu) continue;
       const cache = !ATELIER && p.mode.acces === 'secret' && !this.mag.s.decouverts.includes(p.mode.id);
       p.globe.monde.rotation.y = moi ? this.tourneV + Math.sin(t * 0.25) * 0.28 : Math.sin(t * 0.2 + an) * 0.2; p.globe.monde.rotation.x = moi ? 0.13 + a * 0.12 : 0.1;
-      p.globe.animer(t, (cache ? 0.42 : 0.72) * (1 - c) * (1 - a * 0.6) * (1 - gauche * 0.35) + c, c);
+      p.globe.animer(t, (cache ? 0.42 : 0.56) * (1 - c) * (1 - a * 0.6) * (1 - gauche * 0.35) + c, c);
       if (p.tent) { p.tent.animer(t + an, mix(0.72, 1, c)); p.tent.mat.uniforms.uJour.value = p.tent.matV.uniforms.uJour.value = cache ? 0.55 : 1; }
       if (p.ch) p.nacelle.rotation.z = Math.sin(t * 0.5 + an) * 0.018;
     }
