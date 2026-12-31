@@ -1,0 +1,7 @@
+// Une page HTML autonome : code, styles et police dans un seul fichier. Sans src/data/scenes-arc.js (privé), le texte public de remplacement est pris.
+import { build } from 'esbuild'; import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'; import { fileURLToPath } from 'node:url'; import { dirname, join } from 'node:path';
+const D = dirname(fileURLToPath(import.meta.url)), prive = existsSync(join(D, 'src/data/scenes-arc.js')) && !process.argv.includes('--public'), sortie = process.argv.includes('--public') ? 'dist-public' : 'dist';
+const arc = { name: 'arc', setup(b) { b.onResolve({ filter: /scenes-arc\.js$/ }, () => ({ path: join(D, 'src/data', prive ? 'scenes-arc.js' : 'scenes-arc.defaut.js') })); } };
+const r = await build({ absWorkingDir: D, entryPoints: ['src/app.js'], bundle: true, minify: true, format: 'iife', write: false, target: 'es2022', legalComments: 'none', plugins: [arc] });
+const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script'), L = (f) => readFileSync(join(D, f), 'utf8'), css = L('src/police.css') + L('src/style.css');
+const html = L('src/index.html').replace('/*CSS*/', () => css).replace('/*JS*/', () => js); mkdirSync(join(D, sortie), { recursive: true }); writeFileSync(join(D, sortie, 'index.html'), html); console.log(sortie + '/index.html', Math.round(html.length / 1024), 'Ko', prive ? 'avec les textes privés' : 'textes publics');
