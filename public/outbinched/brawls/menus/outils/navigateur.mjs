@@ -167,4 +167,39 @@ for(const v of [formats.telephone,formats.pc])await parcours('Bilan · reçus in
   await p.context().close();
  }
 });
+for(const v of [{...formats.telephone,viewport:{width:320,height:568}},formats.telephone,formats.paysage,formats.pc])
+ await parcours('Fiche, équipe et forge · focus visible · '+v.viewport.width,async()=>{
+  const p=await ouvrir(v,plein),touche=k=>p.keyboard.press(k);
+  const actif=async s=>assert.ok(await p.evaluate(s=>{
+   const a=document.activeElement,r=a.getBoundingClientRect();
+   return a.matches(s)&&a.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+  },s),s);
+  const activer=async s=>{
+   const a=p.locator(s);
+   if(v.hasTouch)await a.tap();else{await a.focus();await touche('Enter')}
+  };
+  await aller(p,'collection');
+  const carte='.piece[data-unite=kevin]',zone=v.hasTouch?'#feuille':'#fiche';
+  await activer(carte);
+  if(!v.hasTouch){await actif('#fiche [data-partie=".stats"]');await touche('Tab');await touche('Enter')}
+  else await activer(zone+' [data-partie=".pouvoirs"]');
+  await actif(zone+' [data-partie=".pouvoirs"][aria-pressed=true]');
+  assert.ok(await p.locator(zone).evaluate(z=>{
+   const y=s=>z.querySelector(s).getBoundingClientRect().top;
+   return y('[data-volet]:not([hidden])')+40<y('.choix-fiche')
+  }));
+  await touche('Escape');await actif(carte);
+  await aller(p,'armees');await activer('[data-equipe="1"]');
+  await actif(v.hasTouch?'.ordres [data-gestion]':'[data-equipe="1"]');
+  const poste='.poste[data-unite=thornbark]';
+  await activer(poste);await activer('#feuille [data-gestion=intendance]');
+  await p.click('.gestion button');await p.waitForSelector('.gestion',{state:'detached'});
+  await touche('Escape');await actif(poste);
+  await aller(p,'forge');await p.selectOption('#comparer','gorlok');
+  const fer='[data-sceau=em_iron]';
+  assert.match(await p.getAttribute(fer,'aria-label'),/Fer.*Gorlok/);
+  await activer(fer);await p.click('.gestion button');await p.waitForSelector('.gestion',{state:'detached'});
+  await actif(fer);assert.equal(await deborde(p),0);
+  assert.equal(await p.evaluate(()=>ecrits),0);assert.equal(await p.evaluate(k=>localStorage.getItem(k),K),plein);
+ });
 await nav.close();srv.close();await ok('aucune erreur de page',()=>assert.deepEqual(faute,[]));console.log(etapes.join('\n'))
