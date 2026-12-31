@@ -399,3 +399,8 @@ details.conseil{padding-block:3px}
  .compagnie>a{float:none}
  .identite h2{font-size:27px}
 }
+
+.vers-collection{display:flex;align-items:center;min-height:44px;padding:0 9px;color:#ffe3ad;border:1px solid var(--bord);font:16px var(--pixel)}
+.vers-collection:hover{background:#24386f}
+.versements .ligne b,.mini b{white-space:nowrap}
+.inconnu{--r:#66799f}

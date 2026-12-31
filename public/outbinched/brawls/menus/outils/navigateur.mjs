@@ -1,6 +1,6 @@
 // node outils/navigateur.mjs [dossier de captures] : parcours réels dans Chromium (Playwright requis).
 import assert from 'node:assert/strict';import http from 'node:http';import {readFileSync,mkdirSync} from 'node:fs';import {createRequire} from 'node:module';import path from 'node:path';
-import {profilFictif} from './profil-fictif.mjs';import {jourLocal} from '../profil.js';
+import {profilFictif} from './profil-fictif.mjs';import {jourLocal,contrats} from '../profil.js';
 const {chromium}=createRequire(import.meta.url)('playwright'),racine=new URL('../../',import.meta.url).pathname,sortie=process.argv[2];if(sortie)mkdirSync(sortie,{recursive:true});
 const type={'.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2'};
 const srv=http.createServer((q,r)=>{const f=path.join(racine,q.url.split('?')[0]==='/'?'index.html':q.url.split('?')[0]);try{const d=readFileSync(f);r.setHeader('content-type',type[path.extname(f)]||'text/plain');r.end(d)}catch{r.statusCode=404;r.end()}}).listen(0);
@@ -137,5 +137,22 @@ await parcours('Fiches · filtres tactiles, onglet conservé et formation active
  await p.click('.compagnie .aide');await p.click('#feuille .inscription');
  assert.equal(await p.inputValue('#comparer'),'maribel');
  assert.equal(await p.evaluate(()=>ecrits),0);assert.equal(await p.evaluate(k=>localStorage.getItem(k),K),plein)
+});
+for(const v of [formats.telephone,formats.pc])await parcours('Bilan → collection filtrée → forge · '+v.viewport.width,async()=>{
+ const h=JSON.parse(plein),day='2026-12-01',q=contrats(h.p,day)[0];
+ Object.assign(h.p.latest,{day,quests:[q.id],gold:q.reward,mission:'m1'});
+ const brut=JSON.stringify(h),p=await ouvrir(v,brut);
+ await p.clock.setFixedTime(new Date('2026-12-02T12:00:00'));
+ await aller(p,'');assert.match(await p.innerText('.apercu[href="#contrats"]'),/Indisponible/);
+ await aller(p,'collection');if(v.hasTouch)await p.click('.affiner');
+ await p.selectOption('[data-f=role]','healer');await aller(p,'butin');
+ assert.ok((await p.innerText('.versements')).includes(q.label));
+ await p.click('.gain-unite [data-unite=kevin]');await p.click('#feuille .vers-collection');
+ const fiche=v.hasTouch?'#feuille':'#fiche';
+ await p.waitForSelector(fiche+' [data-personnage=kevin]');assert.equal(await p.inputValue('[data-f=role]'),'');
+ await p.click(fiche+' .inscription');assert.equal(await p.inputValue('#comparer'),'kevin');
+ await p.click('#modele button');await p.click('#feuille .vers-collection');
+ await p.waitForSelector(fiche+' [data-personnage=kevin]');
+ assert.equal(await p.evaluate(()=>ecrits),0);assert.equal(await p.evaluate(k=>localStorage.getItem(k),K),brut);
 });
 await nav.close();srv.close();await ok('aucune erreur de page',()=>assert.deepEqual(faute,[]));console.log(etapes.join('\n'))
