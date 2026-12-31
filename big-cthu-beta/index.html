@@ -973,10 +973,15 @@ body[data-cockpit-intro=true] #cockpitViewStatus{margin-top:10px}
 <section class="panel compact-day" id="compactDay" aria-labelledby="compactDayTitle">
  <div class="compact-day-head"><div><p class="compact-kicker">BIG CTHU · AUJOURD’HUI</p><h1 id="compactDayTitle" tabindex="-1">L’essentiel de ta journée</h1></div><time id="compactDayDate"></time></div>
  <section id="dailyWeather" class="daily-weather" aria-label="Météo du jour"><div class="daily-weather-row"><span class="compact-label">🌤 Météo</span><strong id="dailyWeatherValue" aria-live="polite">À activer</strong><button class="tag" id="dailyWeatherToggle" type="button" aria-expanded="false">Ville</button></div><p id="dailyWeatherDetail" class="muted">Météo locale facultative · aucune géolocalisation.</p><details id="dailyWeatherSettings"><summary>Réglages météo</summary><p>Choisis une commune. Une recherche de ville et ses coordonnées publiques sont transmises à Open-Meteo avec ton accord ; aucune adresse ni position GPS.</p><label for="dailyWeatherCity">Commune</label><div class="daily-weather-form"><input id="dailyWeatherCity" maxlength="60" autocomplete="off" placeholder="Ex. Saint-Denis-en-Bugey" value="Saint-Denis-en-Bugey"><button id="dailyWeatherSearch" class="tag" type="button">Chercher</button></div><div id="dailyWeatherResults"></div><button id="dailyWeatherOff" class="tag" type="button" hidden>Désactiver la météo</button><button id="dailyWeatherRefresh" class="tag" type="button" hidden>Actualiser</button></details><small id="dailyWeatherCredit" hidden>Prévisions : <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> (CC BY 4.0 · usage personnel)</small></section><a id="compactCollectes" class="compact-stat compact-waste" href="./maison.html#collectes"><span class="compact-label">♻ Poubelles · prochaines collectes</span><strong id="compactCollecteCount">Lecture…</strong><small id="compactCollecteNext"></small></a><p class="daily-wisdom" id="dailyWisdom" aria-label="Pensée du jour"></p>
- <a class="compact-stat compact-stat-wide" hidden id="shoppingPinCard" href="./kitchen.html#courses" style="margin-bottom:7px">
-  <strong>🛒 Mes courses</strong><span class="compact-label">Ouvrir ›</span>
-  <small aria-live="polite"></small>
- </a>
+ <section class="compact-stat" hidden id="shoppingPinCard" aria-label="Mes courses" style="margin-bottom:7px;overflow-wrap:anywhere">
+  <strong aria-live="polite">🛒 Mes courses</strong>
+  <small></small>
+  <div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin-top:4px">
+   <button type="button" class="tag" hidden aria-expanded="false" aria-controls="shoppingPinList" style="min-height:44px">Voir toute la liste</button>
+   <a href="./kitchen.html#courses" style="display:inline-flex;align-items:center;min-height:44px;color:inherit;font-size:.85rem">Ouvrir Courses</a>
+  </div>
+  <div id="shoppingPinList" hidden></div>
+ </section>
  <div class="compact-day-grid" aria-live="polite">
   <a id="compactAgenda" class="compact-stat" href="./agenda.html"><span class="compact-label">📅 Agenda local</span><strong id="compactAgendaCount">Lecture…</strong><small id="compactAgendaNext"></small></a>
   <a id="compactPriority" class="compact-stat" href="#priorities"><span class="compact-label">☑ To-do locale</span><strong id="compactPriorityCount">Lecture…</strong><small id="compactPriorityNext"></small></a>
