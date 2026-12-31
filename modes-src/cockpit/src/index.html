@@ -51,6 +51,11 @@
   <p id="annonce" role="status"></p>
 </div>
 <aside id="atelier" aria-label="Atelier" hidden></aside>
+<dialog id="echec-mode" aria-labelledby="echec-titre" aria-describedby="echec-detail">
+  <h2 id="echec-titre"></h2>
+  <p id="echec-detail">Le chargement a échoué. Ta sélection est conservée.</p>
+  <div><button type="button" id="reessayer" autofocus>Réessayer</button><button type="button" id="revenir">Retour</button></div>
+</dialog>
 <div id="hote" hidden><button type="button" id="remonter">← Cockpit</button></div>
 <p id="panne" hidden></p>
 <aside id="reprise-3d" role="status" hidden>Rendu 3D interrompu. Reprise automatique si le navigateur le permet.

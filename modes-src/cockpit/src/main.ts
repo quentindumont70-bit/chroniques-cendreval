@@ -215,6 +215,7 @@ export class Cockpit {
     this.passer('approche'); this.son.clic(); $('reculer').focus({preventScroll:true});
   }
 
+  private echecMode = false;
   plonger(direct = false) {
     if (this.etat === 'titre') { this.passer('cabine'); this.route(); }
     if (this.etat !== 'cabine') return;
@@ -229,8 +230,14 @@ export class Cockpit {
       this.px.cible.dispose();
       this.r.renderLists.dispose();
       $('hote').hidden = false; $('hote').dataset.mode = m.id; this.son.taire(true);
-      const rate = (e: unknown) => { console.error(e); this.noter(m.id + ' : échec du chargement'); this.rentrer(); this.dire('Ce monde n’a pas répondu.'); };
+      const rate = () => {
+        this.noter(m.id + ' : échec du chargement');
+        $('echec-titre').textContent = m.nom + ' indisponible';
+        this.echecMode = true;
+        this.rentrer();
+      };
       this.lanceur.lancer(m, url, contexte, {
+        echec: rate,
         pret: () => { this.noter(m.id + ' : lancé'); this.mag.changer((s) => { s.visites[m.id] = (s.visites[m.id] ?? 0) + 1; s.joue = m.id; }); },
         quitter: (res) => { if (res) this.mag.changer((s) => { s.resultats[m.id] = res; }); this.noter(m.id + ' : fini' + (res ? ' ' + JSON.stringify(res) : '')); this.rentrer(); },
         decouvrir: (id) => this.noter(this.mag.signaler(id) ? id + ' : découvert pendant ' + m.id : id + ' : découverte ignorée'),
@@ -347,7 +354,18 @@ export class Cockpit {
     let plonge = 0, tire = 0, iris = 1.9, onde = 0;
     if (this.etat === 'plongee') { const k = vite ? 1 : borne(e / 1.35, 0, 1); plonge = k ** 2.6; tire = borne(e * 4, 0, 1); iris = mix(1.9, 0, borne((k - 0.62) / 0.38, 0, 1)); onde = vite ? 0 : k; if (k >= 1) { const f = this.apres; this.apres = undefined; f?.(); } }
     if (this.etat === 'mode') return;
-    if (this.etat === 'retour') { const k = vite ? 1 : borne(e, 0, 1); plonge = (1 - k) ** 2.6; tire = 1 - k; iris = 1.9 * doux(k); onde = vite ? 0 : 1 - k; if (k >= 1) { this.passer('cabine'); $('plonger').focus({preventScroll:true}); } }
+    if (this.etat === 'retour') {
+      const k = vite ? 1 : borne(e, 0, 1);
+      plonge = (1 - k) ** 2.6; tire = 1 - k; iris = 1.9 * doux(k); onde = vite ? 0 : 1 - k;
+      if (k >= 1) {
+        this.passer('cabine');
+        $('plonger').focus({preventScroll:true});
+        if (this.echecMode) {
+          this.echecMode = false;
+          $<HTMLDialogElement>('echec-mode').showModal();
+        }
+      }
+    }
     let eau = 0, voile = 0;
     if (this.etat === 'passage') {
       const k = vite ? 1 : borne(e / 2.3, 0, 1), bas = this.vers === 'cabine';
@@ -443,7 +461,7 @@ export class Cockpit {
     if ($('lieux').hidden) return; const l = innerWidth, h = innerHeight, v = new THREE.Vector3(), poses: { x: number; y: number; w: number }[] = [], zones = ['fiche', 'voyage', 'reglette', 'atelier'].map(id => $(id).getBoundingClientRect());
     zones.push(document.querySelector('header')!.getBoundingClientRect());
     // Le cadre dépasse la fiche. Réserver aussi le losange sous chaque étiquette.
-    const bord = l > 1000 ? 30 : 16;
+    const bord = l > h && h <= 550 ? 3 : l > 1000 ? 30 : 16;
     const ordre = this.iles.map((i) => { v.copy(i.pos).setY(i.id === 'valbrume' ? 0.9 : i.secret ? 5.4 : 2.6); if (i.id === 'valbrume') v.set(-3.4, 0.9, 1.6); const d = v.distanceTo(this.surface.cam.position); v.project(this.surface.cam); return { i, x: (v.x * 0.5 + 0.5) * l, y: (0.5 - v.y * 0.5) * h, z: v.z, d: i.id === this.vise ? -1 : d }; }).sort((a, b) => a.d - b.d);
     for (const o of ordre) {
       const b = o.i.bouton, w = (b.dataset.l ? +b.dataset.l : +(b.dataset.l = String(b.offsetWidth || 90))) / 2, x = borne(o.x, w + 6, l - w - 6), moi = o.i.id === this.vise;
@@ -469,6 +487,9 @@ export class Cockpit {
   }
   private retitre = false;
   private brancherVoyage() {
+    const echec = $<HTMLDialogElement>('echec-mode');
+    $('revenir').onclick = () => echec.close();
+    $('reessayer').onclick = () => { echec.close(); this.plonger(true); };
     const repertoire = creerRepertoire((m, jouer) => {
         if (this.etat === 'titre') {
           this.lieu = this.vers = 'cabine';
@@ -482,7 +503,7 @@ export class Cockpit {
     $('logo').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); this.aller(''); } };
     $('entrer').onclick = () => { const m = this.porte(); this.choisir(m.id); this.afficher(); this.plonger(); };
     $('t-carte').onclick = $('v-carte').onclick = () => this.aller('carte'); $('t-cabine').onclick = $('v-cabine').onclick = () => this.aller('cabine'); $('t-journal').onclick = $('v-journal').onclick = () => this.ouvrirCarnet();
-    $('accueil').onclick = $('logo').onclick = () => this.aller(''); addEventListener('popstate', () => { if (document.getElementById('repertoire')) { $<HTMLDialogElement>('repertoire').close(); this.suivreRoute(); } else if (this.etat === 'mode') { this.rentrer(); this.route(); } else if (this.etat === 'approche') { this.reculer(); this.suivreRoute(); } else if (this.carnet.ouvert) this.carnet.fermer(); else this.suivreRoute(); });
+    $('accueil').onclick = $('logo').onclick = () => this.aller(''); addEventListener('popstate', () => { if (echec.open) echec.close(); if (document.getElementById('repertoire')) { $<HTMLDialogElement>('repertoire').close(); this.suivreRoute(); } else if (this.etat === 'mode') { this.rentrer(); this.route(); } else if (this.etat === 'approche') { this.reculer(); this.suivreRoute(); } else if (this.carnet.ouvert) this.carnet.fermer(); else this.suivreRoute(); });
     addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') this.souris = (e.clientX / innerWidth - 0.5) * 2; });
   }
   /** Ce que propose l'écran d'arrivée : le dernier monde vraiment joué, sinon la porte d'entrée. */
@@ -497,7 +518,7 @@ export class Cockpit {
       const brut = av ? (m - av) / 1000 : 1 / 60;
       av = m;
       this.manette();
-      if (!document.getElementById('repertoire') && !this.carnet.ouvert) {
+      if (!document.getElementById('repertoire') && !this.carnet.ouvert && !$<HTMLDialogElement>('echec-mode').open) {
         n++; somme += brut;
         if (somme >= 1) { this.ips = Math.round(n / somme); n = somme = 0; this.atelier?.dessinerIps(); }
         this.avancer(Math.min(.05, brut));
