@@ -28,7 +28,16 @@ export function gestion(lien,retour){
   }
   if(forge)doc.querySelector('[data-a="progress"]')?.click();
   if(forge&&!doc.querySelector('#forgeUnit'))secours();
-  else message.hidden=true;
+  else{
+   message.hidden=true;
+   // Positionner l'écran sans activer le bouton économique sélectionné.
+   const destination=forge?(cible==='primes'?'[data-a="claim"]':'#forgeUnit'):
+     /^\d$/.test(cible)?'#preset':cible?'.sheet':'#preset';
+   const zone=doc.querySelector(destination);
+   if(zone)cadre.contentWindow.requestAnimationFrame(()=>{
+    if(boite.open&&zone.isConnected)zone.scrollIntoView({block:'nearest',behavior:'instant'});
+   });
+  }
   // Leave the embedded editor before a battle so that the normal game owns
   // the full viewport and the portal returns to the original Brawls shell.
   doc.addEventListener('click',event=>{
