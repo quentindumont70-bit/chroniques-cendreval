@@ -9,7 +9,8 @@ export class Son {
   private boucle = 0; private vol = 0.7; private muet = false; private vise?: Mode; private pas = 0; private prochain = 0;
   /** À appeler depuis un geste : les navigateurs refusent le son avant. */
   reveiller() {
-    if (this.c) { if (this.c.state === 'suspended') void this.c.resume(); return; }
+    if (this.silence) return;
+    if (this.c) { if (this.c.state === 'suspended') void this.c.resume().catch(() => {}); return; }
     try { this.c = new AudioContext(); } catch { return; }
     const c = this.c; this.maitre = c.createGain(); this.maitre.gain.value = 0;
     const comp = c.createDynamicsCompressor(); this.maitre.connect(comp).connect(c.destination);
@@ -19,11 +20,30 @@ export class Son {
     for (const [f, g] of [[RE / 4, 0.16], [RE / 4 * 1.004, 0.13], [RE / 2 * 1.5, 0.035]]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; const q = c.createBiquadFilter(); q.frequency.value = 190; const a = c.createGain(); a.gain.value = g; const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 0.05 + g * 0.2; lg.gain.value = 80; l.connect(lg).connect(q.frequency); l.start(); o.connect(q).connect(a).connect(this.maitre); o.start(); }
     const n = c.createBufferSource(); n.buffer = this.bruit; n.loop = true; const q = c.createBiquadFilter(); q.type = 'bandpass'; q.frequency.value = 260; q.Q.value = 0.6; const a = c.createGain(); a.gain.value = 0.035; n.connect(q).connect(a).connect(this.maitre); n.start();
     this.regler(this.vol, this.muet);
-    this.prochain = c.currentTime + 0.1; this.boucle = window.setInterval(() => this.sequence(), 60);
+    this.prochain = c.currentTime + 0.1;
   }
-  regler(vol: number, muet: boolean) { this.vol = vol; this.muet = muet; if (this.c) this.maitre.gain.setTargetAtTime(muet || this.silence ? 0 : vol * 0.8, this.c.currentTime, 0.15); }
-  /** Silence pendant qu'un mode a la main. */
-  taire(oui: boolean) { this.silence = oui; if (this.c) this.maitre.gain.setTargetAtTime(oui || this.muet ? 0 : this.vol * 0.8, this.c.currentTime, 0.3); }
+  regler(vol: number, muet: boolean) {
+    this.vol = vol; this.muet = muet;
+    if (!this.c) return;
+    const actif = !muet && !this.silence && vol > 0;
+    this.maitre.gain.setTargetAtTime(actif ? vol * .8 : 0, this.c.currentTime, .15);
+    if (actif && !this.boucle) {
+      this.prochain = this.c.currentTime + .1;
+      this.boucle = window.setInterval(() => this.sequence(), 60);
+    } else if (!actif && this.boucle) {
+      clearInterval(this.boucle); this.boucle = 0;
+    }
+  }
+  /** Un seul contexte, même après plusieurs plongées. */
+  taire(oui: boolean) {
+    if (this.silence === oui) return;
+    this.silence = oui;
+    const c = this.c;
+    if (!c || c.state === 'closed') return;
+    this.regler(this.vol, this.muet);
+    if (oui) this.maitre.gain.setValueAtTime(0, c.currentTime);
+    void (oui ? c.suspend() : c.resume()).catch(() => {});
+  }
   private note(demi: number, quand: number, timbre: Mode['motif']['timbre'], force = 0.12) {
     const c = this.c!, o = c.createOscillator(), g = c.createGain(), f = RE * 2 * 2 ** (demi / 12); const t = { verre: ['sine', 1.4, 0.004], corde: ['triangle', 0.7, 0.004], cuivre: ['sawtooth', 0.55, 0.03], souffle: ['sine', 1.9, 0.22] }[timbre] as [OscillatorType, number, number];
     o.type = t[0]; o.frequency.value = timbre === 'cuivre' ? f / 2 : f; const q = c.createBiquadFilter(); q.frequency.value = timbre === 'cuivre' ? 900 : 4200;

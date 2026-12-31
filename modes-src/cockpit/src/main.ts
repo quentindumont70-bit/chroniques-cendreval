@@ -3,7 +3,7 @@ import { Abysse } from './abysse';
 import { Cabine } from './cabine';
 import { Globe } from './globes';
 import { Lanceur } from './lanceur';
-import { repertoire } from './repertoire';
+import { creerRepertoire } from './repertoire';
 import { Carnet } from './carnet';
 import { lireVallee } from './recit';
 import { logo } from './logo';
@@ -57,6 +57,8 @@ export class Cockpit {
   atelier?: Atelier;
   temps = 0;
   r: THREE.WebGLRenderer; px: Pixel; private scene = new THREE.Scene(); private cam = new THREE.PerspectiveCamera(42, 1, 0.05, 120);
+  private renduPerdu = false;
+  private programmer: () => void = () => {};
   private angles: number[] = [];
   private projection = new THREE.Vector3();
   private champ = new THREE.Frustum();
@@ -71,6 +73,17 @@ export class Cockpit {
     this.r = new THREE.WebGLRenderer({ canvas: $<HTMLCanvasElement>('vue'), antialias: false, powerPreference: 'high-performance' });
     this.r.outputColorSpace = THREE.LinearSRGBColorSpace;
     this.px = new Pixel(this.r);
+    this.r.domElement.addEventListener('webglcontextlost', e => {
+      e.preventDefault();
+      this.renduPerdu = true;
+      $('reprise-3d').hidden = this.etat === 'mode';
+    });
+    this.r.domElement.addEventListener('webglcontextrestored', () => {
+      this.renduPerdu = false;
+      $('reprise-3d').hidden = true;
+      this.dimensionner();
+      this.programmer();
+    });
     this.graphics = window.CockpitOptions?.connect(this);
     const porte = this.mag.s.porte === 'campagne' ? 'brawls' : this.mag.s.porte;
     this.vise = this.mag.s.dernier === 'campagne' ? 'brawls' : parId.get(this.mag.s.dernier) && this.mag.catalogue(ATELIER).some((m) => m.id === this.mag.s.dernier) ? this.mag.s.dernier : porte;
@@ -78,7 +91,7 @@ export class Cockpit {
     logo($<HTMLCanvasElement>('logo')); logo($<HTMLCanvasElement>('enseigne'));
     this.carnet = new Carnet(this.mag, stockage, (m) => { this.choisir(m.id); this.afficher(); this.plonger(); }, (m) => (this.branche(m) ? 'Jouer' : 'Voir le globe'), () => this.route(), ATELIER);
     this.composer(); this.cap = this.pieces.find((p) => p.mode.id === this.vise)?.angle ?? 0;
-    this.mag.suivre(() => { this.composer(); this.afficher(); });
+    this.mag.suivre(() => { if (this.etat !== 'mode') { this.composer(); this.afficher(); } });
     this.brancherCommandes(); this.brancherVoyage(); this.dimensionner(); this.afficher(); this.surface.naviguer(this.vise, true); this.passer('titre'); this.suivreRoute();
     addEventListener('resize', () => this.dimensionner());
   }
@@ -152,10 +165,31 @@ export class Cockpit {
     this.dessinerPastilles(); this.atelier?.dessiner();
   }
   private dessinerPastilles() {
+    const liste = this.liste();
+    const rail = $('pastilles');
     const vus = new Set(this.mag.catalogue(ATELIER));
     const focus = $('pastilles').contains(document.activeElement);
-    $('pastilles').replaceChildren(...this.liste().map((m) => { const b = document.createElement('button'); b.type = 'button'; b.style.setProperty('--c', m.lueur); b.tabIndex = m.id === this.vise ? 0 : -1; b.title = m.nom + (this.branche(m) ? ' · Jouable' : ' · À observer'); b.setAttribute('aria-label', b.title); b.classList.toggle('attente', !this.branche(m)); b.setAttribute('aria-current', String(m.id === this.vise)); if (!vus.has(m)) b.className = 'cache'; b.onclick = () => this.viser(m.id); return b; }));
-    const rail = $('pastilles'), actif = rail.querySelector<HTMLElement>('[aria-current=true]');
+    if (rail.childElementCount !== liste.length || liste.some((m,i) => (rail.children[i] as HTMLElement).dataset.id !== m.id)) {
+      rail.replaceChildren(...liste.map(m => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.dataset.id = m.id; b.style.setProperty('--c',m.lueur);
+        b.onclick = () => this.viser(m.id);
+        return b;
+      }));
+    }
+    liste.forEach((m,i) => {
+      const b = rail.children[i] as HTMLButtonElement;
+      const actuel = m.id === this.vise, jouable = this.branche(m);
+      if (b.getAttribute('aria-current') !== String(actuel)) {
+        b.tabIndex = actuel ? 0 : -1;
+        b.setAttribute('aria-current',String(actuel));
+      }
+      const titre = m.nom + (jouable ? ' · Jouable' : ' · À observer');
+      if (b.title !== titre) { b.title = titre; b.setAttribute('aria-label',titre); }
+      b.classList.toggle('attente',!jouable);
+      b.classList.toggle('cache',!vus.has(m));
+    });
+    const actif = rail.querySelector<HTMLElement>('[aria-current=true]');
     if (focus) actif?.focus({preventScroll:true});
     if (actif) rail.scrollLeft = actif.offsetLeft - rail.clientWidth / 2 + actif.offsetWidth / 2;
   }
@@ -182,7 +216,11 @@ export class Cockpit {
     this.mag.s.dernier = m.id; this.passer('plongee'); this.son.plonger();
     if (direct) this.depuis -= 9;
     this.apres = () => {
-      this.passer('mode'); $('hote').hidden = false; $('hote').dataset.mode = m.id; this.son.taire(true);
+      this.passer('mode');
+      // Libérer les tampons transitoires. Les programmes et décors restent réutilisables.
+      this.px.cible.dispose();
+      this.r.renderLists.dispose();
+      $('hote').hidden = false; $('hote').dataset.mode = m.id; this.son.taire(true);
       const rate = (e: unknown) => { console.error(e); this.noter(m.id + ' : échec du chargement'); this.rentrer(); this.dire('Ce monde n’a pas répondu.'); };
       this.lanceur.lancer(m, url, contexte, {
         pret: () => { this.noter(m.id + ' : lancé'); this.mag.changer((s) => { s.visites[m.id] = (s.visites[m.id] ?? 0) + 1; s.joue = m.id; }); },
@@ -192,7 +230,10 @@ export class Cockpit {
       }).catch(rate);
     };
   }
-  rentrer(res?: Resultat) { if (this.etat !== 'mode') return; void res; this.lanceur.fermer(); $('hote').hidden = true; this.son.taire(false); this.son.remonter(); this.passer('retour'); this.route(); this.surface.montrerEclats(lireVallee(stockage).eclats); $('plonger').focus({ preventScroll: true }); }
+  rentrer(res?: Resultat) { if (this.etat !== 'mode') return; void res; this.lanceur.fermer(); $('hote').hidden = true; this.son.taire(document.hidden); if (!document.hidden) this.son.remonter(); this.passer('retour');
+    this.composer(); this.afficher();
+    $('reprise-3d').hidden = !this.renduPerdu;
+    this.programmer(); this.route(); this.surface.montrerEclats(lireVallee(stockage).eclats); $('plonger').focus({ preventScroll: true }); }
   reculer() { if (this.etat === 'approche') { this.passer('cabine'); this.son.clic(); $('plonger').focus({ preventScroll: true }); } }
   private tAnnonce = 0;
   dire(t: string, duree = 2600) { const a = $('annonce'); a.textContent = t; a.classList.add('la'); clearTimeout(this.tAnnonce); this.tAnnonce = window.setTimeout(() => a.classList.remove('la'), duree); }
@@ -206,7 +247,7 @@ export class Cockpit {
   }
   /** Rejoue la remontée d'un mode, depuis l'atelier. */
   rejouer(id: string) { if (this.etat !== 'cabine') return; this.mag.cacher(id); if (!this.mag.signaler(id)) this.noter(id + ' : pas un secret'); }
-  ouvrirAtelier(o: boolean) { if (this.etat === 'titre' && o) this.aller('carte'); if (!this.atelier || this.etat !== 'cabine') return; this.atelierOuvert = o; $('ouvrir-atelier').setAttribute('aria-expanded', String(o)); document.body.classList.toggle('etabli', o); this.atelier.montrer(o); this.composer(); this.afficher(); this.dimensionner(); }
+  ouvrirAtelier(o: boolean) { if (this.etat === 'titre' && o) this.aller('carte'); if (!this.atelier || this.etat !== 'cabine') return; this.atelierOuvert = o; $('ouvrir-atelier').setAttribute('aria-expanded', String(o)); document.body.classList.toggle('etabli', o); this.atelier.montrer(o, false); this.composer(); this.afficher(); this.dimensionner(); }
 
   private brancherCommandes() {
     const v = $('vue'), g = { id: -1, x: 0, y: 0, dx: 0, dernier: 0 }, premier = () => { if (!this.mag.s.muet) this.son.reveiller(); };
@@ -247,7 +288,7 @@ export class Cockpit {
     vol.oninput = () => { const a = vol.valueAsNumber; if (!Number.isFinite(a) || a < 0 || a > 100) return; this.volumeCabine = a / 100; lu.value = a + '%'; this.son.regler(this.volumeCabine, this.mag.s.muet); try { stockage?.setItem(CLE_VOLUME, String(a)); } catch { /* stockage refusé */ } };
     vol.onchange = () => this.son.clic();
     $('ouvrir-atelier').onclick = () => this.ouvrirAtelier(!this.atelierOuvert); $('ouvrir-atelier').hidden = !ATELIER;
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { this.lanceur.pause(); this.son.taire(true); } else { this.lanceur.reprise(); if (this.etat !== 'mode') this.son.taire(false); } });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { this.lanceur.pause(); this.son.taire(true); } else { this.lanceur.reprise(); if (this.etat !== 'mode') { this.son.taire(false); this.programmer(); } } });
     this.son.regler(this.volumeCabine, this.mag.s.muet);
   }
   private avantPad = 0; private manetteRefusee = false;
@@ -293,13 +334,13 @@ export class Cockpit {
     this.temps += dt; const t = this.temps, e = this.temps - this.depuis, vite = calme.matches; 
     if (this.etat === 'cabine' && this.mag.s.enAttente.length && e > 0.9 && !document.querySelector('dialog[open]')) this.decouvrir();
     let plonge = 0, tire = 0, iris = 1.9, onde = 0;
-    if (this.etat === 'plongee') { const d = vite ? 0.3 : 1.35, k = borne(e / d, 0, 1); plonge = k ** 2.6; tire = borne(e * 4, 0, 1); iris = mix(1.9, 0, borne((k - 0.62) / 0.38, 0, 1)); onde = vite ? 0 : k; if (k >= 1) { const f = this.apres; this.apres = undefined; f?.(); } }
-    if (this.etat === 'mode') { iris = 0; plonge = 1; }
-    if (this.etat === 'retour') { const k = borne(e / (vite ? 0.3 : 1), 0, 1); plonge = (1 - k) ** 2.6; tire = 1 - k; iris = 1.9 * doux(k); onde = vite ? 0 : 1 - k; if (k >= 1) { this.passer('cabine'); $('plonger').focus({preventScroll:true}); } }
+    if (this.etat === 'plongee') { const k = vite ? 1 : borne(e / 1.35, 0, 1); plonge = k ** 2.6; tire = borne(e * 4, 0, 1); iris = mix(1.9, 0, borne((k - 0.62) / 0.38, 0, 1)); onde = vite ? 0 : k; if (k >= 1) { const f = this.apres; this.apres = undefined; f?.(); } }
+    if (this.etat === 'mode') return;
+    if (this.etat === 'retour') { const k = vite ? 1 : borne(e, 0, 1); plonge = (1 - k) ** 2.6; tire = 1 - k; iris = 1.9 * doux(k); onde = vite ? 0 : 1 - k; if (k >= 1) { this.passer('cabine'); $('plonger').focus({preventScroll:true}); } }
     let eau = 0, voile = 0;
     if (this.etat === 'passage') {
-      const k = borne(e / (vite ? 0.5 : 2.3), 0, 1), bas = this.vers === 'cabine';
-      if (k >= 0.5 && this.lieu !== this.vers) { this.lieu = this.vers; this.dimensionner(); if (bas) { this.cap = this.pieces.find((p) => p.mode.id === this.vise)?.angle ?? this.cap; this.tang = 0.5; this.abysse.souffler(new THREE.Vector3(Math.sin(this.cap) * 3.4, 0, -Math.cos(this.cap) * 3.4), t); } }
+      const k = vite ? 1 : borne(e / 2.3, 0, 1), bas = this.vers === 'cabine';
+      if (k >= 0.5 && this.lieu !== this.vers) { this.lieu = this.vers; this.dimensionner(); if (bas) { this.cap = this.pieces.find((p) => p.mode.id === this.vise)?.angle ?? this.cap; this.tang = vite ? (this.large ? -.075 : -.19) : .5; this.abysse.souffler(new THREE.Vector3(Math.sin(this.cap) * 3.4, 0, -Math.cos(this.cap) * 3.4), t); } }
       const m = Math.abs(k - 0.5) * 2; if (this.lieu === 'surface') eau = 1 - doux(borne((m - 0.05) / 0.62, 0, 1)); else voile = 1 - borne(m / 0.7, 0, 1);
       if (eau < 0.001) eau = 0; if (k >= 1) { this.passer(this.retitre ? 'titre' : 'cabine'); this.retitre = false; }
     }
@@ -317,7 +358,7 @@ export class Cockpit {
     if (this.lieu === 'surface') { this.avancerSurface(t, dt, plonge, iris, onde); return; }
     const a = this.approche, cible = this.pieces.find((p) => p.mode.id === this.vise)!;
     const centre = Math.max(a, releve, plonge), dec = (this.large ? (this.atelierOuvert ? 0.02 : 0.165) : 0) * (1 - centre);
-    let da = cible.angle - dec + this.ecart * 0.5 - this.cap; da = Math.atan2(Math.sin(da), Math.cos(da)); this.cap += da * Math.min(1, dt * (this.etat === 'plongee' ? 9 : vite ? 30 : 4.2));
+    let da = cible.angle - dec + this.ecart * 0.5 - this.cap; da = Math.atan2(Math.sin(da), Math.cos(da)); this.cap += da * (vite ? 1 : Math.min(1, dt * (this.etat === 'plongee' ? 9 : 4.2)));
     const haut = this.large ? -0.075 : -0.19; this.tang += ((this.etat === 'decouverte' ? mix(-0.3, 0, doux(borne((e - 1) / 2.6, 0, 1))) : haut * (1 - centre)) - this.tang) * Math.min(1, dt * 3);
     const s = this.secousse; this.cam.rotation.set(this.tang + Math.sin(t * 0.4) * 0.006 + Math.sin(t * 47) * s, -this.cap + Math.sin(t * 0.27) * 0.008 + Math.sin(t * 39) * s, Math.sin(t * 0.31) * 0.006 + Math.sin(t * 43) * s * 0.6);
     this.cabine.tire = tire; this.cabine.retrait = Math.max(doux(a), borne(plonge * 3, 0, 1));
@@ -336,7 +377,7 @@ export class Cockpit {
     }
     this.abysse.animer(t, dt, this.cap); this.cabine.animer(t, this.angles, this.cap, cible.angle / Math.max(0.1, this.angles.at(-1) ?? 0));
     const u = this.px.mat.uniforms, v = this.projection.copy(cible.nacelle.position).project(this.cam); u.uIrisC.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5); u.uIris.value = iris; u.uOnde.value = onde; u.uT.value = t; u.uLoin.value = 1;
-    if (this.etat !== 'mode') this.px.rendre(this.scene, this.cam);
+    this.px.rendre(this.scene, this.cam);
   }
   private composerIles(l: Mode[]) {
     this.iles = this.iles.filter((i) => { if (l.includes(i.mode)) return true; this.surface.scene.remove(i.groupe); i.globe?.liberer(); i.tent?.liberer(); i.bouton.remove(); return false; });
@@ -410,8 +451,7 @@ export class Cockpit {
   }
   private retitre = false;
   private brancherVoyage() {
-    $('t-modes').onclick = $('v-modes').onclick = () => {
-      repertoire(this.mag.catalogue(ATELIER), this.vise, (m, jouer) => {
+    const repertoire = creerRepertoire((m, jouer) => {
         if (this.etat === 'titre') {
           this.lieu = this.vers = 'cabine';
           this.passer('cabine'); this.route();
@@ -419,8 +459,8 @@ export class Cockpit {
         this.choisir(m.id); this.afficher();
         if (jouer) this.plonger(true);
         else $('plonger').focus({ preventScroll: true });
-      });
-    };
+    });
+    $('t-modes').onclick = $('v-modes').onclick = () => repertoire(this.mag.catalogue(ATELIER), this.vise);
     $('logo').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); this.aller(''); } };
     $('entrer').onclick = () => { const m = this.porte(); this.choisir(m.id); this.afficher(); this.plonger(); };
     $('t-carte').onclick = $('v-carte').onclick = () => this.aller('carte'); $('t-cabine').onclick = $('v-cabine').onclick = () => this.aller('cabine'); $('t-journal').onclick = $('v-journal').onclick = () => this.ouvrirCarnet();
@@ -431,13 +471,37 @@ export class Cockpit {
   private porte(): Mode { const vus = this.mag.catalogue(ATELIER), d = parId.get(this.mag.s.joue || this.mag.s.dernier), ok = (m?: Mode) => !!m && vus.includes(m) && m.etat === 'jouable'; return d && ok(d) && this.mag.s.visites[d.id] ? d : (vus.find((m) => ok(m)) ?? vus[0]); }
 
   demarrer() {
-    let av = performance.now(), n = 0, somme = 0;
-    const f = (m: number) => { requestAnimationFrame(f); const brut = (m - av) / 1000; av = m; if (document.hidden || this.etat === 'mode') return; this.manette(); if (document.getElementById('repertoire') || this.carnet.ouvert) return; n++; somme += brut; if (somme >= 1) { this.ips = Math.round(n / somme); n = somme = 0; this.atelier?.dessinerIps(); } this.avancer(Math.min(0.05, brut)); };
-    requestAnimationFrame(f);
+    let av = 0, n = 0, somme = 0, enAttente = false;
+    const repos = () => document.hidden || this.etat === 'mode' || this.renduPerdu;
+    const image = (m: number) => {
+      enAttente = false;
+      if (repos()) { av = 0; return; }
+      const brut = av ? (m - av) / 1000 : 1 / 60;
+      av = m;
+      this.manette();
+      if (!document.getElementById('repertoire') && !this.carnet.ouvert) {
+        n++; somme += brut;
+        if (somme >= 1) { this.ips = Math.round(n / somme); n = somme = 0; this.atelier?.dessinerIps(); }
+        this.avancer(Math.min(.05, brut));
+      }
+      if (repos()) { av = n = somme = 0; return; }
+      this.programmer();
+    };
+    this.programmer = () => {
+      if (enAttente || repos()) return;
+      enAttente = true;
+      requestAnimationFrame(image);
+    };
+    this.programmer();
   }
 }
 
 async function ouvrir() {
+  if (new URLSearchParams(location.search).get('rendu') === '2d') {
+    repli(new Magasin(stockage), stockage, ATELIER);
+    window.CockpitOptions?.fallback();
+    return;
+  }
   try {
 
     const c = new Cockpit();
