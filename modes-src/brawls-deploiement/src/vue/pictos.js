@@ -11,6 +11,6 @@ const T = {
   seisme: 'M12 3v9M8 8l4 4 4-4M3 16l4-1 3 4 4-5 3 3 4-1', tambour: 'M5 8c0-3 14-3 14 0v8c0 3-14 3-14 0zM5 8c0 3 14 3 14 0M8 11l3 6M16 11l-3 6', crescendo: 'M4 17v3M8 14v6M12 11v9M16 8v12M20 4v16',
   bol: 'M3 11h18c0 6-4 9-9 9s-9-3-9-9M8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4', sommeil: 'M4 6h7l-7 8h7M14 11h6l-6 7h6', roches: 'M3 19l4-7 4 7zM10 19l5-11 6 11zM8 6l3-2 1 3z', saut: 'M4 20c2-12 12-16 15-6M19 14l-4-2M19 14l2-4M3 20h5',
   neige: 'M12 2v20M3.5 7l17 10M20.500 7l-17 10M9 4l3 3 3-3M9 20l3-3 3 3', chope: 'M5 8h10v12H5zM15 11h4v6h-4M5 8c0-4 10-4 10 0', boire: 'M7 3h10l-2 8a3 3 0 0 1-6 0zM12 14v6M8 21h8', poing: 'M6 10h12v5c0 4-3 6-6 6s-6-2-6-6zM9 10V6M12 10V5M15 10V6',
-  esquive: 'M5 17c0-7 6-11 12-8M17 9l-5-1M17 9l-2 5M4 21h9', tenir: 'M12 3v18M6 5h12M8 21h8', avance: 'M12 20V5M5 12l7-7 7 7',
+  esquive: 'M5 17c0-7 6-11 12-8M17 9l-5-1M17 9l-2 5M4 21h9', tenir: 'M12 3v18M6 5h12M8 21h8', carte: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14', tour: 'M20 12a8 8 0 1 1-3-6M20 3v5h-5', troupe: 'M9 11a3.500 3.500 0 1 0 0-7a3.500 3.500 0 0 0 0 7M3 20c0-8 12-8 12 0M16 11a3 3 0 1 0 0-6M17 14c3 0 4 3 4 6', fiole: 'M9 3h6M10 3v6l-5 9c-1 2 0 3 2 3h10c2 0 3-1 2-3l-5-9V3M7 15h10', ruban: 'M12 14a5.500 5.500 0 1 0 0-11a5.500 5.500 0 0 0 0 11M8.500 13L7 21l5-3 5 3-1.500-8', avance: 'M12 20V5M5 12l7-7 7 7',
 };
 export const picto = (n) => `<svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><path d="${T[n] || T.coup}"/></svg>`;

@@ -7,10 +7,10 @@ export function creerObjectifs({ ev, alea, base, unite, vivant, blesser, etourdi
   const pts = (P) => { const L = []; let q = P[0]; L.push(q); for (const p of P) if (H(p[0] - q[0], p[1] - q[1]) > 0.01) { L.push(p); q = p; } return L; };
   function poserFigurant(S, id, camp, x, z, o) { const u = base(S, camp, x, z); Object.assign(u, { id, role: 'convoi', atk: 0, soin: 0, crit: 0, cad: 1, portee: 1.9, vit: 1, tal: [], rare: false, dist: false, race: FIGURANTS[id].race, garde: true, figurant: true, ...o }); u.pvM = u.pv; S.unites.push(u); return u; }
   function installer(S, C, k) {
-    const O = OBJECTIFS[k]; S.obj = { k, reste: O.duree || 0 }; if (k === 'assaut') return; S.camps[1].regen *= O.regen; S.obj.scelle = true; // hors d'atteinte [doc : totem non attaquable en Défense et Escorte]
-    const m = multNiveau(S.camps[0].heros.niv);
+    const O = OBJECTIFS[k]; S.obj = { k, reste: O.duree || 0 }; if (k === 'assaut' || k === 'tenir') return; S.camps[1].regen *= O.regen; S.obj.scelle = true; // hors d'atteinte [doc : totem non attaquable en Défense et Escorte]
+    const m = multNiveau(S.camps[0].heros.niv), dur = S.script || { pv: 1, atk: 1 };
     if (k === 'convoi') { const L = ['L0', 'V', 'L1'].map((n) => C.ix[n]), o = C.options[0][C.ix.T0].find((o) => o.pts.some((p) => p[2] === L[0])), u = poserFigurant(S, 'convoi', 0, o.x, o.z, { pv: O.pv * m }); u.pts = pts(o.pts.map((p) => [...p])); u.pi = o.debut; Object.assign(S.obj, { n: u.n, carrefours: L, passes: 0, tenu: 0 }); }
-    if (k === 'dechu') { const N = C.noeuds[C.ix.H], u = poserFigurant(S, 'dechu', 1, N.x, N.z, { pv: O.pv * multNiveau(S.camps[1].heros.niv), boss: true, role: 'boss', atk: 27 * m, vit: 1.7, portee: 2.6, dir: Math.PI, pause: 2, phase: 0 }); S.obj.n = u.n; }
+    if (k === 'dechu') { const N = C.noeuds[C.ix.H], u = poserFigurant(S, 'dechu', 1, N.x, N.z, { pv: O.pv * (S.script ? 0.72 : multNiveau(S.camps[1].heros.niv)) * Math.sqrt(dur.pv), boss: true, role: 'boss', atk: 27 * (S.script ? 0.85 : m) * Math.sqrt(dur.atk), vit: 1.7, portee: 2.6, dir: Math.PI, pause: 2, phase: 0 }); S.obj.n = u.n; }
     if (k === 'tambour') { S.obj.souffle = O.souffle; S.pulse = O.periode; }
     if (k === 'veillee') S.obj.poussee = 0;
   }
@@ -28,7 +28,7 @@ export function creerObjectifs({ ev, alea, base, unite, vivant, blesser, etourdi
   const dansForme = (q, o) => { const dx = o.x - q.x, dz = o.z - q.z, d = H(dx, dz), s = Math.sin(q.dir), c = Math.cos(q.dir), av = dx * s + dz * c, lat = Math.abs(dx * c - dz * s); return q.f === 'cercle' ? d < q.r : q.f === 'cone' ? d < q.r && (av / (d || 1) > q.a || d < 0.9) : av > -0.6 && av < q.r && lat < q.l; };
   function dechu(S, C, u) {
     const N = C.noeuds[C.ix.H]; u.pause -= DT;
-    const ph = u.pv < u.pvM * 0.33 ? 2 : u.pv < u.pvM * 0.66 ? 1 : 0; if (ph > u.phase) { u.phase = ph; ev(S, 'phase', { u: u.n, x: u.x, z: u.z, n: ph }); u.etat = 'marche'; const O = C.options[1][C.ix.H]; for (let i = 0; i < 2 + ph; i++) { const o = O[i % O.length], s = poserFigurant(S, 'spectre', 1, u.x + Math.sin(i * 2.1) * 1.6, u.z + Math.cos(i * 2.1) * 1.6, { pv: 58, atk: 11, cad: 1, vit: 2.5, role: 'dps_magical', garde: false }); if (!estLibre(C, s.x, s.z)) { s.x = u.x; s.z = u.z; } s.pts = o.pts; s.pi = o.debut; } u.pause = 1.4; }
+    const ph = u.pv < u.pvM * 0.33 ? 2 : u.pv < u.pvM * 0.66 ? 1 : 0; if (ph > u.phase) { u.phase = ph; ev(S, 'phase', { u: u.n, x: u.x, z: u.z, n: ph }); u.etat = 'marche'; const O = C.options[1][C.ix.H]; for (let i = 0; i < 2 + ph; i++) { const o = O[i % O.length], s = poserFigurant(S, 'spectre', 1, u.x + Math.sin(i * 2.1) * 1.6, u.z + Math.cos(i * 2.1) * 1.6, { pv: 58 * (S.script?.pv || 1), atk: 11 * (S.script?.atk || 1), cad: 1, vit: 2.5, role: 'dps_magical', garde: false }); if (!estLibre(C, s.x, s.z)) { s.x = u.x; s.z = u.z; } s.pts = o.pts; s.pi = o.debut; } u.pause = 1.4; }
     if (u.etat === 'arme') { // la zone est posée au sol dès le départ : ce qui est dessiné est exactement ce qui frappe
       u.te -= DT; if (u.te > 0) return; const q = u.coupB; u.etat = 'marche'; u.pause = [1.5, 1.15, 0.85][u.phase]; if (q.k === 'charge') { let l = 0; while (l < q.r - 1 && estLibre(C, u.x + Math.sin(q.dir) * 0.3, u.z + Math.cos(q.dir) * 0.3)) { u.x += Math.sin(q.dir) * 0.3; u.z += Math.cos(q.dir) * 0.3; l += 0.3; } }
       ev(S, 'frappeBoss', { u: u.n, f: q.f, x: q.x, z: q.z, dir: q.dir, r: q.r, l: q.l, rouge: q.rouge }); for (const o of [...S.unites]) if (o.camp === 0 && vivant(o) && dansForme(q, o)) blesser(S, u, o, u.atk * q.d * (o.poss || o.heros ? 1 : 0.85), { imparable: q.rouge, lourd: q.rouge, boss: 1 });
@@ -52,24 +52,24 @@ export function creerObjectifs({ ev, alea, base, unite, vivant, blesser, etourdi
 
   // ----- à chaque pas -----
   function pas(S, C) {
-    const o = S.obj; if (!o || o.k === 'assaut') return; o.reste = Math.max(0, o.reste - DT); const O = OBJECTIFS[o.k];
+    const o = S.obj; if (!o || o.k === 'assaut' || o.k === 'tenir') return; o.reste = Math.max(0, o.reste - DT); const O = OBJECTIFS[o.k];
     if (o.k === 'veillee' && O.poussees[o.poussee] !== undefined && S.t >= O.poussees[o.poussee]) { o.poussee++; vague(S, C, 1 + o.poussee, `Poussée ${o.poussee} sur 3`); }
-    if (o.k === 'dechu' && o.scelle && !vivant(unite(S, o.n))) { o.scelle = false; S.camps[1].pv = S.camps[1].pvMax * 0.4; ev(S, 'descelle', { camp: 1 }); }
+    if (o.k === 'dechu' && o.scelle && !vivant(unite(S, o.n))) { o.scelle = false; S.camps[1].pv = S.camps[1].pvMax * (S.script ? 1 : 0.4); ev(S, 'descelle', { camp: 1 }); }
   }
   /** Pulsation du tambour de guerre. Renvoie la période suivante. */
   function pulsation(S, C, tenant) { const o = S.obj; if (o.k !== 'tambour') return 0; const n = tenant === 0 ? 2 : 1; o.souffle = Math.max(0, o.souffle - n); ev(S, 'souffleTambour', { n, reste: o.souffle }); if (tenant !== 0 && o.souffle > 0) vague(S, C, 3, 'Le tambour appelle'); return OBJECTIFS.tambour.periode; }
   function verdict(S) {
     const o = S.obj, [a, b] = S.camps; if (!o || o.k === 'assaut') return null; if (a.pv <= 0) return { g: 1, par: 'totem' };
-    if (o.k === 'veillee') return o.reste <= 0 ? { g: 0, par: 'veillee' } : 0; if (o.k === 'tambour') return o.souffle <= 0 ? { g: 0, par: 'tambour' } : 0;
+    if (o.k === 'veillee' || o.k === 'tenir') return o.reste <= 0 ? { g: 0, par: 'veillee' } : 0; if (o.k === 'tambour') return o.souffle <= 0 ? { g: 0, par: 'tambour' } : 0;
     if (o.k === 'convoi') return o.passes >= 3 ? { g: 0, par: 'convoi' } : !vivant(unite(S, o.n)) ? { g: 1, par: 'convoi' } : o.reste <= 0 ? { g: 1, par: 'temps' } : 0;
     return b.pv <= 0 ? { g: 0, par: 'totem' } : o.reste <= 0 ? { g: 1, par: 'temps' } : 0;
   }
   /** Les alliés ne s'acharnent pas sur un Totem hors d'atteinte : ils tiennent la ligne utile. */
   function retenu(S, C, u) {
-    const o = S.obj; if (!o?.scelle || u.camp !== 0 || u.role === 'convoi') return false; if (o.k === 'veillee') return u.z > 3.6; if (o.k === 'dechu') return u.z > 9.5; if (o.k === 'tambour') return u.z > 9.5;
+    const o = S.obj; if (!o?.scelle || u.camp !== 0 || u.role === 'convoi') return false; if (o.k === 'veillee' || o.k === 'tenir') return u.z > 3.6; if (o.k === 'dechu') return u.z > 9.5; if (o.k === 'tambour') return u.z > 9.5;
     const c = unite(S, o.n); if (!c) return false; const d = H(c.x - u.x, c.z - u.z); return (d < 8 && u.z > c.z + 2.6) || u.z > 13;
   }
   /** Intérêt d'une route pour l'IA, dans les deux camps. */
-  function attrait(S, C, camp, o) { const b = S.obj; if (!b || b.k === 'assaut' || b.k === 'veillee') return 0; const p = b.k === 'tambour' ? { x: 0, z: 0 } : unite(S, b.n); if (!p) return 0; return o.pts.some((q, i) => i >= o.debut && H(q[0] - p.x, q[1] - p.z) < 2.6) ? (b.k === 'convoi' ? 3 : 2) : 0; }
+  function attrait(S, C, camp, o) { const b = S.obj; if (!b || b.k === 'assaut' || b.k === 'veillee' || b.k === 'tenir') return 0; const p = b.k === 'tambour' ? { x: 0, z: 0 } : unite(S, b.n); if (!p) return 0; return o.pts.some((q, i) => i >= o.debut && H(q[0] - p.x, q[1] - p.z) < 2.6) ? (b.k === 'convoi' ? 3 : 2) : 0; }
   return { installer, convoi, dechu, pas, pulsation, verdict, retenu, attrait };
 }

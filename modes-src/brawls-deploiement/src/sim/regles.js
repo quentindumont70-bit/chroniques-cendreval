@@ -4,7 +4,7 @@ export const ECHELLE = 1 / 16;          // [calage] px du prototype HTML -> unit
 export const R = {
   manaMax: 10, manaDepart: 5,           // [doc] prototype HTML : manaMax = 10, manaCur = 5
   manaRegen: 0.62, manaVeine: 0.14,     // [calage] le HTML donnait 0.9/s contre des vagues ; ici l'adversaire a la même économie
-  main: 4, taille: 5,                   // [doc] main de 4 ; [V5] équipe de 5
+  main: 4, taille: 8,                   // [doc] main de 4 ; armée de 8 + 1 héros obligatoire (armyRules)
   totemPv: 1000, totemArmure: 0.55, totemAtk: 20, // le Totem encaisse 55 % des coups
   sursaut: [0.66, 0.33], sursautDegats: 40, sursautMana: 3, // à ces seuils, il repousse l'assaut et rend du mana : une partie se renverse
   totemPortee: 6.5,
@@ -100,8 +100,10 @@ export const GESTES = {
   tank: ['Tenir la ligne', 'Provoque les ennemis proches et réduit les dégâts subis.', 10], dps: ['Coup appuyé', 'Une frappe à 260 %.', 7],
   healer: ['Soin d’urgence', 'Gros soin sur l’allié le plus blessé.', 9], support: ['Relance', 'Les alliés proches frappent et courent plus vite.', 12],
 };
+/** Nom, butin, mana et PV/dégâts des ennemis de campagne : data/campagne.js [doc]. Le reste règle l'adversaire d'escarmouche [calage]. */
 export const DIFFICULTES = {
-  facile: { nom: 'Facile', regen: 0.8, hesite: [1.6, 3.4], bruit: 5, butin: 0.6 },
-  normal: { nom: 'Normal', regen: 1, hesite: [0.5, 1.5], bruit: 2.2, butin: 1 },
-  difficile: { nom: 'Difficile', regen: 1.16, hesite: [0.3, 0.7], bruit: 0.6, butin: 1.6 },
+  facile: { nom: 'Facile', regen: 0.8, hesite: [1.6, 3.4], bruit: 5, butin: 0.6, mana: 2 },
+  normal: { nom: 'Normal', regen: 1, hesite: [0.5, 1.5], bruit: 2.2, butin: 1, mana: 0 },
+  difficile: { nom: 'Difficile', regen: 1.16, hesite: [0.3, 0.7], bruit: 0.6, butin: 1.6, mana: 0 },
+  cauchemar: { nom: 'Cauchemar', regen: 1.32, hesite: [0.2, 0.45], bruit: 0.3, butin: 2.5, mana: -1, rang: 6 },
 };

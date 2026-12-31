@@ -40,6 +40,8 @@ const ALLURE = {
   // Silhouettes tirées des descriptions du canon (Heros_Mythiques, Nouveaux_Heros).
   grindlewick_leader: { a: 'fiole', g: 'tuyau', t: ['lunettes', 'crete', 'cape'], d: 'fioles', h: 1, e: 1.18, x: '#ffb52e' }, elowen_leader: { a: 'batonFeuille', t: ['bois', 'cheveux', 'cape'], r: 1, h: 1, x: '#9dff8a' }, ruumba_leader: { a: 'mailloche', g: 'mailloche', t: ['defenses', 'locks', 'cape'], d: 'tambour', h: 1, e: 1.06, x: '#ffb04a' },
   grum_mythic: { a: 'baton', g: 'bol', t: ['cheveux', 'barbeLongue', 'cape'], r: 1, h: 1, e: 1.42, x: '#a8ff7a' }, sevan_mythic: { a: 'piolet', g: 'piolet', t: ['capucheNeige', 'lunettes'], d: 'corde', h: 1, x: '#bfeaff' }, flo_mythic: { a: 'chope', g: 'poing', t: ['chignon', 'bandeau', 'joues'], d: 'gourdes', h: 1, e: 1.08, x: '#ffb040' },
+  // Troupes des missions : silhouettes simples et accents rouges, pour ne jamais les confondre avec la collection.
+  raider: { a: 'hache', t: ['casque'], x: '#ff7a4a' }, brute: { a: 'masse', t: ['epaulieres', 'cornes'], e: 1.24, x: '#ff5a3a' }, archer: { a: 'arc', t: ['capuche'], d: 'carquois', x: '#ff9a7a' }, wraith: { a: 'rien', t: ['capuche'], r: 1, e: 1.05, x: '#d08aff' }, goblin_tinker: { a: 'tuyau', t: ['lunettes'], d: 'fioles', x: '#d8ff5a' }, war_totem_bearer: { a: 'mailloche', t: ['defenses', 'crete'], d: 'etendard', e: 1.2, x: '#ffb04a' },
   dechu: { a: 'espadon', g: 'ecu', t: ['epaulieres', 'heaume', 'cape'], h: 1, e: 1.7, x: '#7ad0ff' }, spectre: { a: 'rien', t: ['capuche'], r: 1, e: 0.95, x: '#8ad8ff' }, convoi: { a: 'rien', t: [], x: '#ffd45a' },
 };
 // Couleurs des 45 teintes : les noms viennent du Catalogue_Teintes, les valeurs sont proposées ici.

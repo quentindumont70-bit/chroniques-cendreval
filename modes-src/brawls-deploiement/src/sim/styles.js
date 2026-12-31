@@ -1,6 +1,7 @@
 // Ressenti de la possession. [doc] = mesuré ou validé dans le Godot historique (BRIEFING_CODEX 28/07 au 06/08, Brief_Ressenti_Souls, Brief_Fix_Esquive_Souls).
 // [calage] = réglage de ce prototype, à sentir en jeu.
 
+import { ENNEMIS } from '../data/campagne.js';
 /** Le poids décide de l'inertie et de l'esquive : pas latéral pour les légers, roulade pour les autres [doc, CONTEXTE V2]. */
 export const POIDS = {
   leger: { acc: 26, frein: 24, v: 2.05, geste: 'pas', nom: 'Pas latéral', duree: 0.36, monte: 0.04, inv: 0.22, dist: 2.5, cout: 20 },
@@ -55,6 +56,7 @@ export const tenueDe = (u) => (u.boss ? 9 : u.role === 'tank' || u.heros ? 3 : u
 /** Objectifs de bataille. Types, conditions et intentions viennent des missions m1, m2, m4, m6 et m8 [doc] ; chiffres [calage]. */
 export const OBJECTIFS = {
   assaut: { nom: 'Assaut', but: 'Abats le Totem adverse.', source: 'm1' },
+  tenir: { nom: 'Défense', but: 'Ton Totem doit survivre à l’assaut.', regle: 'Les vagues partent des camps ennemis. Reprends-en un : la suivante viendra de plus loin.', source: 'm2' },
   veillee: { nom: 'La Veillée', but: 'Ton Totem doit survivre à l’assaut.', regle: 'Leur Totem est hors d’atteinte. Trois poussées, puis l’aube : tiens les ponts.', source: 'm2', duree: 100, poussees: [22, 48, 74], regen: 1.12 },
   convoi: { nom: 'L’Escorte', but: 'Mène le convoi par les trois carrefours.', regle: 'Le convoi roule si un allié l’accompagne et si la voie est libre. À chaque carrefour, il attend que tu le tiennes.', source: 'm4', duree: 220, vit: 0.8, pv: 760, regen: 1, tenue: 5 },
   dechu: { nom: 'Le Chevalier Déchu', but: 'Fais tomber le Chevalier, puis son Totem.', regle: 'Tant qu’il garde la crête, son Totem ne craint rien. Jaune, ça se pare. Rouge, ça s’esquive.', source: 'm6', duree: 240, pv: 850, regen: 0.5 },
@@ -62,4 +64,5 @@ export const OBJECTIFS = {
 };
 export const OBJECTIF_DE = { sentiers: 'assaut', goulet: 'veillee', boucle: 'convoi', hauteurs: 'dechu', tambour: 'tambour' };
 /** Personnages d'objectif, hors collection. */
-export const FIGURANTS = { convoi: { id: 'convoi', name: 'Le convoi', race: 'Humaine', color: '#a8743c' }, dechu: { id: 'dechu', name: 'Le Chevalier Déchu', race: 'Mort-vivant', color: '#4a4a62' }, spectre: { id: 'spectre', name: 'Spectre Affamé', race: 'Mort-vivant', color: '#6a7ab0' } };
+export const FIGURANTS = { convoi: { id: 'convoi', name: 'Le convoi', race: 'Humaine', color: '#a8743c' }, dechu: { id: 'dechu', name: 'Le Chevalier Déchu', race: 'Mort-vivant', color: '#4a4a62' }, spectre: { id: 'spectre', name: 'Spectre Affamé', race: 'Mort-vivant', color: '#6a7ab0' },
+  ...Object.fromEntries(Object.values(ENNEMIS).map((e) => [e.id, { ...e, race: { raider: 'Orc', brute: 'Orc', archer: 'Mort-vivant', wraith: 'Mort-vivant', goblin_tinker: 'Gobelin', war_totem_bearer: 'Troll' }[e.id] }])) };

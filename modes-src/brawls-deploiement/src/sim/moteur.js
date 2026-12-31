@@ -7,6 +7,8 @@ import { MENACES, SENS, OBJECTIFS, styleDe, tenueDe } from './styles.js';
 import { creerKits } from './kits.js';
 import { creerPossession, bifurcation as bif, bifurquer as bifq } from './possession.js';
 import { creerObjectifs } from './objectifs.js';
+import { creerScenario, CAL } from './campagne.js';
+import { BAZAR, EMBLEMES } from '../data/campagne.js';
 
 const H = Math.hypot, borne = (v, a, b) => (v < a ? a : v > b ? b : v);
 export function alea(S) { // mulberry32, état dans S.graine
@@ -17,19 +19,20 @@ export function alea(S) { // mulberry32, état dans S.graine
 const ev = (S, k, o) => { S.ev.push({ k, ...o }); };
 
 /** camp = { unites:[{id,niv,talents:[a,b]}], heros:{id,niv}, regen? } */
-export function creer({ carteId, graine, camps, objectif = 'assaut' }) {
+export function creer({ carteId, graine, camps, objectif = 'assaut', script = null }) {
   const C = carte(carteId);
   const S = {
     v: 1, carteId: C.id, graine: graine | 0, tick: 0, t: 0, fini: null, suivant: 1, ev: [], unites: [], tirs: [], zones: [], pulse: 20,
     noeuds: C.noeuds.map((n) => ({ p: n.type === 'totem' ? (n.id === 'T0' ? 0 : 1) : -1, c: 0, qui: -1, cd: 0 })),
     camps: camps.map((k, i) => ({
-      unites: k.unites, heros: k.heros, regen: k.regen || 1, mana: R.manaDepart, pv: R.totemPv, pvMax: R.totemPv, cd: 0,
+      unites: k.unites, heros: k.heros, regen: k.regen || (script && !i ? CAL.regen / R.manaRegen : 1), manaMax: R.manaMax + (k.manaPlus || 0), objets: Object.fromEntries(Object.entries(k.objets || {}).filter(([id, n]) => BAZAR[id] && n > 0 && !script?.sansObjets).map(([id, n]) => [id, { n, cd: 0 }])), mana: R.manaDepart, pv: R.totemPv, pvMax: R.totemPv, cd: 0,
       main: [], pile: [], retourHeros: 0, posseder: 0, fenetres: R.fenetres, fenetre: 0, crep: 0, corde: 0,
-      stats: { deployees: 0, perdues: 0, eliminations: 0, degats: 0, soins: 0, captures: 0, parades: 0, totem: 0, parUnite: {} }, camp: i,
+      stats: { deployees: 0, perdues: 0, eliminations: 0, degats: 0, soins: 0, captures: 0, parades: 0, crits: 0, totem: 0, parUnite: {} }, camp: i,
     })),
   };
-  for (const K of S.camps) { K.pile = melange(S, K.unites.map((_, i) => i)); while (K.main.length < Math.min(R.main, K.unites.length)) K.main.push(K.pile.shift()); invoquerHeros(S, K.camp); }
-  O.installer(S, C, OBJECTIFS[objectif] ? objectif : 'assaut'); return S;
+  if (script) S.script = JSON.parse(JSON.stringify(script));
+  for (const K of S.camps) { if (S.script && K.camp) { K.regen = 0; continue; } K.pile = melange(S, K.unites.map((_, i) => i)); while (K.main.length < Math.min(R.main, K.unites.length)) K.main.push(K.pile.shift()); invoquerHeros(S, K.camp); }
+  O.installer(S, C, OBJECTIFS[objectif] ? objectif : 'assaut'); if (S.script) Sc.installer(S, C); return S;
 }
 function melange(S, a) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(alea(S) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
@@ -42,9 +45,11 @@ function creerUnite(S, camp, slot, opt, x, z) {
   const has = (t) => tal.includes(t), u = base(S, camp, x, z);
   const k = CALAGE.unites[slot.id] || {};
   let pv = d.hp * m * (d.role === 'tank' ? CALAGE.tankPv : 1) * (k.pv || 1), atk = d.atk * m * (k.atk || 1), soin = (d.heal || 0) * m * CALAGE.soin;
+  const em = EMBLEMES[slot.emb]; if (em?.stat === 'hpPct') pv *= 1 + em.val; if (em?.stat === 'atkPct') atk *= 1 + em.val; // [doc] après le niveau, avant le passif racial
   if (h.race === d.race) { if (K.heros.id === 'sevan_leader') pv *= 1.08; if (K.heros.id === 'halgrim_leader') pv *= 1.1; if (K.heros.id === 'ruumba_leader') atk *= 1.08; if (K.heros.id === 'elowen_leader') soin *= 1.12; } // passifs raciaux [doc]
   if (has('peau')) pv *= 1.18; if (has('coeur')) pv *= 1.25; if (has('lourde')) atk *= 1.12; if (has('mains')) soin *= 1.15;
-  Object.assign(u, { id: slot.id, race: d.race, role: d.role, pv, pvM: pv, atk, soin, crit: d.critChance || 0, cad: d.atkSpd * (has('cadence') ? 1.13 : 1), portee: Math.max(1.75, d.range * ECHELLE) * (has('allonge') ? 1.15 : 1), vit: d.spd * ECHELLE * 1.12 * (has('semelles') ? 1.22 : has('allonge') ? 1.1 : 1), tal, rare: d.rarity !== 'common', dist: d.range > 45 });
+  if (S.script && !camp) { pv *= S.script.pvAmi; atk *= S.script.atkAmi; } // modificateur de rotation, toujours en dernier [doc]
+  Object.assign(u, { id: slot.id, race: d.race, role: d.role, pv, pvM: pv, atk, soin, crit: (d.critChance || 0) + (em?.stat === 'critAdd' ? em.val : 0), cad: d.atkSpd * (has('cadence') ? 1.13 : 1) / (em?.stat === 'atkSpdPct' ? 1 - em.val : 1), portee: Math.max(1.75, d.range * ECHELLE) * (has('allonge') ? 1.15 : 1), vit: d.spd * ECHELLE * 1.12 * (has('semelles') ? 1.22 : has('allonge') ? 1.1 : 1) * (em?.stat === 'spdPct' ? 1 + em.val : 1), tal, epine: em?.stat === 'thorns' ? em.val : 0, rare: d.rarity !== 'common', dist: d.range > 45 });
   if (has('rang')) u.voile = pv * 0.22;
   u.pts = opt.pts; u.pi = opt.debut; u.lat = (alea(S) - 0.5) * 1.5;
   return u;
@@ -109,6 +114,22 @@ export function relacher(S, camp, bascule) {
 
 // ---------- combat ----------
 const vivant = (u) => u && u.pv > 0;
+/** Route la plus proche d'un point : la « lane » des consommables, sur des cartes où les voies se croisent. */
+export function voieDe(C, x, z) { let b = 0, bd = 1e9; C.routes.forEach((r, i) => { for (const p of r.pts) { const d = H(p[0] - x, p[1] - z); if (d < bd) { bd = d; b = i; } } }); return b; }
+const surVoie = (C, u, r) => C.routes[r].pts.some((p) => H(p[0] - u.x, p[1] - u.z) < 2.6);
+/** Consommables du Bazar : achat unique, effet en combat, recharge. Effets et valeurs [doc] Economie_pack ; recharges [calage]. */
+export const RECHARGE = { heal_potion: 32, rage_totem: 38, frost_vial: 34 };
+export function visesObjet(S, camp, id, x, z) {
+  const C = carte(S.carteId), r = voieDe(C, x, z), n = S.camps[camp].objets[id]?.n || 1, v = BAZAR[id].niveaux[n - 1];
+  if (id === 'heal_potion') return S.unites.filter((u) => u.camp === camp && vivant(u) && H(u.x - x, u.z - z) < v.radius * ECHELLE && u.pv < u.pvM - 1);
+  return S.unites.filter((u) => (u.camp === camp) === (id === 'rage_totem') && vivant(u) && u.role !== 'convoi' && surVoie(C, u, r));
+}
+export function utiliser(S, camp, id, x, z) {
+  const q = S.camps[camp].objets?.[id]; if (S.fini || !q) return 'vide'; if (q.cd > 0) return 'attente'; const L = visesObjet(S, camp, id, x, z); if (!L.length) return 'personne';
+  const v = BAZAR[id].niveaux[q.n - 1], r = voieDe(carte(S.carteId), x, z); q.cd = RECHARGE[id];
+  for (const u of L) { if (id === 'heal_potion') { const g = Math.min(u.pvM * v.healPct, u.pvM - u.pv); u.pv += g; S.camps[camp].stats.soins += g; ev(S, 'soin', { u: u.n, de: 0, x: u.x, z: u.z, d: Math.round(g) }); } else if (id === 'rage_totem') { u.rage = v.dur; u.rageF = v.atkPct; } else ralentir(u, v.slowPct, v.dur); }
+  ev(S, 'objet', { id, camp, x, z, r, rayon: (v.radius || 0) * ECHELLE, n: L.length }); return true;
+}
 const insensible = (u) => (u.id === 'ossuar' && u.pv < u.pvM * 0.4) || u.brise > 0 || u.danse > 0 || !!u.saut || u.role === 'convoi';
 const surPied = (u) => insensible(u) || u.id === 'sevan' || u.id === 'sevan_mythic'; // « ne peut jamais être ralenti » [doc]
 function ralentir(u, f, d) { if (surPied(u)) return; if (u.boss) f *= 0.4; u.lenF = Math.max(u.len > 0 ? u.lenF : 0, f); u.len = Math.max(u.len, d); u.magie = Math.max(u.magie, d); }
@@ -122,7 +143,7 @@ function deplacer(o, dx, dz, l, t) { if (o.role === 'convoi') return; const f = 
 function boostAtk(S, a) {
   const K = S.camps[a.camp]; let f = 1, aura = 0;
   for (const o of S.unites) if (o.camp === a.camp && o !== a && (o.id === 'fenwick' || o.id === 'rooke') && H(o.x - a.x, o.z - a.z) < 4.5 * (a2(o, 'voix') ? 1.3 : 1)) aura = Math.max(aura, (o.id === 'fenwick' ? 0.15 : 0.12) * (a2(o, 'crescendo') ? 1.3 : 1));
-  f += aura; if (K.surcharge > 0) f += 0.15; if (a.ivre > 0) f += a.ivre * R.ivresseDegats; // surcharge de Grindlewick [doc], Ébriété de Flo
+  f += aura; if (a.rage > 0) f += a.rageF; if (K.surcharge > 0) f += 0.15; if (a.ivre > 0) f += a.ivre * R.ivresseDegats; // surcharge de Grindlewick [doc], Ébriété de Flo
   if (S.unites.some((o) => o.battement > 0 && o.camp === a.camp && o !== a && H(o.x - a.x, o.z - a.z) < 6)) f += 0.12; // Battement Continu [doc]
   if (K.heros.id === 'grimjaw_leader') f *= 1 + 0.2 * borne((1 - K.pv / K.pvMax) / 0.8, 0, 1); // [doc] +20 % au plus, à 20 % de PV de Totem
   return f;
@@ -162,6 +183,7 @@ export function blesser(S, a, c, brut, o = {}) {
     const K = S.camps[a.camp]; K.stats.degats += reel; if (!a.heros && !a.figurant) stat(K, a.id).degats += reel;
     if (a.id === 'marrow') soigner(S, a, a, reel * 0.25, true);
     if (!o.tir && a2(c, 'rancune') && !o.renvoi) blesser(S, c, a, brut * 0.18, { renvoi: 1, pur: 1 });
+    if (c.epine && !o.renvoi && vivant(a)) blesser(S, c, a, reel * c.epine, { renvoi: 1, pur: 1 });
   }
   if (c.pv <= 0) mourir(S, c, a);
   return reel;
@@ -191,10 +213,10 @@ function soigner(S, a, c, v, discret) {
 }
 function frapperTotem(S, a, d) {
   const K = S.camps[1 - a.camp], A = S.camps[a.camp]; if (K.camp === 1 && S.obj?.scelle) { if (S.tick % 20 === 0 || a.poss) ev(S, 'scelle', {}); return; } if (a2(a, 'casse')) d *= 1.4; if (S.t > R.finNormale) d *= 1.5;
-  d *= R.totemArmure; const avant = K.pv; K.pv = Math.max(0, K.pv - d); A.stats.totem += avant - K.pv; if (!a.heros && !a.figurant) stat(A, a.id).degats += avant - K.pv;
+  if (!(S.script && K.camp)) d *= R.totemArmure; const avant = K.pv; K.pv = Math.max(0, K.pv - d); A.stats.totem += avant - K.pv; if (!a.heros && !a.figurant) stat(A, a.id).degats += avant - K.pv;
   const C = carte(S.carteId), T = C.noeuds[C.ix[a.camp ? 'T0' : 'T1']]; ev(S, 'totem', { camp: 1 - a.camp, x: T.x, z: T.z, d: Math.max(1, Math.round(d)) });
-  for (const q of R.sursaut) if (K.pv > 0 && avant > K.pvMax * q && K.pv <= K.pvMax * q) {
-    K.mana = Math.min(R.manaMax, K.mana + R.sursautMana); ev(S, 'sursaut', { camp: K.camp, x: T.x, z: T.z });
+  for (const q of R.sursaut) if (!(S.script && K.camp) && K.pv > 0 && avant > K.pvMax * q && K.pv <= K.pvMax * q) {
+    K.mana = Math.min(K.manaMax, K.mana + R.sursautMana); ev(S, 'sursaut', { camp: K.camp, x: T.x, z: T.z });
     for (const o of [...S.unites]) if (o.camp !== K.camp && o.pv > 0 && H(o.x - T.x, o.z - T.z) < 9) { blesser(S, null, o, R.sursautDegats, { tir: 1, pur: 1 }); etourdir(S, o, 1.6); }
   }
   if (avant > K.pvMax / 2 && K.pv <= K.pvMax / 2 && K.heros.id === 'sanchez_leader') { K.crep = 8; ev(S, 'crepuscule', { camp: K.camp }); }
@@ -202,7 +224,7 @@ function frapperTotem(S, a, d) {
 /** Effets à l'impact d'une attaque ordinaire (mêlée ou tir). */
 function impact(S, a, c, d, o = {}) {
   let f = 1, crit = false;
-  if (a.crit && alea(S) < a.crit) { f = 2; crit = true; }
+  if (a.crit && alea(S) < a.crit) { f = 2; crit = true; S.camps[a.camp].stats.crits++; }
   if (c.ouvert > 0 && (a.poss && (o.riposte || o.main))) { f *= R.riposte; c.ouvert = 0; crit = true; ev(S, 'riposte', { u: c.n, x: c.x, z: c.z }); }
   const pv = c.pv; blesser(S, a, c, d * f, { ...o, crit }); const touche = c.pv < pv;
   if (a.poss && touche && vivant(c)) { // un coup de joueur ébranle : assez fort, il casse l'armement adverse
@@ -277,7 +299,7 @@ function autoLibre(S, C, u, p) {
     if (d <= p) { u.fixe += DT; tourner(u, c.x, c.z); if (u.cd <= 0) {
       if (c.poss) { // un seul geste de mêlée à la fois autour du joueur, puis un répit : le combat reste une conversation [doc]
         if (c.respire > 0 || (!u.dist && S.unites.some((o) => o !== u && !o.dist && !o.boss && o.etat === 'arme' && o.cible === c.n && o.camp === u.camp))) return;
-        const a = alea(S); u.men = u.dist ? (UNITES[u.id]?.role === 'dps_magical' || (u.heros && u.id !== 'grindlewick_leader') ? 'sort' : 'fleche') : u.role === 'tank' || u.atk > 24 ? (a < 0.45 ? 'lourd' : 'vif') : a < 0.38 ? 'double' : a < 0.55 && u.heros ? 'lourd' : 'vif';
+        const a = alea(S); u.men = u.dist ? (u.role === 'dps_magical' || (u.heros && u.id !== 'grindlewick_leader') ? 'sort' : 'fleche') : u.role === 'tank' || u.atk > 24 ? (a < 0.45 ? 'lourd' : 'vif') : a < 0.38 ? 'double' : a < 0.55 && u.heros ? 'lourd' : 'vif';
       } else u.men = ''; u.etat = 'arme'; u.te = u.teT = c.poss ? MENACES[u.men].t : 0.26; ev(S, 'arme', { u: u.n, sur: c.n, d: u.te, poss: !!c.poss, men: u.men, rouge: !!MENACES[u.men]?.rouge });
     } return; }
     if (!u.dist) { u.fixe = 0; u.avance = d < (u.dMin || 99) - 0.05 ? 0 : u.avance + DT; u.dMin = Math.min(d, u.dMin || 99); if (u.avance > 1.2) { u.ignore = c.n; u.ignoreT = 3; u.cible = 0; u.avance = 0; u.dMin = 99; return; } tourner(u, c.x, c.z); bouger(S, C, u, (c.x - u.x) / d, (c.z - u.z) / d, vitesse(S, u)); return; }
@@ -362,7 +384,7 @@ export const bifurquer = (S, u, cle) => bifq(S, carte(S.carteId), u, cle);
 export const attrait = (S, camp, o) => O.attrait(S, carte(S.carteId), camp, o);
 const totemDe = (C, camp) => C.noeuds[C.ix[camp ? 'T1' : 'T0']];
 const OUTILS = { ev, alea, base, unite, vivant, blesser, soigner, ralentir, etourdir, enraciner, endormir, ensevelir, eclat, proches, viser, boostAtk, deplacer, porteeDe, impact, frapperTotem, bouger, vitesse, competence, suivreGeste, capMarche, totemDe, tourner, creerUnite };
-const KH = creerKits(OUTILS), O = creerObjectifs(OUTILS), manuel = creerPossession(OUTILS);
+const KH = creerKits(OUTILS), Sc = creerScenario(OUTILS), O = creerObjectifs(OUTILS), manuel = creerPossession(OUTILS);
 
 // ---------- pas de simulation ----------
 export function pas(S, cmds = {}) {
@@ -370,7 +392,8 @@ export function pas(S, cmds = {}) {
   if (surt && S.t - DT <= R.finNormale) ev(S, 'surtension', {});
   for (const K of S.camps) {
     const veines = S.noeuds.reduce((a, q, i) => a + (C.noeuds[i].type === 'veine' && q.p === K.camp ? 1 : 0), 0);
-    K.mana = Math.min(R.manaMax, K.mana + (R.manaRegen * K.regen + R.manaVeine * veines) * (surt ? 1.7 : 1) * DT);
+    K.mana = Math.min(K.manaMax, K.mana + (R.manaRegen * K.regen + R.manaVeine * veines) * (surt ? 1.7 : 1) * DT);
+    for (const k in K.objets) if (K.objets[k].cd > 0) K.objets[k].cd = Math.max(0, K.objets[k].cd - DT);
     K.posseder = Math.max(0, K.posseder - DT); K.crep = Math.max(0, K.crep - DT); K.corde = Math.max(0, K.corde - DT); if (K.surcharge > 0) K.surcharge -= DT;
     if (K.fenetre > 0) { K.fenetre -= DT; if (K.fenetre <= 0) { K.fenetre = 0; const u = S.unites.find((x) => x.poss && x.camp === K.camp); if (u && !u.heros) relacher(S, K.camp); } }
     if (K.retourHeros > 0) { K.retourHeros -= DT; if (K.retourHeros <= 0) invoquerHeros(S, K.camp); }
@@ -379,7 +402,7 @@ export function pas(S, cmds = {}) {
   }
   for (const u of [...S.unites]) {
     if (u.pv <= 0) continue;
-    u.cd -= DT; for (const k of ['len', 'marque', 'magie', 'usureT', 'hate', 'reducT', 'prov', 'ignoreT', 'touche', 'ouvert', 'gesteT', 'cq', 'ce', 'cr', 'rac', 'neige', 'peur', 'forceT', 'trempe', 'battement', 'brise', 'plante', 'acier', 'sceau', 'ivreT', 'dodo']) if (u[k] > 0) u[k] = Math.max(0, u[k] - DT);
+    u.cd -= DT; for (const k of ['len', 'marque', 'magie', 'usureT', 'hate', 'reducT', 'prov', 'ignoreT', 'touche', 'ouvert', 'gesteT', 'cq', 'ce', 'cr', 'rac', 'neige', 'peur', 'forceT', 'trempe', 'battement', 'brise', 'plante', 'acier', 'sceau', 'ivreT', 'dodo', 'rage']) if (u[k] > 0) u[k] = Math.max(0, u[k] - DT);
     if (u.dotT > 0) { u.dotT -= DT; u.dotA = (u.dotA || 0) + DT; if (u.dotA >= 0.5) { u.dotA -= 0.5; const a = unite(S, u.dotPar); blesser(S, a || null, u, u.dot * 0.5, { pur: 1, tir: 1 }); if (u.pv <= 0) continue; } }
     if (u.choc > 0) u.choc = Math.max(0, u.choc - DT * 0.8); if (u.ivre > 0 && !(u.ivreT > 0)) { u.ivre--; u.ivreT = 1.5; }
     if (corps(S, C, u)) continue; if (u.stun > 0) { u.stun -= DT; if (u.poss) { u.vx = u.vz = 0; u.enGarde = false; } continue; } if (u.dodo > 0) continue;
@@ -396,7 +419,7 @@ export function pas(S, cmds = {}) {
   S.tirs = S.tirs.filter((q) => !q.mort);
   for (const q of S.zones) zoneVit(S, C, q);
   S.zones = S.zones.filter((q) => q.t > 0);
-  O.pas(S, C); capturer(S, C); ecarter(S, C);
+  O.pas(S, C); Sc.pas(S, C); capturer(S, C); ecarter(S, C);
   S.unites = S.unites.filter((u) => u.pv > 0);
   terminer(S); return S;
 }
@@ -433,11 +456,12 @@ function ecarter(S, C) {
 function terminer(S) {
   const [a, b] = S.camps, v = O.verdict(S); let g = null, par = 'totem'; if (v) { g = v.g; par = v.par; } else if (v === 0) return;
   else if (a.pv <= 0 || b.pv <= 0) g = a.pv <= 0 && b.pv <= 0 ? -1 : a.pv <= 0 ? 1 : 0;
+  else if (S.script && S.t >= CAL.limite) { par = 'temps'; g = 1; }
   else if (S.t >= R.finMax) { par = 'temps'; g = Math.abs(a.pv - b.pv) < 1 ? -1 : a.pv > b.pv ? 0 : 1; }
   if (g !== null) { S.fini = { gagnant: g, par, t: S.t }; ev(S, 'fin', S.fini); }
 }
 /** Intensité partagée par la musique et la lumière [doc] Modernisation_Gameplay.md. */
-export function intensite(S) { if (S.fini) return 'CALME'; const c = S.camps; if (c[0].pv < c[0].pvMax * 0.3 || c[1].pv < c[1].pvMax * 0.3 || (S.obj && S.obj.k !== 'assaut' ? (S.obj.k === 'veillee' && S.obj.reste < 30) || (S.obj.k === 'dechu' && S.unites.some((u) => u.boss && u.phase > 0)) || S.obj.passes === 2 || S.obj.souffle <= 3 : S.t > R.finNormale)) return 'CLIMAX'; return S.unites.length > 5 ? 'TENDU' : 'CALME'; }
+export function intensite(S) { if (S.fini) return 'CALME'; const c = S.camps; if (c[0].pv < c[0].pvMax * 0.3 || c[1].pv < c[1].pvMax * 0.3 || (S.obj && S.obj.k !== 'assaut' ? (S.obj.k === 'veillee' && S.obj.reste < 30) || (S.obj.k === 'tenir' && S.obj.reste < 15) || (S.obj.k === 'dechu' && S.unites.some((u) => u.boss && u.phase > 0)) || S.obj.passes === 2 || S.obj.souffle <= 3 : S.t > R.finNormale)) return 'CLIMAX'; return S.unites.length > 5 ? 'TENDU' : 'CALME'; }
 export const serialiser = (S) => JSON.stringify({ ...S, ev: [] }, (k, v) => (typeof v === 'number' && !Number.isInteger(v) && k !== 't' ? +v.toFixed(5) : v));
-export const restaurer = (txt) => { const S = JSON.parse(txt); if (S.v !== 1 || !Array.isArray(S.unites)) throw new Error('sauvegarde de bataille illisible'); S.obj ||= { k: 'assaut', reste: 0 }; return S; };
+export const restaurer = (txt) => { const S = JSON.parse(txt); if (S.v !== 1 || !Array.isArray(S.unites)) throw new Error('sauvegarde de bataille illisible'); S.obj ||= { k: 'assaut', reste: 0 }; for (const K of S.camps) { K.manaMax ||= R.manaMax; K.objets ||= {}; } return S; };
 export { TALENTS };
