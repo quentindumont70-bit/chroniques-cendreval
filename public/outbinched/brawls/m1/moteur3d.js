@@ -105,6 +105,58 @@ function creerGL(cv) {
     };
     img.src='m1/'+name+'.webp';return tex
   };
+  // Original Godot shrines. Two depth-tested billboards share a single atlas
+  // and the same cached background as the terrain in tactical view.
+  let shrine=null;
+  const atlas=new Image();
+  atlas.onload=()=>{
+    if(gl.isContextLost())return;
+    let pass;
+    try { pass=prog(`#version 300 es
+      uniform mat4 uVP;
+      uniform vec3 uStone,uRoot;
+      out vec2 uv;
+      void main(){
+        vec2 corner=vec2(gl_VertexID&1,gl_VertexID>>1);
+        vec3 base=gl_InstanceID==0?uStone:uRoot;
+        vec4 clip=uVP*vec4(base,1.);
+        vec4 tip=uVP*vec4(base+vec3(0.,3.8,0.),1.);
+        vec2 scale=vec2(length(vec3(uVP[0].x,uVP[1].x,uVP[2].x)),
+                        length(vec3(uVP[0].y,uVP[1].y,uVP[2].y)));
+        // In landscape the upper path runs behind the stone spire.
+        float size=scale.x<scale.y ? 3.35 : 3.95;
+        clip.xy+=(corner-vec2(.5,.055))*scale*size;
+        if(tip.w>.1)clip.z=mix(clip.z,tip.z/tip.w*clip.w,corner.y);
+        gl_Position=clip.w<2. ? vec4(2.,2.,2.,1.) : clip;
+        uv=vec2((corner.x+float(gl_InstanceID))*.5,1.-corner.y);
+      }`,`#version 300 es
+      precision mediump float;
+      uniform sampler2D uAtlas;
+      in vec2 uv; out vec4 color;
+      void main(){
+        vec4 texel=texture(uAtlas,uv,-.55);
+        if(texel.a<.48)discard;
+        color=vec4(texel.rgb*1.17,1.);
+      }`); } catch {return}
+    if(!gl.getProgramParameter(pass.p,gl.LINK_STATUS))return;
+    const tex=gl.createTexture(),target=gl.TEXTURE_2D;
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(target,tex);
+    gl.texParameteri(target,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(target,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texImage2D(target,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas);
+    gl.generateMipmap(target);gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+    shrine={...pass,tex};revision++
+  };
+  atlas.src='m1/sanctuaires.webp';
+  const shrines=o=>{
+    if(!shrine||!o.relais)return;
+    const {p,u,tex}=shrine,a=o.relais[0],b=o.relais[2];
+    gl.useProgram(p);gl.bindVertexArray(vide);
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
+    gl.uniform1i(u.uAtlas,0);gl.uniformMatrix4fv(u.uVP,false,o.vp);
+    gl.uniform3f(u.uStone,a.x,a.y+.12,a.z);gl.uniform3f(u.uRoot,b.x,b.y+.12,b.z);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,2);gl.bindTexture(gl.TEXTURE_2D,to)
+  };
   const foret=surface('foret'),roche=surface('roche');
   const TO = soft?512:matchMedia('(pointer:coarse)').matches?1024:1536, to = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, to); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, TO, TO); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   const fo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, to, 0); gl.drawBuffers([gl.NONE]);
@@ -180,7 +232,7 @@ function creerGL(cv) {
   }
   let terrain = null; const fixe = groupe(), mobile = groupe();
   return {
-    gl, soft, perdu: () => gl.isContextLost(),
+    gl, soft, get sanctuaires(){return !!shrine}, perdu: () => gl.isContextLost(),
     terrain(d) { decouper(d);revision++;ombrePrete=false;premiereEau=d.length/10;while(premiereEau>0&&d[premiereEau*10-1]>1.5)premiereEau--; if (terrain) gl.deleteBuffer(terrain.b); const b = gl.createBuffer(), v = terrain?.v || gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); [[0, 3, 0], [1, 3, 12], [2, 4, 24]].forEach(([i, n, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 40, o); }); gl.bindVertexArray(null); terrain = { b, v, n: d.length / 10 }; },
     decor(lot) {
       revision++;ombrePrete=false;decorCPU=lot;
@@ -216,7 +268,7 @@ function creerGL(cv) {
         const id=revision+'|'+o.vp.join();
         if(empreinte!==id){
           gl.bindFramebuffer(gl.FRAMEBUFFER,fond.fb);clear();
-          G=[fixe];count=premiereEau;dessine();empreinte=id
+          G=[fixe];count=premiereEau;dessine();shrines(o);empreinte=id
         }
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,fond.fb);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,fb);
         gl.blitFramebuffer(0,0,o.w,o.h,0,0,o.w,o.h,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT,gl.NEAREST);
@@ -227,7 +279,7 @@ function creerGL(cv) {
         if(scene){filtrer(o.vp);indexed=true}
         G=scene?[visibles,mobile]:[mobile];count=scene?terrain.n:0
       }
-      dessine();
+      dessine();if(!o.fixe||!fond.ok)shrines(o);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); gl.disable(gl.DEPTH_TEST); gl.useProgram(P.fin.p); gl.bindVertexArray(vide); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tc); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, td); const u = P.fin.u; gl.uniform1i(u.uC, 0); gl.uniform1i(u.uD, 1); gl.uniform2f(u.uPx, 1 / o.w, 1 / o.h); gl.uniform2f(u.uNF, o.near, o.far); gl.uniform1f(u.uTension, o.tension || 0); gl.uniform1f(u.uContour, 1);gl.uniform1i(u.uRayons,soft?4:o.rapide?6:12);gl.uniform2fv(u.uChoc,o.choc||[0,0]); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null); gl.activeTexture(gl.TEXTURE0);
     },
   };

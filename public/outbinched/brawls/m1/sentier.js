@@ -91,7 +91,12 @@ function construire(champ,soft) {
   for (const [x, z] of [[14, -5.4], [13.6, 5.5]]) m.push().t(x, h(x, z), z).b(0, 0.8, 0, 0.12, 1.7, 0.12, rgb('#5b3a25')).o(0, 1.8, 0, 0.5, 0.5, 0.45, rgb('#efe7cc')).b(-0.13, 1.8, 0.22, 0.13, 0.13, 0.05, ROUGE, 0.8).b(0.13, 1.8, 0.22, 0.13, 0.13, 0.05, ROUGE, 0.8).pop();
   const bannieres = [[0, 60, -1.75, 0], [2, 60, 1.75, 0], [0, champ.distances[0] - 58, -1.75, 1], [2, champ.distances[2] - 58, 1.75, 1], [1, champ.distances[1] - 60, 1.8, 1]].map(([k, d, c, camp]) => { const p = pt(k, d, c); return { x: p.x, z: p.z, y: h(p.x, p.z), camp }; });
   const relais = [0, 1, 2].map((k) => { const c = k===0 ? 1 : -1, p = pt(k, champ.relays[k], c * (k===1?2.35:2.15)), q = pt(k, champ.relays[k]); return { x: p.x, z: p.z, y: k===1?q.y:h(p.x, p.z), rx: q.x, rz: q.z, ry: q.y, dir: q.dir }; });
-  return { terrain: new Float32Array(T), decor: lot, h, pt, voies, riviereX, passages, feux, bannieres, relais, source: { x: cx, y: cy, z: cz }, champ };
+  // Keep silhouettes clear of the capture rings and the walkable path.
+  const sanctuaires=relais.map(({x,z,rx,rz})=>{
+    x+=(x-rx)*.42;z+=(z-rz)*.42;
+    return {x,y:h(x,z),z}
+  });
+  return { sanctuaires,terrain: new Float32Array(T), decor: lot, h, pt, voies, riviereX, passages, feux, bannieres, relais, source: { x: cx, y: cy, z: cz }, champ };
 }
 
 // ---------- éléments vivants du décor ----------
@@ -225,6 +230,11 @@ function creer(champ, options) {
         const lit=i<amount;
         m.push().t(r.rx,r.ry+.17,r.rz).ry(i*Math.PI/6).t(0,0,2.08).f(BOITE,.68,.10,.24,lit?tint:rgb('#55465a'),lit?.93:.04).pop()
       }
+      if(k!==1&&G.sanctuaires){
+        const a=M.sanctuaires[k];
+        if(held||enemy)banniere(m,a.x,a.y+3,a.z,c,t,1.6+rise*.8);
+        continue
+      }
       m.push().t(r.x,r.y,r.z).ry(r.dir);
       const stone=rgb(k===2?'#714128':'#54556b');
       if(k===1)m.b(0,-1.45,0,1.25,3,1.25,stone);
@@ -277,7 +287,7 @@ function creer(champ, options) {
       else if (q.k === 'corde') { const { a, b } = q, dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz); m.push().t(a.x + dx / 2, a.y + 1.3, a.z + dz / 2).ry(Math.atan2(dx, dz)).f(BOITE, 0.08, 0.08, l, rgb('#f0d08a'), 0.7).pop(); } return true;
     });
     const a0 = pris ? V.anim.get(h.uid) : null, C = viser(s, a0, dt), q = melange, pc = pris && a0 ? [a0.x, 0, a0.z] : [0, 0, 0];
-    G.rendre({ lot, vp, fixe: !q&&!V.finale, rapide:qualite<600, choc:V.chocEcran, libre: doux(q)* (paysage()?6.1:9.1), oeil: C.e, near: 0.5, far: 200, amb: AMB, w: iw, h: ih, ombre: { centre: [pc[0] * q, pc[2] * q], demi: lerp(24, 13, q) }, t, tension: s.hp[0] < 78 ? 0.6 : 0, brumeDist: q > 0.5 ? [24, 58] : [tactique.D + 12, tactique.D + 46] });
+    G.rendre({ lot, vp, relais:M.sanctuaires, fixe: !q&&!V.finale, rapide:qualite<600, choc:V.chocEcran, libre: doux(q)* (paysage()?6.1:9.1), oeil: C.e, near: 0.5, far: 200, amb: AMB, w: iw, h: ih, ombre: { centre: [pc[0] * q, pc[2] * q], demi: lerp(24, 13, q) }, t, tension: s.hp[0] < 78 ? 0.6 : 0, brumeDist: q > 0.5 ? [24, 58] : [tactique.D + 12, tactique.D + 46] });
     surcouche(s, run, dt, choix, vise, pris);
     // définition adaptative : on mesure, on ne promet pas
     V.ips = 1 / lerp(1/V.ips, Math.max(dt, 0.004), 0.05); if (V.t > 2) { lent = V.ips < 40 ? lent + dt : 0; rapide = V.ips > 57 ? rapide + dt : 0; const plancher=G.soft?288:330;
