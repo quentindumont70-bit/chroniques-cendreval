@@ -1,7 +1,7 @@
 import {gestion} from './gestion.js';
-import {UNITES,CHEF,RANGS,EMBLEMES,REGLES} from './donnees.js';
+import {UNITES,CHEF,RANGS,EMBLEMES,REGLES,DIFFICULTES} from './donnees.js';
 import {LIEUX,MISSIONS,CHEFS_A_VENIR} from './campagne.js';
-import {CLE,unites,emblemes,niveau,seuil,rang,possede,lireProfil,stats,primes,contrats,victoires,faits,suite,succes} from './profil.js';
+import {CLE,unites,emblemes,niveau,seuil,rang,possede,lireProfil,stats,primes,contrats,victoires,faits,suite,succes,palier,gagnes,verrou,piste,demi} from './profil.js';
 import {HISTOIRES} from './histoires.js';
 import {figurine,silhouette} from './figurines.js';
 import {decor,atlas} from './decors.js';
@@ -24,7 +24,7 @@ const SOUS={collection:[['collection','Figurines'],['chefs','Chefs']],intendance
 // Les anciennes adresses restent valables.
 const PAGES={'':'accueil',campagne:'campagne',preparer:'campagne',collection:'collection',chefs:'collection',armees:'armees',progression:'intendance',contrats:'intendance',forge:'intendance',bazar:'intendance',butin:'intendance',succes:'intendance'};
 const filtresInitiaux=()=>({texte:'',role:'',rarete:'',groupe:'toutes',tri:'roster'});
-const etat={page:'',arg:'',mission:0,unite:'gorlok',filtre:filtresInitiaux(),equipe:-1};
+const etat={page:'',arg:'',mission:0,palier:'normal',unite:'gorlok',filtre:filtresInitiaux(),equipe:-1};
 let profil=lireProfil(),carteImage;
 
 const enJeu=(ancre,texte,classe='')=>`<a class="bouton ${classe}" href="./play.html${ancre}">${texte}</a>`;
@@ -42,12 +42,12 @@ const titre=(t,s='')=>`<div class="titre"><div><h1>${t}</h1>${s?`<p>${s}</p>`:''
 function accueil(){
  const p=profil.p,c=suite(profil),m=MISSIONS[c.n-1],eq=p?p.army:null;
  const manque=p&&c.type==='defi'?faits(p,c.n).filter(f=>!f.acquis).map(libelleFait)[0]:'';
- const sous=p&&!profil.bataille&&!p.latest&&!profil.defaites&&!Object.values(p.wins).some(Boolean)?'Première bataille · ton armée est prête':{reprise:`Bataille en cours${profil.bataille?.temps!=null?' · '+profil.bataille.temps+' s':''}`,neuf:'Première bataille',nouvelle:'Prochaine mission',defi:'Haut fait à décrocher : '+manque,rejouer:'Tout est gagné, rejoue pour l’expérience'}[c.type];
+ const sous=p&&!profil.bataille&&!p.latest&&!profil.defaites&&!Object.values(p.wins).some(Boolean)?'Première bataille · ton armée est prête':{reprise:`Bataille en cours${profil.bataille?.temps!=null?' · '+profil.bataille.temps+' s':''}`,neuf:'Première bataille',nouvelle:'Prochaine mission',defi:'Haut fait à décrocher : '+manque,palier:'Même mission, plus dur : '+(palier(c.palier)?.name||''),rejouer:'Tout est gagné, rejoue pour l’expérience'}[c.type];
  const ligne=eq?[...eq.ids.slice(0,4),eq.leader,...eq.ids.slice(4)]:[];
  const r=p?rang(p):1,s=RANGS.xpThresholdsCumulative,q=p?contrats(p):[],d=p?.latest;
  vue.innerHTML=`<section class="accueil">
  <div class="appel"><div class="devise"><i></i>Chroniques d’Aethelgard<i></i></div><h1>Brawls</h1><p class="sous">${ech(sous)}</p>
- ${enJeu('#m'+c.n,`${c.type==='reprise'?'Reprendre':'Jouer'}<small>${nn(c.n)} · ${ech(m.titre)}</small>`,'rouge grand')}
+ ${enJeu('#m'+c.n+(c.palier?'-'+c.palier:''),`${c.type==='reprise'?'Reprendre':'Jouer'}<small>${nn(c.n)} · ${ech(m.titre)}</small>`,'rouge grand')}
  <div class="raccourcis"><a href="#campagne">${icone('campagne')} Carte</a>${p&&!profil.bataille?'<a href="#preparer">'+(profil.etat==='neuf'?'Guide M1':'Préparer M1')+'</a>':''}<a href="#forge">${icone('intendance')} Forge</a></div></div>
  ${eq?`<a class="parade" href="#armees" aria-label="Voir mon armée">${ligne.map((id,i)=>`<span class="pas" style="--i:${i}">${figurine(id)}</span>`).join('')}</a>`:''}
  ${p?`<div class="apercus">
@@ -105,7 +105,7 @@ function campagne(){
  choisirMission(n,true)
 }
 function choisirMission(n,centrer){
- etat.mission=n;const m=MISSIONS[n-1],l=LIEUX.find(x=>x.id===m.loc),r=REGLES[n-1],p=profil.p,v=p&&m.jouable?victoires(p,n):0,autre=profil.bataille&&profil.bataille.mission!==n;
+ etat.mission=n;const t=palier(etat.palier),bloque=n<=REGLES.length?verrou(profil.p,n,t.id):'',faitsP=profil.p&&n<=REGLES.length?gagnes(profil.p,n):[],eu=faitsP.at(-1),prime=(fait,base,pris)=>{return`<li class="${pris?'acquis':''}"><span>${fait?libelleFait(REGLES[n-1].faits.find(f=>f.id===fait)):'Première victoire'}</span><b class="ec">${pris?'déjà prise':nb(demi(base*t.shardMult),1)+' '+icone('eclat')}</b></li>`},m=MISSIONS[n-1],l=LIEUX.find(x=>x.id===m.loc),r=REGLES[n-1],p=profil.p,v=p&&m.jouable?victoires(p,n):0,autre=profil.bataille&&profil.bataille.mission!==n;
  for(const b of vue.querySelectorAll('[data-mission]'))b.setAttribute('aria-pressed',b.dataset.mission==n);
  $('.bande-carte strong').textContent=l.nom;
  for(const b of vue.querySelectorAll('[data-lieu]')){
@@ -114,10 +114,12 @@ function choisirMission(n,centrer){
  }
  const voisines=MISSIONS.filter(x=>x.loc===m.loc&&x.n!==n);
  $('#ordre').innerHTML=`${n===1&&p&&!profil.bataille?'<a class="bouton vers-brief" href="#preparer">Préparer la mission ›</a>':''}<div class="vignette ${m.jouable?'':'fermee'}" style="background-image:url(${decor(m.loc)})"><span>${ech(l.nom)}</span></div>
- <h2>${ech(m.titre)}</h2><p class="etiquettes"><i>Mission ${nn(n)}</i><i>${m.genre}</i><i class="${m.jouable?'vert':''}">${m.jouable?(v?'Gagnée':'Jouable'):'À venir'}</i></p>
+ <h2>${ech(m.titre)}</h2><p class="etiquettes"><i>Mission ${nn(n)}</i><i>${m.genre}</i><i class="${m.jouable?'vert':''}">${m.jouable?(v?'Gagnée'+(eu?' · '+eu.name:''):'Jouable'):'À venir'}</i></p>
  ${m.jouable?`<p>${m.texte}</p><p class="but">${libelleBut(n)}</p>
- <ul class="primes"><li class="${v?'acquis':''}"><span>Première victoire</span><b class="ec">${r.prime} ${icone('eclat')}</b></li>${(p?faits(p,n):r.faits).map(f=>`<li class="${f.acquis?'acquis':''}"><span>${libelleFait(f)}</span><b class="ec">${f.reward} ${icone('eclat')}</b></li>`).join('')}</ul>
- ${autre?`<p class="note">Une bataille est en cours en mission ${nn(profil.bataille.mission)}. Termine-la d’abord.</p>${enJeu('#m'+profil.bataille.mission,'Reprendre la bataille','rouge')}`:enJeu('#m'+n,profil.bataille?'Reprendre la bataille':v?'Rejouer':'Partir en bataille','rouge')}`:'<p>Cette mission n’existe pas encore dans le jeu.</p>'}
+ <div class="paliers" role="group" aria-label="Difficulté">${DIFFICULTES.map(d=>`<button data-palier="${d.id}" aria-pressed="${d.id===t.id}">${d.name}${faitsP.includes(d)?' ✓':''}</button>`).join('')}</div>
+ <p class="note">${t.id==='normal'?'Les chiffres d’origine.':`Ennemis : ${nb(t.hpMult*100)} % de PV, ${nb(Math.min(t.atkMult,r.plafond?.atkMult||9)*100)} % de dégâts. Mana maximum : ${10+t.manaMaxBonus}.`} Une prime se touche une seule fois, au palier joué.</p>
+ <ul class="primes">${prime('',r.prime,v)}${(p?faits(p,n):r.faits).map(f=>prime(f.id,f.reward,f.acquis)).join('')}</ul>
+ ${autre?`<p class="note">Une bataille est en cours en mission ${nn(profil.bataille.mission)}. Termine-la d’abord.</p>${enJeu('#m'+profil.bataille.mission,'Reprendre la bataille','rouge')}`:bloque&&!profil.bataille?`<p class="avis">${ech(bloque)}</p>`:enJeu('#m'+n+(profil.bataille||t.id==='normal'?'':'-'+t.id),profil.bataille?'Reprendre la bataille':v?'Rejouer':'Partir en bataille','rouge')}`:'<p>Cette mission n’existe pas encore dans le jeu.</p>'}
  ${voisines.map(x=>`<button class="bouton discret" data-mission="${x.n}">Même lieu : ${ech(x.titre)}</button>`).join('')}`;
  $('#annonce').textContent=m.titre+(m.jouable?', jouable':', à venir');
  const c=$('#carte');if(c)c.scrollTo({left:c.scrollWidth*l.x/100-c.clientWidth/2,behavior:centrer?'instant':'smooth'});
@@ -297,13 +299,14 @@ function progression(){
  const r=rang(p),s=RANGS.xpThresholdsCumulative,t=primes(p),du=t.filter(x=>x.ouverte&&!x.recue);
  vue.innerHTML=titre('Rangs')+avisProfil()+`<section class="deux"><article class="cadre bloc"><div class="blason">${icone('rang')}<b>${r}</b></div><h2>${ech(RANGS.rankNames[r-1])}</h2><p>${nb(p.xp)} XP${s[r]?` · ${ech(RANGS.rankNames[r])} dans ${nb(s[r]-p.xp)}`:' · dernier rang'}</p>${barre(p.xp-s[r-1],(s[r]??p.xp)-s[r-1],'Vers le rang suivant')}
  <p class="note">Première victoire d’une mission : 25 XP. Les suivantes : 8 XP. Une défaite ou un abandon n’en donne pas.</p>
- <h3>Campagne</h3>${MISSIONS.filter(m=>m.jouable).map(m=>`<p class="ligne"><span>${ech(m.titre)}</span><b>${nb(victoires(p,m.n))} ${victoires(p,m.n)>1?'victoires':'victoire'} · ${faits(p,m.n).filter(f=>f.acquis).length}/2 hauts faits</b></p>`).join('')}<p class="ligne"><span>Défaites</span><b>${nb(profil.defaites)}</b></p></article>
+ <h3>Campagne</h3>${MISSIONS.filter(m=>m.jouable).map(m=>`<p class="ligne"><span>${ech(m.titre)}</span><b>${nb(victoires(p,m.n))} ${victoires(p,m.n)>1?'victoires':'victoire'} · ${faits(p,m.n).filter(f=>f.acquis).length}/2 hauts faits${gagnes(p,m.n).length?' · '+gagnes(p,m.n).at(-1).name:''}</b></p>`).join('')}<p class="ligne"><span>Défaites</span><b>${nb(profil.defaites)}</b></p>
+ <h3>Piste du Cauchemar</h3>${piste(p).map(t=>`<p class="ligne ${t.recue?'fait':''}"><span>${ech(t.condition)}</span><b class="${t.currency==='gold'?'or':'ec'}">${t.recue?'✓ ':t.ouverte?'À réclamer · ':''}${t.amount} ${icone(t.currency==='gold'?'or':'eclat')}</b></p>`).join('')}</article>
  <article class="cadre bloc"><h2>Primes de rang</h2>${du.length?`<p class="or">${du.length>1?du.length+' primes t’attendent':'Une prime t’attend'} dans l’Intendance du jeu.</p>${gerer('#intendance','Voir les primes disponibles','primes')}`:'<p class="note">Toutes tes primes ouvertes sont encaissées.</p>'}
  <ol class="echelle">${t.map(x=>`<li class="${x.recue?'acquis':x.ouverte?'due':''}" ${x.rang===r?'aria-current="step"':''}><i>${x.rang}</i><span>${ech(RANGS.rankNames[x.rang-1])}<small>${nb(s[x.rang-1])} XP</small></span><b class="${x.currency==='gold'?'or':'ec'}">${x.recue?'✓ ':''}${x.amount} ${icone(x.currency==='gold'?'or':'eclat')}</b></li>`).join('')}</ol></article></section>`
 }
 function pageContrats(){
  const p=profil.p;if(!p){vue.innerHTML=titre('Contrats')+illisible();return}
- vue.innerHTML=titre('Contrats','Trois par jour. L’or tombe tout seul à la fin de la bataille.')+avisProfil()+`<section class="contrats">${contrats(p).map(q=>`<article class="cadre bloc ${q.paye?'acquis':''}"><h2>${ech(q.label)}</h2><p class="ligne"><span>${q.paye?'Payé':q.fait+' sur '+q.target}</span><b class="or">${q.reward} ${icone('or')}</b></p>${barre(q.fait,q.target,'Avancement')}${q.impossible?'<p class="note">Irréalisable pour l’instant : le jeu n’a qu’une seule difficulté.</p>':''}</article>`).join('')}</section>`
+ vue.innerHTML=titre('Contrats','Trois par jour. L’or tombe tout seul à la fin de la bataille.')+avisProfil()+`<section class="contrats">${contrats(p).map(q=>`<article class="cadre bloc ${q.paye?'acquis':''}"><h2>${ech(q.label)}</h2><p class="ligne"><span>${q.paye?'Payé':q.fait+' sur '+q.target}</span><b class="or">${q.reward} ${icone('or')}</b></p>${barre(q.fait,q.target,'Avancement')}${q.impossible?'<p class="note">Irréalisable pour l’instant.</p>':''}</article>`).join('')}</section>`
 }
 // Comparer l'équipement sans modifier le profil, y compris pour un emblème non acquis.
 function essaiForge(p,id){
@@ -374,8 +377,8 @@ function butin(){
  const p=profil.p;if(!p){vue.innerHTML=titre('Butin')+illisible();return}
  const d=p.latest&&objetBilan(p.latest)?p.latest:null,m=d&&MISSIONS[+d.mission.slice(1)-1];
  const xp=gainsUnites(d).filter(([id])=>possede(p,id));
- vue.innerHTML=titre('Butin','Tout est annoncé d’avance. Aucun tirage au sort.')+avisProfil()+`<section class="deux"><article class="cadre bloc">${d?`<div class="vignette" style="background-image:url(${decor(m.loc)})"><span>${d.abandon?'Retraite':d.won?'Victoire':'Défaite'}</span></div><h2>${ech(m.titre)}</h2><p>${Number.isFinite(d.seconds)?nb(d.seconds)+' secondes':''}${Number.isFinite(d.kills)?` · ${nb(d.kills)} ${d.kills>1?'ennemis abattus':'ennemi abattu'}`:''}${Number.isFinite(d.lost)?` · ${nb(d.lost)} ${d.lost>1?'pertes':'perte'}`:''}</p><p class="gains gros">${gains(d)}</p>${contratsVerses(p,d)}${d.first?'<p class="or">Première victoire</p>':''}${xp.length?`<h3>Expérience des figurines</h3><div class="petite bilan-xp">${xp.map(([i,x])=>ligneGain(p,i,x)).join('')}</div>`:''}`:'<h2>Pas encore de butin</h2><p>Termine une bataille pour lire son bilan ici.</p>'}</article>
- <article class="cadre bloc"><h2>Ce qui rapporte</h2>${MISSIONS.filter(x=>x.jouable).map(x=>{const r=REGLES[x.n-1],f=faits(p,x.n),tot=r.prime+r.faits.reduce((a,b)=>a+b.reward,0),eu=(victoires(p,x.n)?r.prime:0)+f.filter(y=>y.acquis).reduce((a,b)=>a+b.reward,0);return `<a class="gisement" href="#campagne/${x.n}"><span>${ech(x.titre)}<small>${eu===tot?'Tout est pris':`Encore ${tot-eu} éclats`}</small></span><b class="ec">${eu}/${tot} ${icone('eclat')}</b>${barre(eu,tot,'Éclats obtenus')}</a>`}).join('')}
+ vue.innerHTML=titre('Butin','Tout est annoncé d’avance. Aucun tirage au sort.')+avisProfil()+`<section class="deux"><article class="cadre bloc">${d?`<div class="vignette" style="background-image:url(${decor(m.loc)})"><span>${d.abandon?'Retraite':d.won?'Victoire':'Défaite'}</span></div><h2>${ech(m.titre)}</h2><p>${palier(d.difficulty)?palier(d.difficulty).name+' · ':''}${Number.isFinite(d.seconds)?nb(d.seconds)+' secondes':''}${Number.isFinite(d.kills)?` · ${nb(d.kills)} ${d.kills>1?'ennemis abattus':'ennemi abattu'}`:''}${Number.isFinite(d.lost)?` · ${nb(d.lost)} ${d.lost>1?'pertes':'perte'}`:''}</p><p class="gains gros">${gains(d)}</p>${contratsVerses(p,d)}${d.first?'<p class="or">Première victoire</p>':''}${xp.length?`<h3>Expérience des figurines</h3><div class="petite bilan-xp">${xp.map(([i,x])=>ligneGain(p,i,x)).join('')}</div>`:''}`:'<h2>Pas encore de butin</h2><p>Termine une bataille pour lire son bilan ici.</p>'}</article>
+ <article class="cadre bloc"><h2>Ce qui rapporte</h2>${MISSIONS.filter(x=>x.jouable).map(x=>{const r=REGLES[x.n-1],f=faits(p,x.n),tot=1+f.length,eu=(victoires(p,x.n)?1:0)+f.filter(y=>y.acquis).length,libre=(victoires(p,x.n)?0:r.prime)+f.filter(y=>!y.acquis).reduce((a,b)=>a+b.reward,0),max=DIFFICULTES.at(-1).shardMult;return `<a class="gisement" href="#campagne/${x.n}"><span>${ech(x.titre)}<small>${eu===tot?'Tout est pris':`Encore ${libre} éclats en Normal, jusqu’à ${libre*max} en Mythique`}</small></span><b class="ec">${eu}/${tot} primes</b>${barre(eu,tot,'Primes obtenues')}</a>`}).join('')}
  <p class="ligne"><span>Or</span><b>Contrats du jour et primes de rang</b></p><p class="ligne"><span>XP de figurine</span><b>1 par déploiement, bataille terminée</b></p></article></section>`
 }
 
@@ -460,11 +463,12 @@ document.addEventListener('click',e=>{
   });
   return
  }
- const b=e.target.closest('[data-unite],[data-mission],[data-lieu],[data-equipe],[data-fermer]');
+ const b=e.target.closest('[data-unite],[data-mission],[data-lieu],[data-equipe],[data-palier],[data-fermer]');
  if(!b){if(e.target===feuille)feuille.close();return}
  const d=b.dataset;
  if('fermer'in d)feuille.close();
  else if(d.unite)ouvrirFiche(d.unite);
+ else if(d.palier){etat.palier=d.palier;choisirMission(etat.mission);vue.querySelector(`[data-palier="${d.palier}"]`)?.focus({preventScroll:true})}
  else if(d.mission)choisirMission(+d.mission);
  else if(d.lieu){const ms=MISSIONS.filter(m=>m.loc===d.lieu),i=ms.findIndex(m=>m.n===etat.mission);choisirMission(ms[(i+1)%ms.length].n)}
  else if(d.equipe){etat.equipe=+d.equipe;const y=scrollY;armees();scrollTo({top:large()?y:0,behavior:'instant'});vue.querySelector(`[data-equipe="${d.equipe}"]`)?.focus({preventScroll:true})}

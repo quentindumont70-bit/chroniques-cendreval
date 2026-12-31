@@ -30,6 +30,11 @@ export const DEPART=["kevin","bramm","gorlok","fizzwick","maribel","willow","mar
 export const CHEF={"id":"sevan_leader","name":"Ranulf, Éclaireur des Cimes","race":"Humaine","passif":"Synergie Humaine : +8% PV pour toutes les unités Humaines de ton armée.","effet":{"race":"Humaine","stat":"hpPct","val":0.08},"hp":140,"atk":21,"atkSpd":1.1,"range":31,"spd":29};
 export const RANGS={"rankNames":["Novice","Éclaireur","Combattant","Vétéran","Champion","Brise-Serment","Héraut","Gardien","Seigneur de Guerre","Légende","Mythe","Ancien","Éternel"],"xpThresholdsCumulative":[0,100,220,380,580,820,1100,1450,1850,2300,2850,3500,4200]};
 export const PRIMES=[{"amount":50,"currency":"gold"},{"amount":80,"currency":"gold"},{"amount":40,"currency":"shards"},{"amount":100,"currency":"gold"},{"amount":60,"currency":"shards"},{"amount":120,"currency":"gold"},{"amount":80,"currency":"shards"},{"amount":150,"currency":"gold"},{"amount":100,"currency":"shards"},{"amount":200,"currency":"gold"},{"amount":130,"currency":"shards"},{"amount":250,"currency":"gold"},{"amount":200,"currency":"shards"}];
+export const CAUCHEMAR=[{"id":"hc1","condition":"Gagne 1 combat en Cauchemar","currency":"gold","amount":150},
+{"id":"hc2","condition":"Gagne 3 combats en Cauchemar","currency":"shards","amount":120},
+{"id":"hc3","condition":"Réussis un haut fait en Cauchemar","currency":"gold","amount":200},
+{"id":"hc4","condition":"Gagne 6 combats en Cauchemar","currency":"shards","amount":180},
+{"id":"hc5","condition":"Gagne en Cauchemar sans perdre d’unité","currency":"shards","amount":300,"grantsTitle":"Âme d’Acier"}];
 export const EMBLEMES=[{"id":"em_iron","name":"Emblème de Fer","stat":"hpPct","cost":90,"val":0.08,"desc":"+8% PV max."},
 {"id":"em_flame","name":"Emblème de Braise","stat":"atkPct","cost":110,"val":0.08,"desc":"+8% dégâts."},
 {"id":"em_wind","name":"Emblème du Vent","stat":"spdPct","cost":90,"val":0.1,"desc":"+10% vitesse de déplacement."},
@@ -44,11 +49,15 @@ export const CONTRATS=[{"id":"win_any","target":1,"reward":35,"label":"Remporte 
 {"id":"win_diff","target":1,"reward":50,"label":"Gagne 1 combat en Difficile ou plus"},
 {"id":"crit_five","target":5,"reward":30,"label":"Inflige 5 coups critiques"},
 {"id":"win_hero","target":1,"reward":45,"label":"Gagne 1 bataille avec un Héros assigné à ton armée"}];
-export const DIFFICULTES=["normal"];
+export const DIFFICULTES=[{"id":"facile","name":"Facile","hpMult":0.65,"atkMult":0.7,"spawnRateMult":0.8,"shardMult":0.6,"manaMaxBonus":2},
+{"id":"normal","name":"Normal","hpMult":1,"atkMult":1,"spawnRateMult":1,"shardMult":1,"manaMaxBonus":0},
+{"id":"difficile","name":"Difficile","hpMult":1.5,"atkMult":1.35,"spawnRateMult":1.25,"shardMult":1.6,"manaMaxBonus":0},
+{"id":"cauchemar","name":"Cauchemar","hpMult":2.2,"atkMult":1.9,"spawnRateMult":1.6,"shardMult":2.5,"manaMaxBonus":-1,"requiresRank":6},
+{"id":"mythique","name":"Mythique","hpMult":3.2,"atkMult":2.7,"spawnRateMult":2,"shardMult":4,"manaMaxBonus":-1,"requiresRank":10}];
 export const REGLES=[{"id":"m1","prime":30,"totem":260,"faits":[{"check":"hpAbove","id":"clean","val":0.8,"reward":25},
-{"check":"timeUnder","id":"fast","val":40,"reward":25}],"but":{"type":"destroy_totem"}},
+{"check":"timeUnder","id":"fast","val":40,"reward":25}],"but":{"type":"destroy_totem"},"plafond":{"spawnRateMult":1,"atkMult":2}},
 {"id":"m2","prime":35,"totem":null,"faits":[{"check":"hpAbove","id":"clean","val":0.7,"reward":30},
-{"check":"noUnitLost","id":"noloss","reward":30}],"but":{"type":"survive","duration":45}},
+{"check":"noUnitLost","id":"noloss","reward":30}],"but":{"type":"survive","duration":45},"cauchemar":{"key":"maribel","label":"En Cauchemar, Sr. Maribel doit être dans ton armée : les vagues ne s’arrêtent pas."}},
 {"id":"m3","prime":45,"totem":340,"faits":[{"check":"timeUnder","id":"fast","val":55,"reward":35},
 {"check":"noUnitLost","id":"noloss","reward":35}],"but":{"type":"destroy_totem"}},
 {"id":"m4","prime":50,"totem":null,"faits":[{"check":"hpAbove","id":"clean","val":0.75,"reward":40},

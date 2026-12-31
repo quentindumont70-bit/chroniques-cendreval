@@ -7,10 +7,9 @@ export function chargerMoteur(stockage={getItem:()=>null}){
  if(debut<0||fin<0)throw Error('play.html a changé de structure : revoir outils/moteur.mjs');
  const prendre=(a,b)=>{const i=html.indexOf(a),j=html.indexOf(b,i);if(i<0||j<0)throw Error('Repère absent : '+a);return html.slice(i,j)};
  const code=html.slice(debut,fin)
-  +prendre('const codeRanulf=','function spawn(')
-  +prendre('function chief(p){','function closeRun(')
+  +prendre('function chief(p,','function closeRun(')
   +"const keyName='outbinched.sentier.v1';"
   +prendre('const initSave=','const save=readSave()')
-  +';({data,units,heroes,missions,ranks,seals,create,validate,level,threshold,ratio,rank,profile,chief,passes,daily,transact,launch,readSave,codeRanulf})';
- return {...vm.runInNewContext(code,{structuredClone,localStorage:stockage,Date}),html}
+  +';({data,units,heroes,missions,ranks,seals,create,validate,level,threshold,ratio,rank,profile,chief,passes,daily,transact,launch,readSave,codeRanulf:ranulf.stats})';
+ return {...vm.runInNewContext(code,{structuredClone,localStorage:stockage,Date,pullEnemy(){},challengeEnemy(){},linkAlly(){}}),html}
 }

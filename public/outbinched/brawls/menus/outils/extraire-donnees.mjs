@@ -10,9 +10,10 @@ export const DEPART=${JSON.stringify(d.roster.deckOrder)};
 export const CHEF=${JSON.stringify({id,name,race,passif:passiveLabel,effet:d.kits[id].passive,...Object.fromEntries(['hp','atk','atkSpd','range','spd'].map(k=>[k,m.codeRanulf[k]]))})};
 export const RANGS=${JSON.stringify(d.campaign.progression.campaignRank)};
 export const PRIMES=${JSON.stringify(Object.values(d.economy.seasonPass.standard.tiers))};
+export const CAUCHEMAR=${lignes(d.economy.seasonPass.hardcore.tiers)};
 export const EMBLEMES=${lignes(Object.entries(d.economy.emblems.list).map(([id,e])=>({id,...e})))};
 export const CONTRATS=${lignes(d.rotations.dailyQuestPool.quests)};
-export const DIFFICULTES=${JSON.stringify(Object.keys(d.roster.difficulties.tiers))};
-export const REGLES=${lignes(d.campaign.missions.map(({id,baseShardReward,enemyTotemHp,feats,objectives})=>({id,prime:baseShardReward,totem:enemyTotemHp,faits:feats.map(({label,...f})=>f),but:objectives[0]})))};
+export const DIFFICULTES=${lignes(Object.entries(d.roster.difficulties.tiers).map(([id,t])=>({id,...t})))};
+export const REGLES=${lignes(d.campaign.missions.map(({id,baseShardReward,enemyTotemHp,feats,objectives,nightmareRequirement:n,difficultyCap:c})=>({id,prime:baseShardReward,totem:enemyTotemHp,faits:feats.map(({label,...f})=>f),but:objectives[0],...(n&&{cauchemar:n}),...(c&&{plafond:c})})))};
 `}
 if(process.argv[1]===new URL(import.meta.url).pathname){writeFileSync(new URL('../donnees.js',import.meta.url),donnees());console.log('donnees.js régénéré')}

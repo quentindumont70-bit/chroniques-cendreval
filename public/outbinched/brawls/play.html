@@ -358,6 +358,7 @@ button,select,.coin,.bar{background:#0a1638ec;border:2px solid var(--bord);color
 .forged img{width:76px}.forged div{min-width:0}.forged small{display:block;margin:6px 0}
 .register{margin:12px 0;flex-wrap:wrap}.sheet .meter{clear:both;margin:9px 0 4px}
 @media(max-width:760px){.campgrid{grid-template-columns:1fr}.camp .between{flex-wrap:wrap}.camp .between strong{font-size:15px}.summary h2{font-size:38px;margin:2px}.summary button{font-size:16px}.camp .panel{padding:14px}.register{gap:4px}.register button{width:100%}}
+.roads.paliers{margin-bottom:8px;display:grid;gap:4px;grid-template-columns:repeat(6,1fr)}.roads.paliers button{grid-column:span 2;padding:3px 2px;min-width:0}.roads.paliers button:nth-child(n+4){grid-column:span 3}@media(max-height:560px) and (min-width:601px){.home .homeMain{width:min(560px,92vw);max-width:none;display:grid;justify-items:center}.home h1{font-size:40px}.homeMain .eyebrow{display:none}.home .cta{margin-top:2px;gap:6px}.home .cta .primary{padding:4px}.roads.paliers{margin:0;grid-template-columns:repeat(5,1fr)}.roads.paliers button,.roads.paliers button:nth-child(n+4){grid-column:auto;font-size:14px}.home .roads button{white-space:nowrap}}.paliers small{display:block;font-size:12px;opacity:.8}.paliers [aria-pressed=true]{background:#c9862f;color:#160f24;border-color:#ffe08a}
 .roads{display:flex;gap:6px;justify-content:center}.roads button{flex:1;font-size:16px;padding:6px;line-height:1.05}
 @media(max-width:460px){.roads button,.summary .roads button{font-size:14px}.summary{gap:7px}}
 .hud .bad.warded #enemy{background:repeating-linear-gradient(115deg,#af7ff9 0 8px,#7546bb 8px 13px)!important}
@@ -368,6 +369,20 @@ button,select,.coin,.bar{background:#0a1638ec;border:2px solid var(--bord);color
 <div id="app"></div><div id="warn" role="alert"></div><link rel="stylesheet" href="m1/m1.css"><script src="m1/moteur3d.js"></script><script src="m1/figurines.js"></script><script src="m1/son.js"></script><script src="m1/sentier.js"></script><script src="m1/interface.js"></script><script>(()=>{'use strict';
 const data={"roster":{"roster":[{"id":"gorlok","name":"Gorlok","race":"Orc","cost":3,"hp":150,"atk":16,"spd":24,"range":32,"atkSpd":1,"splash":false,"color":"#b0532e","rarity":"rare","role":"tank","taunt":true},{"id":"bramm","name":"Bramm","race":"Nain","cost":2,"hp":110,"atk":20,"spd":20,"range":30,"atkSpd":0.9,"splash":false,"color":"#6b7280","rarity":"common","role":"tank"},{"id":"kevin","name":"Kevin","race":"Gobelin","cost":1,"hp":45,"atk":10,"spd":52,"range":28,"atkSpd":0.6,"splash":false,"color":"#4a8a5a","rarity":"common","role":"dps_physical","critChance":0.22},{"id":"fizzwick","name":"Fizzwick","race":"Gobelin","cost":2,"hp":55,"atk":14,"spd":34,"range":110,"atkSpd":1.3,"splash":true,"color":"#c9a13a","rarity":"common","role":"dps_physical"},{"id":"marrow","name":"MC Marrow","race":"Mort-vivant","cost":3,"hp":90,"atk":22,"spd":26,"range":100,"atkSpd":1.1,"splash":false,"color":"#7a5aa8","rarity":"epic","role":"dps_magical"},{"id":"maribel","name":"Sr. Maribel","race":"Humaine","cost":2,"hp":70,"atk":6,"spd":22,"range":120,"atkSpd":1.4,"splash":false,"color":"#d8c56a","rarity":"rare","role":"healer","heal":14},{"id":"willow","name":"Willowhaze","race":"Elfe","cost":2,"hp":65,"atk":9,"spd":30,"range":105,"atkSpd":1.2,"splash":false,"color":"#5a9a6a","rarity":"rare","role":"dps_magical","dot":5},{"id":"cinderpocket","name":"Cinderpocket","race":"Gobelin","cost":4,"hp":80,"atk":25,"spd":16,"range":90,"atkSpd":1.6,"splash":true,"color":"#c96a3a","rarity":"legendary","role":"dps_physical"},{"id":"ossuar","name":"MC Ossuar","race":"Mort-vivant","cost":3,"hp":100,"atk":18,"spd":22,"range":34,"atkSpd":0.9,"splash":false,"color":"#8a6a9a","rarity":"epic","role":"tank","unlockCost":70},{"id":"sevan","name":"Éclaireur des Cimes","race":"Humaine","cost":3,"hp":120,"atk":19,"spd":28,"range":30,"atkSpd":0.85,"splash":false,"color":"#8ab0c9","rarity":"legendary","role":"tank","unlockCost":105},{"id":"widesky","name":"MC Widesky","race":"Plainsfolk","cost":2,"hp":60,"atk":12,"spd":40,"range":95,"atkSpd":1,"splash":false,"color":"#c9b06a","rarity":"rare","role":"dps_physical","critChance":0.14,"unlockCost":85},{"id":"lysander","name":"Lysander","race":"Haut-Elfe","cost":4,"hp":75,"atk":15,"spd":24,"range":130,"atkSpd":1.5,"splash":true,"color":"#7a8ac9","rarity":"legendary","role":"dps_magical","unlockCost":125},{"id":"tumba","name":"MC Tumba","race":"Troll","cost":3,"hp":95,"atk":13,"spd":26,"range":100,"atkSpd":1.1,"splash":false,"color":"#5a9a7a","rarity":"epic","role":"support","unlockCost":115,"slow":0.35},{"id":"brenna","name":"Sœur Brenna","race":"Haut-Elfe","cost":3,"hp":85,"atk":5,"spd":24,"range":125,"atkSpd":1.5,"splash":false,"color":"#c9d8a0","rarity":"epic","role":"healer","heal":20,"unlockCost":110},{"id":"grumsh","name":"Grumsh","race":"Orc","cost":4,"hp":170,"atk":20,"spd":22,"range":34,"atkSpd":1.1,"splash":false,"color":"#8a2a2a","rarity":"legendary","role":"tank","unlockCost":120},{"id":"fenwick","name":"Fenwick","race":"Troll","cost":2,"hp":70,"atk":8,"spd":28,"range":110,"atkSpd":1.3,"splash":false,"color":"#c98a5a","rarity":"rare","role":"support","unlockCost":80,"atkBuffAura":0.15},{"id":"korrin","name":"Korrin","race":"Nain","cost":3,"hp":80,"atk":19,"spd":26,"range":100,"atkSpd":1,"splash":false,"color":"#7a9ac9","rarity":"epic","role":"dps_magical","unlockCost":110},{"id":"yuna","name":"Yuna","race":"Plainsfolk","cost":2,"hp":55,"atk":11,"spd":44,"range":120,"atkSpd":0.9,"splash":false,"color":"#e0b060","rarity":"rare","role":"dps_physical","critChance":0.18,"unlockCost":85},{"id":"thornbark","name":"Thornbark, le Rempart Vivant","race":"Elfe","cost":3,"hp":155,"atk":14,"spd":16,"range":28,"atkSpd":0.8,"splash":false,"color":"#5a8a5a","rarity":"rare","role":"tank","unlockCost":90},{"id":"grubnak","name":"Grubnak le Rembourré","race":"Gobelin","cost":3,"hp":145,"atk":12,"spd":20,"range":30,"atkSpd":0.9,"splash":false,"color":"#8a9a4a","rarity":"rare","role":"tank","unlockCost":85},{"id":"skarn","name":"Skarn l'Éventreur","race":"Orc","cost":3,"hp":100,"atk":26,"spd":26,"range":30,"atkSpd":1.1,"splash":false,"color":"#8a3a2a","rarity":"epic","role":"dps_physical","unlockCost":115},{"id":"rooke","name":"Rooke, le Traceur de Routes","race":"Plainsfolk","cost":2,"hp":95,"atk":8,"spd":26,"range":40,"atkSpd":1.2,"splash":false,"color":"#b09a5a","rarity":"rare","role":"support","unlockCost":90,"atkBuffAura":0.12},{"id":"bulmog","name":"Bulmog, le Mur de Chair","race":"Troll","cost":4,"hp":185,"atk":13,"spd":14,"range":26,"atkSpd":0.8,"splash":false,"color":"#5a6a7a","rarity":"epic","role":"tank","unlockCost":120},{"id":"sylve","name":"Sylve, Chant-de-Sève","race":"Elfe","cost":2,"hp":60,"atk":7,"spd":30,"range":100,"atkSpd":1.3,"splash":false,"color":"#7ac98a","rarity":"rare","role":"healer","heal":12,"unlockCost":180},{"id":"mc_krash","name":"MC Krash","race":"Troll","cost":3,"hp":85,"atk":16,"spd":24,"range":95,"atkSpd":1.4,"splash":false,"color":"#c98a4a","rarity":"epic","role":"dps_physical","unlockCost":320},{"id":"brann","name":"Brann le Rebouteux","race":"Nain","cost":3,"hp":100,"atk":8,"spd":20,"range":90,"atkSpd":1.2,"splash":false,"color":"#c9a05a","rarity":"rare","role":"healer","heal":16,"unlockCost":240},{"id":"veranne","name":"Véranne Tisse-Voile","race":"Haut-Elfe","cost":3,"hp":80,"atk":10,"spd":24,"range":110,"atkSpd":1.1,"splash":false,"color":"#b09ad8","rarity":"epic","role":"support","unlockCost":340,"shield":25}],"deckOrder":["kevin","bramm","gorlok","fizzwick","maribel","willow","marrow","cinderpocket"],"heroes":[{"id":"sevan_leader","name":"Ranulf, Éclaireur des Cimes","race":"Humaine","passiveType":"racial","passiveLabel":"Synergie Humaine : +8% PV pour toutes les unités Humaines de ton armée.","color":"#8ab0c9"}],"roles":{"tank":{"name":"Tank"},"dps_physical":{"name":"DPS Physique"},"dps_magical":{"name":"DPS Magique"},"healer":{"name":"Soin"},"support":{"name":"Support"}},"difficulties":{"tiers":{"normal":{"hpMult":1,"atkMult":1,"spawnRateMult":1,"shardMult":1,"manaMaxBonus":0}}},"enemyTypes":{"raider":{"hp":60,"atk":12,"spd":26,"range":30,"atkSpd":1},"brute":{"hp":140,"atk":18,"spd":16,"range":32,"atkSpd":1.2},"archer":{"hp":40,"atk":10,"spd":24,"range":100,"atkSpd":1.3},"wraith":{"hp":70,"atk":14,"spd":34,"range":90,"atkSpd":1.1}}},"campaign":{"missions":[{"id":"m1","name":"Le Sentier des Maraudeurs","enemyTotemHp":260,"baseShardReward":30,"spawns":[{"type":"raider","lane":1,"t":2},{"type":"raider","lane":0,"t":9},{"type":"raider","lane":2,"t":16},{"type":"brute","lane":1,"t":24},{"type":"raider","lane":0,"t":32},{"type":"raider","lane":2,"t":32}],"feats":[{"check":"hpAbove","id":"clean","label":"Sans perdre de Totem HP > 80%","val":0.8,"reward":25},{"check":"timeUnder","id":"fast","label":"En moins de 40 secondes","val":40,"reward":25}],"objectives":[{"type":"destroy_totem"}]},{"id":"m2","name":"La Veillée du Bois du Rôdeur","enemyTotemHp":null,"baseShardReward":35,"spawns":[{"type":"raider","lane":0,"t":1},{"type":"raider","lane":2,"t":1},{"type":"archer","lane":1,"t":6},{"type":"raider","lane":0,"t":11},{"type":"brute","lane":1,"t":16},{"type":"archer","lane":2,"t":21},{"type":"raider","lane":0,"t":26},{"type":"raider","lane":2,"t":26},{"type":"brute","lane":1,"t":31},{"type":"wraith","lane":0,"t":36},{"type":"wraith","lane":2,"t":40}],"feats":[{"check":"hpAbove","id":"clean","label":"Sans perdre de Totem HP > 70%","val":0.7,"reward":30},{"check":"noUnitLost","id":"noloss","label":"Aucune unité perdue","reward":30}],"objectives":[{"type":"survive","duration":45}]},{"id":"m3","name":"Le Serment Brisé","enemyTotemHp":340,"baseShardReward":45,"spawns":[{"type":"wraith","lane":1,"t":2},{"type":"raider","lane":0,"t":8},{"type":"raider","lane":2,"t":8},{"type":"archer","lane":1,"t":15},{"type":"brute","lane":0,"t":22},{"type":"wraith","lane":2,"t":22},{"type":"brute","lane":1,"t":30},{"type":"wraith","lane":0,"t":38},{"type":"wraith","lane":2,"t":38}],"feats":[{"check":"timeUnder","id":"fast","label":"En moins de 55 secondes","val":55,"reward":35},{"check":"noUnitLost","id":"noloss","label":"Aucune unité perdue","reward":35}],"objectives":[{"type":"destroy_totem"},{"type":"time_limit","duration":70}]},{"id":"m4","name":"L'Escorte du Bazar des Ombres","enemyTotemHp":null,"baseShardReward":50,"spawns":[{"type":"raider","lane":0,"t":2},{"type":"raider","lane":1,"t":2},{"type":"raider","lane":2,"t":2},{"type":"archer","lane":1,"t":10},{"type":"brute","lane":0,"t":16},{"type":"wraith","lane":2,"t":22},{"type":"brute","lane":1,"t":28},{"type":"archer","lane":0,"t":34},{"type":"archer","lane":2,"t":34},{"type":"brute","lane":1,"t":42},{"type":"wraith","lane":0,"t":48},{"type":"wraith","lane":2,"t":48}],"feats":[{"check":"hpAbove","id":"clean","label":"Sans perdre de Totem HP > 75%","val":0.75,"reward":40},{"check":"noUnitLost","id":"noloss","label":"Aucune unité perdue","reward":40}],"objectives":[{"type":"checkpoints","interval":18,"count":3}]}],"progression":{"campaignRank":{"rankNames":["Novice","Éclaireur","Combattant","Vétéran","Champion","Brise-Serment","Héraut","Gardien","Seigneur de Guerre","Légende","Mythe","Ancien","Éternel"],"xpThresholdsCumulative":[0,100,220,380,580,820,1100,1450,1850,2300,2850,3500,4200]}}},"kits":{"sevan_leader":{"passive":{"race":"Humaine","stat":"hpPct","val":0.08}},"gorlok":{"signature":"Défend les premières lignes · Provocation"},"bramm":{"signature":"Défend les premières lignes"},"kevin":{"signature":"Attaquant · Coup critique"},"fizzwick":{"signature":"Attaquant · Dégâts de zone"},"marrow":{"signature":"Frappe à distance"},"maribel":{"signature":"Soigne les alliés blessés"},"willow":{"signature":"Frappe à distance · Poison"},"cinderpocket":{"signature":"Attaquant · Dégâts de zone"},"ossuar":{"signature":"Défend les premières lignes"},"sevan":{"signature":"Défend les premières lignes"},"widesky":{"signature":"Attaquant · Coup critique"},"lysander":{"signature":"Frappe à distance · Dégâts de zone"},"tumba":{"signature":"Soutient ses alliés · Ralentissement"},"brenna":{"signature":"Soigne les alliés blessés"},"grumsh":{"signature":"Défend les premières lignes"},"fenwick":{"signature":"Soutient ses alliés · Aura offensive"},"korrin":{"signature":"Frappe à distance"},"yuna":{"signature":"Attaquant · Coup critique"},"thornbark":{"signature":"Défend les premières lignes"},"grubnak":{"signature":"Défend les premières lignes"},"skarn":{"signature":"Attaquant"},"rooke":{"signature":"Soutient ses alliés · Aura offensive"},"bulmog":{"signature":"Défend les premières lignes"},"sylve":{"signature":"Soigne les alliés blessés"},"mc_krash":{"signature":"Attaquant"},"brann":{"signature":"Soigne les alliés blessés"},"veranne":{"signature":"Soutient ses alliés · Bouclier"}},"rotations":{"dailyQuestPool":{"quests":[{"id":"win_any","target":1,"reward":35,"label":"Remporte 1 bataille"},{"id":"win_two","target":2,"reward":55,"label":"Remporte 2 batailles"},{"id":"deploy_ten","target":10,"reward":30,"label":"Déploie 10 unités (toutes games confondues)"},{"id":"kill_twenty","target":20,"reward":40,"label":"Élimine 20 ennemis"},{"id":"feat_any","target":1,"reward":45,"label":"Réussis 1 Haut Fait"},{"id":"win_diff","target":1,"reward":50,"label":"Gagne 1 combat en Difficile ou plus"},{"id":"crit_five","target":5,"reward":30,"label":"Inflige 5 coups critiques"},{"id":"win_hero","target":1,"reward":45,"label":"Gagne 1 bataille avec un Héros assigné à ton armée"}]}},"calendar":{"calendarEvents":[]},"relics":[],"synergy":[],"economy":{"bazaar":{"items":{}},"extension":{},"emblems":{"list":{"em_iron":{"name":"Emblème de Fer","stat":"hpPct","cost":90,"val":0.08,"desc":"+8% PV max."},"em_flame":{"name":"Emblème de Braise","stat":"atkPct","cost":110,"val":0.08,"desc":"+8% dégâts."},"em_wind":{"name":"Emblème du Vent","stat":"spdPct","cost":90,"val":0.1,"desc":"+10% vitesse de déplacement."},"em_focus":{"name":"Emblème de Focus","stat":"critAdd","cost":120,"val":0.06,"desc":"+6% chance de critique."},"em_thorn":{"name":"Emblème d'Épine","stat":"thorns","cost":100,"val":0.05,"desc":"Renvoie 5% des dégâts subis à l'attaquant."},"em_swift":{"name":"Emblème de Célérité","stat":"atkSpdPct","cost":130,"val":0.1,"desc":"-10% délai entre les attaques."}}},"seasonPass":{"standard":{"tiers":{"1":{"amount":50,"currency":"gold"},"2":{"amount":80,"currency":"gold"},"3":{"amount":40,"currency":"shards"},"4":{"amount":100,"currency":"gold"},"5":{"amount":60,"currency":"shards"},"6":{"amount":120,"currency":"gold"},"7":{"amount":80,"currency":"shards"},"8":{"amount":150,"currency":"gold"},"9":{"amount":100,"currency":"shards"},"10":{"amount":200,"currency":"gold"},"11":{"amount":130,"currency":"shards"},"12":{"amount":250,"currency":"gold"},"13":{"amount":200,"currency":"shards"}}},"hardcore":{"tiers":[]}}}};
 
+// Difficultés et piste du Cauchemar du jeu d'origine (roster_pack_v2, Missions_Progression, Economie_pack).
+data.roster.difficulties.tiers={"facile":{"name":"Facile","hpMult":0.65,"atkMult":0.7,"spawnRateMult":0.8,"shardMult":0.6,"manaMaxBonus":2},
+ "normal":{"name":"Normal","hpMult":1,"atkMult":1,"spawnRateMult":1,"shardMult":1,"manaMaxBonus":0},
+ "difficile":{"name":"Difficile","hpMult":1.5,"atkMult":1.35,"spawnRateMult":1.25,"shardMult":1.6,"manaMaxBonus":0},
+ "cauchemar":{"name":"Cauchemar","hpMult":2.2,"atkMult":1.9,"spawnRateMult":1.6,"shardMult":2.5,"manaMaxBonus":-1,"requiresRank":6},
+ "mythique":{"name":"Mythique","hpMult":3.2,"atkMult":2.7,"spawnRateMult":2,"shardMult":4,"manaMaxBonus":-1,"requiresRank":10}};
+// Sur la mission 1, le jeu d'origine n'accélère jamais les vagues et plafonne les dégâts : on y apprend à lire les coups.
+data.campaign.missions.find(m=>m.id==='m1').difficultyCap={spawnRateMult:1,atkMult:2};
+data.economy.seasonPass.hardcore.tiers=[{"id":"hc1","condition":"Gagne 1 combat en Cauchemar","currency":"gold","amount":150},
+ {"id":"hc2","condition":"Gagne 3 combats en Cauchemar","currency":"shards","amount":120},
+ {"id":"hc3","condition":"Réussis un haut fait en Cauchemar","currency":"gold","amount":200},
+ {"id":"hc4","condition":"Gagne 6 combats en Cauchemar","currency":"shards","amount":180},
+ {"id":"hc5","condition":"Gagne en Cauchemar sans perdre d’unité","currency":"shards","amount":300,"grantsTitle":"Âme d’Acier"}];
+data.campaign.missions.find(m=>m.id==='m2').nightmareRequirement={"key":"maribel","label":"En Cauchemar, Sr. Maribel doit être dans ton armée : les vagues ne s’arrêtent pas."};
 const {roster:R,campaign:C,economy:E,rotations:T,kits}=data;
 const indexById=rows=>Object.fromEntries(rows.map(x=>[x.id,x]));
 const units=indexById(R.roster), heroes=indexById(R.heroes), missions=indexById(C.missions);
@@ -410,6 +425,7 @@ function validate(p){
  validateArmy(p,p.army);check(p.presets.length===10);p.presets.filter(Boolean).forEach(a=>validateArmy(p,a));
  for(const [id,n] of Object.entries(p.market))check(has(items,id)&&amount(n)>0&&n<=items[id].levels.length);
  for(const [id,e] of Object.entries(p.equipped))check(has(units,id)&&owns(p,id)&&has(seals,e)&&p.forge.includes(e));
+ for(const [id,l] of Object.entries(p.paliers||{}))check(has(missions,id)&&Array.isArray(l)&&l.every(x=>has(tiers,x)));
  return p
 }
 function relicEffects(p,health=1){
@@ -459,8 +475,9 @@ function prepare(p,{mission,mode='campaign',difficulty='normal',iso}){
  calendar(iso);validateArmy(p,p.army);
  const r=mode==='campaign'?null:rotation(iso,mode);
  if(r)mission=r.mission;
- check(has(missions,mission)&&has(tiers,difficulty));const m=missions[mission],d=tiers[difficulty],mod=r?.effect||{};
- check(!d.requiresRank||rank(p)>=d.requiresRank,'Rang 6 requis');
+ check(has(missions,mission)&&has(tiers,difficulty));const m=missions[mission],mod=r?.effect||{},d={...tiers[difficulty]};
+ if(!r)for(const k in m.difficultyCap)d[k]=Math.min(d[k],m.difficultyCap[k]);
+ check(!d.requiresRank||rank(p)>=d.requiresRank,'Le palier '+d.name+' s’ouvre au rang '+d.requiresRank+'.');
  const req=m.nightmareRequirement;
  if(req&&difficulty==='cauchemar')check(p.army.ids.includes(req.key),req.label);
  const active=Object.fromEntries(p.army.ids.map(id=>[id,profile(p,id,mod)]));
@@ -491,16 +508,19 @@ function spend(p,key,cost){
 function price(id){
  check(has(units,id)||has(heroes,id));return units[id]?.unlockCost??kits[id].price
 }
+const demi=x=>Math.round(x*2)/2;
 function settle(p,a){
  const r=p.run;check(r&&r.id===a.id,'Combat absent ou déjà réglé');
  const b=a.report,{won,feats,bonus}=objective(r,b),m=missions[r.mission],d=tiers[r.difficulty],rot=r.rotation;
  const start={xp:p.xp,gold:p.gold,shards:p.shards};
  const first=won&&(rot?!p.cycles[rot.mode+rot.key]:!p.wins[m.id]);
- const fresh=[],pending=[];
+ const fresh=[],pending=[],gains={};
  if(won){
    if(!rot){
-     if(first)p.shards+=m.baseShardReward*d.shardMult;
-     for(const f of feats){const key=m.id+'.'+f.id;if(!p.feats.includes(key)){p.feats.push(key);p.shards+=f.reward*d.shardMult;fresh.push(f.label)}}
+     // Règle d'origine : chaque prime se touche une seule fois, au palier joué ce jour-là.
+     if(first)p.shards+=gains.win=demi(m.baseShardReward*d.shardMult);
+     const faits=(p.paliers??={})[m.id]??=[];if(!faits.includes(r.difficulty))faits.push(r.difficulty);
+     for(const f of feats){const key=m.id+'.'+f.id;if(!p.feats.includes(key)){p.feats.push(key);p.shards+=gains[f.id]=demi(f.reward*d.shardMult);fresh.push(f.label)}}
      p.wins[m.id]=(p.wins[m.id]||0)+1;
      if(b.accountXP!==undefined)p.xp+=amount(b.accountXP);else pending.push('XP de campagne');
    }else{
@@ -518,12 +538,12 @@ function settle(p,a){
  if(!b.training)pending.push('XP individuelle');
  for(const [id,x] of Object.entries(b.training||{})){check(id===r.leader||has(r.active,id));p.training[id]+=amount(x)}
  const day=p.days[r.iso]??={progress:{},paid:[]};
- const values={win_any:+won,win_two:+won,deploy_ten:amount(b.deployed??0),kill_twenty:amount(b.kills??0),feat_any:feats.length,win_diff:+(won&&['difficile','cauchemar'].includes(r.difficulty)),crit_five:amount(b.crits??0),win_hero:+won};
+ const values={win_any:+won,win_two:+won,deploy_ten:amount(b.deployed??0),kill_twenty:amount(b.kills??0),feat_any:feats.length,win_diff:+(won&&['difficile','cauchemar','mythique'].includes(r.difficulty)),crit_five:amount(b.crits??0),win_hero:+won};
  for(const q of daily(r.iso)){
    const n=day.progress[q.id]=Math.min(q.target,(day.progress[q.id]||0)+values[q.id]);
    if(n===q.target&&!day.paid.includes(q.id)){p.gold+=q.reward;day.paid.push(q.id)}
  }
- p.latest={mission:m.id,mode:r.mode,won,first,seconds:b.seconds,bonus,fresh,pending,gold:p.gold-start.gold,shards:p.shards-start.shards,xp:p.xp-start.xp};
+ p.latest={mission:m.id,mode:r.mode,difficulty:r.difficulty,gains,won,first,seconds:b.seconds,bonus,fresh,pending,gold:p.gold-start.gold,shards:p.shards-start.shards,xp:p.xp-start.xp};
  p.run=null
 }
 function transact(previous,a){
@@ -764,7 +784,7 @@ function tick(s,run,dt,input={},fx=()=>{}){
  if(s.end||!s.active)return;
  const {distances,relays}=fieldFor(s);
  const oldTravel=s.escort?convoyTravel(s):0;
- s.time+=dt;if(s.survive&&s.time>=s.survive-1e-8)s.time=s.survive;s.mana=Math.min(maxMana,s.mana+dt*.61);s.lock=Math.max(0,s.lock-dt);
+ s.time+=dt;if(s.survive&&s.time>=s.survive-1e-8)s.time=s.survive;s.mana=Math.min(maxMana+(run.manaMaxBonus||0),s.mana+dt*.61);s.lock=Math.max(0,s.lock-dt);
  if(s.escort){
  const shift=convoyTravel(s)-oldTravel;
  for(const u of s.troops)if(u.red)u.pos=Math.max(20,u.pos-shift)
@@ -849,9 +869,9 @@ function chief(p,mission){
  const mult=ratio(level(p.training[p.army.leader]));
  return {...stats,hp:stats.hp*mult,atk:stats.atk*mult}
 }
-function launch(p,mission,iso){
+function launch(p,mission,iso,difficulty='normal'){
  check(['m1','m2','m3','m4'].includes(mission));
- const next=transact(p,{type:'start',mission,iso});
+ const next=transact(p,{type:'start',mission,iso,difficulty});
  next.run.chiefStats=chief(p,mission);
  return next
 }
@@ -860,7 +880,7 @@ function closeRun(p,s,abandon=false){
  check(r&&s&&s.runId===r.id&&s.mission===r.mission&&(!abandon?!!s.end:true));
  if(abandon){
  const next=structuredClone(p);next.run=null;next.revision++;
- next.latest={mission:r.mission,mode:'campaign',abandon:true,won:false,first:false,seconds:s.time,gold:0,shards:0,xp:0,fresh:[],training:{},id:r.id};
+ next.latest={mission:r.mission,mode:'campaign',difficulty:r.difficulty,abandon:true,won:false,first:false,seconds:s.time,gold:0,shards:0,xp:0,fresh:[],training:{},id:r.id};
  return next
  }
  const training={...s.played};if(s.heroUsed)training[r.leader]=1;
@@ -1645,7 +1665,8 @@ function readSave(){
  return {...initSave(),corrupt}
 }
 const save=readSave();let {p,s}=save;
-let mission=p.run?.mission||(location.hash==='#m4'?'m4':location.hash==='#m3'?'m3':location.hash==='#m2'?'m2':'m1');
+const asked=location.hash.match(/^#(m[1-4])(?:-(\w+))?$/)||[];
+let mission=p.run?.mission||asked[1]||'m1',palier=p.run?.difficulty||[asked[2],asked[1]?'normal':save.palier].find(x=>x&&has(tiers,x))||'normal';
 const civil=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 if(save.corrupt)$('#warn').textContent='Sauvegarde illisible · aucune écriture autorisée';
 let paused=false,view,sel=null,hover=-1,mode='home',last=performance.now(),carry=0,lastSave=0,flashText='',until=0,prev='',detail='gorlok',targetSlot=0,preset=0,ac,holding=null;
@@ -1679,8 +1700,9 @@ const pic=id=>'<img draggable="false" alt="" src="'+(imgs[id]??=sprite(id).toDat
 const button=(a,t,c='')=>`<button data-a="${a}" class="${c}">${t}</button>`;
 const portal=()=>/^https?:$/.test(location.protocol)?button('portal','‹ Campagne','mini'):'';
 const chapterTitles={m1:'Le Sentier',m2:'La Veillée',m3:'Le Serment Brisé',m4:'L’Escorte'};
+const locked=id=>rank(p)<(tiers[id].requiresRank||0);
 function destinations(){
- return '<div class="roads">'+Object.keys(chapterTitles).filter(id=>id!==mission).map(id=>button(id==='m4'?'escort':id==='m3'?'serment':['m3','m4'].includes(mission)&&id==='m2'?'watch':'swap','0'+id[1]+' · '+chapterTitles[id])).join('')+'</div>'
+ return '<div class="roads paliers" role="group" aria-label="Difficulté">'+Object.keys(tiers).map(id=>'<button data-a="palier" data-id="'+id+'" aria-pressed="'+(id===palier)+'" '+(locked(id)?'disabled':'')+'>'+tiers[id].name+(locked(id)?'<small>rang '+tiers[id].requiresRank+'</small>':'<small>primes ×'+String(tiers[id].shardMult).replace('.',',')+'</small>')+'</button>').join('')+'</div>'+'<div class="roads">'+Object.keys(chapterTitles).filter(id=>id!==mission).map(id=>button(id==='m4'?'escort':id==='m3'?'serment':['m3','m4'].includes(mission)&&id==='m2'?'watch':'swap','0'+id[1]+' · '+chapterTitles[id])).join('')+'</div>'
 }
 function home(){
  mode='home';view=null;paused=false;app.innerHTML=`<section class="home"><canvas id="land"></canvas>
@@ -1717,6 +1739,7 @@ function progress(){
  ${available.map(t=>button('claim','Rang '+t.id.slice(1)+' · réclamer '+t.amount+(t.currency==='gold'?' Or':' ◆'),'primary').replace('data-a','data-id="'+t.id+'" data-a')).join('')}
  ${!available.length?'<small>Primes disponibles déjà reçues.</small>':''}
  <details><summary>Les 13 primes de rang</summary>${tiers.map(t=>'<div class="receipt"><span>'+ranks.rankNames[+t.id.slice(1)-1]+'</span><strong>'+t.amount+(t.currency==='gold'?' Or':' ◆')+(p.claimed.includes(t.id)?' ✓':'')+'</strong></div>').join('')}</details>
+ <details><summary>Piste du Cauchemar</summary>${passes(p).filter(t=>t.id.startsWith('hc')).map(t=>'<div class="receipt"><span>'+t.condition+(t.grantsTitle?'<br><small>Titre : '+t.grantsTitle+'</small>':'')+'</span>'+(p.claimed.includes(t.id)?'<strong>'+t.amount+(t.currency==='gold'?' Or':' ◆')+' ✓</strong>':'<button data-a="claim" data-id="'+t.id+'" '+(t.open?'':'disabled')+'>'+t.amount+(t.currency==='gold'?' Or':' ◆')+'</button>')+'</div>').join('')}</details>
  <h3>Contrats du jour</h3><small>Or versé automatiquement à la fin du combat.</small>
  ${daily(day).map(q=>'<div class="receipt"><span>'+q.label+'<br><small>'+(d.progress[q.id]||0)+' / '+q.target+'</small></span><strong>'+q.reward+' Or'+(d.paid.includes(q.id)?' ✓':'')+'</strong></div>').join('')}
  </section>
@@ -1743,9 +1766,10 @@ function team(){
 }
 function start(){
  if(!s){
- const next=launch(p,mission,civil());p=next;s=begin(p.run);persist()
+ let next;try{next=launch(p,mission,civil(),palier)}catch(e){home();$('#cover').innerHTML='<article class="dialog panel"><h2>'+tiers[palier].name+'</h2><p>'+e.message+'</p>'+button('close','Compris','primary')+'</article>';return}
+ save.palier=palier;p=next;s=begin(p.run);persist()
  }
- mission=p.run.mission;
+ mission=p.run.mission;palier=p.run.difficulty??='normal';
  mode='fight';paused=false;sel=null;hover=-1;input.axis=0;lastSave=s.time;carry=0;hitStop=0;prev='';until=0;app.scrollTop=0;
  app.innerHTML=`<section id="fight"><div class="hud">${button('pause','Ⅱ')}<div class="hp">Alliés <small id="ours"></small><div class="meter"><i id="ally"></i></div></div><div id="clock"></div><div class="hp bad">Ennemis <small id="theirs"></small><div class="meter"><i id="enemy"></i></div></div>${button('zoom','＋')}</div>
  <div id="field"><canvas id="battle"></canvas><div class="aside"><div class="eyebrow">Mission 01</div><h3>Le Sentier des Maraudeurs</h3><p>Détruis le Totem rouge.</p><p>Garde plus de 80 % de vie<br><strong>+25 ◆</strong></p><p>Gagne en moins de 40 s<br><strong>+25 ◆</strong></p><small>Tiens un des trois relais 2,4 s pour y envoyer tes renforts.</small></div><div class="aside right" id="tips"></div></div>
@@ -1791,6 +1815,8 @@ function m1Defense(s,h,mobile){
  return (threat.id==='brute'?'⚠ Brute':'⚠ Maraudeur')+' · attends le signal'
 }
 function hud(){
+ const d=tiers[p.run.difficulty],side=$('.aside:not(.right)');
+ if(d.shardMult!==1&&side&&!side.dataset.palier){side.dataset.palier=1;side.innerHTML=side.innerHTML.replace(/(\d+) ◆/g,(_,n)=>Math.round(n*d.shardMult*2)/2+' ◆').replace('</div>',' · '+d.name+'</div>')}
  const h=heroOf(s),controlled=s.control&&h;
  const hash=s.deck.join()+':'+sel+':'+s.heroUsed+':'+!!h+':'+!!controlled;
  if(hash!==prev){
@@ -1810,8 +1836,8 @@ function hud(){
  $('.bad').classList.toggle('low',!s.survive&&s.hp[1]<p.run.enemyTotemHp*.30);
  change('#ours',Math.ceil(s.hp[0]));change('#theirs',s.escort?s.escort.posts+'/'+s.escort.count:s.survive?s.wave+'/'+p.run.waves.length:Math.ceil(s.hp[1]));$('#ally').style.width=s.hp[0]/2.6+'%';$('#enemy').style.width=(s.escort?100*s.time/s.survive:s.survive?100*s.wave/p.run.waves.length:100*s.hp[1]/p.run.enemyTotemHp)+'%';
  change('#clock',s.survive?'0:'+String(Math.ceil(s.survive-s.time)).padStart(2,'0'):Math.floor(s.time/60)+':'+String(Math.floor(s.time%60)).padStart(2,'0'));
- change('#value',controlled?'Souffle '+Math.floor(h.stamina):'Mana '+Math.floor(s.mana)+'/10');
- $('#mp').style.width=(controlled?h.stamina:s.mana*10)+'%';
+ change('#value',controlled?'Souffle '+Math.floor(h.stamina):'Mana '+Math.floor(s.mana)+'/'+(maxMana+(p.run.manaMaxBonus||0)));
+ $('#mp').style.width=(controlled?h.stamina:s.mana/(maxMana+(p.run.manaMaxBonus||0))*100)+'%';
  change('#future',controlled?combatChief(s.mission).name:'Puis '+short(s.deck[4]));
  if(controlled){
  const can=board.gates.flat().some(([k,d])=>k===h.k&&Math.abs(d-h.pos)<39);
@@ -1850,7 +1876,7 @@ function hud(){
  if(mission!=='m1'&&controlled&&s.troops.some(v=>v.red&&v.wind>0&&v.target===h.uid))text='⚠ Impact imminent · parade !';
  if(controlled&&h.riposte)text='Riposte prête · '+(input.mobile?'relâche la garde':'frappe avec J');
  if(!controlled&&danger&&sel===null)text=(s.escort?'Convoi menacé · ':'Totem menacé · renforce la voie ')+board.names[s.troops.find(q=>q.red&&q.pos<92).k];
- if(view.trois){M1_UI.maj(s,p.run,missions.m1,p.feats,view);M1_UI.front?.(s,sel,board);if(view.attente)text='En attente de mana · '+short(view.attente.id)+' → '+board.names[view.attente.k];else if(!controlled&&sel!==null&&sel<4)text=M1_UI.info(units[s.deck[sel]],short(s.deck[sel]))}
+ if(view.trois){M1_UI.maj(s,p.run,{...missions.m1,feats:missions.m1.feats.map(f=>({...f,reward:demi(f.reward*d.shardMult)}))},p.feats,view);M1_UI.front?.(s,sel,board);if(view.attente)text='En attente de mana · '+short(view.attente.id)+' → '+board.names[view.attente.k];else if(!controlled&&sel!==null&&sel<4)text=M1_UI.info(units[s.deck[sel]],short(s.deck[sel]))}
  if(mission==='m1'&&controlled)text=m1Defense(s,h,input.mobile)||text;
  if(mission==='m1'&&controlled&&!text.startsWith('Gardien')&&postRange(h)<9&&s.posts&&!h.riposte&&!text.startsWith('⚠')){
  const post=s.posts[h.k];
@@ -1898,8 +1924,8 @@ function finish(abandon=false){
  $('#cover').innerHTML=`<article class="dialog panel summary"><div class="eyebrow">${chapterTitles[r.mission]} · ${a.seconds.toFixed(1)} s</div><h2>${abandon?'Retraite':won?mission==='m4'?'Convoi arrivé !':'Victoire !':mission==='m4'?'Convoi perdu':'Totem tombé'}</h2>${stars}
  ${abandon?'<p>Aucun gain ni progression de quête.</p>':`<div class="reward">+${a.shards} ◆　+${a.gold} Or</div>
  <strong>+${a.xp} XP · ${rank(p)>prevLevel?'↑ ':''}${ranks.rankNames[rank(p)-1]} · ${p.xp} XP</strong>
- <small>${a.first?'Première victoire · +'+m.baseShardReward+' ◆':won?'Rejeu · première prime déjà obtenue':'Entraînement conservé'} · ${a.kills} élim. · ${a.lost} perte(s)</small>
- ${m.feats.filter(f=>a.fresh.includes(f.label)).map(f=>'<div>★ '+(f.check==='hpAbove'?'Totem au-dessus de '+Math.round(100*f.val)+' %':f.label)+' · +'+f.reward+' ◆</div>').join('')}
+ <small>${tiers[r.difficulty].name} · ${a.first?'Première victoire · +'+a.gains.win+' ◆':won?'Rejeu · première prime déjà obtenue':'Entraînement conservé'} · ${a.kills} élim. · ${a.lost} perte(s)</small>
+ ${m.feats.filter(f=>a.fresh.includes(f.label)).map(f=>'<div>★ '+(f.check==='hpAbove'?'Totem au-dessus de '+Math.round(100*f.val)+' %':f.label)+' · +'+a.gains[f.id]+' ◆</div>').join('')}
  ${daily(r.iso).filter(q=>a.quests.includes(q.id)).map(q=>'<small>'+q.label+' · +'+q.reward+' Or</small>').join('')}
  ${mission==='m4'?'<small>'+a.posts+'/3 carrefours · '+Math.ceil(a.health)+' PV restants</small>':''}
  ${won&&mission==='m3'?'<small>'+(a.bonus?'✓ Objectif bonus réussi · moins de 70 s':'Objectif bonus dépassé · victoire conservée')+'</small>':''}
@@ -1927,6 +1953,7 @@ app.addEventListener('click',e=>{
  case 'escort':if(!s){mission='m4';start()}break;
  case 'serment':case 'watch':if(!s){mission=a==='serment'?'m3':'m2';start()}break;
  case 'swap':if(!s){mission=mission==='m1'?'m2':'m1';start()}break;
+ case 'palier':if(!s){palier=b.dataset.id;for(const q of app.querySelectorAll('[data-a=palier]'))q.setAttribute('aria-pressed',q===b)}break;
  case 'retrySave':if(persist())home();break;
  case 'portal':location.assign('./');break;case 'home':home();break;case 'team':team();break;case 'play':start();break;
  case 'sound':save.sound=!save.sound;persist();home();break;
@@ -2015,6 +2042,7 @@ function loop(now){
  if(now-lastHud>65||s.mission==='m1'&&s.control&&s.troops.some(u=>u.red&&u.wind>0)){hud();lastHud=now}
  view.draw(s,p.run,now/1000,dt,sel,hover)
 }
-if(['#mission','#m1','#m2','#m3','#m4'].includes(location.hash))start();else home();requestAnimationFrame(loop)
+if(location.hash==='#mission'||asked[1])start();else home();requestAnimationFrame(loop)
 
 })();</script></html>
+
