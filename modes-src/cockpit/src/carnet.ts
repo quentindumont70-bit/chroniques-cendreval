@@ -20,11 +20,13 @@ export class Carnet {
     const vus = this.mag.catalogue(this.ouvertDev), m = vus.find((x) => x.id === this.choix) ?? vus[0], v = lireVallee(this.stockage), n = (x: Mode) => this.mag.s.visites[x.id] ?? 0;
     const gauche = el('section', '', 'page'), droite = el('section', '', 'page detail'), haut = this.livre.querySelector('.liste')?.scrollTop ?? 0;
     gauche.append(el('h2', 'Journal de bord')); const ul = el('ul', '', 'liste');
-    for (const x of vus) { const li = el('li'), b = el('button'); b.type = 'button'; b.style.setProperty('--c', x.lueur); b.append(el('span', x.nom), el('small', x.etat !== 'jouable' ? 'à observer' : n(x) ? '×' + n(x) : 'jouable')); b.setAttribute('aria-current', String(x === m)); b.onclick = () => { this.choix = x.id; this.dessiner(); this.livre.querySelector<HTMLElement>('[aria-current=true]')?.focus({ preventScroll: true }); }; li.append(b); ul.append(li); }
+    for (const x of vus) { const li = el('li'), b = el('button'); b.type = 'button'; b.classList.toggle('attente', x.etat !== 'jouable'); b.style.setProperty('--c', x.lueur); b.append(el('span', x.nom), el('small', x.etat !== 'jouable' ? 'à observer' : n(x) ? '×' + n(x) : 'jouable')); b.setAttribute('aria-current', String(x === m)); b.onclick = () => { this.choix = x.id; this.dessiner(); this.livre.querySelector<HTMLElement>('[aria-current=true]')?.focus({ preventScroll: true }); }; li.append(b); ul.append(li); }
     gauche.append(ul);
     const go = el('button', this.libelle(m), 'go'), ferme = el('button', 'Fermer', 'ferme'); go.type = ferme.type = 'button'; go.onclick = () => { this.livre.close(); this.aller(m); }; ferme.onclick = () => this.livre.close();
     const notes = el('ul', '', 'notes'); for (const t of lignes(m, this.mag, v)) notes.append(el('li', t));
-    droite.append(el('p', m.genre, 'genre'), el('h3', m.nom), el('p', m.accroche), notes, go);
+    const texte = el('div', '', 'lecture');
+    texte.append(el('p', m.genre, 'genre'), el('h3', m.nom), el('p', m.accroche), notes);
+    droite.append(texte, go);
     this.livre.replaceChildren(gauche, droite, ferme); ul.scrollTop = haut;
   }
 }

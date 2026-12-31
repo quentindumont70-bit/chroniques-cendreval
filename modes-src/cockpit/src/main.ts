@@ -255,7 +255,9 @@ export class Cockpit {
   }
   /** Rejoue la remontée d'un mode, depuis l'atelier. */
   rejouer(id: string) { if (this.etat !== 'cabine') return; this.mag.cacher(id); if (!this.mag.signaler(id)) this.noter(id + ' : pas un secret'); }
-  ouvrirAtelier(o: boolean) { if (this.etat === 'titre' && o) this.aller('carte'); if (!this.atelier || this.etat !== 'cabine') return; this.atelierOuvert = o; $('ouvrir-atelier').setAttribute('aria-expanded', String(o)); document.body.classList.toggle('etabli', o); this.atelier.montrer(o, false); this.composer(); this.afficher(); this.dimensionner(); }
+  ouvrirAtelier(o: boolean) { if (this.etat === 'titre' && o) this.aller('carte'); if (!this.atelier || this.etat !== 'cabine') return; this.atelierOuvert = o; $('ouvrir-atelier').setAttribute('aria-expanded', String(o)); document.body.classList.toggle('etabli', o); this.atelier.montrer(o, false); this.composer(); this.afficher(); this.dimensionner();
+    if (o) $('atelier').querySelector<HTMLButtonElement>('.tete button')?.focus({ preventScroll: true });
+  }
 
   private brancherCommandes() {
     const v = $('vue'), g = { id: -1, x: 0, y: 0, dx: 0, dernier: 0 }, premier = () => { if (!this.mag.s.muet) this.son.reveiller(); };
@@ -438,12 +440,19 @@ export class Cockpit {
   }
   /** Pose les noms sur les îles. Un nom qui en recouvrirait un autre s'efface : la réglette et les flèches y mènent toujours. */
   private etiqueter() {
-    if ($('lieux').hidden) return; const l = innerWidth, h = innerHeight, v = new THREE.Vector3(), poses: { x: number; y: number; w: number }[] = [], zones = ['fiche', 'voyage', 'reglette', 'son', 'ouvrir-atelier'].map((id) => $(id).getBoundingClientRect());
+    if ($('lieux').hidden) return; const l = innerWidth, h = innerHeight, v = new THREE.Vector3(), poses: { x: number; y: number; w: number }[] = [], zones = ['fiche', 'voyage', 'reglette', 'atelier'].map(id => $(id).getBoundingClientRect());
+    zones.push(document.querySelector('header')!.getBoundingClientRect());
+    // Le cadre dépasse la fiche. Réserver aussi le losange sous chaque étiquette.
+    const bord = l > 1000 ? 30 : 16;
     const ordre = this.iles.map((i) => { v.copy(i.pos).setY(i.id === 'valbrume' ? 0.9 : i.secret ? 5.4 : 2.6); if (i.id === 'valbrume') v.set(-3.4, 0.9, 1.6); const d = v.distanceTo(this.surface.cam.position); v.project(this.surface.cam); return { i, x: (v.x * 0.5 + 0.5) * l, y: (0.5 - v.y * 0.5) * h, z: v.z, d: i.id === this.vise ? -1 : d }; }).sort((a, b) => a.d - b.d);
     for (const o of ordre) {
       const b = o.i.bouton, w = (b.dataset.l ? +b.dataset.l : +(b.dataset.l = String(b.offsetWidth || 90))) / 2, x = borne(o.x, w + 6, l - w - 6), moi = o.i.id === this.vise;
-      const libre = o.z < 1 && Math.abs(x - o.x) < 40 && o.y > 74 && o.y < h - 40 && !poses.some((q) => Math.abs(q.x - x) < q.w + w + 4 && Math.abs(q.y - o.y) < 40) && !zones.some((r) => r.width && x + w > r.left && x - w < r.right && o.y + 20 > r.top && o.y - 20 < r.bottom);
-      b.style.visibility = libre ? '' : 'hidden'; if (!libre) continue; poses.push({ x, y: o.y, w }); b.style.transform = `translate(${Math.round(x - w)}px,${Math.round(o.y - 22)}px)`; b.setAttribute('aria-current', String(moi));
+      const libre = o.z < 1 && Math.abs(x - o.x) < 40 && o.y > 74 && o.y < h - 40 && !poses.some((q) => Math.abs(q.x - x) < q.w + w + 4 && Math.abs(q.y - o.y) < 50) && !zones.some((r, index) => {
+        const marge = index === 0 ? bord : 3;
+        return r.width && x + w > r.left - marge && x - w < r.right + marge &&
+          o.y + 28 > r.top - marge && o.y - 22 < r.bottom + marge;
+      });
+      b.style.visibility = libre ? '' : 'hidden'; if (!libre) continue; poses.push({ x, y: o.y, w }); b.style.transform = `translate(${Math.round(x - w)}px,${Math.round(o.y - 22)}px)`; if (b.getAttribute('aria-current') !== String(moi)) b.setAttribute('aria-current', String(moi));
     }
   }
 
@@ -524,7 +533,9 @@ async function ouvrir() {
       const actions = reglages.querySelector('.actions')!;
       const aide = document.createElement('details');
       aide.className = 'aide-commandes';
-      aide.innerHTML = '<summary>Commandes du cockpit</summary><p>Fais glisser le globe pour changer de mode. En gros plan, fais-le tourner avec le doigt ou les flèches.</p><p>Clavier · G modes, C cabine, M carte, J journal, E examiner, Échap retour.</p><p>Manette standard · X modes, Y journal, LB carte, RB cabine, Start options. Haut examine le globe dans la cabine. A valide, B revient.</p>';
+      aide.innerHTML = '<summary>Commandes et conseils</summary><p>Fais glisser le globe pour changer de mode. En gros plan, fais-le tourner avec le doigt ou les flèches.</p><p>Clavier · G modes, C cabine, M carte, J journal, E examiner, Échap retour.</p><p>Manette standard · X modes, Y journal, LB carte, RB cabine, Start options. Haut examine le globe dans la cabine. A valide, B revient.</p>';
+      const conseil = reglages.querySelector('.conseil');
+      if (conseil) aide.append(conseil);
       actions.before(aide);
       actions.before(volume);
       const essai = document.createElement('button');
@@ -536,7 +547,7 @@ async function ouvrir() {
       const retour = () => { etat.textContent = c.mag.s.muet ? 'Son coupé' : !volumeInput.valueAsNumber ? 'Volume nul' : ''; };
       const sync = () => { retour(); essai.textContent = c.mag.s.muet ? 'Activer le son' : 'Tester le son'; };
       volumeInput.addEventListener('input', retour);
-      $('options-cabine').addEventListener('click', sync);
+      $('options-cabine').addEventListener('click', () => { aide.open = false; reglages.scrollTop = 0; sync(); });
       essai.onclick = () => {
         if (c.mag.s.muet) $('son').click(); else { c.son.reveiller(); c.son.clic(); }
         sync();
