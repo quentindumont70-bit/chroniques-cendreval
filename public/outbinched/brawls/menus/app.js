@@ -72,6 +72,7 @@ function preparer(){
  <div class="panorama" style="background-image:url(${decor('route')})"><span>Route marchande</span>${figurine(CHEF.id)}</div>
  <h2>${libelleBut(1)}</h2>
  <p>${ech(m.texte)}</p>
+ ${!profil.bataille?'<p class="note"><b>Sceau du Totem</b> Tant qu’un gardien ennemi est en vie, le Totem ne subit aucun dégât.</p>':''}
  ${!v&&!profil.bataille?'<p class="conseil"><b>Premier geste</b> Touche une figurine, puis la voie centrale. Le chiffre violet indique son coût en mana. La première carte de réserve rejoint ta main.</p>':''}
  ${profil.bataille?enJeu('#m'+profil.bataille.mission,'Reprendre la mission '+nn(profil.bataille.mission),'rouge'):enJeu('#m1',v?'Rejouer le Sentier':'Partir en bataille','rouge')}
  <div class="relais"><h3>Trois voies · trois relais</h3>
@@ -129,6 +130,7 @@ function listeUnites(){
  const l=UNITES.filter(u=>(!f.role||u.role===f.role)&&(!f.rarete||u.rarity===f.rarete)&&(f.groupe==='toutes'||p&&(
  f.groupe==='armee'?p.army.ids.includes(u.id):f.groupe==='acquises'?possede(p,u.id):
  !possede(p,u.id)&&p.shards>=u.unlockCost))&&(!q||plat([u.name,u.race,ROLES[u.role],RARETES[u.rarity]].join(' ')).includes(q)));
+ if(p&&f.groupe==='armee'&&f.tri==='roster')l.sort((a,b)=>p.army.ids.indexOf(a.id)-p.army.ids.indexOf(b.id));
  if(f.tri==='niveau')l.sort((a,b)=>(p?.training[b.id]??-1)-(p?.training[a.id]??-1));
  if(f.tri==='mana')l.sort((a,b)=>a.cost-b.cost);if(f.tri==='rarete')l.sort((a,b)=>ORDRE.indexOf(b.rarity)-ORDRE.indexOf(a.rarity));
  return l
@@ -144,17 +146,23 @@ function collection(){
  const bilan=!libres.length?'Collection complète':accessibles?accessibles+' à ta portée':'Encore '+nb(Math.min(...libres.map(u=>u.unlockCost))-p.shards,1)+' éclats pour recruter';
  vue.innerHTML=titre('Collection',p?`${k} / 27 figurines · ${bilan}`:'27 figurines à rassembler.')+(profil.etat==='neuf'?'<p class="legende"><span>Aucune partie enregistrée. <br><b>● Mana</b> · <strong>⚑ Place dans l’armée</strong></span><a href="#butin">Gagner des éclats ›</a></p>':avisProfil())+`<section class="collection"><div>
  <div class="filtres"><input id="cherche" type="search" placeholder="Nom, race, rôle…" aria-label="Chercher une figurine" value="${ech(f.texte)}">
- <select data-f="role" aria-label="Rôle"><option value="">Tous les rôles</option>${Object.entries(ROLES).map(([v,t])=>`<option value="${v}" ${f.role===v?'selected':''}>${t}</option>`).join('')}</select>
+ <button class="affiner" aria-expanded="false" aria-controls="criteres">Filtres</button>
+ <div id="criteres"><select data-f="role" aria-label="Rôle"><option value="">Tous les rôles</option>${Object.entries(ROLES).map(([v,t])=>`<option value="${v}" ${f.role===v?'selected':''}>${t}</option>`).join('')}</select>
  <select data-f="rarete" aria-label="Rareté"><option value="">Toutes les raretés</option>${ORDRE.slice(0,4).map(v=>`<option value="${v}" ${f.rarete===v?'selected':''}>${RARETES[v]}</option>`).join('')}</select>
  <select data-f="tri" aria-label="Trier">${[['roster','Ordre du jeu'],['niveau','Par niveau'],['mana','Par mana'],['rarete','Par rareté']].map(([v,t])=>`<option value="${v}" ${f.tri===v?'selected':''}>${t}</option>`).join('')}</select>
- </div>
- <div class="groupes" role="group" aria-label="Voir les figurines">${[['toutes','Toutes'],['armee','Armée'],['acquises','Recrues'],['abordables','À ma portée']].map(([id,t])=>`<button data-groupe="${id}" aria-pressed="${f.groupe===id}" ${id!=='toutes'&&!p?'disabled':''}>${t}</button>`).join('')}</div>
+ </div></div>
+ <div class="groupes" role="group" aria-label="Voir les figurines">${[['toutes','Toutes'],['armee','Armée'],['acquises','Mes unités'],['abordables','À ma portée']].map(([id,t])=>`<button data-groupe="${id}" aria-pressed="${f.groupe===id}" ${id!=='toutes'&&!p?'disabled':''}>${t}</button>`).join('')}</div>
+ <div class="resultats"><span></span><button data-effacer>Réinitialiser</button></div>
  <div class="etagere" id="etagere"></div></div><aside class="cadre fiche" id="fiche"></aside></section>`;
  etagere();
  if(etat.arg&&Object.hasOwn(unites,etat.arg)){if(!listeUnites().some(u=>u.id===etat.arg))effacerFiltres();ouvrirFiche(etat.arg)}
 }
 function etagere(){
- const l=listeUnites();
+ const l=listeUnites(),f=etat.filtre;
+ const filtres=[f.role,f.rarete,f.tri==='roster'?'':f.tri].filter(Boolean).length;
+ $('.affiner').textContent='Filtres'+(filtres?' · '+filtres:'');
+ $('.resultats').hidden=!l.length||!(filtres||f.texte||f.groupe!=='toutes');
+ $('.resultats span').textContent=(f.groupe==='armee'&&f.tri==='roster'?'Ordre de jeu · ':'')+l.length+(l.length===1?' figurine':' figurines');
  if(l.length&&!l.some(u=>u.id===etat.unite))etat.unite=l[0].id;
  const libres=etat.filtre.groupe==='abordables'&&profil.p?UNITES.filter(u=>!possede(profil.p,u.id)):[];
  const manque=libres.length&&!libres.some(u=>u.unlockCost<=profil.p.shards);
@@ -166,6 +174,7 @@ function etagere(){
 const MAX={hp:220,atk:32,atkSpd:1.8,range:140,spd:60};
 function capacites(u,s){
  const c=[];
+ if(s.thorns)c.push(['Renvoi',`Renvoie ${nb(s.thorns*100,1)} % des dégâts qui passent le bouclier.`]);
  if(u.taunt)c.push(['Provocation','Les ennemis à sa portée la visent en priorité.']);
  if(u.heal)c.push(['Soin',`Rend ${nb(s.heal,1)} PV à un allié blessé à portée. Elle n’attaque que si personne n’a besoin d’elle.`]);
  if(u.critChance||s.critChance)c.push(['Critique',`${nb(s.critChance*100)} % de chance de doubler ses dégâts.`]);
@@ -185,6 +194,8 @@ function voletFiche(blocs){
  return `<div class="reperes" role="group" aria-label="Dans la fiche">${rubriques.map(([k,t],i)=>`<button data-partie=".${k}" aria-pressed="${i===0}">${t}</button>`).join('')}</div>
  ${blocs.map((contenu,i)=>`<section class="volet" data-volet=".${rubriques[i][0]}" ${i?'hidden':''}>${contenu}</section>`).join('')}`;
 }
+// Fonds illustratifs par rôle.
+const ambiances={tank:'forge',healer:'bois',dps_physical:'route',dps_magical:'ruines',support:'bazar'};
 function enteteFiche(id,u,rarete,role){
  const p=profil.p,o=p&&possede(p,id),chef=id===CHEF.id;
  const place=p?.army.ids.indexOf(id)??-1;
@@ -193,9 +204,9 @@ function enteteFiche(id,u,rarete,role){
  const fleche=(d,t)=>navigation?`<button data-pas="${d}" aria-label="Figurine ${t}">${d<0?'‹':'›'}</button>`:'';
  const apercu=etat.route==='armees'&&p?.presets[etat.equipe];
  const statut=!p?'Catalogue':chef?'Chef de mission':place<0?(o?'Compagnie':'À recruter'):(apercu?'Active · ':'')+(place<4?'Main · ':'Réserve · ')+(place+1);
- return `<div class="portrait vitrine r-${rarete}" data-personnage="${id}">
- <span class="position">${statut}</span>${fleche(-1,'précédente')}${socle(id,'geant')}${fleche(1,'suivante')}</div>
- <h2>${ech(u.name)}</h2><p class="etiquettes r-${rarete}"><i class="rar">${RARETES[rarete]}</i><i>${role}</i><i>${ech(u.race)}</i>${chef?'':`<i>${u.cost} mana</i>`}</p>
+ return `<div class="portrait vitrine r-${rarete}" data-personnage="${id}" style="--paysage:url(${decor(chef?'fleches':ambiances[u.role])})">
+ ${p&&!chef&&etat.route!=='armees'?'<a class="position" href="#armees/active">'+statut+' · Armée ›</a>':'<span class="position">'+statut+'</span>'}<span class="cartouche">${RARETES[rarete]}</span>${fleche(-1,'précédente')}${socle(id,'geant')}${fleche(1,'suivante')}</div>
+ <div class="identite r-${rarete}"><h2>${ech(u.name)}</h2><p class="etiquettes"><i>${role}</i><i>${ech(u.race)}</i>${chef?'':'<i class="cout">'+u.cost+' mana</i>'}</p></div>
  ${o?xpBloc(p.training[id]):p?`<p class="ligne"><span>Recrutement</span><b class="ec">${nb(u.unlockCost)} ${icone('eclat')}</b></p>
  ${barre(p.shards,u.unlockCost,'Éclats réunis')}<p class="note">${p.shards>=u.unlockCost?'Éclats suffisants':`Encore ${nb(u.unlockCost-p.shards,1)} éclats`}</p>`:''}`;
 }
@@ -210,8 +221,9 @@ function prochain(p,id,s){
 }
 function fiche(id){
  const u=unites[id],p=profil.p,o=p&&possede(p,id),s=o?stats(p,id):{...u,critChance:u.critChance||0,heal:u.heal||0},e=o&&emblemes[p.equipped[id]],c=capacites(u,s);
- const profilStats=lignesStats(s,u)+(o?`<p class="note">${e?ech(e.name)+' · '+ech(e.desc):'Aucun emblème équipé'}</p>`:'<p class="note">Valeurs de base, sans équipement.</p>');
- const talents=`<h3>${ech(HISTOIRES[id][0])}</h3><p>${ech(u.signature)}</p>${c.length?`<ul class="capacites">${c.map(([t,x])=>`<li><b>${t}</b> ${x}</li>`).join('')}</ul>`:''}`;
+ const ornement=e?ech(e.name)+' · '+ech(e.desc):'Aucun emblème équipé';
+ const profilStats=lignesStats(s,u)+(o&&etat.route!=='forge'?`<a class="inscription" href="#forge/${id}">${ornement} <span>Comparer ›</span></a>`:o?`<p class="note">${ornement}</p>`:'<p class="note">Valeurs de base, sans équipement.</p>');
+ const talents=`<div class="signature"><h3>${ech(HISTOIRES[id][0])}</h3><p>${ech(u.signature)}</p></div>${c.length?`<ul class="capacites">${c.map(([t,x])=>`<li><b>${t}</b> ${x}</li>`).join('')}</ul>`:''}`;
  const actions=!p?'':profil.bataille?enJeu('#m'+profil.bataille.mission,'Reprendre la bataille'):
  o?gerer('#equipe',p.army.ids.includes(id)?'Permuter':'Intégrer',id)+gerer('#intendance','Forge',id):
  p.shards>=u.unlockCost?gerer('#equipe','Recruter · '+nb(u.unlockCost)+' ◆',id):'<a class="bouton" href="#butin">Trouver des éclats</a>';
@@ -231,14 +243,23 @@ function ficheChef(){
  <li><b>Corde d’assurage · recharge 6 s</b> Attire un ennemi et l’étourdit pendant 0,75 s.</li>
  <li><b>Prise ferme (Défi) · recharge 9 s</b> Provoque les adversaires pendant 4 s.</li>
  <li><b>Corde tendue (Lien) · recharge 22 s</b> Lie un allié pendant 8 s. Sous 10 % de PV, il rejoint Ranulf et récupère 30 % de ses PV max si le chef est encore en vie.</li></ul>`;
- return enteteFiche(CHEF.id,CHEF,'legendary','Chef')+voletFiche([
+ // Rareté et rôle du registre Godot GameData.HEROES.ranulf.
+ return enteteFiche(CHEF.id,CHEF,'rare','Chef · Tank')+voletFiche([
   lignesStats(s,CHEF)+'<p class="note">Les unités humaines gagnent 8 % de PV avec Ranulf.</p>',
   pouvoirs,prochain(p,CHEF.id,s),histoire(CHEF.id)
- ])+`<div class="choix-fiche">${p?gerer('#equipe','Voir ma formation',CHEF.id):''}</div>`;
+ ])+`<div class="choix-fiche">${p?(etat.route==='armees'?'':'<a class="bouton" href="#armees/active">Armée active</a>')+gerer('#equipe','Formation',CHEF.id):''}</div>`;
+}
+function synergie(p){
+ const lignes=p.army.ids.map((id,i)=>{
+  const aide=unites[id].race===CHEF.effet.race;
+  return `<button data-unite="${id}" class="${aide?'aide':''}">${figurine(id)}<strong>${ech(court(id))}</strong><small>${i<4?'Main':'Réserve'} · ${i+1}</small>${aide?'<b>+8 % PV</b>':''}</button>`
+ });
+ return `<section class="cadre compagnie"><a href="#armees/active">Armée active ›</a><h3>Synergie humaine</h3>
+ <p>Les figurines marquées reçoivent le bonus de Ranulf. Leurs PV affichés en tiennent déjà compte.</p><div>${lignes.join('')}</div></section>`
 }
 function chefs(){
  vue.innerHTML=titre('Chefs','Une armée part toujours avec un chef. Un seul est jouable sur les douze prévus.')+avisProfil()+`<section class="chefs"><article class="cadre fiche">${ficheChef()}</article>
- <div class="galerie">${CHEFS_A_VENIR.map(c=>`<div class="piece inconnu r-${c.rarete}"><span class="socle r-${c.rarete}"><img class="fig" src="${silhouette(c.race)}" alt="" width="56" height="60"></span><strong>${c.race}</strong><small>${RARETES[c.rarete]}<br>À venir</small></div>`).join('')}</div></section>`
+ <div>${profil.p?synergie(profil.p):''}<h2 class="attente">Chefs à venir</h2><div class="galerie">${CHEFS_A_VENIR.map(c=>`<div class="piece inconnu r-${c.rarete}"><span class="socle r-${c.rarete}"><img class="fig" src="${silhouette(c.race)}" alt="" width="56" height="60"></span><strong>${c.race}</strong><small>${RARETES[c.rarete]}<br>À venir</small></div>`).join('')}</div></div></section>`
 }
 
 /* ---------- Armées ---------- */
@@ -361,6 +382,7 @@ function entete(){
 function aller(rafraichir){
  const[r,arg='']=location.hash.slice(1).split('/'),brut=Object.hasOwn(PAGES,r)?r:'';
  etat.route=brut==='bazar'?'forge':brut;etat.page=PAGES[brut];etat.arg=rafraichir?'':arg;
+ if(brut==='armees'&&arg==='active'&&!rafraichir)etat.equipe=-1;
  if(etat.page==='campagne'&&!rafraichir&&+arg>=1&&+arg<=9)etat.mission=Math.floor(+arg);
  if(feuille.open)feuille.close();
  document.body.dataset.page=etat.page;$('#fond').style.backgroundImage=`url(${decor(etat.page==='accueil'?'accueil':FOND[etat.route])})`;
@@ -381,6 +403,10 @@ document.addEventListener('click',e=>{
   zoom.textContent=grand?'Vue entière':'Agrandir';
   choisirMission(etat.mission,true);return
  }
+ const affiner=e.target.closest('.affiner');
+ if(affiner){
+  affiner.setAttribute('aria-expanded',affiner.getAttribute('aria-expanded')!=='true');return
+ }
  const groupe=e.target.closest('[data-groupe]');
  if(groupe){
   etat.filtre.groupe=groupe.dataset.groupe;
@@ -390,10 +416,13 @@ document.addEventListener('click',e=>{
  if(e.target.closest('[data-effacer]')){effacerFiltres();$('#cherche').focus();return}
  const pas=e.target.closest('[data-pas]');
  if(pas){
+  const onglet=(feuille.open?feuille:$('#fiche')).querySelector('[data-partie][aria-pressed=true]')?.dataset.partie;
   const l=listeUnites(),i=l.findIndex(u=>u.id===etat.unite);
   if(i>=0){
    ouvrirFiche(l[(i+Number(pas.dataset.pas)+l.length)%l.length].id);
-   (feuille.open?feuille:$('#fiche')).querySelector('[data-pas="'+pas.dataset.pas+'"]')?.focus({preventScroll:true})
+   const panneau=feuille.open?feuille:$('#fiche');
+   if(onglet)panneau.querySelector('[data-partie="'+onglet+'"]')?.click();
+   panneau.querySelector('[data-pas="'+pas.dataset.pas+'"]')?.focus({preventScroll:true})
   }
   return
  }

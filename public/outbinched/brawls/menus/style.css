@@ -336,3 +336,66 @@ details.conseil{padding-block:3px}
  .gain-unite a,.gain-unite strong{font-size:15px}
  .embleme.bloc{padding:14px}
 }
+
+/* Galerie de la compagnie */
+.filtres .affiner{display:none}
+#criteres{display:flex;flex-wrap:wrap;gap:6px;box-shadow:none;margin:0;padding:0;min-width:0}
+#criteres select{background:#101f41;color:var(--encre);border:1px solid #49618d;min-height:44px;padding:0 9px;font-size:16px;min-width:0}
+.resultats{display:flex;align-items:center;justify-content:space-between;color:#cce3ff;margin:-8px 0 8px}
+.resultats button,.compagnie>a{display:flex;align-items:center;min-height:44px;font:17px var(--pixel);color:#ffda91}
+.vitrine{border:2px solid #bb8956;min-height:168px;padding:15px 0 16px;image-rendering:pixelated;background:linear-gradient(#00041b38,transparent 44%,#070e29c9),var(--paysage) center 53%/cover;box-shadow:inset 0 0 0 3px #14152c,inset 0 0 40px #05071b}
+.vitrine:before{width:100%;height:100%;inset:0;border:none;outline:none;border-radius:0;background:radial-gradient(ellipse at 50% 83%,color-mix(in srgb,var(--r) 60%,transparent),transparent 55%)}
+.vitrine .socle.geant .fig{width:126px;height:135px;filter:drop-shadow(0 4px 2px #040921) drop-shadow(0 0 6px #fff5ae44)}
+.vitrine .socle.geant:before{border:2px solid #fee2a0;box-shadow:0 4px #764828,0 8px #21172a,0 0 12px var(--r)}
+.vitrine .position,.cartouche{background:#07112cef;color:#ffe2a7;font:16px var(--pixel);border:1px solid #ca9455;display:flex;align-items:center;z-index:1}
+.vitrine .position{top:3px;left:3px;padding:0 8px;min-height:32px}
+.vitrine a.position{min-height:44px}
+.vitrine a.position:hover,.inscription:hover,.compagnie>a:hover{color:white;background:#1b3557}
+.vitrine .position{font-size:15px}
+#feuille[open]{grid-template-columns:minmax(0,1fr)}
+#feuille .volet{min-height:190px;align-content:start}
+.volet .histoire blockquote{font-size:18px}
+.cartouche{position:absolute;bottom:5px;right:4px;padding:4px 8px;color:#fff;border-color:var(--r)}
+.cartouche:before{content:"";width:9px;height:9px;margin:0 7px 0 2px;transform:rotate(45deg);background:var(--r);box-shadow:0 0 8px var(--r)}
+.identite{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:7px}
+.identite h2{font-size:30px;line-height:1.03;color:#fff2c3;text-shadow:0 2px #522b26}
+.identite i:first-child{border-left:3px solid var(--r)}
+.identite .cout{background:#493482;color:#efe8ff}
+.inscription{display:flex;align-items:center;gap:8px;justify-content:space-between;min-height:44px;font-size:16px;color:#d8e5fa;border-top:1px solid #445379}
+.inscription span{color:#ffd68b;font:16px var(--pixel);white-space:nowrap}
+.signature,.volet .capacites li,.volet .histoire{padding:12px;background:linear-gradient(100deg,#162a4c,#0e1a37);border-left:3px solid #b98654}
+.signature h3,.volet .capacites li b{display:block;margin-bottom:4px;color:#ffda8c}
+.volet .capacites li{margin-top:6px;border-top:none;border-left-color:#517fbb}
+.volet .histoire{margin:0;padding:14px;border-top:0}
+.volet .histoire h3{margin-bottom:8px}
+.compagnie{padding:15px;background:linear-gradient(120deg,#0f2340f5,#07122de8),url(../m1/foret.webp) center/cover}
+.compagnie>a{float:right;padding:0 8px}
+.compagnie h3{padding:10px 0}.compagnie p{color:#ccdff9}
+.compagnie>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:12px}
+.compagnie button{display:flex;flex-direction:column;align-items:center;gap:2px;font:16px var(--pixel);border:1px solid #395579;background:#091730bb;padding:5px 2px;min-width:0}
+.compagnie button strong{max-width:100%;overflow-wrap:anywhere}
+.compagnie button.aide{border-color:#f3be72;background:linear-gradient(#453048,#1d2036)}
+.compagnie button:hover{background:#253862}
+.compagnie .fig{width:56px;max-width:100%;height:60px}
+.compagnie small{color:#cedbf3;font-size:14px}
+.compagnie b{color:#ffe298;font-size:14px}
+.attente{margin:20px 0 10px}
+@media(min-width:1050px){
+ .collection{grid-template-columns:minmax(0,1fr) clamp(368px,31vw,435px)}
+ .chefs{grid-template-columns:clamp(368px,33vw,455px) minmax(0,1fr)}
+ .chefs .fiche{position:sticky;top:calc(var(--barre) + 14px);max-height:calc(100dvh - var(--barre) - 30px);overflow:auto}
+}
+@media(max-width:700px){
+ .filtres input[type=search]{flex:1 1 0}
+ .filtres .affiner{display:block;min-width:86px;font:16px var(--pixel);color:#ffdc9a}
+ #criteres{width:100%;display:grid;grid-template-columns:1fr 1fr}
+ #criteres select{width:100%;padding-inline:5px}
+ #criteres select:last-child{grid-column:1/-1}
+ .affiner[aria-expanded=false]+#criteres{display:none}
+ .affiner[aria-expanded=true]{background:#263b61}
+ .compagnie{padding:9px}.compagnie>div{gap:4px}
+ .compagnie button{font-size:14px}
+ .compagnie small{font-size:13px}
+ .compagnie>a{float:none}
+ .identite h2{font-size:27px}
+}
