@@ -86,7 +86,7 @@ test('vraie entrée titulaire : writer provenance obligatoire, garde transaction
 test('staging Pages : neuf modules .mjs nominatifs réels copiés byte à byte, .mjs arbitraire refusé',()=>{
  const sw=readPublic('sw.js'),stage=fileURLToPath(new URL('../scripts/stage-big-cthu-beta.mjs',import.meta.url));
  const assets=[...sw.match(/const ASSETS=\[([\s\S]*?)\];/)[1].matchAll(/'\.\/([^']+)'/g)].map(m=>m[1]);
- const modules=['tournee-photo-identity.mjs','tournee-photo-future-backup.mjs', 'tournee-photo-backup-code.mjs','tournee-photo-lot.mjs','tournee-photo-lot-ui.mjs','tournee-passation-file-v1.mjs','tournee-passation-file-ui.mjs','tournee-passation-pdf.mjs','tournee-passation-zen-assets.mjs'];
+ const modules=['tournee-photo-identity.mjs','tournee-photo-future-backup.mjs', 'tournee-photo-backup-code.mjs','tournee-photo-lot.mjs','tournee-photo-lot-ui.mjs','tournee-passation-file-v1.mjs','tournee-passation-file-ui.mjs','tournee-passation-pdf.mjs','tournee-passation-zen-assets.mjs','tournee-passation-zen.mjs','tournee-passation-zen-scenes.mjs'];
  assert.ok(modules.every(m=>assets.includes(m)));assert.deepEqual(assets.filter(n=>n.endsWith('.mjs')).sort(),modules.sort());
  const tmp=fs.mkdtempSync(join(tmpdir(),'tournee-stage-fictif-'));
  try{
