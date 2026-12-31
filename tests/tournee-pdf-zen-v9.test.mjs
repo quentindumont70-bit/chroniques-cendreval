@@ -87,3 +87,30 @@ test('long patient heading, address and invalid number remain readable without n
  const raw=Buffer.from(r.bytes).toString('latin1'),uris=[...raw.matchAll(/\/A << \/S \/URI \/URI <([a-f0-9]+)> >>/g)].map(m=>Buffer.from(m[1],'hex').toString('utf8'));
  assert(uris.some(u=>u.includes(encodeURIComponent(ps[0].a))));assert(!uris.some(u=>u.includes('WWWW')));assert.equal(r.patients,21);assert(topology(r).length>=147);
 });
+
+test('V417 · équipe limitée aux fiches sélectionnées, actions explicites sans contenu',()=>{
+ const original=JSON.stringify(packet);
+ const equipeParId={
+  [ids[0]]:[
+   {type:'specialiste',nom:'EXEMPLE ALPHA',role:'Rôle fictif',tel:'01 99 00 00 04',email:'alpha+service@example.invalid'},
+   {type:'hopital',nom:'CENTRE TEST',role:'Service FICTIF',tel:'',email:''},
+   {type:'autre',nom:'PRO TEST',role:'',tel:'0123456789;extension',email:'x@example.invalid?body=texte'}
+  ],
+  horsPerimetre:[{type:'autre',nom:'HORS PERIMETRE',role:'',tel:'0199000005',email:'exclu@example.invalid'}]
+ };
+ for(const zen of [true,false]){
+  const normal=current(packet,{zen,now});
+  const res=current(packet,{zen,now,equipeParId});
+  const raw=Buffer.from(res.bytes).toString('latin1');
+  const uris=[...raw.matchAll(/\/A << \/S \/URI \/URI <([a-f0-9]+)> >>/g)].map(m=>Buffer.from(m[1],'hex').toString('utf8'));
+  const visible=[...raw.matchAll(/<([a-f0-9]+)> Tj ET/g)].map(m=>Buffer.from(m[1],'hex').toString('latin1')).join(' ');
+  assert(visible.includes('EXEMPLE ALPHA')&&visible.includes('CENTRE TEST')&&!visible.includes('HORS PERIMETRE'));
+  assert.deepEqual(uris.filter(u=>u.startsWith('mailto:')),['mailto:alpha+service@example.invalid']);
+  assert(uris.includes('tel:+33199000004')&&!uris.includes('tel:+33199000005'));
+  assert(!uris.some(u=>u.includes('body=')||u.includes('extension')||u.includes('exclu')));
+  assert(!/\/OpenAction|\/JavaScript|\/Launch|\/AA /.test(raw));
+  assert.equal(res.photos,normal.photos);
+  assert.deepEqual(current(packet,{zen,now,equipeParId:{horsPerimetre:equipeParId.horsPerimetre}}).bytes,normal.bytes);
+ }
+ assert.equal(JSON.stringify(packet),original);
+});

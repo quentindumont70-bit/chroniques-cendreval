@@ -49,6 +49,18 @@ export function indexedDbBackend(idb = globalThis.indexedDB) {
     put: (key, value) => run("readwrite", s => s.put(value, key)),
     get: key => run("readonly", s => s.get(key)),
     delete: key => run("readwrite", s => s.delete(key)),
+    // Recheck inside the same transaction as delete. No asynchronous crypto here.
+    deleteIfCurrent: (key, expected, valid) => run("readwrite", s => {
+      const req = s.get(key);
+      req.onsuccess = () => {
+        if (!valid() || !req.result || JSON.stringify(req.result) !== expected) {
+          s.transaction.abort();
+          return;
+        }
+        s.delete(key);
+      };
+      return req;
+    }),
     keys: prefix => run("readonly", s => s.getAllKeys(IDBKeyRange.bound(prefix, prefix + "￿"))).then(k => (k || []).map(String).sort())
   };
 }
@@ -121,4 +133,35 @@ export async function fileToJpegDataUrl(file, maxSide = 1100, quality = .72) {
   throw photoReadError('PHOTO_SIZE');
  }catch(e){if(e?.code)throw e;throw photoReadError('PHOTO_FORMAT')}
  finally{if(canvas){canvas.width=1;canvas.height=1}URL.revokeObjectURL(url)}
+}
+
+// Owner UI only. Fail closed if a cached backend lacks conditional deletion.
+export async function removeVerifiedLocalPhoto(backend, cryptoKey, patient, photo, valid) {
+  const {readVerifiedPhoto} = await import("./tournee-photo-identity.mjs");
+  if (!valid()) throw Error("Fiche modifiée");
+  const key = keyOf(patient.id, photo.id), record = await backend.get(key);
+  const read = await readVerifiedPhoto(record, key, cryptoKey, patient);
+  if (read.status !== "verified" || read.id !== photo.id || read.at !== photo.at ||
+      read.url !== photo.url || !valid()) throw Error("Photo non vérifiée");
+  await backend.deleteIfCurrent(key, JSON.stringify(record), valid);
+}
+
+// A legacy record proves only its local key and image, never patient identity.
+// Pin the exact encrypted record before display. Recheck it again under the IDB write lock.
+export async function prepareLegacyRemoval(backend, cryptoKey, pid, photo) {
+  if (![pid,photo.id].every(v => typeof v === "string" && v && !v.includes(SEP))) throw Error("Référence invalide");
+  const key = keyOf(pid,photo.id), record = await backend.get(key);
+  if (!record || Object.keys(record).sort().join(",") !== "at,cipher,iv" ||
+      !Number.isSafeInteger(record.at) || record.at < 0 || record.at !== photo.at ||
+      typeof record.iv !== "string" || typeof record.cipher !== "string" ||
+      !JPEG.test(photo.url) || photo.url.length > MAX_PHOTO_CHARS ||
+      await unseal(cryptoKey,key,record,crypto) !== photo.url) throw Error("Ancienne photo non vérifiable");
+  const fingerprint = item => crypto.subtle.digest("SHA-256",enc.encode(JSON.stringify([key,item]))).then(buf => to64(new Uint8Array(buf)));
+  const digest = await fingerprint(record);
+  return async valid => {
+    if (!valid()) throw Error("Contexte modifié");
+    const current = await backend.get(key);
+    if (!current || await fingerprint(current) !== digest || !valid()) throw Error("Photo modifiée");
+    await backend.deleteIfCurrent(key,JSON.stringify(current),valid);
+  };
 }
