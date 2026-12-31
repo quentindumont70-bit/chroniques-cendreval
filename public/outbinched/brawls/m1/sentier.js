@@ -172,6 +172,7 @@ function creer(champ, options) {
       case 'deploy': { a.nait = 0.001; const c = BLEU; plus(0.24, () => { onde(p.x, p.y + 0.1, p.z, 3.4, c, 0.5); fumee(p.x, p.y + 0.2, p.z, rgb('#d9c7a0'), 9, 0.55); etinc(p.x, p.y + 0.3, p.z, c, 12, 5); V.secousse = Math.max(V.secousse, u.hero ? 0.42 : 0.24); }); break; }
       case 'spawn': a.nait = 0.4; onde(p.x, p.y + 0.1, p.z, 3.6, ROUGE, 0.6); fumee(p.x, p.y + 0.2, p.z, rgb('#7a3a34'), 7, 0.6); break;
       case 'hit': impact(p, n || 0, w, () => { if (n >= 1) texte(p.x, p.y + 2.8, p.z, String(Math.round(n)), u.red ? (n >= 28 ? '#ffd45a' : '#fff4e2') : '#ff9c8c', n >= 28 ? 1.5 : 1); }); break;
+      case 'seal': onde(16.4,1,0,5,rgb('#cc96ff'),.45);break;
       case 'base': { const i = u.red ? 1 : 0, T = { x: i ? 15.4 : -15.4, y: 0.6, z: p.z * 0.35 }; impact(T, n, w, () => { V.choc[i] = 1; V.cumul[i] += n; V.secousse = Math.max(V.secousse, i ? 0.16 : 0.3); etinc(T.x, 2.2, T.z, rgb(i ? '#c87a54' : '#a99c88'), 6, 4.5, 0, 0.26); etinc(T.x, 2.6, T.z, CAMPS[i], 5, 5); }); break; }
       case 'heal': { const b = w && V.anim.get(w.uid); if (b) { geste(b, 'leve', 0.6, 0.3); trait(b, [p.x, p.y + 1.4, p.z], rgb('#8dffa0'), 0.2, () => {}, 0.18, 1.2); } onde(p.x, p.y + 0.15, p.z, 2.2, rgb('#7dff9a'), 0.5); etinc(p.x, p.y + 0.4, p.z, rgb('#8dffa0'), 8, 2.4, 1, 0.16, 0.7); texte(p.x, p.y + 2.8, p.z, '+' + Math.round(n), '#8dffa0', 1); break; }
       case 'wind': geste(a, a.id === 'brute' ? 'ecrase' : DISTANCE[a.id] || 'taille', u.total / 0.6, 0.6); break;
@@ -192,6 +193,18 @@ function creer(champ, options) {
   // ---------- image ----------
   const voieSol = (k, d0, d1, c, e, larg, pas = 9, flux = 0) => { for (let d = d0 + (flux ? (V.t * flux) % pas : 0); d < d1; d += pas) { const p = M.pt(k, d); m.push().t(p.x, p.y + 0.09, p.z).ry(p.dir); for (const s of [-1, 1]) m.push().t(s * larg * 0.32, 0, 0).ry(s * 0.75).f(BOITE, larg * 0.82, 0.05, 0.2, c, e).pop(); m.pop(); } };
   function decorVivant(s, t, run) {
+    if(s.guardianSeal&&!s.end){
+      const ward=rgb('#c586ff');let count=0;
+      for(const u of s.troops)if(u.red&&u.hp>0){
+        count++;const a=V.anim.get(u.uid);
+        if(a)m.push().t(a.x,a.y+.14,a.z).f(ANNEAU,2.1,1,2.1,ward,.72).pop()
+      }
+      if(count){
+        const y=1.35+.23*Math.sin(t*3);
+        m.push().t(16.4,y,0).f(ANNEAU,5,1,5,ward,.8).pop();
+        for(let i=0;i<6;i++)m.push().t(16.4,y,0).ry(i*Math.PI/3+t*.6).t(2.5,0,0).rz(Math.PI/4).f(BOITE,.36,.36,.36,ward,.95).pop()
+      }
+    }
     for (const i of [0, 1]) { const f = s.hp[i] / (i ? run.enemyTotemHp : 260), ch = V.finale?.camp === i ? doux(V.finale.t / 1.1) : 0; m.push().t(i ? 16.4 : -16.4, 0.5, 0); totem(m, i, f, t, V.choc[i], ch); m.pop(); if (f < 0.5 && Math.random() < 0.09) fumee((i ? 16.4 : -16.4), 2.4, 0, rgb('#4a4048'), 1, 0.7); }
     for (const b of M.bannieres) banniere(m, b.x, b.y, b.z, CAMPS[b.camp], t);
     for(const k of [0,1,2]){
