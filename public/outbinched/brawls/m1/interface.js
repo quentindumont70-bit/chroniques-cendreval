@@ -1,15 +1,16 @@
 // Habillage du combat M1 : objectifs en direct, cartes en relief, bilan étoilé. Aucune règle ici, seulement de l'affichage.
 window.M1_UI = (() => { 'use strict';
   const ROLE = { tank: 'Tank', dps_physical: 'Physique', dps_magical: 'Magique', healer: 'Soin', support: 'Soutien' }; let obs = null, prets = {};
+  const ENNEMI = { raider: 'Maraudeur', brute: 'Brute', archer: 'Archer' };
   const nb = (x) => String(Math.round(x * 10) / 10).replace('.', ',');
   /** Ce que fait vraiment la figurine, lu dans les données du moteur. */
   const talent = (u) => [u.heal && 'soigne ' + nb(u.heal), u.taunt && 'attire les coups', u.splash && 'touche en zone', u.dot && 'empoisonne', u.slow && 'ralentit', u.atkBuffAura && 'renforce ses voisins', u.shield && 'arrive protégée', u.critChance && Math.round(u.critChance * 100) + ' % de critique', u.range > 60 ? 'distance' : 'mêlée'].filter(Boolean).slice(0, 2).join(' · ');
   return {
     monter(fight, view) {
-      fight.classList.add('trois'); prets = {}; const b = document.createElement('div'); b.className = 'm1buts'; fight.append(b);
+      fight.classList.add('trois'); prets = {}; const b = document.createElement('div'); b.className = 'm1buts'; const f = document.createElement('aside'); f.className = 'm1fiche'; f.hidden = true; fight.append(b, f); view.vu = null;
       const mesure = () => { const h = fight.querySelector('.hud'), t = fight.querySelector('#tray'); if (h && t) view.marge = { h: h.offsetHeight, b: t.offsetHeight }; }; obs?.disconnect(); if (window.ResizeObserver) { obs = new ResizeObserver(mesure); obs.observe(fight.querySelector('#tray')); obs.observe(fight.querySelector('.hud')); } mesure();
     },
-    front(s,sel,board){
+    front(s,sel,board,run,quand){
       let el=document.querySelector('#lignesM1');
       if(!el){
         el=document.createElement('div');el.id='lignesM1';
@@ -26,18 +27,32 @@ window.M1_UI = (() => { 'use strict';
         const p=s.posts?.[k]||{owner:s.captured[k],progress:s.captured[k],side:0};
         let amis=0,ennemis=0;
         for(const u of s.troops)if(u.k===k&&u.hp>0)u.red?ennemis++:amis++;
-        const desc=action?(sel!==4&&s.captured[k]?'Au relais':'Au départ'):s.active?board.postStatus(p):'Tenir 2,4 s';
-        const color=p.side===2?'#ffd071':p.progress<0?'#ff7856':p.progress>0?'#56e6ff':'#baa895';
+        // Priorité de lecture : voie sans défense, prise en cours, prochaine arrivée, état du relais.
+        const vague=run&&!action?run.waves.slice(s.wave).find(w=>w.lane===k):null,dans=vague?quand(vague,s)-s.time:99;
+        const nue=ennemis&&!amis,prise=p.side&&p.side!==p.owner,arrive=vague&&dans<=10&&(s.active||k===1);
+        const desc=action?(sel!==4&&s.captured[k]?'Au relais':'Au départ'):nue?'Sans défense':prise?board.postStatus(p):arrive?ENNEMI[vague.type]+' · '+Math.ceil(dans)+' s':s.active?board.postStatus(p):'Tenir 2,4 s';
+        const color=!action&&nue?'#ff8a70':!action&&!prise&&arrive?'#ffc07a':p.side===2?'#ffd071':p.progress<0?'#ff7856':p.progress>0?'#56e6ff':'#baa895';
         const node=el.children[k],ward=!!(ennemis&&s.guardianSeal);
-        node.toggleAttribute('data-ward',ward);
+        node.toggleAttribute('data-ward',ward);node.toggleAttribute('data-nue',!!nue);
         node.style.setProperty('--clr',color);
         node.style.setProperty('--prise',Math.round(100*Math.abs(p.progress))+'%');
         const write=(selector,value)=>{const field=node.querySelector(selector);if(field.textContent!==value)field.textContent=value};
         write('small',desc);write('span',String(amis));write('em',(ward?'◆':'')+ennemis)
       });
     },
+    /** Fiche courte : figurine choisie, ou unité pointée sur le terrain. Valeurs réelles de la bataille. */
+    fiche(s, sel, run, equipe, sceaux, court, view) {
+      const el = document.querySelector('.m1fiche'), buts = document.querySelector('.m1buts'); if (!el) return;
+      const u = sel == null ? s.troops.find((t) => t.uid === view.vu?.uid && t.hp > 0) : null, id = sel == null ? u?.id : sel === 4 ? run.leader : s.deck[sel];
+      const d = !id ? null : u ? { ...run.active[id], hp: u.max, atk: u.atk, atkSpd: u.rate, spd: u.spd, range: u.reach, heal: run.active[id]?.heal } : sel === 4 ? run.chiefStats : run.active[id];
+      const cle = !d || s.control || s.end ? '' : [id, u?.uid, u && Math.ceil(u.hp), u?.stun > 0, u?.venom > 0, u?.slow > 0].join(); buts.classList.toggle('cache', !!cle);
+      if (cle === el.dataset.cle) return; el.dataset.cle = cle; el.hidden = !cle; if (!cle) return;
+      const rouge = u?.red, chef = id === run.leader, e = !u?.red && sceaux[equipe[id]], etat = u ? [u.stun > 0 && 'Étourdi', u.venom > 0 && 'Empoisonné', u.slow > 0 && 'Ralenti'].filter(Boolean).join(' · ') : '';
+      const t = rouge ? [d.range > 60 ? 'Frappe à distance' : 'Mêlée', 'coup annoncé ' + (id === 'brute' ? '0,88' : '0,57') + ' s'] : chef ? ['Mêlée', 'se contrôle une fois posé'] : [talent(d)];
+      el.classList.toggle('rouge', !!rouge);
+      el.innerHTML = `<img alt="" src="${rouge ? (view.portrait(id, 1).url ||= view.portrait(id, 1).toDataURL()) : view.img(id)}"><div><b>${rouge ? ENNEMI[id] || id : court(id)}</b><small>${rouge ? 'Gardien ennemi' : chef ? 'Chef de mission' : ROLE[d.role] + ' · Niv. ' + d.level}</small></div><dl><div><dt>PV</dt><dd>${u ? Math.min(Math.ceil(u.hp), Math.round(d.hp)) + '/' : ''}${Math.round(d.hp)}</dd></div><div><dt>Dégâts</dt><dd>${nb(d.atk)}</dd></div><div><dt>Coups/s</dt><dd>${nb(d.atkSpd)}</dd></div><div><dt>Vitesse</dt><dd>${Math.round(d.spd)}</dd></div></dl><p>${t.filter(Boolean).join(' · ')}${e ? '<br><i>' + e.name + ' · ' + e.desc + '</i>' : ''}${etat ? '<br><u>' + etat + '</u>' : ''}</p>`;
+    },
     carte(id, i, u, view, etat) { return `<button data-index="${i}" class="unit ${i === 4 ? 'lead' : ''} ${etat.sel ? 'sel' : ''}" ${etat.mort ? 'disabled' : ''} aria-label="${etat.nom}${u ? ', ' + u.cost + ' mana, ' + ROLE[u.role] : ''}"><img draggable="false" alt="" src="${view.img(id)}"><b>${u ? u.cost : '♛'}</b><kbd>${i === 4 ? 'H' : i + 1}</kbd><span>${etat.texte || etat.nom}</span><em class="${u ? u.role : 'chef'}">${u ? ROLE[u.role] : 'Chef'}</em></button>`; },
-    info: (u, nom) => nom + ' · ' + talent(u),
     maj(s, run, mission, acquis, view) {
       const el = document.querySelector('.m1buts'); if (el) { const h = mission.feats.map((f) => { const ok = f.check === 'hpAbove' ? s.hp[0] / 260 > f.val : s.time < f.val; const fait = acquis.includes('m1.' + f.id); return `<div class="${ok ? '' : 'rate'}"><i>★</i> ${f.check === 'hpAbove' ? 'Totem > ' + Math.round(f.val * 100) + ' %' : 'Moins de ' + f.val + ' s'}${fait ? ' ✓' : ' · ' + f.reward + ' ◆'}</div>`; }).join(''); if (h !== el.dataset.h) { el.dataset.h = h; el.innerHTML = h; } el.hidden = !!s.control; }
       const picked=document.querySelector('.deck [data-index].sel');
@@ -62,11 +77,19 @@ window.M1_UI = (() => { 'use strict';
         } }
       view.son?.intensite(s.hp[0] < 90 || s.hp[1] < run.enemyTotemHp * 0.3 ? 'CLIMAX' : s.troops.some((u) => u.red) ? 'TENDU' : 'CALME');
     },
+    /** Progression d'après bataille : chaque figurine, le rang, puis ce qui est à portée. Rien n'est promis ni accordé ici. */
+    releve(d, view) {
+      const part = (x, a, b) => Math.max(3, Math.min(100, b ? (x - a) / (b - a) * 100 : 100)).toFixed(0), aller = (h, t) => d.lien ? `<a href="./#${h}">${t} ›</a>` : t;
+      const but = (nom, a, cout, unite, h) => `<li class="${a >= cout ? 'pret' : ''}"><span>${nom}</span><b>${a >= cout ? aller(h, 'À ta portée') : 'encore ' + nb(cout - a) + ' ' + unite}</b></li>`;
+      return `<div class="m1gains">${d.lignes.sort((x, y) => (x.haut - x.xp) - (y.haut - y.xp)).map((l) => `<div class="${l.monte ? 'monte' : ''}"><img alt="" src="${view.img(l.id)}"><p><b>${l.nom}</b><em>+${l.gain} XP</em><small>${l.monte ? '↑ Niveau ' + l.niv : 'Niv. ' + l.niv + ' · encore ' + (l.haut - l.xp)}</small><i style="--p:${part(l.xp, l.bas, l.haut)}%"></i></p></div>`).join('')}</div>
+      <ul class="m1objectifs">${d.primes ? `<li class="pret"><span>${d.primes > 1 ? d.primes + ' primes de rang' : 'Prime de rang'}</span><b>${aller('progression', 'À réclamer')}</b></li>` : ''}${d.rang.haut ? `<li><span>Rang ${d.rang.nom}</span><b>encore ${d.rang.haut - d.rang.xp} XP</b></li>` : ''}${d.sceau ? but(d.sceau.name, d.or, d.sceau.cost, 'Or', 'forge') : ''}${d.recrue ? but('Recrue ' + d.recrue.nom, d.eclats, d.recrue.cost, '◆', 'collection') : ''}</ul>`;
+    },
     /** Bilan : trois étoiles gagnées dans CETTE partie, puis le prochain but concret. */
-    bilan(won, sec, vie, mission) {
+    bilan(won, sec, vie, mission, a) {
+      const prix = [a?.first && mission.baseShardReward, ...mission.feats.map((f) => a?.fresh.includes(f.label) && f.reward)];
       const L = [['Victoire', won], ...mission.feats.map((f) => f.check === 'hpAbove' ? ['Totem > ' + Math.round(f.val * 100) + ' %', won && vie > f.val] : ['Moins de ' + f.val + ' s', won && sec < f.val])], t = mission.feats.find((f) => f.check === 'timeUnder')?.val ?? 40;
       const suite = !won ? 'Protège la voie que le portrait rouge annonce, puis contre-attaque.' : !L[1][1] ? `Totem à ${Math.round(vie * 100)} % : arrête les Maraudeurs avant ton camp.` : !L[2][1] ? `${nb(sec)} s : prends un relais tôt pour passer sous ${t} s.` : `Trois étoiles en ${nb(sec)} s. Bats ton temps !`;
-      return `<div class="m1etoiles">${L.map(([n, ok]) => `<div class="${ok ? 'oui' : ''}"><b>★</b>${n}</div>`).join('')}</div><p class="m1suite">${suite}</p>`;
+      return `<div class="m1etoiles">${L.map(([n, ok], i) => `<div class="${ok ? 'oui' : ''}"><b>★</b>${n}${prix[i] ? `<em>+${prix[i]} ◆</em>` : ''}</div>`).join('')}</div><p class="m1suite">${suite}</p>`;
     },
   };
 })();

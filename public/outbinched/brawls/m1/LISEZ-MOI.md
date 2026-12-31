@@ -17,6 +17,12 @@
 - Seul ajout de confort : une figurine posée sans assez de mana attend, puis part au coût normal.
 - Flèches au clavier en paysage, M1 seulement : ↑ Crête, → Chaussée, ↓ Racines.
 
+- `view.examiner` pointe une figurine sur le terrain ; `M1_UI.fiche` affiche ses valeurs de la bataille en cours. Lecture seule.
+- La barre de menace lit `wind`, `total`, `parry`, `inv`, `stamina` et `breathe`. La zone dorée est la fenêtre de parade du moteur (0,24 s).
+- `relance` (play.html) garde 0,2 s une frappe demandée trop tôt, au clavier ou au clic droit, puis la rejoue par `technique`. Garde, pas et sortie l'effacent. L'esquive n'est jamais mise en file.
+- Pendant le contrôle, un coup porté par le chef fige l'image 0,060 s, valeur Godot. Le temps simulé ne change pas.
+- `M1_UI.releve` montre l'expérience de chaque figurine et ce qui est à portée de bourse. Il n'accorde rien ; les liens ouvrent les menus.
+
 ## Choix ouverts, non tranchés ici
 - **Synergies** : la table du jeu est vide. Les cartes affichent les seuls effets que le moteur applique (zone, poison, soin, provocation, critique…).
 - **Rejeu** : +8 XP et aucun ◆ après les premières primes ; talents et reliques absents du combat M1.
