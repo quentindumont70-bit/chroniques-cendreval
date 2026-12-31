@@ -1,0 +1,2375 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101627"><title>Outbinched · Le Sentier des Maraudeurs</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font:16px/1.33 system-ui,sans-serif;background:#0d1723;color:#fff3d7;user-select:none;-webkit-user-select:none;overflow:hidden;touch-action:manipulation}#app{position:fixed;inset:0;overflow:auto}button,select{background:linear-gradient(#263c50,#142237);border:1px solid #6a8497;color:#fff2d2;border-radius:10px;font:inherit;font-weight:700;padding:11px 16px;cursor:pointer;box-shadow:0 3px #08111e;touch-action:manipulation;min-height:44px}button:active{transform:translateY(2px)}button:hover,button:focus-visible{border-color:#ffe195}button:disabled{opacity:.56;cursor:default}strong,.gold{color:#ffd578}small,.soft{color:#b7cbd5;font-size:14px}.primary{background:linear-gradient(#ffe995 0,#ffc352 43%,#ef8d2b 100%);color:#381c19;text-shadow:0 1px #ffe797;border:2px solid #ffdc80;box-shadow:0 4px #843424,0 7px #231424,0 0 24px #ff922643;font-weight:900}.row,.between{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.between{justify-content:space-between}.eyebrow{font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:900;color:#f8cd7e}h1,h2,h3,p{margin:.35em 0}h1,h2,h3{font-family:Georgia,serif;line-height:1.07}h2{font-size:clamp(24px,3vw,36px)}.panel{background:linear-gradient(135deg,#213548fa,#101d30fc);border:1px solid #927553;border-top:2px solid #ecc879;border-radius:14px;box-shadow:0 10px 28px #03071577;padding:19px}canvas,img{image-rendering:pixelated}#land{position:absolute;inset:0;width:100%;height:100%}
+.home{isolation:isolate;position:relative;min-height:100%;display:flex;flex-direction:column;padding:calc(16px + env(safe-area-inset-top)) 4vw calc(20px + env(safe-area-inset-bottom));overflow:hidden}
+.home:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#190f2ac7,transparent 68%),linear-gradient(#140f22ad,transparent 22% 65%,#0d0d22da);z-index:-1}#land{z-index:-2}.coin{padding:9px 15px;background:#14182ce0;border:1px solid #e5c28980;border-radius:30px;font-weight:750;font-size:14px}.homeMain{margin:auto 3vw;position:relative;width:max-content;max-width:100%;padding:30px 0}.home h1{display:flex;flex-direction:column;font:bold clamp(58px,8.3vw,126px)/.85 Georgia;letter-spacing:-.07em;filter:drop-shadow(0 4px 0 #782f20) drop-shadow(0 5px 0 #271124) drop-shadow(0 8px 8px #27112477);margin:8px 0 15px;width:max-content}.home h1 span{background:linear-gradient(#fffde2,#fff8c3 38%,#ffc354 65%,#f49633);background-clip:text;color:transparent;padding:0 .12em .07em 0;-webkit-text-stroke:1px #fff4b6}.home h1 em{font:bold italic .56em Georgia;color:#fff5cd;align-self:center;letter-spacing:.085em;line-height:.95}.homeMain .eyebrow{letter-spacing:4px;text-align:center;font-size:13px;color:#fff2cc;text-shadow:0 2px #471b2a}.cta{display:grid;gap:14px;margin:34px auto 0;width:min(350px,90%)}.cta .primary{font-size:24px;letter-spacing:1px;padding:14px}.cta .primary small{display:block;color:#633112;font-size:13px;letter-spacing:0}.home .bar{background:#0d1220b8;border:1px solid #d9ab7c73;border-radius:12px;padding:12px 17px;max-width:max-content;align-self:center;text-align:center}
+#fight{position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:#101728;touch-action:none}.hud{display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(#172738,#101724);padding:calc(6px + env(safe-area-inset-top)) 12px 7px;z-index:2;box-shadow:0 4px 16px #0b122167}.hud button,.mini{font-size:15px;padding:8px 12px}.hp{width:min(24vw,185px);text-align:center;font-size:14px;font-weight:800}.hp small{color:#fff2ce}.meter{border-radius:8px;overflow:hidden;height:9px;background:#070f20;margin:3px 0;box-shadow:inset 0 1px 2px #000}.meter i{display:block;height:100%;background:linear-gradient(#7bf9ff,#149cd0)}.bad .meter i{background:linear-gradient(#ff9364,#e83935)}#clock{font-weight:800;font-variant-numeric:tabular-nums;min-width:48px;text-align:center}
+#field{position:relative;overflow:hidden;cursor:crosshair;touch-action:none}#battle{width:100%;height:100%;display:block}.aside{position:absolute;top:50%;transform:translateY(-50%);left:2vw;width:19vw;max-width:265px;text-align:left;background:#0c1929df;border-radius:13px;padding:18px;border:1px solid #edbd7366;pointer-events:none}.aside.right{left:auto;right:2vw}.aside p{margin:.75em 0;color:#d1dfde;font-size:15px}.aside h3{font-size:24px}.aside .key{display:inline-block;padding:2px 7px;border-radius:4px;background:#3c5062;color:white}
+#tray{position:relative;background:linear-gradient(#223342,#0a1525);padding:6px 6px calc(9px + env(safe-area-inset-bottom));box-shadow:0 -3px 14px #0a112244;border-top:2px solid #dbb276;z-index:1}.deck{display:flex;gap:5px;justify-content:center;max-width:634px;margin:auto}.unit{flex:1;text-align:center;background:radial-gradient(ellipse at center,#40556888,transparent 72%);border:1px solid transparent;padding:0;position:relative;border-radius:12px;box-shadow:none;min-width:0}.unit img{display:block;margin:auto;width:min(95%,81px);pointer-events:none}.unit span{display:block;font-size:13px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}.unit b{position:absolute;top:0;left:0;background:#6838af;border:1px solid #d8b6ff;border-radius:12px;color:white;min-width:23px;padding:1px;font-size:14px;box-shadow:0 2px 3px #090613}.unit.lead{background:radial-gradient(#bd692498,transparent 74%);color:#ffdb79}.unit.lead b{background:#6a4121;border-color:#fac476;color:#ffdf88}.unit.sel,.unit[aria-pressed=true]{background:linear-gradient(#ecb3552b,#ffbb384d);border-color:#ffe09b;box-shadow:inset 0 -3px #fac358;transform:translateY(-3px)}.unit.dim img{filter:grayscale(.85) brightness(.6)}.unit.dim b{background:#462f5e;color:#bdadc3}
+#manaLine,#msg{max-width:630px;margin:0 auto;display:flex;align-items:center;gap:7px;font-weight:700;font-size:13px;justify-content:center;min-height:22px}#manaLine .meter{flex:1;height:11px}#mp{background:repeating-linear-gradient(to right,transparent 0 calc(10% - 2px),#211738 0 10%),linear-gradient(#ecb2ff,#a556ff);width:100%}#msg{color:#ffdf95;text-align:center;margin-bottom:3px}.skill{flex:1;min-width:0;padding:6px 2px;font-size:13px;min-height:68px}.skill small{display:block;font-size:12px}.skill.held{background:#296660}#cover{display:grid;place-items:center;position:absolute;inset:0;z-index:6;background:#080e1bc2;padding:16px;backdrop-filter:blur(4px);overflow:auto}#cover:empty{display:none}.dialog{text-align:center;width:min(440px,100%);margin:auto;display:grid;gap:13px}.dialog .row{justify-content:center}.dialog h2{font-size:36px}.dialog .panel{padding:12px}.reward{font-size:24px;font-weight:800;color:#e6b4ff}.vault{min-height:100%;padding:calc(12px + env(safe-area-inset-top)) 4vw calc(24px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 80% 10%,#294d54,#101a2e 65%)}.vault>div{max-width:1150px;margin:auto}.split{display:grid;grid-template-columns:1fr 340px;gap:18px;margin-top:18px;align-items:start}.split>div{min-width:0}.roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(85px,1fr));gap:8px}.roster .unit{padding:4px 0}.roster .unit small{font-size:12px}.sheet{position:sticky;top:12px;text-align:center}.sheet img{width:146px;display:block;margin:auto;filter:drop-shadow(0 7px 10px #051522)}.sheet p{margin:14px 0}.sheet select{max-width:100%;margin-bottom:10px}.vault h3{margin-top:18px}.vault h3 small{font-family:system-ui}.vault .row{margin-top:14px}.vault select{max-width:100%}#warn:not(:empty){position:fixed;left:5%;right:5%;z-index:10;background:#8f283c;top:10%;text-align:center;padding:10px;pointer-events:none}
+@media(max-width:1040px){.aside{display:none}}
+@media(max-width:760px){.home{padding-left:12px;padding-right:12px}.home:after{background:linear-gradient(#16122b8c,#33173665 36%,transparent 50% 68%,#0a1025d9 93%)}.homeMain{align-self:center;margin:6svh auto auto;width:100%;display:grid;justify-items:center;padding:0}.home h1{font-size:16.5vw}.homeMain .eyebrow{font-size:11px}.cta{margin-top:4svh;gap:12px}.cta .primary{font-size:21px;padding:11px}.home .bar{font-size:13px;padding:9px}.coin{font-size:12px;padding:7px 9px}.split{grid-template-columns:1fr}.sheet{position:static;grid-row:1}.sheet img{width:84px;float:left}.sheet p{font-size:14px;clear:both}.sheet h2{font-size:24px}.roster{grid-template-columns:repeat(4,minmax(0,1fr))}.hud{gap:6px;padding-left:4px;padding-right:4px}.hud button{padding:6px;min-width:40px}.hp{font-size:12px;flex:1}.hp small{font-size:11px}.unit span{font-size:11px}.unit img{width:min(100%,8.7svh)}.deck{gap:2px}#msg,#manaLine{font-size:12px}.unit b{font-size:12px;min-width:19px}.skill{font-size:12px}.skill small{font-size:10px}}
+@media(max-height:560px){.hud{padding:0 4px}.hud button{min-height:34px}.unit img{width:44px}#tray{padding:2px 5px}.skill{min-height:40px}#msg,#manaLine{min-height:16px}.home h1{font-size:60px}.homeMain{padding:0;margin:6px auto}.cta{margin-top:8px}.home .bar{display:none}.deck{max-width:430px}}
+</style><div id="app"></div><div id="warn" role="alert"></div><script>(()=>{'use strict';
+const data = {
+  "roster": {
+    "roles": {
+      "tank": {
+        "name": "Tank"
+      },
+      "dps_physical": {
+        "name": "DPS Physique"
+      },
+      "dps_magical": {
+        "name": "DPS Magique"
+      },
+      "healer": {
+        "name": "Soin"
+      },
+      "support": {
+        "name": "Support"
+      }
+    },
+    "difficulties": {
+      "tiers": {
+        "facile": {
+          "hpMult": 0.65,
+          "atkMult": 0.7,
+          "spawnRateMult": 0.8,
+          "shardMult": 0.6,
+          "manaMaxBonus": 2
+        },
+        "normal": {
+          "hpMult": 1,
+          "atkMult": 1,
+          "spawnRateMult": 1,
+          "shardMult": 1,
+          "manaMaxBonus": 0
+        },
+        "difficile": {
+          "hpMult": 1.5,
+          "atkMult": 1.35,
+          "spawnRateMult": 1.25,
+          "shardMult": 1.6,
+          "manaMaxBonus": 0
+        },
+        "cauchemar": {
+          "hpMult": 2.2,
+          "atkMult": 1.9,
+          "spawnRateMult": 1.6,
+          "shardMult": 2.5,
+          "manaMaxBonus": -1,
+          "requiresRank": 6
+        }
+      }
+    },
+    "enemyTypes": {
+      "raider": {
+        "name": "Maraudeur",
+        "hp": 60,
+        "atk": 12,
+        "spd": 26,
+        "range": 30,
+        "atkSpd": 1,
+        "color": "#8b3a3a",
+        "icon": "⚔️"
+      },
+      "brute": {
+        "name": "Brute",
+        "hp": 140,
+        "atk": 18,
+        "spd": 16,
+        "range": 32,
+        "atkSpd": 1.2,
+        "color": "#6b2a2a",
+        "icon": "👹"
+      },
+      "archer": {
+        "name": "Archer Déchu",
+        "hp": 40,
+        "atk": 10,
+        "spd": 24,
+        "range": 100,
+        "atkSpd": 1.3,
+        "color": "#a04a4a",
+        "icon": "🏹"
+      },
+      "wraith": {
+        "name": "Spectre",
+        "hp": 70,
+        "atk": 14,
+        "spd": 34,
+        "range": 90,
+        "atkSpd": 1.1,
+        "color": "#7a5a9a",
+        "icon": "👻"
+      },
+      "goblin_tinker": {
+        "name": "Bricoleur Gobelin",
+        "hp": 35,
+        "atk": 8,
+        "spd": 44,
+        "range": 26,
+        "atkSpd": 0.5,
+        "color": "#5a7a3a",
+        "icon": "🔧"
+      },
+      "war_totem_bearer": {
+        "name": "Porteur de Totem",
+        "hp": 180,
+        "atk": 10,
+        "spd": 12,
+        "range": 28,
+        "atkSpd": 1.4,
+        "color": "#7a5a3a",
+        "icon": "🪘"
+      }
+    },
+    "deckOrder": [
+      "kevin",
+      "bramm",
+      "gorlok",
+      "fizzwick",
+      "maribel",
+      "willow",
+      "marrow",
+      "cinderpocket"
+    ],
+    "roster": [
+      {
+        "id": "gorlok",
+        "name": "Gorlok",
+        "race": "Orc",
+        "icon": "🪓",
+        "color": "#b0532e",
+        "cost": 3,
+        "hp": 150,
+        "atk": 16,
+        "spd": 24,
+        "range": 32,
+        "atkSpd": 1,
+        "splash": false,
+        "rarity": "rare",
+        "role": "tank",
+        "starter": true,
+        "taunt": true
+      },
+      {
+        "id": "bramm",
+        "name": "Bramm",
+        "race": "Nain",
+        "icon": "⛏️",
+        "color": "#6b7280",
+        "cost": 2,
+        "hp": 110,
+        "atk": 20,
+        "spd": 20,
+        "range": 30,
+        "atkSpd": 0.9,
+        "splash": false,
+        "rarity": "common",
+        "role": "tank",
+        "starter": true
+      },
+      {
+        "id": "kevin",
+        "name": "Kevin",
+        "race": "Gobelin",
+        "icon": "🗡️",
+        "color": "#4a8a5a",
+        "cost": 1,
+        "hp": 45,
+        "atk": 10,
+        "spd": 52,
+        "range": 28,
+        "atkSpd": 0.6,
+        "splash": false,
+        "rarity": "common",
+        "role": "dps_physical",
+        "starter": true,
+        "critChance": 0.22
+      },
+      {
+        "id": "fizzwick",
+        "name": "Fizzwick",
+        "race": "Gobelin",
+        "icon": "🧪",
+        "color": "#c9a13a",
+        "cost": 2,
+        "hp": 55,
+        "atk": 14,
+        "spd": 34,
+        "range": 110,
+        "atkSpd": 1.3,
+        "splash": true,
+        "rarity": "common",
+        "role": "dps_physical",
+        "starter": true
+      },
+      {
+        "id": "marrow",
+        "name": "MC Marrow",
+        "race": "Mort-vivant",
+        "icon": "💀",
+        "color": "#7a5aa8",
+        "cost": 3,
+        "hp": 90,
+        "atk": 22,
+        "spd": 26,
+        "range": 100,
+        "atkSpd": 1.1,
+        "splash": false,
+        "rarity": "epic",
+        "role": "dps_magical",
+        "starter": true
+      },
+      {
+        "id": "maribel",
+        "name": "Sr. Maribel",
+        "race": "Humaine",
+        "icon": "✨",
+        "color": "#d8c56a",
+        "cost": 2,
+        "hp": 70,
+        "atk": 6,
+        "spd": 22,
+        "range": 120,
+        "atkSpd": 1.4,
+        "splash": false,
+        "rarity": "rare",
+        "role": "healer",
+        "starter": true,
+        "heal": 14
+      },
+      {
+        "id": "willow",
+        "name": "Willowhaze",
+        "race": "Elfe",
+        "icon": "🌿",
+        "color": "#5a9a6a",
+        "cost": 2,
+        "hp": 65,
+        "atk": 9,
+        "spd": 30,
+        "range": 105,
+        "atkSpd": 1.2,
+        "splash": false,
+        "rarity": "rare",
+        "role": "dps_magical",
+        "starter": true,
+        "dot": 5
+      },
+      {
+        "id": "cinderpocket",
+        "name": "Cinderpocket",
+        "race": "Gobelin",
+        "icon": "💣",
+        "color": "#c96a3a",
+        "cost": 4,
+        "hp": 80,
+        "atk": 25,
+        "spd": 16,
+        "range": 90,
+        "atkSpd": 1.6,
+        "splash": true,
+        "rarity": "legendary",
+        "role": "dps_physical",
+        "starter": true
+      },
+      {
+        "id": "ossuar",
+        "name": "MC Ossuar",
+        "race": "Mort-vivant",
+        "icon": "🦴",
+        "color": "#8a6a9a",
+        "cost": 3,
+        "hp": 100,
+        "atk": 18,
+        "spd": 22,
+        "range": 34,
+        "atkSpd": 0.9,
+        "splash": false,
+        "rarity": "epic",
+        "role": "tank",
+        "unlockCost": 70
+      },
+      {
+        "id": "sevan",
+        "name": "Éclaireur des Cimes",
+        "race": "Humaine",
+        "icon": "🏔️",
+        "color": "#8ab0c9",
+        "cost": 3,
+        "hp": 120,
+        "atk": 19,
+        "spd": 28,
+        "range": 30,
+        "atkSpd": 0.85,
+        "splash": false,
+        "rarity": "legendary",
+        "role": "tank",
+        "unlockCost": 105
+      },
+      {
+        "id": "widesky",
+        "name": "MC Widesky",
+        "race": "Plainsfolk",
+        "icon": "🪃",
+        "color": "#c9b06a",
+        "cost": 2,
+        "hp": 60,
+        "atk": 12,
+        "spd": 40,
+        "range": 95,
+        "atkSpd": 1,
+        "splash": false,
+        "rarity": "rare",
+        "role": "dps_physical",
+        "critChance": 0.14,
+        "unlockCost": 85
+      },
+      {
+        "id": "lysander",
+        "name": "Lysander",
+        "race": "Haut-Elfe",
+        "icon": "📜",
+        "color": "#7a8ac9",
+        "cost": 4,
+        "hp": 75,
+        "atk": 15,
+        "spd": 24,
+        "range": 130,
+        "atkSpd": 1.5,
+        "splash": true,
+        "rarity": "legendary",
+        "role": "dps_magical",
+        "unlockCost": 125
+      },
+      {
+        "id": "tumba",
+        "name": "MC Tumba",
+        "race": "Troll",
+        "icon": "🥁",
+        "color": "#5a9a7a",
+        "cost": 3,
+        "hp": 95,
+        "atk": 13,
+        "spd": 26,
+        "range": 100,
+        "atkSpd": 1.1,
+        "splash": false,
+        "rarity": "epic",
+        "role": "support",
+        "unlockCost": 115,
+        "slow": 0.35
+      },
+      {
+        "id": "brenna",
+        "name": "Sœur Brenna",
+        "race": "Haut-Elfe",
+        "icon": "🕊️",
+        "color": "#c9d8a0",
+        "cost": 3,
+        "hp": 85,
+        "atk": 5,
+        "spd": 24,
+        "range": 125,
+        "atkSpd": 1.5,
+        "splash": false,
+        "rarity": "epic",
+        "role": "healer",
+        "heal": 20,
+        "unlockCost": 110
+      },
+      {
+        "id": "grumsh",
+        "name": "Grumsh",
+        "race": "Orc",
+        "icon": "🩸",
+        "color": "#8a2a2a",
+        "cost": 4,
+        "hp": 170,
+        "atk": 20,
+        "spd": 22,
+        "range": 34,
+        "atkSpd": 1.1,
+        "splash": false,
+        "rarity": "legendary",
+        "role": "tank",
+        "unlockCost": 120
+      },
+      {
+        "id": "fenwick",
+        "name": "Fenwick",
+        "race": "Troll",
+        "icon": "🎺",
+        "color": "#c98a5a",
+        "cost": 2,
+        "hp": 70,
+        "atk": 8,
+        "spd": 28,
+        "range": 110,
+        "atkSpd": 1.3,
+        "splash": false,
+        "rarity": "rare",
+        "role": "support",
+        "unlockCost": 80,
+        "atkBuffAura": 0.15
+      },
+      {
+        "id": "korrin",
+        "name": "Korrin",
+        "race": "Nain",
+        "icon": "⚡",
+        "color": "#7a9ac9",
+        "cost": 3,
+        "hp": 80,
+        "atk": 19,
+        "spd": 26,
+        "range": 100,
+        "atkSpd": 1,
+        "splash": false,
+        "rarity": "epic",
+        "role": "dps_magical",
+        "unlockCost": 110
+      },
+      {
+        "id": "yuna",
+        "name": "Yuna",
+        "race": "Plainsfolk",
+        "icon": "🏹",
+        "color": "#e0b060",
+        "cost": 2,
+        "hp": 55,
+        "atk": 11,
+        "spd": 44,
+        "range": 120,
+        "atkSpd": 0.9,
+        "splash": false,
+        "rarity": "rare",
+        "role": "dps_physical",
+        "critChance": 0.18,
+        "unlockCost": 85
+      },
+      {
+        "id": "thornbark",
+        "name": "Thornbark, le Rempart Vivant",
+        "race": "Elfe",
+        "icon": "🌳",
+        "color": "#5a8a5a",
+        "cost": 3,
+        "hp": 155,
+        "atk": 14,
+        "spd": 16,
+        "range": 28,
+        "atkSpd": 0.8,
+        "splash": false,
+        "rarity": "rare",
+        "role": "tank",
+        "unlockCost": 90
+      },
+      {
+        "id": "grubnak",
+        "name": "Grubnak le Rembourré",
+        "race": "Gobelin",
+        "icon": "🔩",
+        "color": "#8a9a4a",
+        "cost": 3,
+        "hp": 145,
+        "atk": 12,
+        "spd": 20,
+        "range": 30,
+        "atkSpd": 0.9,
+        "splash": false,
+        "rarity": "rare",
+        "role": "tank",
+        "unlockCost": 85
+      },
+      {
+        "id": "skarn",
+        "name": "Skarn l'Éventreur",
+        "race": "Orc",
+        "icon": "⚔️",
+        "color": "#8a3a2a",
+        "cost": 3,
+        "hp": 100,
+        "atk": 26,
+        "spd": 26,
+        "range": 30,
+        "atkSpd": 1.1,
+        "splash": false,
+        "rarity": "epic",
+        "role": "dps_physical",
+        "unlockCost": 115
+      },
+      {
+        "id": "rooke",
+        "name": "Rooke, le Traceur de Routes",
+        "race": "Plainsfolk",
+        "icon": "🧭",
+        "color": "#b09a5a",
+        "cost": 2,
+        "hp": 95,
+        "atk": 8,
+        "spd": 26,
+        "range": 40,
+        "atkSpd": 1.2,
+        "splash": false,
+        "rarity": "rare",
+        "role": "support",
+        "unlockCost": 90,
+        "atkBuffAura": 0.12
+      },
+      {
+        "id": "bulmog",
+        "name": "Bulmog, le Mur de Chair",
+        "race": "Troll",
+        "icon": "🪨",
+        "color": "#5a6a7a",
+        "cost": 4,
+        "hp": 185,
+        "atk": 13,
+        "spd": 14,
+        "range": 26,
+        "atkSpd": 0.8,
+        "splash": false,
+        "rarity": "epic",
+        "role": "tank",
+        "unlockCost": 120
+      },
+      {
+        "id": "sylve",
+        "name": "Sylve, Chant-de-Sève",
+        "race": "Elfe",
+        "icon": "🌿",
+        "color": "#7ac98a",
+        "cost": 2,
+        "hp": 60,
+        "atk": 7,
+        "spd": 30,
+        "range": 100,
+        "atkSpd": 1.3,
+        "splash": false,
+        "rarity": "rare",
+        "role": "healer",
+        "starter": false,
+        "heal": 12,
+        "unlockCost": 180
+      },
+      {
+        "id": "mc_krash",
+        "name": "MC Krash",
+        "race": "Troll",
+        "icon": "🥁",
+        "color": "#c98a4a",
+        "cost": 3,
+        "hp": 85,
+        "atk": 16,
+        "spd": 24,
+        "range": 95,
+        "atkSpd": 1.4,
+        "splash": false,
+        "rarity": "epic",
+        "role": "dps_physical",
+        "starter": false,
+        "unlockCost": 320
+      },
+      {
+        "id": "brann",
+        "name": "Brann le Rebouteux",
+        "race": "Nain",
+        "icon": "⚒️",
+        "color": "#c9a05a",
+        "cost": 3,
+        "hp": 100,
+        "atk": 8,
+        "spd": 20,
+        "range": 90,
+        "atkSpd": 1.2,
+        "splash": false,
+        "rarity": "rare",
+        "role": "healer",
+        "starter": false,
+        "heal": 16,
+        "unlockCost": 240
+      },
+      {
+        "id": "veranne",
+        "name": "Véranne Tisse-Voile",
+        "race": "Haut-Elfe",
+        "icon": "🕸️",
+        "color": "#b09ad8",
+        "cost": 3,
+        "hp": 80,
+        "atk": 10,
+        "spd": 24,
+        "range": 110,
+        "atkSpd": 1.1,
+        "splash": false,
+        "rarity": "epic",
+        "role": "support",
+        "starter": false,
+        "unlockCost": 340,
+        "shield": 25
+      }
+    ],
+    "heroes": [
+      {
+        "id": "sevan_leader",
+        "name": "Ranulf, Éclaireur des Cimes",
+        "race": "Humaine",
+        "icon": "🏔️",
+        "color": "#8ab0c9",
+        "passiveType": "racial",
+        "passiveLabel": "Synergie Humaine : +8% PV pour toutes les unités Humaines de ton armée.",
+        "unlockCost": 280
+      },
+      {
+        "id": "sanchez_leader",
+        "name": "Sanchez, Voix du Crépuscule",
+        "race": "Mort-vivant",
+        "icon": "🎧",
+        "color": "#8a6fd8",
+        "passiveType": "situational",
+        "unlockCost": 320
+      },
+      {
+        "id": "grimjaw_leader",
+        "name": "Grimjaw le Berserker",
+        "race": "Orc",
+        "icon": "🪓",
+        "color": "#b0532e",
+        "passiveType": "situational",
+        "unlockCost": 260
+      },
+      {
+        "id": "halgrim_leader",
+        "name": "Halgrim, le Dernier Marteau",
+        "race": "Nain",
+        "icon": "🔨",
+        "color": "#9a7a4a",
+        "passiveType": "racial",
+        "unlockCost": 300
+      },
+      {
+        "id": "grindlewick_leader",
+        "name": "Grindlewick, le Fou-Génie",
+        "race": "Gobelin",
+        "icon": "💥",
+        "color": "#d9a531",
+        "passiveType": "situational",
+        "unlockCost": 310
+      },
+      {
+        "id": "elowen_leader",
+        "name": "Elowen, Gardienne des Racines",
+        "race": "Elfe",
+        "icon": "🌱",
+        "color": "#6ea86a",
+        "passiveType": "racial",
+        "unlockCost": 300
+      },
+      {
+        "id": "kestrel_leader",
+        "name": "Kestrel, l'Éclaireuse du Bout du Monde",
+        "race": "Plainsfolk",
+        "icon": "🦅",
+        "color": "#c9a35a",
+        "passiveType": "situational",
+        "unlockCost": 320
+      },
+      {
+        "id": "isolde_leader",
+        "name": "Isolde Ver-Solane, Voix Dissidente des Flèches",
+        "race": "Haut-Elfe",
+        "icon": "🏹",
+        "color": "#5a4a7a",
+        "passiveType": "situational",
+        "unlockCost": 340
+      },
+      {
+        "id": "ruumba_leader",
+        "name": "Ruumba, le Premier Tambour",
+        "race": "Troll",
+        "icon": "🥁",
+        "color": "#7a3a5a",
+        "passiveType": "racial",
+        "unlockCost": 300
+      },
+      {
+        "id": "grum_mythic",
+        "name": "Druide bienveillant",
+        "race": "Elfe",
+        "icon": "🍲",
+        "color": "#5a9a6a",
+        "passiveType": "personal",
+        "unlockCost": null,
+        "rarity": "Mythique"
+      },
+      {
+        "id": "sevan_mythic",
+        "name": "Montagnard",
+        "race": "Humaine",
+        "icon": "🏔️",
+        "color": "#8ab0c9",
+        "passiveType": "personal",
+        "unlockCost": null,
+        "rarity": "Mythique"
+      },
+      {
+        "id": "flo_mythic",
+        "name": "Guerrier errant",
+        "race": "Humaine",
+        "icon": "🍺",
+        "color": "#d8944a",
+        "passiveType": "personal",
+        "unlockCost": null,
+        "rarity": "Mythique"
+      }
+    ]
+  },
+  "campaign": {
+    "missions": [
+      {
+        "id": "m1",
+        "objectives": [
+          {
+            "type": "destroy_totem",
+            "label": "Détruis le Totem ennemi"
+          }
+        ],
+        "feats": [
+          {
+            "id": "clean",
+            "label": "Sans perdre de Totem HP > 80%",
+            "check": "hpAbove",
+            "val": 0.8,
+            "reward": 25
+          },
+          {
+            "id": "fast",
+            "label": "En moins de 40 secondes",
+            "check": "timeUnder",
+            "val": 40,
+            "reward": 25
+          }
+        ],
+        "nightmareRequirement": null,
+        "enemyTotemHp": 260,
+        "baseShardReward": 30,
+        "spawns": [
+          {
+            "t": 2,
+            "type": "raider",
+            "lane": 1
+          },
+          {
+            "t": 9,
+            "type": "raider",
+            "lane": 0
+          },
+          {
+            "t": 16,
+            "type": "raider",
+            "lane": 2
+          },
+          {
+            "t": 24,
+            "type": "brute",
+            "lane": 1
+          },
+          {
+            "t": 32,
+            "type": "raider",
+            "lane": 0
+          },
+          {
+            "t": 32,
+            "type": "raider",
+            "lane": 2
+          }
+        ]
+      }
+    ],
+    "progression": {
+      "campaignRank": {
+        "xpThresholdsCumulative": [
+          0,
+          100,
+          220,
+          380,
+          580,
+          820,
+          1100,
+          1450,
+          1850,
+          2300,
+          2850,
+          3500,
+          4200
+        ],
+        "rankNames": [
+          "Novice",
+          "Éclaireur",
+          "Combattant",
+          "Vétéran",
+          "Champion",
+          "Brise-Serment",
+          "Héraut",
+          "Gardien",
+          "Seigneur de Guerre",
+          "Légende",
+          "Mythe",
+          "Ancien",
+          "Éternel"
+        ]
+      }
+    }
+  },
+  "economy": {
+    "bazaar": {
+      "items": {
+        "heal_potion": {
+          "cost": 60,
+          "levels": [
+            {
+              "healPct": 0.1,
+              "radius": 80
+            },
+            {
+              "healPct": 0.13,
+              "radius": 90
+            },
+            {
+              "healPct": 0.16,
+              "radius": 100
+            }
+          ],
+          "upgradeCost": [
+            0,
+            90,
+            160
+          ]
+        },
+        "rage_totem": {
+          "cost": 80,
+          "levels": [
+            {
+              "atkPct": 0.2,
+              "dur": 6
+            },
+            {
+              "atkPct": 0.25,
+              "dur": 7
+            },
+            {
+              "atkPct": 0.3,
+              "dur": 8
+            }
+          ],
+          "upgradeCost": [
+            0,
+            110,
+            190
+          ]
+        },
+        "frost_vial": {
+          "cost": 70,
+          "levels": [
+            {
+              "slowPct": 0.3,
+              "dur": 3.5
+            },
+            {
+              "slowPct": 0.38,
+              "dur": 4
+            },
+            {
+              "slowPct": 0.45,
+              "dur": 4.5
+            }
+          ],
+          "upgradeCost": [
+            0,
+            100,
+            170
+          ]
+        }
+      }
+    },
+    "extension": {
+      "hourglass": {
+        "cost": 90,
+        "levels": [
+          {
+            "effect": "hourglass"
+          }
+        ],
+        "upgradeCost": [
+          0
+        ]
+      },
+      "banner": {
+        "cost": 70,
+        "levels": [
+          {
+            "effect": "banner"
+          }
+        ],
+        "upgradeCost": [
+          0
+        ]
+      },
+      "bell": {
+        "cost": 80,
+        "levels": [
+          {
+            "effect": "bell"
+          }
+        ],
+        "upgradeCost": [
+          0
+        ]
+      },
+      "ember": {
+        "cost": 100,
+        "levels": [
+          {
+            "effect": "ember"
+          }
+        ],
+        "upgradeCost": [
+          0
+        ]
+      },
+      "ink": {
+        "cost": 85,
+        "levels": [
+          {
+            "markForBonus": 0.12,
+            "dur": 4,
+            "stackable": false
+          },
+          {
+            "markForBonus": 0.15,
+            "dur": 5,
+            "stackable": false
+          },
+          {
+            "markForBonus": 0.18,
+            "dur": 6,
+            "stackable": false
+          }
+        ],
+        "upgradeCost": [
+          0,
+          120,
+          200
+        ]
+      },
+      "metronome": {
+        "cost": 95,
+        "levels": [
+          {
+            "salvoSeconds": 2
+          },
+          {
+            "salvoSeconds": 1.7
+          },
+          {
+            "salvoSeconds": 1.4
+          }
+        ],
+        "upgradeCost": [
+          0,
+          130,
+          210
+        ]
+      }
+    },
+    "emblems": {
+      "list": {
+        "em_iron": {
+          "cost": 90,
+          "stat": "hpPct",
+          "val": 0.08
+        },
+        "em_flame": {
+          "cost": 110,
+          "stat": "atkPct",
+          "val": 0.08
+        },
+        "em_wind": {
+          "cost": 90,
+          "stat": "spdPct",
+          "val": 0.1
+        },
+        "em_focus": {
+          "cost": 120,
+          "stat": "critAdd",
+          "val": 0.06
+        },
+        "em_thorn": {
+          "cost": 100,
+          "stat": "thorns",
+          "val": 0.05
+        },
+        "em_swift": {
+          "cost": 130,
+          "stat": "atkSpdPct",
+          "val": 0.1
+        }
+      }
+    },
+    "seasonPass": {
+      "standard": {
+        "tiers": {}
+      },
+      "hardcore": {
+        "tiers": []
+      }
+    },
+    "cosmeticGoldPrices": {}
+  },
+  "rotations": {
+    "dailyQuestPool": {
+      "quests": [
+        {
+          "id": "win_any",
+          "target": 1,
+          "reward": 35
+        },
+        {
+          "id": "win_two",
+          "target": 2,
+          "reward": 55
+        },
+        {
+          "id": "deploy_ten",
+          "target": 10,
+          "reward": 30
+        },
+        {
+          "id": "kill_twenty",
+          "target": 20,
+          "reward": 40
+        },
+        {
+          "id": "feat_any",
+          "target": 1,
+          "reward": 45
+        },
+        {
+          "id": "win_diff",
+          "target": 1,
+          "reward": 50
+        },
+        {
+          "id": "crit_five",
+          "target": 5,
+          "reward": 30
+        },
+        {
+          "id": "win_hero",
+          "target": 1,
+          "reward": 45
+        }
+      ]
+    },
+    "rotationModifiers": {
+      "poolByTier": {},
+      "modifiers": {}
+    }
+  },
+  "calendar": {
+    "calendarEvents": [
+      {
+        "id": "halloween_foret_obscure",
+        "startMonthDay": "10-25",
+        "endMonthDay": "11-01"
+      }
+    ]
+  },
+  "synergy": [
+    {
+      "id": "korrin_burst",
+      "requires_all_groups": [
+        [
+          "korrin"
+        ],
+        [
+          "kevin",
+          "skarn",
+          "isolde_leader"
+        ]
+      ]
+    },
+    {
+      "id": "tumba_lysander",
+      "requires_all_groups": [
+        [
+          "tumba"
+        ],
+        [
+          "lysander"
+        ]
+      ]
+    },
+    {
+      "id": "ossuar_sanchez",
+      "requires_all_groups": [
+        [
+          "ossuar"
+        ],
+        [
+          "sanchez_leader"
+        ]
+      ]
+    },
+    {
+      "id": "rooke_crit",
+      "requires_all_groups": [
+        [
+          "rooke"
+        ],
+        [
+          "widesky",
+          "yuna"
+        ]
+      ]
+    },
+    {
+      "id": "sevan_gorlok",
+      "requires_all_groups": [
+        [
+          "sevan"
+        ],
+        [
+          "gorlok"
+        ]
+      ]
+    }
+  ],
+  "relics": [
+    {
+      "id": "ecaille",
+      "rank": null,
+      "cost": null,
+      "effect": {
+        "goldPerWin": 15
+      }
+    },
+    {
+      "id": "livre",
+      "rank": 13,
+      "cost": 1500,
+      "effect": {
+        "activeBook": true
+      }
+    },
+    {
+      "id": "echarpe",
+      "rank": 8,
+      "cost": 400,
+      "effect": {
+        "dotDurationMult": 1.25
+      }
+    },
+    {
+      "id": "cendres",
+      "rank": 11,
+      "cost": 650,
+      "effect": {
+        "splashRadiusMult": 1.15
+      }
+    },
+    {
+      "id": "couronne",
+      "rank": 13,
+      "cost": 900,
+      "effect": {
+        "below": 0.4,
+        "regenFractionPerSecond": 0.02
+      }
+    },
+    {
+      "id": "corde",
+      "rank": 13,
+      "cost": 750,
+      "effect": {
+        "below": 0.7,
+        "attackRateMult": 1.05
+      }
+    }
+  ],
+  "kits": {
+    "gorlok": {
+      "signature": "Rempart. Sa carrure et sa façon de se planter font que les coups convergent vers lui plutôt que vers ses alliés. Un point d'ancrage, pas un finisher.",
+      "possessable": true,
+      "trait": {
+        "id": "tauntRadius",
+        "desc": "Les ennemis dans le rayon priorisent cette unité comme cible plutôt que les autres sur la lane."
+      }
+    },
+    "bramm": {
+      "signature": "Pioche de fond de galerie. Son outil de mineur fait aussi bien l'affaire comme arme. Fiable, sans fioriture.",
+      "possessable": false,
+      "trait": {
+        "id": "armorShred",
+        "desc": "Réduit légèrement l'armure/résistance de la cible à chaque coup, stackable."
+      }
+    },
+    "kevin": {
+      "signature": "Coup vicieux. Vise les points faibles : un combat loyal, vu son gabarit, c'est un pari perdant d'avance. 22% de coup critique.",
+      "possessable": false
+    },
+    "fizzwick": {
+      "signature": "Fiole instable. Mixtures explosives, plus d'art que de science, dégâts de zone imprévisibles.",
+      "possessable": false,
+      "trait": {
+        "id": "randomMinorEffect",
+        "desc": "À chaque coup, un petit effet secondaire aléatoire parmi une liste courte (dégâts bonus mineurs / ralentissement bref / rien)."
+      }
+    },
+    "marrow": {
+      "signature": "Étreinte d'ombre. Puise dans l'entre-deux de la vie et de la mort pour frapper à distance.",
+      "possessable": true,
+      "trait": {
+        "id": "lifesteal",
+        "desc": "Soigne l'unité d'un % des dégâts infligés."
+      }
+    },
+    "maribel": {
+      "signature": "Bénédiction d'Aurelis. Canalise calme et lumière pour stabiliser les blessures des alliés proches.",
+      "possessable": true
+    },
+    "willow": {
+      "signature": "Ronces empoisonnées. Dégâts sur la durée, un poison patient plutôt qu'immédiat.",
+      "possessable": true
+    },
+    "cinderpocket": {
+      "signature": "Salve lourde. Son artillerie a besoin de temps pour monter en charge, mais la sanction justifie l'attente.",
+      "possessable": true,
+      "trait": {
+        "id": "chargeUpBonus",
+        "desc": "Dégâts bonus proportionnels au temps écoulé depuis la dernière attaque."
+      }
+    },
+    "ossuar": {
+      "signature": "Ossature increvable. L'os ne ressent pas la douleur comme la chair. Tank spectral increvable en mêlée.",
+      "possessable": true,
+      "trait": {
+        "id": "ccImmuneBelowHp",
+        "desc": "Immunisée aux étourdissements/ralentissements sous un seuil de PV donné."
+      }
+    },
+    "sevan": {
+      "signature": "Pied montagnard. Là où d'autres trébuchent, lui trouve toujours l'appui suivant.",
+      "possessable": true,
+      "trait": {
+        "id": "slowImmune",
+        "desc": "Immunisée aux ralentissements en permanence."
+      }
+    },
+    "widesky": {
+      "signature": "Volée de précision. Tire en rafale rapide, fait confiance au volume plutôt qu'au tir parfait unique. 14% critique.",
+      "possessable": true
+    },
+    "lysander": {
+      "signature": "Onde arcanique. Une explosion calculée qui ne semble chaotique qu'aux yeux de ceux qui n'ont pas fait le calcul.",
+      "possessable": true,
+      "trait": {
+        "id": "delayedBurst",
+        "desc": "Les attaques chargent une jauge ; à pleine charge, la prochaine attaque devient une explosion en zone."
+      }
+    },
+    "tumba": {
+      "signature": "Battement rituel. Le rythme s'installe dans les os des ennemis touchés, qu'ils le veuillent ou non. -35% vitesse.",
+      "possessable": true
+    },
+    "brenna": {
+      "signature": "Tissage de lumière. Plus lent que Maribel, mais nettement plus puissant. 20 PV soignés par tick.",
+      "possessable": true
+    },
+    "grumsh": {
+      "signature": "Encaisseur. Prend simplement plus de coups que n'importe qui sur le roster. Pas de subtilité, juste du volume.",
+      "possessable": true,
+      "trait": {
+        "id": "dmgReductionStack",
+        "desc": "Réduction de dégâts subis qui augmente à chaque coup encaissé, plafonnée."
+      }
+    },
+    "fenwick": {
+      "signature": "Sonnerie de guerre. Son cor ne fait pas que du bruit — il fait monter le sang. +15% dégâts aux alliés proches sur sa lane.",
+      "possessable": true
+    },
+    "korrin": {
+      "signature": "Frappe runique. Marteau chargé de runes crépitantes, touche à distance, chose rare pour un nain.",
+      "possessable": true,
+      "trait": {
+        "id": "markForBonus",
+        "desc": "Marque la cible touchée ; les alliés infligent un bonus de dégâts aux cibles marquées pendant une durée."
+      }
+    },
+    "yuna": {
+      "signature": "Œil du ciel. Prend le temps que les autres ne prennent pas. Ça se voit au résultat. 18% critique.",
+      "possessable": true
+    },
+    "thornbark": {
+      "signature": "Racines Profondes. Plante littéralement ses racines et devient plus difficile à déloger avec le temps passé immobile — pas un finisher, un mur qui s'enfonce.",
+      "possessable": true,
+      "trait": {
+        "id": "rootedDmgReduction",
+        "desc": "Réduction de dégâts qui augmente tant que l'unité reste immobile ; se réinitialise si elle bouge."
+      }
+    },
+    "grubnak": {
+      "signature": "Rembourrage. Absorbe les coups par volume plutôt que par technique — littéralement plus épais que ses cousins, au sens propre.",
+      "possessable": true
+    },
+    "skarn": {
+      "signature": "Éventreur. Frappe fort, frappe vite, compte sur ses tanks pour le reste.",
+      "possessable": true
+    },
+    "rooke": {
+      "signature": "Traçage. Buff d'attaque de zone sur sa lane, comme Fenwick (Troll), mais ancré dans la connaissance du terrain plutôt que le rythme.",
+      "possessable": true
+    },
+    "bulmog": {
+      "signature": "Mur de Chair. Le tank le plus lourd du roster à l'unité, sans mécanique spéciale — juste énormément de PV, et une présence qu'on ne peut pas ignorer.",
+      "possessable": true
+    },
+    "sylve": {
+      "signature": "Sève Vive. Elle soigne moins vite que les autres guérisseurs, mais elle ne reste jamais en arrière : là où les autres attendent qu'on revienne vers eux, elle avance avec la ligne.",
+      "possessable": true
+    },
+    "mc_krash": {
+      "signature": "Frappe sur le Temps. Chacun de ses coups tombe pile sur la mesure. Ce n'est pas une mécanique — c'est juste comme ça qu'il frappe, et ça s'entend.",
+      "possessable": true
+    },
+    "brann": {
+      "signature": "Remise en Place. Il soigne au contact, pas à distance. Ça le met dans la mêlée, et ça ne l'a jamais dérangé une seule fois.",
+      "possessable": true
+    },
+    "veranne": {
+      "signature": "Voile Tendu. Elle pose une protection qui absorbe avant que les dégâts n'arrivent — là où un soin répare après coup.",
+      "possessable": true
+    },
+    "sevan_leader": {
+      "price": 280,
+      "rarity": "legendary",
+      "possessable": true,
+      "passive": {
+        "race": "Humaine",
+        "stat": "hpPct",
+        "val": 0.08
+      }
+    },
+    "sanchez_leader": {
+      "price": 320,
+      "rarity": "legendary",
+      "possessable": true,
+      "passive": {
+        "trigger": "totem_below_50",
+        "atkSpdPct": 0.1,
+        "dur": 8,
+        "oncePerBattle": true
+      }
+    },
+    "grimjaw_leader": {
+      "price": 260,
+      "rarity": "legendary",
+      "possessable": true,
+      "passive": {
+        "trigger": "totem_scaling",
+        "maxAtkPct": 0.2
+      }
+    },
+    "halgrim_leader": {
+      "price": 300,
+      "rarity": "legendary",
+      "possessable": true,
+      "passive": {
+        "race": "Nain",
+        "stat": "hpPct",
+        "val": 0.1
+      }
+    },
+    "grindlewick_leader": {
+      "price": 310,
+      "rarity": "legendary",
+      "possessable": true,
+      "passive": {
+        "trigger": "kill_chain_reaction"
+      }
+    },
+    "elowen_leader": {
+      "price": 300,
+      "rarity": "legendary",
+      "possessable": true,
+      "passive": {
+        "race": "Elfe",
+        "stat": "healPct",
+        "val": 0.12
+      }
+    },
+    "kestrel_leader": {
+      "price": 320,
+      "rarity": "legendary",
+      "possessable": true,
+      "passive": {
+        "trigger": "lane_switch_possessed"
+      }
+    },
+    "isolde_leader": {
+      "price": 340,
+      "rarity": "legendary",
+      "possessable": true,
+      "passive": {
+        "trigger": "vs_magic_effect_enemy"
+      }
+    },
+    "ruumba_leader": {
+      "price": 300,
+      "rarity": "legendary",
+      "possessable": true,
+      "passive": {
+        "race": "Troll",
+        "stat": "atkPct",
+        "val": 0.08
+      }
+    },
+    "grum_mythic": {
+      "price": 2000,
+      "rarity": "mythic",
+      "possessable": true,
+      "passive": {
+        "type": "healRadiusBonusPct",
+        "value": 15,
+        "appliesTo": [
+          "Pluie de Mafé",
+          "Sève Nourricière"
+        ]
+      }
+    },
+    "sevan_mythic": {
+      "price": 2000,
+      "rarity": "mythic",
+      "possessable": true,
+      "passive": {
+        "slowImmune": true,
+        "speedBonusOnRoughTerrainPct": 25
+      }
+    },
+    "flo_mythic": {
+      "price": 2000,
+      "rarity": "mythic",
+      "possessable": true,
+      "passive": {
+        "paliersMax": 5,
+        "intervalleAccumulationEnCombatS": 4,
+        "bonusDegatsParPalierPct": 6,
+        "bonusEsquiveParPalierPct": 4,
+        "bonusMax": {
+          "degatsPct": 30,
+          "esquivePct": 20
+        },
+        "retombeeHorsCombatS": 6
+      }
+    }
+  }
+};
+
+
+const {roster:R,campaign:C,economy:E,rotations:T,kits}=data;
+const indexById=rows=>Object.fromEntries(rows.map(x=>[x.id,x]));
+const units=indexById(R.roster), heroes=indexById(R.heroes), missions=indexById(C.missions);
+const ranks=C.progression.campaignRank, tiers=R.difficulties.tiers, items={...E.bazaar.items,...E.extension}, seals=E.emblems.list;
+const has=(obj,id)=>Object.hasOwn(obj,id);
+function check(ok,msg='Action refusée'){if(!ok)throw Error(msg)}
+const valid=x=>Number.isFinite(x)&&x>=0;
+const amount=n=>{check(Number.isSafeInteger(n)&&n>=0,'Quantité invalide');return n};
+const level=x=>Math.floor(.9*amount(x)**.62)+1;
+const threshold=n=>Math.ceil((Math.max(0,amount(n)-1)/.9)**(1/.62));
+const ratio=n=>1+.6*(1-1/Math.max(1,n)**.059);
+const rank=p=>ranks.xpThresholdsCumulative.filter(n=>n<=p.xp).length;
+const owns=(p,id)=>has(p.training,id);
+function create(leader='sevan_leader'){
+ check(has(heroes,leader));
+ return {schema:1,revision:0,xp:0,gold:0,shards:0,training:Object.fromEntries([...R.deckOrder,leader].map(id=>[id,0])),
+ army:{leader,ids:[...R.deckOrder]},presets:Array(10).fill(null),market:{},forge:[],equipped:{},relics:[],cosmetics:[],titles:[],
+ wins:{},feats:[],claimed:[],nightmare:{wins:0,feats:0,noLoss:false},days:{},cycles:{},raidPoints:0,sequence:0,run:null,latest:null};
+}
+function validateArmy(p,a){
+ check(a&&has(heroes,a.leader)&&owns(p,a.leader),'Chef requis');
+ check(Array.isArray(a.ids)&&a.ids.length===8&&new Set(a.ids).size===8&&a.ids.every(id=>has(units,id)&&owns(p,id)),'Huit unités distinctes requises')
+}
+function validate(p){
+ check(p.schema===1);[p.revision,p.gold,p.shards*2,p.xp,p.sequence].forEach(amount);
+ for(const [id,xp] of Object.entries(p.training)){check(has(units,id)||has(heroes,id));amount(xp)}
+ validateArmy(p,p.army);check(p.presets.length===10);p.presets.filter(Boolean).forEach(a=>validateArmy(p,a));
+ for(const [id,n] of Object.entries(p.market))check(has(items,id)&&amount(n)>0&&n<=items[id].levels.length);
+ for(const [id,e] of Object.entries(p.equipped))check(has(units,id)&&owns(p,id)&&has(seals,e)&&p.forge.includes(e));
+ return p
+}
+function relicEffects(p,health=1){
+ check(valid(health)&&health<=1);
+ const values={};
+ for(const r of data.relics)if(p.relics.includes(r.id)){
+   const {below,...params}=r.effect;if(below===undefined||health<below)Object.assign(values,params)
+ }
+ return values
+}
+function profile(p,id,modifier={}){
+ check(has(units,id));const u=units[id],n=level(p.training[id]??0),x=ratio(n);
+ const s={...u,level:n,hp:u.hp*x,atk:u.atk*x,heal:(u.heal||0)*x,critChance:u.critChance||0};
+ const e=seals[p.equipped[id]];
+ if(e)switch(e.stat){
+ case 'hpPct':s.hp*=1+e.val;break;case 'atkPct':s.atk*=1+e.val;break;
+ case 'spdPct':s.spd*=1+e.val;break;case 'critAdd':s.critChance+=e.val;break;
+ case 'thorns':s.thorns=e.val;break;case 'atkSpdPct':s.atkSpd/=1-e.val;break;
+ }
+ const h=heroes[p.army.leader],a=kits[h.id].passive;
+ if(h.passiveType==='racial'&&u.race===a.race){const key={hpPct:'hp',atkPct:'atk',healPct:'heal'}[a.stat];check(key);s[key]*=1+a.val}
+ s.atk*=modifier.atkMult??1;s.hp*=modifier.hpMultAlly??1;
+ const relics=relicEffects(p);
+ if(s.dot)s.dotDurationMult=relics.dotDurationMult||1;
+ if(s.splash)s.splashRadiusMult=relics.splashRadiusMult||1;
+ return s
+}
+function skill(id,key){
+ check(has(kits,id));const k=kits[id];
+ const text=key==='passive'?heroes[id]?.passiveLabel:key==='signature'?k.signature:k.active?.[key];
+ check(typeof text==='string','Compétence absente');
+ return {source:id,key,text,code:id+'.'+key,parameters:key==='passive'?k.passive:null}
+}
+function heroContext(id,{hp=1,inCombatSeconds=0,awaySeconds=0,extra=0,rough=false}={}){
+ check(has(heroes,id));const a=kits[id].passive;
+ if(id==='flo_mythic'){
+ const n=awaySeconds>=a.retombeeHorsCombatS?0:Math.min(a.paliersMax,Math.floor(inCombatSeconds/a.intervalleAccumulationEnCombatS)+extra);
+ return {stacks:n,attack:1+n*a.bonusDegatsParPalierPct/100,dodge:n*a.bonusEsquiveParPalierPct/100}}
+ if(id==='sevan_mythic')return {slowImmune:a.slowImmune,speed:rough?1+a.speedBonusOnRoughTerrainPct/100:1};
+ if(id==='grum_mythic')return {healRadius:1+a.value/100,appliesTo:a.appliesTo};
+ if(id==='grimjaw_leader')return {attack:1+a.maxAtkPct*Math.max(0,Math.min(1,(1-hp)/.8))};
+ return a
+}
+function calendar(iso){
+ check(/^\d{4}-\d\d-\d\d$/.test(iso)&&new Date(iso).toISOString().slice(0,10)===iso,'Date civile invalide');
+ const year=iso.slice(0,4),day=(Date.parse(iso)-Date.parse(year+'-01-01'))/86400000,md=iso.slice(5);
+ const event=data.calendar.calendarEvents.find(e=>e.startMonthDay<=e.endMonthDay?md>=e.startMonthDay&&md<=e.endMonthDay:md>=e.startMonthDay||md<=e.endMonthDay);
+ return {daily:iso,dungeon:year+'-d'+Math.floor(day/14),raid:year+'-r'+Math.floor(day/30),season:year+'-T'+Math.ceil(Number(iso.slice(5,7))/3),event:event?.id||null}
+}
+function pick(seed,list){
+ let h=2166136261;for(const c of seed)h=Math.imul(h^c.charCodeAt(0),16777619);
+ return list[(h>>>0)%list.length]
+}
+function daily(iso){
+ const pool=[...T.dailyQuestPool.quests];return [1,2,3].map(i=>pool.splice(pool.indexOf(pick(iso+i,pool)),1)[0])
+}
+function rotation(iso,mode){
+ const pool=T.rotationModifiers.poolByTier;check(has(pool,mode));
+ const key=calendar(iso)[mode],modifier=pick(key+'-mod',pool[mode]);
+ return {mode,key,mission:pick(key+mode,C.missions).id,modifier,effect:T.rotationModifiers.modifiers[modifier]}
+}
+function prepare(p,{mission,mode='campaign',difficulty='normal',iso}){
+ calendar(iso);validateArmy(p,p.army);
+ const r=mode==='campaign'?null:rotation(iso,mode);
+ if(r)mission=r.mission;
+ check(has(missions,mission)&&has(tiers,difficulty));const m=missions[mission],d=tiers[difficulty],mod=r?.effect||{};
+ check(!d.requiresRank||rank(p)>=d.requiresRank,'Rang 6 requis');
+ const req=m.nightmareRequirement;
+ if(req&&difficulty==='cauchemar')check(p.army.ids.includes(req.key),req.label);
+ const active=Object.fromEntries(p.army.ids.map(id=>[id,profile(p,id,mod)]));
+ const leader=p.army.leader;
+ return {id:p.sequence+1,iso,mode,mission,difficulty,rotation:r,active,leader,kit:structuredClone(kits[leader]),relics:[...p.relics],hand:p.army.ids.slice(0,4),queue:p.army.ids.slice(4),
+ synergy:data.synergy.filter(s=>s.requires_all_groups.every(g=>g.some(id=>id===leader||has(active,id)))).map(s=>s.id),
+ inventory:mod.banConsumables?{}:Object.fromEntries(Object.entries(p.market).map(([k,n])=>[k,items[k].levels[n-1]])),
+ manaMaxBonus:d.manaMaxBonus,requiresEliteRule:!!mod.eliteOnly,enemyTotemHp:m.enemyTotemHp,objectives:m.objectives,
+ waves:m.spawns.map(({t,type,lane},i)=>{const e=R.enemyTypes[type];return {i,type,lane,at:t/(d.spawnRateMult*(mod.spawnRateMult??1)),baseTime:t,enemy:{...e,hp:e.hp*d.hpMult*(mod.hpMult??1),atk:e.atk*d.atkMult}}})}
+}
+function objective(run,b){
+ const [o,bonus]=run.objectives;
+ check(valid(b.seconds)&&valid(b.health)&&b.health<=1&&Number.isInteger(b.lost)&&b.lost>=0,'Bilan incomplet');
+ if(o.type==='destroy_totem')check(valid(b.target)&&b.target<=run.enemyTotemHp,'PV de la cible requis');
+ if(o.type==='checkpoints')check(amount(b.posts)<=Math.min(o.count,Math.floor(b.seconds/o.interval)),'Carrefour prématuré');
+ const won=b.health>0&&(o.type==='survive'?b.seconds>=o.duration:o.type==='checkpoints'?b.posts===o.count:b.target===0);
+ const feats=won?missions[run.mission].feats.filter(f=>({hpAbove:b.health>f.val,timeUnder:b.seconds<f.val,noUnitLost:b.lost===0,withHero:!!run.leader})[f.check]):[];
+ return {won,feats,bonus:bonus?b.seconds<bonus.duration&&won:null}
+}
+function passes(p){
+ const s=E.seasonPass,n=p.nightmare;
+ return [...Object.entries(s.standard.tiers).map(([k,t])=>({...t,id:'s'+k,condition:'Rang '+k,open:rank(p)>=Number(k)})),
+ ...s.hardcore.tiers.map((t,i)=>({...t,amount:t.amount??parseInt(t.reward),open:[n.wins>=1,n.wins>=3,n.feats>0,n.wins>=6,n.noLoss][i]}))]
+}
+function spend(p,key,cost){
+ check(amount(cost)>0&&p[key]>=cost,'Solde insuffisant');p[key]-=cost
+}
+function price(id){
+ check(has(units,id)||has(heroes,id));return units[id]?.unlockCost??kits[id].price
+}
+function settle(p,a){
+ const r=p.run;check(r&&r.id===a.id,'Combat absent ou déjà réglé');
+ const b=a.report,{won,feats,bonus}=objective(r,b),m=missions[r.mission],d=tiers[r.difficulty],rot=r.rotation;
+ const start={xp:p.xp,gold:p.gold,shards:p.shards};
+ const first=won&&(rot?!p.cycles[rot.mode+rot.key]:!p.wins[m.id]);
+ const fresh=[],pending=[];
+ if(won){
+   if(!rot){
+     if(first)p.shards+=m.baseShardReward*d.shardMult;
+     for(const f of feats){const key=m.id+'.'+f.id;if(!p.feats.includes(key)){p.feats.push(key);p.shards+=f.reward*d.shardMult;fresh.push(f.label)}}
+     p.wins[m.id]=(p.wins[m.id]||0)+1;
+     if(b.accountXP!==undefined)p.xp+=amount(b.accountXP);else pending.push('XP de campagne');
+   }else{
+     const key=rot.mode+rot.key;p.cycles[key]=(p.cycles[key]||0)+1;
+     const mult=rot.effect.rewardMult||1;
+     if(rot.mode==="raid")p.raidPoints+=3;
+     if(b.rotationGold!==undefined)p.gold+=amount(b.rotationGold)*mult;else pending.push('Or de rotation');
+     if(first&&rot.mode!=='daily'){
+       if(b.clearShards!==undefined)p.shards+=amount(b.clearShards)*mult;else pending.push('Éclats de cycle')
+     }
+   }
+   if(p.relics.includes('ecaille'))p.gold+=15;
+   if(r.difficulty==='cauchemar'){p.nightmare.wins++;p.nightmare.feats+=feats.length;p.nightmare.noLoss ||= b.lost===0}
+ }
+ if(!b.training)pending.push('XP individuelle');
+ for(const [id,x] of Object.entries(b.training||{})){check(id===r.leader||has(r.active,id));p.training[id]+=amount(x)}
+ const day=p.days[r.iso]??={progress:{},paid:[]};
+ const values={win_any:+won,win_two:+won,deploy_ten:amount(b.deployed??0),kill_twenty:amount(b.kills??0),feat_any:feats.length,win_diff:+(won&&['difficile','cauchemar'].includes(r.difficulty)),crit_five:amount(b.crits??0),win_hero:+won};
+ for(const q of daily(r.iso)){
+   const n=day.progress[q.id]=Math.min(q.target,(day.progress[q.id]||0)+values[q.id]);
+   if(n===q.target&&!day.paid.includes(q.id)){p.gold+=q.reward;day.paid.push(q.id)}
+ }
+ p.latest={mission:m.id,mode:r.mode,won,first,seconds:b.seconds,bonus,fresh,pending,gold:p.gold-start.gold,shards:p.shards-start.shards,xp:p.xp-start.xp};
+ p.run=null
+}
+function transact(previous,a){
+ const p=structuredClone(previous),id=a.id;
+ check(!p.run||a.type==='finish','Terminer la bataille en cours');
+ switch(a.type){
+ case 'trainingReceipt':check(owns(p,id)&&amount(a.amount)>0);p.training[id]+=a.amount;break;
+ case 'start':p.run=prepare(p,a);p.sequence=p.run.id;break;
+ case 'finish':settle(p,a);break;
+ case 'recruit':check(!owns(p,id));spend(p,'shards',price(id));p.training[id]=0;break;
+ case 'lead':p.army.leader=id;break;
+ case 'place':{
+   check(amount(a.slot)<8&&owns(p,id)&&has(units,id));const list=p.army.ids,i=list.indexOf(id);
+   if(i>=0)list[i]=list[a.slot];list[a.slot]=id;break}
+ case 'save':case 'load':
+   check(amount(a.slot)<10);
+   if(a.type==='save')p.presets[a.slot]=structuredClone(p.army);
+   else{check(p.presets[a.slot],'Emplacement vide');p.army=structuredClone(p.presets[a.slot])}break;
+ case 'market':{
+   check(has(items,id));const it=items[id],n=p.market[id]||0;check(n<it.levels.length,'Niveau maximal');
+   spend(p,'gold',n?it.upgradeCost[n]:it.cost);p.market[id]=n+1;break}
+ case 'forge':check(has(seals,id)&&!p.forge.includes(id));spend(p,'gold',seals[id].cost);p.forge.push(id);break;
+ case 'equip':if(a.seal===null)delete p.equipped[id];else p.equipped[id]=a.seal;break;
+ case 'cosmetic':check(has(E.cosmeticGoldPrices,a.kind)&&!p.cosmetics.includes(id)&&typeof id==='string'&&id.startsWith(a.kind+'.'));spend(p,'gold',E.cosmeticGoldPrices[a.kind]);p.cosmetics.push(id);break;
+ case 'claim':{
+   const tier=passes(p).find(t=>t.id===id);check(tier?.open&&!p.claimed.includes(id),'Palier indisponible');
+   p.claimed.push(id);p[tier.currency]+=amount(tier.amount);if(tier.grantsTitle)p.titles.push(tier.grantsTitle);break}
+ case 'relic':{
+   const relic=data.relics.find(x=>x.id===id);
+   check(relic?.cost&&rank(p)>=relic.rank&&!p.relics.includes(id),'Relique indisponible');
+   spend(p,'shards',relic.cost);p.relics.push(id);break}
+ case 'relicGrant':check(['livre','ecaille'].includes(id)&&!p.relics.includes(id));p.relics.push(id);break;
+ default:throw Error('Commande inconnue')
+ }
+ p.revision++;return validate(p)
+}
+
+
+
+const paths=[
+ [[200,459],[122,432],[68,400],[50,354],[69,312],[80,265],[62,209],[46,159],[80,105],[139,80],[200,54]],
+ [[200,459],[204,415],[196,368],[172,329],[184,288],[200,254],[214,207],[214,167],[196,126],[202,94],[200,54]],
+ [[200,459],[266,434],[313,402],[340,344],[318,282],[330,226],[354,184],[332,134],[280,92],[200,54]]
+];
+const lengths=paths.map(p=>p.map((pt,i)=>i?Math.hypot(pt[0]-p[i-1][0],pt[1]-p[i-1][1]):0));
+const distances=lengths.map(l=>l.reduce((a,b)=>a+b,0));
+function point(k,d){
+ const l=lengths[k],p=paths[k];d=Math.max(0,d);
+ for(let i=1;i<l.length;i++){if(d<=l[i])return p[i].map((a,j)=>p[i-1][j]+(a-p[i-1][j])*d/l[i]);d-=l[i]}
+ return p.at(-1)
+}
+const gates=[[[0,143],[1,106]],[[1,279],[2,348]]];
+const relays=[236,0,208];
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+function begin(run){
+ return {time:0,active:false,hp:[260,run.enemyTotemHp],mana:5,deck:[...run.hand,...run.queue],troops:[],seq:1,wave:0,loss:0,kills:0,crit:0,played:{},captured:[0,0,0],heroUsed:false,control:false,lock:0,seed:123456,flash:[0,0],lostTime:0}
+}
+const heroOf=s=>s.troops.find(t=>t.hero&&t.hp>0);
+const maxMana=10;
+const codeRanulf={id:'sevan_leader',hp:140,atk:21,atkSpd:1.1,range:31,spd:29};
+function spawn(s,def,k,red=false,hero=false){
+ const u={id:def.id,k,uid:s.seq++,hero,red,hp:def.hp,max:def.hp,guardHP:def.shield||0,atk:def.atk,spd:def.spd,reach:def.range,rate:def.atkSpd,pos:red?distances[k]-18:hero?14:s.captured[k]?relays[k]:22,cd:0,wind:0,stun:0,swing:0,flash:0,target:0,walk:0,venom:0,slow:0};
+ if(hero)Object.assign(u,{stamina:100,inv:0,parry:0,feet:0,q:0,e:0,r:0,taunt:0,tether:0});
+ s.troops.push(u);return u
+}
+function deploy(s,run,index,k){
+ if(s.end||![0,1,2].includes(k))return false;
+ if(index===4){
+ if(s.heroUsed)return false;
+ s.heroUsed=true;spawn(s,codeRanulf,k,false,true)
+ }else{
+ if(![0,1,2,3].includes(index))return false;
+ const id=s.deck[index],def=run.active[id];if(s.mana<def.cost)return false;
+ s.mana-=def.cost;s.played[id]=(s.played[id]||0)+1;s.deck.push(...s.deck.splice(index,1));spawn(s,def,k)
+ }
+ s.active=true;return true
+}
+function nearby(s,u,reach,ally=false){
+ return s.troops.filter(v=>v.hp>0&&u!==v&&v.k===u.k&&(u.red===v.red)===ally&&Math.abs(v.pos-u.pos)<=reach).sort((a,b)=>Math.abs(a.pos-u.pos)-Math.abs(b.pos-u.pos))
+}
+function random(s){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.seed/4294967296}
+function impact(s,u,v,damage,fx){
+ if(!v||v.hp<=0)return;
+ if(v.hero&&s.control){
+ if(v.inv>0){fx('MISS',v);return}
+ if(v.parry>0&&v.stamina>=8){v.parry=0;v.feet=.16;v.stamina-=8;u.stun=1.5;u.cd=1.85;v.riposte=1.5;fx('PARADE',v);return}
+ if(v.block&&v.stamina>=12){v.stamina-=12;damage*=.25;fx('GARDE',v)}
+ }
+ const shield=Math.min(v.guardHP,damage);v.guardHP-=shield;v.hp-=damage-shield;v.flash=.15;
+ if(v.hp<v.max*.1&&v.tether>0){const h=heroOf(s);if(h){v.hp=Math.max(1,v.hp)+v.max*.3;v.pos=h.pos;v.tether=0;fx('SAUVÉ',v)}}
+ fx('hit',v,damage,u)
+}
+function toggle(s){
+ const u=heroOf(s);if(!u||s.end)return false;
+ if(s.control){s.control=false;u.block=false;s.lock=5;return true}
+ if(s.lock>0)return false;s.control=true;
+ if(!s.first){s.first=true;s.breathe=.85}
+ return true
+}
+function technique(s,key,fx=()=>{}){
+ const u=heroOf(s);if(!s.control||!u||u.stun>0||s.end)return false;
+ if(key==='block'){if(!u.block){u.block=true;u.parry=.24}return true}
+ if(key==='release'){u.block=false;return true}
+ if(key==='dodge'&&u.stamina>=24&&!u.inv){u.inv=.38;u.stamina-=24;u.pos=Math.max(6,u.pos-24);fx('ESQUIVE',u);return true}
+ if(key==='attack'&&u.cd<=0&&u.stamina>=8){
+ const v=nearby(s,u,u.reach+8)[0];if(!v&&distances[u.k]-u.pos>u.reach+8)return false;
+ u.stamina-=8;u.swing=.21;u.cd=.53;const dmg=u.atk*(u.riposte>0?2.5:1);u.riposte=0;
+ if(v)impact(s,u,v,dmg,fx);else tower(s,u,dmg,fx);return true}
+ if(key==='q'&&!u.q){
+ const v=nearby(s,u,126)[0];if(!v)return false;
+ fx('rope',u,0,v);v.pos=clamp(u.pos+20,0,distances[u.k]);v.stun=.75;v.wind=0;u.q=6;return true}
+ if(key==='e'&&!u.e){
+ const v=nearby(s,u,92)[0];if(!v)return false;u.taunt=4;u.e=9;fx('DÉFI',u);return true}
+ if(key==='r'&&!u.r){
+ const v=nearby(s,u,100,true)[0];if(!v)return false;v.tether=8;u.r=22;fx('LIEN',v);return true}
+ if(key==='gate'){
+ for(const pair of gates)for(const [i,[k,d]] of pair.entries())if(k===u.k&&Math.abs(d-u.pos)<39){[u.k,u.pos]=pair[1-i];fx('PASSAGE',u);return true}
+ }
+ return false
+}
+function tower(s,u,dmg,fx){
+ const side=u.red?0:1;const hit=dmg*(u.red?1:.68);
+ s.hp[side]=Math.max(0,s.hp[side]-hit);s.flash[side]=.2;fx('base',{k:u.k,pos:side?distances[u.k]:0,red:!!side},hit,u)
+}
+function strike(s,run,u,v,fx){
+ const def=run.active[u.id]||{};let dmg=u.atk;
+ if(def.critChance&&random(s)<def.critChance){dmg*=2;s.crit++;fx('CRIT',u)}
+ if(!u.red)dmg*=1+Math.max(0,...nearby(s,u,65,true).map(a=>run.active[a.id]?.atkBuffAura||0));
+ if(v){
+ impact(s,u,v,dmg,fx);if(def.dot)v.venom=3;if(def.slow)v.slow=2;
+ if(def.splash)for(const a of nearby(s,v,38,true))impact(s,u,a,dmg*.65,fx)
+ }else tower(s,u,dmg,fx);
+ u.swing=.22
+}
+function move(u,dx){const old=u.pos;u.pos=clamp(old+dx,10,distances[u.k]-10);u.walk+=Math.abs(old-u.pos)}
+function tick(s,run,dt,input={},fx=()=>{}){
+ if(s.end||!s.active)return;
+ s.time+=dt;s.mana=Math.min(maxMana,s.mana+dt*.61);s.lock=Math.max(0,s.lock-dt);
+ s.breathe=Math.max(0,(s.breathe||0)-dt);
+ for(const i of [0,1])s.flash[i]=Math.max(0,s.flash[i]-dt);
+ while(run.waves[s.wave]?.at<=s.time+1e-8){const w=run.waves[s.wave++];const e=spawn(s,{...w.enemy,id:w.type},w.lane,true);fx('spawn',e)}
+ for(const u of s.troops){
+ if(u.hp<=0)continue;
+ for(const k of ['cd','stun','flash','swing','slow','feet','inv','parry','riposte','q','e','r','taunt','tether'])if(u[k]>0)u[k]=Math.max(0,u[k]-dt);
+ if(u.venom>0){u.venom-=dt;u.hp-=5*dt;if(u.hp<=0)continue}
+ if(u.hero&&!u.block)u.stamina=Math.min(100,u.stamina+dt*17);
+ if(u.stun>0)continue;
+ const controlled=s.control&&u.hero,dir=u.red?-1:1;
+ if(u.wind>0){
+ u.wind=Math.max(0,u.wind-dt);
+ if(!u.wind){
+ const victim=s.troops.find(a=>a.uid===u.target&&a.hp>0);
+ if(!u.target||victim&&u.k===victim.k&&Math.abs(victim.pos-u.pos)<=u.reach+8)strike(s,run,u,victim,fx);
+ u.cd=Math.max(.1,(s.control?1.35:1)/u.rate);if(s.control)s.breathe=.55
+ }continue
+ }
+ const def=run.active[u.id],targets=nearby(s,u,u.reach);
+ const target=targets.find(v=>v.taunt>0)||targets.find(v=>run.active[v.id]?.taunt)||targets[0];
+ const towerInRange=(u.red?u.pos:distances[u.k]-u.pos)<=u.reach;
+ if(controlled){
+ if(input.mobile){if(!target&&!towerInRange&&!u.feet&&!u.block)move(u,dt*u.spd);else if(!u.block)technique(s,'attack',fx)}
+ else if(!u.feet&&!u.block)move(u,dt*65*(input.axis||0));
+ continue
+ }
+ if(def?.heal){
+ const ally=nearby(s,u,u.reach,true).find(a=>a.hp<a.max-1);
+ if(ally){if(!u.cd){ally.hp=Math.min(ally.max,ally.hp+def.heal);u.cd=1/u.rate;fx('heal',ally,def.heal,u)}continue}
+ }
+ if(target||towerInRange){
+ if(!u.cd){
+ if(u.red){if(!s.breathe){u.target=target?.uid||0;u.wind=u.id==='brute'?.88:.57;u.total=u.wind;fx('wind',u)}}
+ else{strike(s,run,u,target,fx);u.cd=1/u.rate}
+ }continue
+ }
+ let speed=u.spd*(u.slow?.65:1);
+ const front=s.troops.filter(a=>a.k===u.k&&a.red===u.red&&a.hp>0&&a!==u&&(a.pos-u.pos)*dir>=0&&((a.pos-u.pos)*dir>0||a.uid<u.uid));
+ if(front.some(a=>Math.abs(a.pos-u.pos)<19))speed=0;
+ move(u,dir*dt*speed)
+ }
+ for(const k of [0,2]){
+ const allies=s.troops.filter(u=>u.k===k&&u.hp>0&&Math.abs(u.pos-relays[k])<18);
+ if(allies.length&&!allies.some(a=>a.red!==allies[0].red)){
+ const n=allies[0].red?0:1;if(n!==s.captured[k]){s.captured[k]=n;fx(n?'RELAIS +':'RELAIS −',allies[0])}}
+ }
+ s.troops=s.troops.filter(u=>{if(u.hp>0)return true;if(u.red)s.kills++;else s.loss++;if(u.hero)s.control=false;fx('death',u);return false});
+ if(!s.hp[0]||!s.hp[1])s.end=s.hp[0]>0?'won':'lost'
+}
+
+
+
+const make=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+let x,seed;
+function init(c,z){x=c.getContext('2d');x.imageSmoothingEnabled=false;seed=z}
+const r=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296*n};
+const choose=a=>a[Math.floor(r(a.length))];
+const box=(c,a,b,w,h)=>{x.fillStyle=c;x.fillRect(Math.round(a),Math.round(b),Math.ceil(w),Math.ceil(h))};
+function poly(c,...p){x.fillStyle=c;x.beginPath();for(let i=0;i<p.length;i+=2)x.lineTo(Math.round(p[i]),Math.round(p[i+1]));x.closePath();x.fill()}
+function disc(c,a,b,w,h=w){x.fillStyle=c;x.beginPath();x.ellipse(a,b,w,h,0,0,7);x.fill()}
+function wash(y,h,colors){let g=x.createLinearGradient(0,y,0,y+h);colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c));return g}
+function shine(a,b,size,c){const g=x.createRadialGradient(a,b,0,a,b,size);g.addColorStop(0,c);g.addColorStop(1,'transparent');x.save();x.globalCompositeOperation='lighter';box(g,a-size,b-size,size*2,size*2);x.restore()}
+const greens=[['#142d38','#185046','#34724b','#69a94e','#c4da68'],['#112939','#134451','#206764','#469167','#89c965'],['#142934','#344843','#718044','#b4a533','#f4cf5d'],['#332038','#702f42','#b54434','#e97b2d','#ffbf4b']];
+function pine(a,b,s,f=0){
+ const t=greens[f];x.save();x.translate(Math.round(a),Math.round(b));x.scale(s,s);
+ disc('#05182466',4,0,12,4);box('#412935',-2,-17,5,18);box('#996235',-2,-11,1,10);
+ for(let i=0;i<4;i++){
+ const y=-5-i*7,w=15-i*3;
+ poly(t[0],-w,y,-w*.55,y-6,-w*.7,y-6,0,y-21,w,y-1,w*.6,y-2,w*.9,y+2,0,y-1,-w*.7,y+2,-w*.4,y-1);
+ poly(t[1],-w,y-3,0,y-20,w*.7,y-4,1,y-7,-2,y-3,-5,y-5);
+ poly(t[2],-w,y-3,0,y-20,1,y-11,6,y-6,0,y-9,-4,y-5,-4,y-8);
+ poly(t[3],-w,y-3,0,y-20,-4,y-10,-4,y-8,-6,y-8);
+ box(t[4],-4,y-12,2,2)
+ }
+ x.restore()
+}
+function bush(a,b,s,f){
+ const t=greens[f];disc(t[0],a,b,s,.62*s);
+ for(let i=0;i<s*2;i++){
+ const u=r(2)-1,v=r(.7)-.56,h=(1-u*u)*s*.45;
+ const cx=a+u*s,cy=b+v*s-h;disc(t[1],cx,cy,s*.32,s*.22);disc(t[2],cx-1,cy-2,s*.27,s*.17);
+ box(t[3],cx-3,cy-4,4,2);if(r(2)>1)box(t[4],cx-3,cy-5,2,1)
+ }
+}
+function stone(a,b,s){
+ poly('#223340',a-s,b,a-s*.68,b-s*.8,a+s*.4,b-s,a+s,b-s*.48,a+s*.9,b,a,b+s*.14);
+ poly('#516071',a-s,b-1,a-s*.65,b-s*.8,a+s*.35,b-s,a+s*.2,b-s*.5,a,b);
+ poly('#9c9a88',a-s*.9,b-s*.45,a-s*.65,b-s*.8,a+s*.35,b-s,a+s*.72,b-s*.64,a-s*.32,b-s*.42)
+}
+function pennant(a,b,f){
+ box('#462637',a,b,2,39);box('#ffc267',a,b,1,34);disc('#ffe296',a,b,2);
+ poly(f?'#b42c39':'#147898',a+2,b+3,a+15,b+5,a+15,b+25,a+9,b+20,a+2,b+23);
+ poly('#ffcd66',a+8,b+7,a+12,b+12,a+8,b+17,a+5,b+12)
+}
+function castle(a,b,s,f=0){
+ x.save();x.translate(a,b);x.scale(s,s);
+ for(const [u,v,w] of [[-22,-27,13],[22,-32,12],[0,-55,18],[-11,-40,9],[12,-36,10]]){
+ box('#583854',u-w/2,v,w,-v);box('#ae665a',u-w/2,v,w*.42,-v);
+ box('#f6b76c',u-w/2,v,2,-v);box('#382948',u-w*.6,v,w*1.2,3);
+ poly('#3d2745',u-w*.75,v,u,v-w*1.8,u+w*.75,v);
+ poly('#aa3940',u-w*.75,v,u,v-w*1.8,u-1,v-3);
+ box('#ffdd85',u-2,v+6,2,5);box('#ffad59',u+2,v+6,1,4);
+ if(w>14)pennant(u,v-w*1.8-15,f)
+ }
+ box('#352439',-31,-12,62,14);for(let i=-31;i<=30;i+=7)box('#ca7752',i,-16,4,6);
+ disc('#ffbe54',0,-4,5,8);x.restore()
+}
+function vista(w,h){
+ const c=make(w,h);init(c,1234);
+ box(wash(0,h,['#332756','#884666','#ff8650','#ffd482','#f69952','#472d59','#151e3c']),0,0,w,h);
+ const sun=w*.665,sy=h*.32;
+ for(let i=0;i<75;i++){const a=r(w),b=r(sy*1.2);box('#ffe68e47',a,b,2+r(44),1)}
+ disc('#fff6b8',sun,sy,h*.093);shine(sun,sy,h*.25,'#ff8b4499');
+ for(let i=0;i<26;i++){
+ const a=r(w),b=r(h*.36),l=r(70)+20;
+ for(let j=0;j<14;j++){const d=r(l);box('#f5a47466',a+d,b-r(Math.sin(Math.PI*d/l)*13),r(l*.4),3)}box('#ffdd8755',a,b,l,1)
+ }
+ for(let i=0;i<4;i++){
+ const col=['#bf6366','#965369','#664062','#423159'][i],light=['#ffbe76','#fd9966','#c67065','#874b63'][i];
+ for(let a=-80;a<w+50;a+=25+r(42)){
+ const base=h*(.54+i*.067),v=base-(r(82)+45)*(Math.min(1,Math.abs(sun-a)/w*4)+.32),u=40+r(90);
+ poly(col,a-u,base,a-u*.3,v+22,a-u*.25,v+24,a,v,a+u*.23,v+19,a+u*.32,v+14,a+u,base+1);
+ const side=a>sun?-1:1;
+ poly(light,a,v,a+side*.32*u,v+15,a+side*.77*u,base-8,a+side*.19*u,v+32,a+side*.1*u,v+36);
+ poly('#ffda9d80',a,v,a-u*.23,v+21,a-u*.08,v+15,a,v+19,a+u*.12,v+10)
+ }
+ box(col,0,h*(.54+i*.067),w,h)
+ }
+ const horizon=h*.65;
+ box(wash(horizon,h-horizon,['#ef9165','#b45566','#49294f','#191e3a']),0,horizon,w,h-horizon);
+ for(let i=0;i<600;i++){let a=r(w),b=horizon+r(h*.33);box(Math.abs(a-sun)<r(w*.14)?'#ffd075aa':'#5c315b55',a,b,r(23)+1,1)}
+ for(const dir of [-1,1])for(let i=0;i<6;i++){
+ let a=sun+dir*(i+1)*w*.096,b=horizon+i*9;disc('#302345',a,b,w*.087,11);
+ for(let j=0;j<14;j++)pine(a+r(w*.126)-w*.063,b-r(6),.23+r(.42),1)
+ }
+ const tower=w*.79,base=h*.544;
+ for(let i=-5;i<=5;i++){const a=tower+i*8;box('#342540',a,base-2,9,h*.25-r(30));box('#874559',a,base,2,46);stone(a,base,10)}
+ castle(tower,base,Math.min(1.3,h/285),1);shine(tower,base-4,39,'#ff863477');
+ for(let i=0;i<8;i++){box('#efd091aa',tower-25+r(8),base+6,1,28+r(32))}
+ for(let i=0;i<90;i++){let a=r(w),b=h*(.94+r(.1));if(Math.abs(a-sun)>w*.23)pine(a,b,.6+r(2),r(10)<2?3:1)}
+ for(let i=0;i<2;i++){for(let j=0;j<9;j++)pine(i*w+(i?-1:1)*r(w*.1),h-r(h*.2),1.3+r(3.6),j%2)}
+ for(let i=0;i<w;i+=5){const y=h*.851+8*Math.sin(i/80)+r(3);box('#17172d',i,y,5,h);box('#995042',i,y,5,3);box('#ed9952',i,y-1,3,2);box('#432a37',i,y-4,1,4)}
+ for(let i=0;i<34;i++)bush(r(w),h-r(26),4+r(12),choose([1,2,3]));
+ return c
+}
+function stroke(pts,col,size){
+ x.beginPath();for(let [a,b] of pts)x.lineTo(a,b);x.lineJoin=x.lineCap='round';x.strokeStyle=col;x.lineWidth=size;x.stroke()
+}
+function terrain(){
+ const c=make(1100,510);init(c,783);x.translate(350,0);
+ box('#355e48',-350,0,1100,510);
+ for(let i=0;i<2100;i++)disc(choose(['#79a04d55','#59864770','#376349aa','#163d43aa']),r(1100)-350,r(510),r(30),r(22));
+ for(let i=0;i<13000;i++)box(choose(['#c5c65688','#c7e78066','#15373666']),r(1100)-350,r(510),1+r(3),1);
+ const river=[[-360,225],[-75,225],[16,240],[102,257],[173,249],[220,252],[300,229],[395,220],[750,172]];
+ for(const [s,col] of [[66,'#2d4345'],[59,'#718976'],[52,'#163a4a'],[47,'#167091'],[35,'#25a3a3'],[21,'#319da7']])stroke(river,col,s);
+ for(let i=0;i<360;i++){const a=r(460)-30,b=a<102?237+a*.18:a<218?252:252-(a-218)*.204;box(choose(['#98e4c9','#6bd1c9','#236981']),a,b+r(40)-20,2+r(9),1)}
+ const clear=(a,b)=>paths.every((p,k)=>{for(let d=0;d<distances[k];d+=8){const [u,v]=point(k,d);if(Math.hypot(a-u,b-v)<36)return false}return true});
+ for(let i=0;i<700;i++){
+ const a=r(1100)-350,b=r(510);if(!clear(a,b))continue;
+ if(Math.abs(a-200)<165&&r(2)>1)stone(a,b,5+r(14));
+ else pine(a,b,.75+r(1.2),choose([1,0,0,2,3]))
+ }
+ for(let a=-320;a<=720;a+=13)for(const y of [r(100)-10,510-r(54)])if(clear(a,y-10)&&Math.abs(a-200)>105)pine(a,y,1.4+r(1.8),choose([1,0,3]));
+ for(const p of paths){
+ for(const [w,col] of [[49,'#375538'],[44,'#84944a'],[39,'#805237'],[36,'#ca894c'],[30,'#e2aa61'],[20,'#efba70']])stroke(p,col,w);
+ }
+ for(let k=0;k<3;k++)for(let i=0;i<750;i++){
+ const [a,b]=point(k,r(distances[k]));box(choose(['#fff3a266','#b3733866','#b5753966','#ffe28c99']),a+r(28)-14,b+r(19)-10,r(4)+1,1+r(1))
+ }
+ for(const pair of gates){
+ const [a,b]=pair.map(([k,d])=>point(k,d));stroke([a,b],'#493836',15);stroke([a,b],'#b8804a',11);
+ for(let i=0;i<12;i++){const f=i/12;box('#ffe09a',a[0]*(1-f)+b[0]*f,a[1]*(1-f)+b[1]*f,3,3)}
+ }
+ function bridge(a,b,angle,wood){
+ x.save();x.translate(a,b);x.rotate(angle);
+ box('#213139',-20,-32,42,68);
+ for(let i=-32;i<32;i+=8){
+ box(wood?'#6b422b':'#585366',-19,i,39,7);box(wood?'#ba7134':'#999692',-19,i,37,6);box(wood?'#e7a658':'#dad4ae',-18,i,37,1);if(!wood)box('#625b69',i%16?-6:7,i,1,7)
+ }
+ for(let d of [-20,18]){
+ box('#513339',d,-36,4,72);box('#f6bd65',d,-36,2,72);
+ for(let v of [-36,0,35]){box('#443037',d-2,v-5,8,11);box('#dda968',d-2,v-6,8,5);box('#fff2a9',d-2,v-6,8,2)}
+ }x.restore()
+ }
+ bridge(76,250,-.04,true);bridge(201,252,.38,false);bridge(330,229,.22,true);
+ for(let i=0;i<300;i++){
+ const a=r(410),b=38+r(444);if(!clear(a,b)||Math.abs(b-238)<36||gates.some(pair=>Math.abs(point(...pair[0])[1]-b)<20))continue;
+ if(a>96&&a<155&&b<265){stone(a,b,r(12)+6);continue}
+ if(r(3)<1)bush(a,b,5+r(8),choose([0,1,2,3]));else pine(a,b,.5+r(.57),choose([0,1,1,3]))
+ }
+ for(const [a,b] of [[122,194],[145,193],[118,157],[141,165]]){
+ box('#263541',a-5,b-39,12,40);box('#848483',a-5,b-37,7,36);box('#c0b692',a-5,b-35,2,28);box('#4d5658',a-8,b-42,17,6);box('#ffe0a2',a-8,b-43,14,2)
+ }
+ box('#515665',109,145,44,6);box('#c5af89',109,144,43,2);pennant(132,109,1);
+ disc('#143f48',268,304,30,21);disc('#138787',268,302,25,17);disc('#58ddbe',266,300,20,12);
+ for(let i=0;i<7;i++){const a=245+r(45),b=291+r(10);stone(a,b,r(7)+3);poly('#75fff0',a-4,b,a,b-10-r(12),a+3,b)}
+ shine(268,297,40,'#55d4cc77');
+ for(const [a,b] of [[116,84],[273,86],[120,424],[265,426]])pennant(a,b-27,b<250);
+ for(let i=0;i<260;i++){
+ let a=r(400),b=r(500);if(clear(a,b)&&Math.abs(b-250)>42){box('#f48960',a,b,2,2);box('#fff9ab',a+1,b-1,2,2)}
+ }
+ shine(131,87,156,'#ffd65033');shine(337,405,120,'#fcb84621');
+ for(let i=0;i<5;i++)poly('#fff7ab0b',70*i,0,70*i+30,0,70*i+232,509,70*i+147,509);
+ return c
+}
+const sprites=new Map();
+function sprite(id,pose=0){
+ const key=id+pose;if(sprites.has(key))return sprites.get(key);
+ const c=make(42,43);init(c,987);const d=units[id]||heroes[id]||{},foe=!d.id;
+ const orc=d.race==='Orc'||foe,gob=d.race==='Gobelin',helm=d.role==='tank'||id==='bramm'||foe,chief=id==='sevan_leader';
+ const main=({sevan_leader:'#236e9e',gorlok:'#bc442d',bramm:'#306b86',kevin:'#8248a0',marrow:'#6b47ab',willow:'#118864',maribel:'#ebe6d3',fizzwick:'#e07721',cinderpocket:'#ca4325'})[id]||d.color||'#d14232';
+ const ink='#161929',shadow='#4e3244',skin=orc?'#8bbb51':gob?'#b1cf46':d.race==='Mort-vivant'?'#e8dfbf':'#ffbd83',sh=orc||gob?'#437442':'#ae6046',gold='#ffd066',white='#fff1c7';
+ const robe=d.heal||d.role==='dps_magical',face=id==='marrow'||id==='ossuar';
+ const rect=(col,a,b,w,h)=>{box(ink,a-1,b-1,w+2,h+2);box(col,a,b,w,h)};
+ const foot=pose===1?2:pose===2?-2:0;
+ x.translate(0,pose===1?-1:0);
+ poly(ink,11,20,28,20,30,37,8,37);poly(main,12,22,26,21,28,36,10,35);
+ rect('#643942',12+foot,34,6,5);rect('#643942',21-foot,34,6,5);
+ rect(main,11,21,15,12);box(shadow,11,30,15,3);box(gold,17,30,4,3);box('#fff4cf88',12,23,5,2);
+ if(robe){poly(main,13,23,24,23,28,36,10,36);box(gold,17,25,2,11);box(gold,10,35,16,1)}
+ rect(skin,25,23,5,6);rect(skin,7,23,5,6);
+ if(gob||orc){poly(ink,2,10,16,16,13,21,6,18);poly(skin,5,13,16,16,12,19,8,17);poly(ink,35,10,23,16,23,22,30,18);poly(sh,32,13,22,17,26,20)}
+ rect(sh,11,8,15,14);box(skin,11,9,13,11);box(skin,14,19,10,3);
+ box(ink,12,15,4,3);box(ink,21,15,4,3);box(foe?'#ff6639':'#fff9d9',13,15,1,1);box(white,22,15,1,1);
+ if(orc){box(ink,15,20,8,1);box(white,15,18,1,3);box(white,22,18,1,3)}
+ if(helm||chief){
+ const metal=chief?'#337ea3':foe?'#69354a':'#6d7892';
+ rect(metal,9,9,19,4);rect(metal,12,5,13,5);box('#b6d6da',12,5,3,5);box(gold,9,11,19,2);box(gold,17,8,3,8);
+ if(chief){poly(ink,14,7,17,1,29,0,25,5,29,7,20,6);box('#ff5542',17,2,10,2);box('#ffba53',18,2,6,1)}
+ else for(const i of [0,1]){x.save();if(i){x.translate(37,0);x.scale(-1,1)}poly(ink,11,9,3,2,4,10,10,14);poly(white,10,10,5,6,6,10,10,12);x.restore()}
+ if(!orc){box('#a65427',11,19,4,5);box('#a65427',15,22,8,4);box('#f8aa46',13,21,2,3)}
+ }else if(!face){
+ rect(main,9,8,18,5);rect(main,12,5,13,3);box(gold,13,6,9,1);
+ if(gob){for(const i of [11,21]){rect('#da852f',i,10,5,3);box('#ffe479',i+1,10,3,2)}}
+ else{box(gold,10,12,17,2);box(main,8,12,3,10);box(main,26,12,3,10)}
+ }else{box(ink,12,14,4,5);box(ink,21,14,4,5);box('#aeffdb',14,16,2,2);box('#aeffdb',22,16,2,2);rect(main,10,6,17,4)}
+ if(helm||chief){rect(main,3,22,10,10);box(gold,4,22,8,1);box(gold,7,24,2,8);box(gold,5,26,6,2)}
+ x.save();x.translate(30,26);x.rotate(pose===3?.84:-.08);x.translate(-30,-26);
+ rect('#ac6133',29,13,2,20);
+ if(id==='cinderpocket'){rect('#53566c',25,14,11,14);rect('#866e62',24,12,13,4);box('#251d2c',26,12,9,3);box(gold,26,22,9,2)}
+ else if(robe||id==='fizzwick'){rect(gold,27,10,6,6);box('#43ebde',28,10,4,4);box(white,28,10,2,2);box(gold,26,16,8,2)}
+ else if(orc||id==='bramm'){rect('#8997ab',26,9,11,8);box(white,35,9,2,8);box('#d1dee1',27,9,8,2);box(gold,28,10,3,6)}
+ else {rect('#bbdde4',29,6,3,17);box(white,29,7,1,15);rect(gold,26,22,9,2)}
+ x.restore();sprites.set(key,c);return c
+}
+function towerArt(red){
+ const c=make(84,84);init(c,10);
+ const dark=red?'#80213b':'#123670',col=red?'#ed5235':'#168ed4',f=red?'#ffaf4a':'#5afff1';
+ disc('#172638aa',42,70,37,10);
+ for(let j=0;j<3;j++){
+ const a=9+j*4,y=62-j*7,w=66-j*8;box('#1a182c',a,y,w,10);box('#675263',a+2,y,w-4,7);box('#c89364',a+2,y,w-4,2);
+ for(let i=5;i<w-2;i+=11)box('#302839',a+i,y,1,6)
+ }
+ for(const i of [14,54]){box('#302338',i,25,15,34);box('#91705b',i+1,28,7,29);box('#facc74',i+2,26,3,28);box(dark,i-1,22,17,9);box(col,i,22,14,6);poly('#f6c473',i-3,22,i+6,12,i+17,22);box(f,i+5,34,4,11)}
+ box(dark,26,31,30,28);box(col,30,33,23,23);box('#f7b54a',27,48,28,4);
+ poly('#402534',20,32,42,3,63,32);poly(col,22,30,42,5,60,30);poly(dark,42,5,62,31,40,25);
+ box('#fff099',20,30,43,2);poly('#fff7c2',41,10,53,29,41,47,29,29);poly(f,41,12,50,29,41,43,32,29);poly(whiteColor,41,14,41,27,33,29);shine(42,26,25,f+'79');
+ return c
+}
+const whiteColor='#ffffea';
+
+
+
+const titleIds=['willow','bramm','sevan_leader','gorlok','cinderpocket'];
+function welcome(cv,t){
+ const w=cv.clientWidth,h=cv.clientHeight,portrait=w/h<.9;
+ if(!cv.sky||cv.aw!==w||cv.ah!==h){
+ cv.aw=w;cv.ah=h;const scale=Math.max(.75,Math.min(1.6,720/h));cv.width=w*scale;cv.height=h*scale;
+ cv.sky=vista(Math.round(w*scale*.62),Math.round(h*scale*.62))}
+ const g=cv.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(cv.sky,0,0,cv.width,cv.height);
+ const m=Math.min(cv.height*.28,cv.width*(portrait?.36:.189)),cx=cv.width*(portrait?.49:.71);
+ for(const i of [0,4,1,3,2]){
+ const d=m*(1-Math.abs(i-2)*.16),a=cx+(i-2)*m*.45,b=cv.height*(.879-.032*Math.abs(i-2));
+ g.fillStyle='#161527bb';g.beginPath();g.ellipse(a,b-4,d*.4,d*.07,0,0,7);g.fill();
+ g.drawImage(sprite(titleIds[i]),Math.floor(a-d*.5),Math.floor(b-d+Math.sin(i*5+t*2)*2),d,d)
+ }
+ for(let i=0;i<90;i++){const a=(i*191+t*(5+i%5))%cv.width,b=cv.height-((t*(12+i%15)+i*131)%(cv.height*.84));g.fillStyle=i%2?'#ffcf68':'#fff8c2';g.globalAlpha=.5+Math.sin(t*2+i)*.4;g.fillRect(a,b,2+i%4,2)}
+ g.globalAlpha=1
+}
+const routeNames=['Crête','Chaussée','Racines'];
+let env,temples;
+function scene(canvas){
+ const g=canvas.getContext('2d'),view={zoom:1,focus:0,fx:[],pan:0};
+ if(!env){env=terrain();temples=[towerArt(false),towerArt(true)]}
+ const at=u=>point(u.k,u.pos);
+ view.fxAdd=(type,u,n,v)=>{
+ const [a,b]=at(u);const [c,d]=v?at(v):[a,b];
+ view.fx.push({type,n,a,b,c,d,life:0,red:u.red});
+ if(type==='base'||type==='PARADE')view.shake=.11
+ };
+ function label(str,a,b,size=10,c='#fff3c4'){
+ g.font='900 '+size+'px system-ui';g.textAlign='center';g.lineJoin='round';g.lineWidth=3;g.strokeStyle='#162136';g.strokeText(str,a,b);g.fillStyle=c;g.fillText(str,a,b)
+ }
+ function ellipse(a,b,w,h,c,line=null,lw=1.5){
+ g.beginPath();g.ellipse(a,b,w,h,0,0,Math.PI*2);g.fillStyle=c;g.fill();if(line){g.strokeStyle=line;g.lineWidth=lw;g.stroke()}
+ }
+ function ring(a,b,r,p,color){
+ g.strokeStyle=color;g.lineWidth=3;g.beginPath();g.arc(a,b,r,-Math.PI*.5,Math.PI*(2*p-.5));g.stroke()
+ }
+ function bar(a,b,n,c,w=30){g.fillStyle='#12142a';g.fillRect(a-w/2-1,b-1,w+2,6);g.fillStyle=c;g.fillRect(a-w/2,b,w*n,4)}
+ view.project=(a,b)=>[(a-view.ox)/view.scale+200,(b-view.oy)/view.scale+255];
+ view.nearest=(a,b)=>{
+ const [cx,cy]=view.project(a,b);let best=Infinity,k=1;
+ for(let i=0;i<3;i++)for(let d=42;d<distances[i]-40;d+=6){
+ const [u,v]=point(i,d);const dist=(cx-u)**2+(cy-v)**2;if(dist<best){best=dist;k=i}
+ }
+ return best<85**2?k:-1
+ };
+ view.draw=(s,run,t,dt,selection,hover)=>{
+ const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
+ const px=Math.min(2,devicePixelRatio,1400/w);
+ if(canvas.width!==Math.round(w*px)||canvas.height!==Math.round(h*px)){canvas.width=Math.round(w*px);canvas.height=Math.round(h*px)}
+ const hero=heroOf(s),focus=hero&&s.control?at(hero):[200,255];
+ const scale=Math.min(w/400,h/510)*(s.control?1.35:view.zoom);
+ view.scale=scale;view.ox=w/2+(s.control?(200-focus[0])*scale:0);
+ view.oy=h/2+Math.max(0,255*scale-h/2)*(s.control?Math.max(-1,Math.min(1,(255-focus[1])/145)):view.pan);
+ g.setTransform(px,0,0,px,0,0);g.imageSmoothingEnabled=false;
+ g.fillStyle='#122332';g.fillRect(0,0,w,h);const gap=h/2-255*scale;
+ if(gap>0){
+ for(const y of [0,h-gap]){
+ g.drawImage(env,y?794:0,60,305,Math.min(gap/scale,430),0,y,w,gap+1);
+ g.fillStyle='#06182dd1';g.fillRect(0,y,w,gap+1)
+ }
+ if(gap>33){
+ label(s.control?'RANULF   ·   '+Math.ceil(hero.hp)+' PV':'Détruis le Totem rouge',w/2,gap/2+4,13);
+ label(s.control?'Pare au dernier instant pour riposter':s.active?'Crête            •            Chaussée            •            Racines':'Capture les relais dorés pour avancer',w/2,h-gap/2+4,12,'#b7edff')
+ }
+ }
+ g.translate(view.ox,view.oy);
+ if(view.shake>0){view.shake-=dt;g.translate(Math.sin(t*250)*2,Math.cos(t*130)*2)}
+ g.scale(scale,scale);g.translate(-200,-255);g.drawImage(env,-350,0);
+ for(let i=0;i<30;i++){g.globalAlpha=.62+.28*Math.sin(i*34+t*3);g.fillStyle='#b0ffff';const a=(t*13+i*113)%410-5;g.fillRect(a,(a<102?237+a*.18:a<218?252:252-(a-218)*.204)+Math.sin(i*42)*16,4,1)}
+ g.globalAlpha=1;
+ for(const [k,d] of gates.flat()){const [a,b]=point(k,d);ellipse(a,b,6,5,'#4e3936','#ffdb72');label('◆',a,b+3,7)}
+ for(const k of [0,2]){
+ const [a,b]=point(k,relays[k]),cap=s.captured[k];
+ ellipse(a,b,19,12,'#433029af',cap?'#8fffee':'#ffe7a3',2);
+ ellipse(a,b,13,8,cap?'#0ededd91':'#211f3288',cap?'#53ffff':'#e4af50');
+ label(cap?'⚑':'◇',a,b+3,15,cap?'#5bffff':'#ffe5ab')
+ }
+ for(const i of [0,1]){
+ const b=i?54:459;g.drawImage(temples[i],162,b-51,76,76);bar(200,b+24,s.hp[i]/260,i?'#ff5653':'#56f6ff',68);
+ if(s.flash[i]>0)ellipse(200,b,28,28,'#fff8c880')
+ }
+ const next=run.waves[s.wave];
+ if(next&&next.at-s.time<4){
+ const [a,b]=point(next.lane,distances[next.lane]-88);
+ ellipse(a,b,17+Math.sin(t*6)*2,11,'#b02921af','#ffb372');label('! '+Math.ceil(Math.max(0,next.at-s.time))+'s',a,b+4,11,'#fff594')
+ }
+ if(selection!=null&&!s.control)for(let i=0;i<3;i++){
+ const [a,b]=point(i,s.captured[i]&&selection!==4?relays[i]:i===1?82:110);
+ ellipse(a,b,28+Math.sin(t*5)*2,15,'#20455abe',hover===i?'#fff390':'#76ffef',2);
+ label(routeNames[i],a,b+4,11,hover===i?'#fff390':'#ecffff')
+ }
+ const occ=[];
+ for(const u of [...s.troops].sort((a,b)=>at(a)[1]-at(b)[1])){
+ let [a,b]=at(u);let j=0;
+ while(occ.some(([c,d])=>Math.abs(c-a)<18&&Math.abs(d-b)<23)&&j<4){a+=j%2?-(j+1)*15:(j+1)*15;j++}
+ occ.push([a,b]);const size=u.hero?49:u.id==='brute'?50:u.red?39:37;
+ const tint=u.red?'#ff5046':u.hero?'#ffdf59':'#54faff';
+ ellipse(a,b,size*.4,6,'#0e172389',tint,1.8);
+ if(u.wind){const p=1-u.wind/u.total;ellipse(a,b,22,14,'#ff2d2155','#fb743e');ring(a,b-14,24,p,p>.6?'#fff064':'#ff4f36');label('!',a,b-size-5,14)}
+ if(u.tether)ellipse(a,b-15,21,24,'#ffad2222','#ffda61');
+ if(u.block||u.inv)ellipse(a,b-14,22,24,'#24faff47','#beffff');
+ g.save();g.translate(Math.round(a),Math.round(b));if(u.red)g.scale(-1,1);
+ const moving=u.cd===0&&!u.wind&&!u.stun,phase=moving?Math.floor(u.walk/5)%3:0;
+ if(u.swing)g.rotate((u.red?-.16:.16)*u.swing/.22);if(u.wind)g.rotate(-.13);
+ g.drawImage(sprite(u.id,u.swing?3:phase),-size*.5,-size+2+(phase===1?1:0),size,size);
+ g.restore();
+ if(u.flash>0){ellipse(a,b-15,14,13,'#fff0ae69')}
+ bar(a,b-size,u.hp/u.max,tint,size*.74);
+ if(u.stun)label('✦ ✦',a,b-size-5,11);
+ if(u.hero)label('♛',a,b-size-4,13,'#ffe66c')
+ }
+ for(const f of view.fx){
+ const {a,b,c,d,type,n}=f;const p=f.life/.58;g.globalAlpha=Math.min(1,(1-p)*2);
+ if((type==='hit'||type==='base'||type==='heal'||type==='rope')&&p<.28){
+ g.beginPath();g.moveTo(c,d-15);g.lineTo(a,b-13);g.strokeStyle=type==='heal'?'#87ffaf':'#ffea96';g.lineWidth=type==='rope'?3:2;g.stroke()
+ }
+ if(type==='hit'||type==='base'||type==='death'||type==='heal'){
+ for(let i=0;i<9;i++){const ang=i*2.4;g.fillStyle=type==='heal'?'#afff9a':i%2?'#ffd74f':'#fff8ce';g.fillRect(a+Math.sin(ang)*p*29,b-15+Math.cos(ang)*p*26+p*p*12,3*(1-p)+1,3)}
+ if(n)label((type==='heal'?'+':'−')+Math.round(n),a+13,b-24-p*25,13,type==='heal'?'#75ffaa':'#fff79f')
+ }else if(type!=='spawn'&&type!=='wind'&&type!=='rope')label(type,a,b-40-p*25,13,'#fff688');
+ f.life+=dt
+ }
+ view.fx=view.fx.filter(f=>f.life<.58);g.globalAlpha=1;
+ for(let i=0;i<32;i++){g.fillStyle=i%2?'#ffe584ab':'#ffad4eaf';g.fillRect((i*49+t*6)%400,(i*37+t*9)%510,2,2)}
+ };
+ return view
+}
+
+
+
+
+
+const $=q=>document.querySelector(q),app=$('#app'),keyName='outbinched.sentier.v1',input={axis:0,mobile:matchMedia('(pointer:coarse)').matches};
+const initSave=()=>({p:create(),s:null,rev:0,defeats:0,sound:true});
+function readSave(){
+ for(const key of [keyName,keyName+'.bak']){
+ try{const obj=JSON.parse(localStorage.getItem(key));if(obj&&validate(obj.p)&&!!obj.s===!!obj.p.run)return obj}catch{}
+ }
+ return initSave()
+}
+const save=readSave();let {p,s}=save;
+let paused=false,view,sel=null,hover=-1,mode='home',last=performance.now(),carry=0,lastSave=0,flashText='',until=0,prev='',detail='gorlok',targetSlot=0,preset=0,ac,holding=null;
+function warning(t){$('#warn').textContent=t}
+function persist(){
+ try{
+ const latest=readSave();if(latest.rev!==save.rev){warning('Autre onglet plus récent · recharge la page');return false}
+ const next=JSON.stringify({...save,p,s,rev:save.rev+1});
+ if(latest.rev)try{localStorage.setItem(keyName+'.bak',JSON.stringify(latest))}catch{}
+ localStorage.setItem(keyName,next);if(localStorage.getItem(keyName)!==next)throw Error();save.rev++;warning('');return true
+ }catch{warning('Sauvegarde impossible · garde cette page ouverte');return false}
+}
+function sound(type){
+ if(!save.sound||!ac)return;
+ const osc=ac.createOscillator(),gain=ac.createGain(),t=ac.currentTime,f={hit:118,base:83,heal:510,wind:195,deploy:440,win:710,lose:100,click:324,PARADE:940,death:88,rope:300}[type]||260;
+ osc.type=['hit','base','death'].includes(type)?'triangle':'sine';osc.frequency.setValueAtTime(f,t);osc.frequency.exponentialRampToValueAtTime(type==='deploy'||type==='win'?f*1.65:f*.45,t+.13);gain.gain.setValueAtTime(.075,t);gain.gain.exponentialRampToValueAtTime(.001,t+.19);osc.connect(gain);gain.connect(ac.destination);osc.start(t);osc.stop(t+.2)
+}
+function audioOn(){try{ac??=new AudioContext();if(ac.state==='suspended')ac.resume()}catch{}}
+function event(type,u,n,v){view.fxAdd(type,u,n,v);sound(type)}
+function say(t){flashText=t;until=performance.now()+1600}
+const short=id=>({sevan_leader:'Ranulf',marrow:'Marrow',maribel:'Maribel',cinderpocket:'Cinder',willow:'Willow',ossuar:'Ossuar'})[id]||units[id]?.name.split(/,| le | l’/)[0];
+const imgs={};
+const pic=id=>'<img draggable="false" alt="" src="'+(imgs[id]??=sprite(id).toDataURL())+'">';
+const button=(a,t,c='')=>`<button data-a="${a}" class="${c}">${t}</button>`;
+function home(){
+ mode='home';view=null;paused=false;app.innerHTML=`<section class="home"><canvas id="land"></canvas>
+ <div class="between"><div class="coin">⚜ ${ranks.rankNames[rank(p)-1]} · ${p.xp} XP</div><div class="row"><div class="coin">◆ ${p.shards}　<span class="gold">● ${p.gold}</span></div>${button('sound',save.sound?'Son ✓':'Son ×','mini')}</div></div>
+ <div class="homeMain"><div class="eyebrow">Les chroniques de Cendreval</div><h1><span>Outbinched</span><em>BRAWLS</em></h1>
+ <div class="cta">${button('play',(s?'Reprendre':'Jouer')+'<small>01　Le Sentier des Maraudeurs</small>','primary')}${s?button('tuto','Comment jouer'):button('team','Collection & formation　›')}</div></div>
+ <button class="bar" data-a="tuto">${s?'Bataille en cours · '+Math.floor(s.time)+' s':p.parties||save.defeats||p.wins.m1?'Victoires '+(p.wins.m1||0)+'　·　Défaites '+save.defeats+'　·　'+Object.keys(p.training).length+' combattants':'Comment jouer　?'}</button><div id="cover"></div></section>`;app.scrollTop=0
+}
+function guide(){
+ $('#cover').innerHTML=`<article class="dialog panel"><h2>Le Sentier</h2><p>Choisis une figurine, puis touche la voie à défendre. La première menace arrive au centre.</p><p>Prends les anneaux dorés des ailes pour déployer plus près du Totem rouge. Le mana violet se recharge tout seul.</p><p>Place Ranulf une fois, puis touche son portrait pour le contrôler. Ses deux passages dorés relient les voies. Pare au dernier instant pour riposter.</p>${button('close','Compris','primary')}</article>`
+}
+function team(){
+ mode='team';const u=units[detail]||heroes[detail],own=owns(p,detail),h=!!heroes[detail],ready=p.army.ids.includes(detail),stats=h?null:profile(p,detail);
+ function unit(id){return `<button class="unit ${owns(p,id)?'':'dim'}" data-info="${id}" aria-pressed="${id===detail}">${pic(id)}<span>${short(id)}</span><small>${owns(p,id)?'Niv. '+level(p.training[id]):price(id)+' ◆'}</small></button>`}
+ const slots=p.army.ids.map((id,i)=>`<option value="${i}" ${targetSlot===i?'selected':''}>${i+1} · ${short(id)}</option>`).join('');
+ app.innerHTML=`<section class="vault"><div><div class="between">${button('home','‹ Accueil')}<h2>La compagnie</h2><div class="coin">◆ ${p.shards} · ${p.xp} XP</div></div><div class="split"><div>
+ <div class="panel"><div class="eyebrow">1 chef + 8 unités · les 4 premières en main</div><div class="roster">${[p.army.leader,...p.army.ids].map(unit).join('')}</div>
+ <div class="row"><select aria-label="Formation" id="preset">${p.presets.map((a,i)=>`<option value="${i}" ${i===preset?'selected':''}>Équipe ${i+1} · ${a?'prête':'libre'}</option>`).join('')}</select>${button('saveTeam',p.presets[preset]?'Remplacer':'Mémoriser')}${p.presets[preset]?button('loadTeam','Charger'):''}</div></div>
+ <h3>Unités　<small>${Object.keys(p.training).length-1} / 27</small></h3><div class="roster">${Object.keys(units).map(unit).join('')}</div></div>
+ <div class="sheet panel">${pic(detail)}<div class="eyebrow">${u.race} · ${h?'Chef de mission':data.roster.roles[u.role].name}</div><h2>${u.name}</h2><strong>${own?'Niveau '+level(p.training[detail])+' · '+p.training[detail]+' XP':'Recrue · '+price(detail)+' ◆'}</strong>
+ <p>${h?u.passiveLabel:data.kits[detail].signature}</p>${h?'<p>Corde d’assurage · Prise ferme · Corde tendue</p>':`<p class="soft">${Math.round(stats.hp)} PV · ${Math.round(stats.atk)} dégâts · ${u.cost} mana<br>${stats.atkSpd} coups/s · portée ${u.range}</p>${own?`<select id="slot" aria-label="Emplacement">${slots}</select> ${button('place',ready?'Permuter':'Intégrer')}`:p.shards>=price(detail)?button('buy','Recruter · '+price(detail)+' ◆','primary'):'Encore '+(price(detail)-p.shards)+' ◆'}`}
+ <p>${button('play','Jouer la mission','primary')}</p></div></div></div></section>`;
+}
+function start(){
+ if(!s){
+ const d=new Date(),iso=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+ p=transact(p,{type:'start',mission:'m1',iso});s=begin(p.run);persist()
+ }
+ mode='fight';paused=false;sel=null;hover=-1;input.axis=0;lastSave=s.time;carry=0;prev='';until=0;app.scrollTop=0;
+ app.innerHTML=`<section id="fight"><div class="hud">${button('pause','Ⅱ')}<div class="hp">Alliés <small id="ours"></small><div class="meter"><i id="ally"></i></div></div><div id="clock"></div><div class="hp bad">Ennemis <small id="theirs"></small><div class="meter"><i id="enemy"></i></div></div>${button('zoom','＋')}</div>
+ <div id="field"><canvas id="battle"></canvas><div class="aside"><div class="eyebrow">Mission 01</div><h3>Le Sentier des Maraudeurs</h3><p>Détruis le Totem rouge.</p><p>Garde plus de 80 % de vie<br><strong>+25 ◆</strong></p><p>Gagne en moins de 40 s<br><strong>+25 ◆</strong></p><small>Les deux relais dorés avancent le déploiement.</small></div><div class="aside right" id="tips"></div></div>
+ <div id="tray"><div id="manaLine"><span id="value"></span><div class="meter"><i id="mp"></i></div><span id="future"></span></div><div id="msg" role="status"></div><div class="deck"></div></div><div id="cover"></div></section>`;
+ view=scene($('#battle'));hud();view.draw(s,p.run,s.time,0,sel,hover)
+}
+function change(q,t){const el=$(q);if(el&&el.textContent!==t)el.textContent=t}
+function hud(){
+ const h=heroOf(s),controlled=s.control&&h;
+ const hash=s.deck.join()+':'+sel+':'+s.heroUsed+':'+!!h+':'+!!controlled;
+ if(hash!==prev){
+ prev=hash;
+ $('#tips').innerHTML=controlled?`<h3>Ranulf</h3><p>↑ ↓ ou Z / S　Avancer, reculer</p><p>J　Frapper<br>F　Garde et parade<br>Espace　Esquive</p><p>Q　Attirer<br>E　Provoquer<br>R　Sauver un allié</p><p>X　Passage doré<br>H　Quitter</p>`:`<h3>Commandement</h3><p>Choisis une figurine ou appuie sur <strong>1 à 4</strong>.</p><p>Touche une voie ou utilise <strong>← ↑ →</strong>.</p><p><strong>H</strong>　Déployer ou contrôler Ranulf.</p><small>Glisser-déposer fonctionne aussi.</small>`;
+ $('.deck').innerHTML=controlled?[['block','Garde'],[input.mobile?'dodge':'attack',input.mobile?'Pas':'Frappe'],['q','Corde'],['e','Défi'],['r','Lien'],['gate','Pont'],['leave','Sortir']].map(([a,t])=>`<button class="skill" data-skill="${a}">${t}<small></small></button>`).join(''):
+ [...s.deck.slice(0,4),p.army.leader].map((id,i)=>`<button data-index="${i}" class="unit ${i===4?'lead':''} ${sel===i?'sel':''}" ${i===4&&s.heroUsed&&!h?'disabled':''}>${pic(id)}<b>${i===4?'♛':units[id].cost}</b><span>${i===4&&s.heroUsed?h?'Posséder':'Tombé':short(id)}</span></button>`).join('')
+ }
+ const next=p.run.waves[s.wave];
+ change('#ours',Math.ceil(s.hp[0]));change('#theirs',Math.ceil(s.hp[1]));$('#ally').style.width=s.hp[0]/2.6+'%';$('#enemy').style.width=s.hp[1]/2.6+'%';
+ change('#clock',Math.floor(s.time/60)+':'+String(Math.floor(s.time%60)).padStart(2,'0'));
+ change('#value',controlled?'Souffle '+Math.floor(h.stamina):'Mana '+Math.floor(s.mana)+'/10');
+ $('#mp').style.width=(controlled?h.stamina:s.mana*10)+'%';
+ change('#future',controlled?'Ranulf':'Puis '+short(s.deck[4]));
+ if(controlled){
+ const can=gates.flat().some(([k,d])=>k===h.k&&Math.abs(d-h.pos)<39);
+ for(const b of document.querySelectorAll('[data-skill]')){
+ const k=b.dataset.skill;b.classList.toggle('held',k==='block'&&h.block);b.disabled=(k==='gate'&&!can)||(['q','e','r'].includes(k)&&h[k]>0);
+ b.querySelector('small').textContent=k==='gate'?(can?'Ouvert':'Loin'):h[k]>0?Math.ceil(h[k])+'s':''
+ }
+ }else{
+ for(const b of document.querySelectorAll('[data-index]')){const i=+b.dataset.index;b.classList.toggle('dim',i<4&&units[s.deck[i]].cost>s.mana)}
+ if(h&&s.lock>0)change('[data-index="4"] span',Math.ceil(s.lock)+' s');else if(h)change('[data-index="4"] span','Posséder')
+ }
+ let text=controlled?(input.mobile?'Avance et frappe auto · garde au dernier instant':'J frappe · F parade · Espace esquive · H sortir'):sel!==null?'Touche une voie · Crête, Chaussée ou Racines':!s.active?'Choisis une figurine · première attaque au centre':next?'Prochaine attaque · '+['Crête','Chaussée','Racines'][next.lane]+' dans '+Math.ceil(next.at-s.time)+' s':'Dernière poussée · abats le Totem rouge';
+ if(controlled&&s.troops.some(v=>v.red&&v.wind>0&&v.target===h.uid))text='⚠ Impact imminent · parade !';
+ change('#msg',performance.now()<until?flashText:text)
+}
+function pick(i){
+ if(s.control||paused)return;
+ if(i===4&&s.heroUsed){if(!toggle(s))say('Ranulf indisponible');else{sel=null;sound('deploy')}hud();return}
+ sel=i;if(i<4&&units[s.deck[i]].cost>s.mana)say('Mana insuffisant');sound('click');hud()
+}
+function drop(k){
+ if(s.control||paused||k<0)return;
+ if(sel===null){say('Choisis d’abord une figurine');return}
+ if(deploy(s,p.run,sel,k)){
+ event('deploy',s.troops.at(-1));sel=null;hover=-1;until=0;persist()
+ }else say('Mana insuffisant');
+ hud()
+}
+function ability(k){
+ if(!s||paused)return;
+ if(k==='leave'){toggle(s);view.pan=0}
+ else if(!technique(s,k,event)&&['q','e','r','gate'].includes(k))say(k==='r'?'Approche un allié':k==='gate'?'Rejoins un losange doré':'Ennemi hors de portée');
+ hud()
+}
+function finish(){
+ const r=p.run,won=s.end==='won';
+ const training=Object.fromEntries(Object.keys(s.played).map(id=>[id,s.played[id]]));if(s.heroUsed)training[r.leader]=1;
+ p=transact(p,{type:'finish',id:r.id,report:{seconds:s.time,health:s.hp[0]/260,target:s.hp[1],lost:s.loss,kills:s.kills,crits:s.crit,deployed:Object.values(s.played).reduce((a,b)=>a+b,0),accountXP:p.wins.m1?8:25,training}});
+ if(!won)save.defeats++;
+ s=null;mode='end';persist();sound(won?'win':'lose');const a=p.latest;
+ $('#cover').innerHTML=`<article class="dialog panel"><div class="eyebrow">Le Sentier · ${a.seconds.toFixed(1)} s</div><h2>${won?'Victoire !':'Totem tombé'}</h2>
+ <div class="reward">+${a.shards} ◆　+${a.gold} Or</div><strong>+${a.xp} XP de campagne</strong>
+ ${a.fresh.map(f=>'<div>★ '+(f.includes('80')?'Totem préservé à plus de 80 %':f)+'</div>').join('')}
+ <small>${Object.entries(training).map(([k,n])=>short(k)+' +'+n+' XP').join(' · ')}</small>
+ ${button('play','Rejouer','primary')}<div class="row">${button('team','Collection')}${button('home','Accueil')}</div></article>`
+}
+function pause(){
+ if(!s||mode!=='fight')return;
+ paused=true;holding=null;input.axis=0;if(heroOf(s))heroOf(s).block=false;
+ const ok=persist();
+ $('#cover').innerHTML=`<article class="dialog panel"><h2>Pause</h2><small>${ok?'Bataille enregistrée':'La reprise n’est pas garantie'}</small>${button('resume','Continuer','primary')}${ok?button('home','Accueil · garder la bataille'):''}${button('give','Abandonner la mission')}</article>`
+}
+app.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||b.disabled)return;
+ const {a,info}=b.dataset;
+ if(info){detail=info;team();if(innerWidth<761)app.scrollTop=0;return}
+ if(!a)return;audioOn();sound('click');
+ switch(a){
+ case 'home':home();break;case 'team':team();break;case 'play':start();break;
+ case 'sound':save.sound=!save.sound;persist();home();break;
+ case 'pause':pause();break;case 'give':s.hp[0]=0;s.end='lost';finish();break;
+ case 'resume':paused=false;$('#cover').innerHTML='';carry=0;break;
+ case 'close':$('#cover').innerHTML='';break;case 'tuto':guide();break;
+ case 'zoom':view.zoom=view.zoom===1?Math.max(1.1,Math.min(1.42,1.1*$("#battle").clientWidth/400/Math.min($("#battle").clientWidth/400,$("#battle").clientHeight/510))):1;view.pan=0;b.textContent=view.zoom===1?'＋':'−';break;
+ case 'buy':case 'place':case 'saveTeam':case 'loadTeam':
+ p=transact(p,{type:({buy:'recruit',place:'place',saveTeam:'save',loadTeam:'load'})[a],id:detail,slot:a==='place'?targetSlot:preset});persist();team();break
+ }
+});
+app.addEventListener('change',e=>{if(e.target.id==='slot')targetSlot=+e.target.value;if(e.target.id==='preset'){preset=+e.target.value;team()}});
+function near(e){const b=$('#battle').getBoundingClientRect();return e.clientY>=b.bottom||e.clientY<b.top?-1:view.nearest(e.clientX-b.left,e.clientY-b.top)}
+app.addEventListener('pointerdown',e=>{
+ if(mode!=='fight'||paused)return;
+ audioOn();const b=e.target.closest('button'),k=b?.dataset.skill;
+ if(k){e.preventDefault();if(k==='block')holding=e.pointerId;ability(k);return}
+ if(holding!==null||s.control)return;
+ if(b?.dataset.index!=null){e.preventDefault();pick(+b.dataset.index);if(!s.control)holding={id:e.pointerId,from:'hand'};return}
+ if(e.target.id==='battle'){e.preventDefault();holding={id:e.pointerId,from:'ground',y:e.clientY,pan:view.pan}}
+});
+addEventListener('pointermove',e=>{
+ if(mode!=='fight'||holding?.id!==e.pointerId)return;
+ if(holding.from==='ground'&&view.zoom>1&&Math.abs(e.clientY-holding.y)>8){holding.drag=true;view.pan=Math.max(-1,Math.min(1,holding.pan+(e.clientY-holding.y)/120))}
+ else hover=near(e)
+});
+function lift(e){
+ if(holding===null)return;
+ if(holding===e.pointerId){if(mode==='fight')ability('release');holding=null;return}
+ if(holding.id!==e.pointerId)return;
+ const h=holding;holding=null;hover=-1;
+ if(mode==='fight'&&!paused&&e.type==='pointerup'&&!h.drag){const k=near(e);if(k>=0)drop(k)}
+}
+addEventListener('pointerup',lift);addEventListener('pointercancel',lift);
+addEventListener('keydown',e=>{
+ if(mode!=='fight'||e.repeat)return;
+ if(e.code==='Escape'){if(paused){paused=false;$('#cover').innerHTML=''}else pause();return}
+ if(paused)return;audioOn();const k=e.code;
+ if(['Space','ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(k))e.preventDefault();
+ if(k==='KeyH')return s.control?ability('leave'):pick(4);
+ if(s.control){
+ if(['KeyW','KeyZ','ArrowUp'].includes(k))input.axis=1;
+ if(['KeyS','ArrowDown'].includes(k))input.axis=-1;
+ const a={KeyF:'block',Space:'dodge',KeyJ:'attack',KeyQ:'q',KeyE:'e',KeyR:'r',KeyX:'gate'}[k];if(a)ability(a)
+ }else if(/^Digit[1-4]$/.test(k))pick(+k.at(-1)-1);
+ else if(['ArrowLeft','ArrowUp','ArrowRight'].includes(k))drop(['ArrowLeft','ArrowUp','ArrowRight'].indexOf(k))
+});
+addEventListener('keyup',e=>{if(mode!=='fight')return;if(e.code==='KeyF')ability('release');if(['KeyS','KeyW','KeyZ','ArrowDown','ArrowUp'].includes(e.code))input.axis=0});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='fight'&&!paused)pause()});
+addEventListener('pagehide',()=>{if(s)persist()});
+let lastHud=0;
+function loop(now){
+ requestAnimationFrame(loop);const dt=Math.min(.12,(now-last)/1000);last=now;
+ if(mode==='home'){if(now-lastHud>33){welcome($('#land'),now/1000);lastHud=now}return}
+ if(mode!=='fight'||paused)return;
+ carry+=dt;while(carry>=1/60){tick(s,p.run,1/60,input,event);carry-=1/60}
+ if(s.end){finish();return}
+ if(s.time-lastSave>2){lastSave=s.time;persist()}
+ if(now-lastHud>65){hud();lastHud=now}
+ view.draw(s,p.run,now/1000,dt,sel,hover)
+}
+home();requestAnimationFrame(loop)
+
+})();</script></html>
