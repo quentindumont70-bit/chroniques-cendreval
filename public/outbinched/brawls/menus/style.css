@@ -297,3 +297,42 @@ details.conseil{padding-block:3px}
  .briefing .panorama{height:128px;min-height:0}
  .briefing .panorama .fig{height:112px;width:105px}
 }
+
+/* Bilan et comparaison des emblèmes */
+.bilan-xp{display:grid;gap:12px}
+.gain-unite,.essai{background:linear-gradient(110deg,#192f54e8,#091329fa 85%),url(../m1/roche.webp) center/240px}
+.gain-unite{border:1px solid #55678b;padding:0 10px}
+.gain-unite button,.gain-unite a,.solde,.insigne,.simulation span{display:flex;gap:10px;align-items:center}
+.gain-unite button{width:100%;padding:10px 0;text-align:left}
+.gain-unite button>span:nth-child(2){flex:1;min-width:0}
+.gain-unite b,.gain-unite strong,.solde{font:17px var(--pixel)}
+.gain-unite small{display:block;font-size:15px;color:#c1d2ef}
+.gain-unite strong{white-space:nowrap}
+.gain-unite a,.solde a,.obtenir{min-height:44px;display:flex;align-items:center;color:#ffda8c;font:16px var(--pixel)}
+.gain-unite a{border-top:1px solid #3d5078;justify-content:space-between;text-align:right}
+.gain-unite a span{text-align:left;color:#c1d2ef}
+.gain-unite button:hover,.gain-unite a:hover,.obtenir:hover{color:white}
+.solde{justify-content:space-between;margin:-10px 3px 10px}
+#modele button{display:grid;justify-items:center}
+#modele button small{font:15px var(--pixel);color:#ffdf94}
+.essai label{flex:1}.essai select{min-width:0}
+.insigne{min-height:66px}.insigne .sceau{width:54px;height:58px;flex:none;background:linear-gradient(145deg,var(--t) 50%,color-mix(in srgb,var(--t),#071635 28%) 51%)}
+.insigne h2{font-size:25px;color:var(--t)}.insigne p{font-size:16px}
+.forge .embleme{min-width:0;display:flex;flex-direction:column;background:linear-gradient(135deg,color-mix(in srgb,var(--t) 12%,#0b1734),#08132d 70%)}
+.embleme.porte{--c:#f4bf6c}
+.embleme .simulation{background:#06112a;border-left:3px solid var(--t);padding:10px;color:#cfdef1;font-size:16px;font-weight:400}
+.simulation b{color:#fff1cc;font:16px var(--pixel)}
+.simulation span{font-variant-numeric:tabular-nums;gap:5px}
+.simulation i{margin-right:auto;font-style:normal}
+.hausse{color:#97edc1}.baisse{color:#ffac92}
+.embleme .barre{margin-bottom:10px}
+.embleme>.note{margin:5px 0 14px}
+.embleme .viser,.embleme .obtenir{margin-top:auto;justify-content:center}
+.embleme.acquis:not(.porte) .viser{background:#a72c24;--c:#fc9860}
+@media(max-width:700px){
+ .gain-unite{padding:0 7px}.gain-unite button{gap:6px}
+ .gain-unite .fig{width:42px;height:45px}
+ .gain-unite .socle:before{width:44px;height:10px}
+ .gain-unite a,.gain-unite strong{font-size:15px}
+ .embleme.bloc{padding:14px}
+}

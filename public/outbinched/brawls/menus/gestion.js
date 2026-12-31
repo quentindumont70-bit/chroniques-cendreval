@@ -33,9 +33,16 @@ export function gestion(lien,retour){
    // Positionner l'écran sans activer le bouton économique sélectionné.
    const destination=forge?(cible==='primes'?'[data-a="claim"]':'#forgeUnit'):
      /^\d$/.test(cible)?'#preset':cible?'.sheet':'#preset';
-   const zone=doc.querySelector(destination);
+   const sceau=lien.dataset.sceau;
+   const bouton=forge&&sceau&&[...doc.querySelectorAll('button[data-id][data-unit]')]
+    .find(b=>b.dataset.unit===cible&&b.dataset.id===sceau&&['forge','equip'].includes(b.dataset.a));
+   const zone=bouton?bouton.closest('.receipt')||bouton:doc.querySelector(destination);
+   if(bouton&&zone){
+    zone.style.outline='2px solid #ffcc71';
+    zone.style.outlineOffset='-2px';
+   }
    if(zone)cadre.contentWindow.requestAnimationFrame(()=>{
-    if(boite.open&&zone.isConnected)zone.scrollIntoView({block:'nearest',behavior:'instant'});
+    if(boite.open&&zone.isConnected)zone.scrollIntoView({block:bouton?'center':'nearest',behavior:'instant'});
    });
   }
   // Leave the embedded editor before a battle so that the normal game owns

@@ -215,7 +215,8 @@ function fiche(id){
  const actions=!p?'':profil.bataille?enJeu('#m'+profil.bataille.mission,'Reprendre la bataille'):
  o?gerer('#equipe',p.army.ids.includes(id)?'Permuter':'Intégrer',id)+gerer('#intendance','Forge',id):
  p.shards>=u.unlockCost?gerer('#equipe','Recruter · '+nb(u.unlockCost)+' ◆',id):'<a class="bouton" href="#butin">Trouver des éclats</a>';
- return enteteFiche(id,u,u.rarity,ROLES[u.role])+voletFiche([profilStats,talents,prochain(p,id,s),histoire(id)])+`<div class="choix-fiche">${actions}</div>`;
+ const comparaison=o&&etat.route!=='forge'?`<a class="bouton discret" href="#forge/${id}">Comparer les emblèmes ›</a>`:'';
+ return enteteFiche(id,u,u.rarity,ROLES[u.role])+voletFiche([profilStats,talents,prochain(p,id,s)+comparaison,histoire(id)])+`<div class="choix-fiche">${actions}</div>`;
 }
 const histoire=id=>{const[,t,q]=HISTOIRES[id];return `<section class="histoire"><h3>Histoire</h3><p>${ech(t)}</p><blockquote>${ech(q)}</blockquote></section>`};
 const large=()=>matchMedia('(min-width:900px)').matches;
@@ -285,31 +286,61 @@ function essaiForge(p,id){
  const valeurs=[['hp','PV'],['atk','Dégâts'],['spd','Vitesse'],['atkSpd','Coups/s'],['critChance','Critique',100],['thorns','Renvoi',100]];
  const affiche=(v,m)=>nb((v||0)*(m||1),2)+(m?' %':'');
  for(const ligne of vue.querySelectorAll('[data-essai]')){
-  const sceau=ligne.dataset.essai;
-  const apres=stats({...p,equipped:{...p.equipped,[id]:sceau}},id);
-  ligne.textContent=actif===sceau?'Équipé sur '+court(id):valeurs.filter(([k])=>(avant[k]||0)!==(apres[k]||0))
-    .map(([k,label,m])=>label+' '+affiche(avant[k],m)+' → '+affiche(apres[k],m)).join(' · ');
+  const sceau=ligne.dataset.essai,e=emblemes[sceau],porte=actif===sceau,acquis=p.forge.includes(sceau);
+  const apres=stats({...p,equipped:{...p.equipped,[id]:porte?null:sceau}},id);
+  const carte=ligne.closest('article');
+  carte.classList.toggle('porte',porte);
+  const action=actif?'Si remplacé sur ':'Si équipé sur ';
+  ligne.innerHTML='<b>'+(porte?'Équipé sur '+ech(court(id))+' · Si retiré':action+ech(court(id)))+'</b>'+
+    valeurs.filter(([k])=>(avant[k]||0)!==(apres[k]||0)).map(([k,label,m])=>
+    `<span><i>${label}</i>${affiche(avant[k],m)} → <strong class="${(avant[k]||0)<(apres[k]||0)?'hausse':'baisse'}">${affiche(apres[k],m)}</strong></span>`).join('');
+  const cible=carte.querySelector('.viser');
+  if(cible){
+   cible.dataset.cible=id;
+   cible.textContent=porte?'Voir le retrait gratuit ›':acquis?'Équiper gratuitement ›':'Voir l’achat · '+nb(e.cost)+' or ›';
+  }
  }
- $('#actuel').textContent=actif?emblemes[actif].name:'Aucun emblème';
- $('#modele').innerHTML=figurine(id);
- $('#commande').innerHTML=gerer('#intendance','Équiper '+ech(court(id)),id);
+ $('#actuel').textContent='Niv. '+avant.level+' · '+(actif?emblemes[actif].name:'Aucun emblème');
+ $('#modele').innerHTML=`<button data-unite="${id}" aria-label="Fiche de ${ech(nomDe(id))}">${figurine(id)}<small>Fiche ›</small></button>`;
+ $('#commande').innerHTML=gerer('#intendance','Ouvrir la forge du jeu',id);
 }
 function forge(){
  const p=profil.p;if(!p){vue.innerHTML=titre('Forge')+illisible();return}
- const id=possede(p,etat.unite)?etat.unite:p.army.ids[0];
- vue.innerHTML=titre('Forge','Un emblème s’achète une fois, puis s’équipe gratuitement. Un par figurine.')+avisProfil()+`<div class="cadre essai"><div id="modele"></div><label>Comparer sur
+ const id=Object.hasOwn(unites,etat.arg)&&possede(p,etat.arg)?etat.arg:possede(p,etat.unite)?etat.unite:p.army.ids[0];
+ etat.unite=id;
+ const orDu=primes(p).filter(x=>x.ouverte&&!x.recue&&x.currency==='gold').reduce((s,x)=>s+x.amount,0);
+ vue.innerHTML=titre('Forge','Un achat débloque l’emblème pour toute la compagnie. Équipe-le ensuite gratuitement sur chaque figurine, un seul à la fois.')+avisProfil()+`<div class="cadre essai"><div id="modele"></div><label>Comparer sur
  <select id="comparer">${UNITES.filter(u=>possede(p,u.id)).map(u=>`<option value="${u.id}" ${u.id===id?'selected':''}>${ech(u.name)}</option>`).join('')}</select>
  <small id="actuel"></small></label><div id="commande"></div></div>
- <section class="forge">${EMBLEMES.map((e,i)=>{const a=p.forge.includes(e.id),qui=Object.keys(p.equipped).filter(u=>p.equipped[u]===e.id);
-  return `<article class="cadre bloc embleme ${a?'acquis':''}" style="--t:${['#9fb2c9','#ff7a4a','#8fe6c8','#ffd66a','#8fcf5a','#9f8fff'][i]}"><span class="sceau" aria-hidden="true">${['⬢','♦','≋','✦','✹','»'][i]}</span><h2>${ech(e.name)}</h2><p>${ech(e.desc)}</p><p class="simulation" data-essai="${e.id}"></p>${a?`<p class="ligne"><span>Acquis</span><b>${qui.length?qui.map(court).join(', '):'Sur personne'}</b></p>`:`<p class="ligne"><span>Prix</span><b class="or">${e.cost} ${icone('or')}</b></p>${barre(p.gold,e.cost,'Or réuni')}<p class="note">${p.gold>=e.cost?'Tu peux te l’offrir.':`Encore ${nb(e.cost-p.gold)} or.`}</p>`}</article>`}).join('')}</section>`;
+ <div class="solde"><span class="or">${nb(p.gold)} or en poche</span>${orDu?'<a href="#progression">'+nb(orDu)+' or à réclamer ›</a>':'<a href="#contrats">Contrats du jour ›</a>'}</div>
+ <section class="forge">${EMBLEMES.map((e,i)=>{
+  const a=p.forge.includes(e.id),qui=Object.keys(p.equipped).filter(u=>p.equipped[u]===e.id);
+  return `<article class="cadre bloc embleme ${a?'acquis':''}" style="--t:${['#becde0','#ff885e','#8fe6c8','#ffd66a','#abd961','#b3a4ff'][i]}">
+   <div class="insigne"><span class="sceau" aria-hidden="true">${['⬢','♦','≋','✦','✹','»'][i]}</span><div><h2>${ech(e.name)}</h2><p>${ech(e.desc)}</p></div></div>
+   <div class="simulation" data-essai="${e.id}"></div>
+   ${a?`<p class="note">Acquis · ${qui.length?'Porté par '+ech(qui.map(court).join(', ')):'Non porté'}</p>`:`<p class="ligne"><span>Prix · ${e.cost} or</span><b class="or">${p.gold>=e.cost?'Après achat · '+nb(p.gold-e.cost)+' or':'Manque '+nb(e.cost-p.gold)+' or'}</b></p>${barre(p.gold,e.cost,'Or réuni')}`}
+   ${profil.bataille?'':a||p.gold>=e.cost?`<a href="./play.html" class="bouton viser" data-gestion="intendance" data-sceau="${e.id}"></a>`:'<a class="obtenir" href="'+(orDu?'#progression':'#contrats')+'">'+(orDu?'Voir les primes':'Voir les contrats')+' ›</a>'}
+  </article>`}).join('')}</section>`;
  essaiForge(p,id);
- $('#comparer').onchange=e=>{etat.unite=e.target.value;essaiForge(p,etat.unite)}
+ $('#comparer').onchange=e=>{
+  etat.unite=e.target.value;
+  if(location.protocol!=='file:')history.replaceState(history.state,'','#forge/'+etat.unite);
+  essaiForge(p,etat.unite);
+ }
+}
+function ligneGain(p,id,gain){
+ const x=p.training[id],n=niveau(x),reste=seuil(n+1)-x;
+ const equipement=emblemes[p.equipped[id]];
+ return `<div class="gain-unite"><button data-unite="${id}">${socle(id)}
+ <span><b>${ech(court(id))} · Niv. ${n}</b><small>Encore ${nb(reste)} XP pour le niveau ${n+1}</small>${barre(x-seuil(n),seuil(n+1)-seuil(n),'Progression de '+court(id))}</span>
+ <strong class="or">+${nb(gain)} XP ›</strong></button>
+ ${id===CHEF.id?'':`<a href="#forge/${id}"><span>${equipement?ech(equipement.name):'Sans emblème'}</span>Comparer à la forge ›</a>`}</div>`
 }
 function butin(){
  const p=profil.p;if(!p){vue.innerHTML=titre('Butin')+illisible();return}
  const d=p.latest&&objetBilan(p.latest)?p.latest:null,m=d&&MISSIONS[+d.mission.slice(1)-1];
- const xp=gainsUnites(d);
- vue.innerHTML=titre('Butin','Tout est annoncé d’avance. Aucun tirage au sort.')+avisProfil()+`<section class="deux"><article class="cadre bloc">${d?`<div class="vignette" style="background-image:url(${decor(m.loc)})"><span>${d.abandon?'Retraite':d.won?'Victoire':'Défaite'}</span></div><h2>${ech(m.titre)}</h2><p>${Number.isFinite(d.seconds)?nb(d.seconds)+' secondes':''}${Number.isFinite(d.kills)?` · ${nb(d.kills)} ennemis abattus`:''}${Number.isFinite(d.lost)?` · ${nb(d.lost)} ${d.lost>1?'pertes':'perte'}`:''}</p><p class="gains gros">${gains(d)}</p>${d.first?'<p class="or">Première victoire</p>':''}${xp.length?`<h3>Expérience des figurines</h3><div class="rangee petite">${xp.map(([i,x])=>`<button class="poste" data-unite="${i}">${socle(i)}<strong>${ech(court(i))}</strong><small class="or">+${nb(x)} XP</small>${possede(p,i)?'<small>Niv. '+niveau(p.training[i])+'</small>':''}</button>`).join('')}</div>`:''}`:'<h2>Pas encore de butin</h2><p>Termine une bataille pour lire son bilan ici.</p>'}</article>
+ const xp=gainsUnites(d).filter(([id])=>possede(p,id));
+ vue.innerHTML=titre('Butin','Tout est annoncé d’avance. Aucun tirage au sort.')+avisProfil()+`<section class="deux"><article class="cadre bloc">${d?`<div class="vignette" style="background-image:url(${decor(m.loc)})"><span>${d.abandon?'Retraite':d.won?'Victoire':'Défaite'}</span></div><h2>${ech(m.titre)}</h2><p>${Number.isFinite(d.seconds)?nb(d.seconds)+' secondes':''}${Number.isFinite(d.kills)?` · ${nb(d.kills)} ${d.kills>1?'ennemis abattus':'ennemi abattu'}`:''}${Number.isFinite(d.lost)?` · ${nb(d.lost)} ${d.lost>1?'pertes':'perte'}`:''}</p><p class="gains gros">${gains(d)}</p>${d.first?'<p class="or">Première victoire</p>':''}${xp.length?`<h3>Expérience des figurines</h3><div class="petite bilan-xp">${xp.map(([i,x])=>ligneGain(p,i,x)).join('')}</div>`:''}`:'<h2>Pas encore de butin</h2><p>Termine une bataille pour lire son bilan ici.</p>'}</article>
  <article class="cadre bloc"><h2>Ce qui rapporte</h2>${MISSIONS.filter(x=>x.jouable).map(x=>{const r=REGLES[x.n-1],f=faits(p,x.n),tot=r.prime+r.faits.reduce((a,b)=>a+b.reward,0),eu=(victoires(p,x.n)?r.prime:0)+f.filter(y=>y.acquis).reduce((a,b)=>a+b.reward,0);return `<a class="gisement" href="#campagne/${x.n}"><span>${ech(x.titre)}<small>${eu===tot?'Tout est pris':`Encore ${tot-eu} éclats`}</small></span><b class="ec">${eu}/${tot} ${icone('eclat')}</b>${barre(eu,tot,'Éclats obtenus')}</a>`}).join('')}
  <p class="ligne"><span>Or</span><b>Contrats du jour et primes de rang</b></p><p class="ligne"><span>XP de figurine</span><b>1 par déploiement, bataille terminée</b></p></article></section>`
 }
