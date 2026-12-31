@@ -114,8 +114,12 @@ function creer(champ, options) {
   cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); V.perdu = true; R = null; pertes++; });
   const petit = () => Math.min(W, Hh) < 520, fig = () => paysage() ? (petit() ? 2.15 : 1.85) : 1.75;
   const paysage = () => W > Hh * 1.05; V.paysage = paysage;
-  function taille() { const w = cv.clientWidth || cv.parentElement?.clientWidth || 1, hh = cv.clientHeight || 1, r = Math.min(2, window.devicePixelRatio || 1); if (w === W && hh === Hh && r === ratio && cv.width === Math.round(w * r)) return; W = w; Hh = hh; ratio = r; cv.width = sur.width = Math.round(W * r); cv.height = sur.height = Math.round(Hh * r); definir(); cale = ''; }
-  const definir = () => { const k = Math.min(ratio, qualite / Math.min(W, Hh)); iw = Math.max(2, Math.round(W * k)); ih = Math.max(2, Math.round(Hh * k)); };
+  function taille() { const w = cv.clientWidth || cv.parentElement?.clientWidth || 1, hh = cv.clientHeight || 1, r = Math.min(2, window.devicePixelRatio || 1); if (w === W && hh === Hh && r === ratio && cv.width===iw&&cv.height===ih) return; W = w; Hh = hh; ratio = r; sur.width = Math.round(W * r); sur.height = Math.round(Hh * r); definir(); cale = ''; }
+  const definir = () => {
+    const k=Math.min(ratio,qualite/Math.min(W,Hh),Math.sqrt(1100000/(W*Hh)));
+    iw=Math.max(2,Math.round(W*k));ih=Math.max(2,Math.round(Hh*k));
+    if(cv.width!==iw||cv.height!==ih){cv.width=iw;cv.height=ih}
+  };
 
   // ---------- caméras ----------
   const REP = M.voies.flatMap((L) => L.filter((_, i) => i % 5 === 0).flatMap((p) => [-1, 1].map((e) => [p.x + e * 0.5, p.y + (e < 0 ? 2.6 : 0.2), p.z + e * 1.15]))).concat([[-16.5, 5.4, 0], [16.5, 5.4, 0], [-18, 0.5, 0], [18, 0.5, 0]]);
@@ -126,15 +130,21 @@ function creer(champ, options) {
     return (tactique = { c, D, dir, f, dr, fov });
   }
   function viser(s, heros, dt) {
-    const T = cadrer(), respire = Math.sin(V.t * 0.35) * 0.25, z = V.zoomV = lerp(V.zoomV || 1, V.zoom > 1 ? 0.64 : 1, Math.min(1, dt * 7)), pa = V.panV = lerp(V.panV || 0, V.pan, Math.min(1, dt * 12)), port = paysage() ? -10 : 9;
-    const k = (1 - z) / 0.36, c = T.c.map((v, i) => v + T.dr[i] * respire + (paysage() ? T.dr[i] : T.f[i]) * pa * port * k), D = T.D * z; let but = { e: c.map((v, i) => v - T.dir[i] * D), c, fov: T.fov };
+    const T=cadrer(),port=paysage()?-10:9;
+    const approche=(a,b,s)=>Math.abs(a-b)<.0001?b:lerp(a,b,Math.min(1,dt*s));
+    const z=V.zoomV=approche(V.zoomV||1,V.zoom>1?.64:1,7);
+    const pa=V.panV=approche(V.panV||0,V.pan,12);
+    const k = (1 - z) / 0.36, c = T.c.map((v, i) => v + (paysage() ? T.dr[i] : T.f[i]) * pa * port * k), D = T.D * z; let but = { e: c.map((v, i) => v - T.dir[i] * D), c, fov: T.fov };
     if (V.finale) { const g = V.finale.camp, x = g ? 16.4 : -16.4, a = V.finale.t * 0.16 + (g ? 0.35 : -0.35), q = doux(V.finale.t / 0.9), e = [x - Math.sin(a) * 9 * (g ? 1 : -1), 6.4, 12.5], f = [x, 2.2, 0]; but = { e: but.e.map((v, i) => lerp(v, e[i], q)), c: but.c.map((v, i) => lerp(v, f[i], q)), fov: lerp(but.fov, 0.66, q) }; }
     melange = lerp(melange, heros ? 1 : 0, Math.min(1, dt * 5)); if (!heros && melange < 0.004) melange = 0;
     if (melange > 0) { if (heros) { const a = heros, dir = V.yaw = angle(V.yaw ?? a.route, a.route, Math.min(1, dt * 3.5)), F = [Math.sin(dir), 0, Math.cos(dir)], S = [Math.cos(dir), 0, -Math.sin(dir)], h = paysage() ? 1 : 1.35, e = [a.x - F[0] * 7.4 * h - S[0] * 1.5, a.y + 4.5 * h, a.z - F[2] * 7.4 * h - S[2] * 1.5]; // Maintain clearance on the whole boom, including the shoulder after a crossing.
       for(let i=1;i<=6;i++){const f=i/6,ground=M.h(lerp(a.x,e[0],f),lerp(a.z,e[2],f));
         e[1]=Math.max(e[1],a.y+1.4+(ground-a.y)/f)}
       V.pc = { e, c: [a.x + F[0] * 4.2, a.y + (paysage() ? 0.1 : -0.9), a.z + F[2] * 4.2], fov: 0.86 }; } const q = doux(melange); if (V.pc) but = { e: but.e.map((v, i) => lerp(v, V.pc.e[i], q)), c: but.c.map((v, i) => lerp(v, V.pc.c[i], q)), fov: lerp(but.fov, V.pc.fov, q) }; } else V.yaw = undefined;
-    const u = V.secousse * V.secousse; if (u > 0.0001) { const q = V.t * 48; but.e = [but.e[0] + Math.sin(q) * u * 1.3, but.e[1] + Math.cos(q * 1.3) * u * 0.9, but.e[2] + Math.sin(q * 0.8 + 2) * u * 1.3]; }
+    const u = V.secousse * V.secousse;
+    // Apply tactical camera kick at composition time to retain the depth cache.
+    V.chocEcran=!melange&&!V.finale?[Math.sin(V.t*48)*u*.022,Math.cos(V.t*62)*u*.022]:[0,0];
+    if (u > 0.0001 && (melange||V.finale)) { const q = V.t * 48; but.e = [but.e[0] + Math.sin(q) * u * 1.3, but.e[1] + Math.cos(q * 1.3) * u * 0.9, but.e[2] + Math.sin(q * 0.8 + 2) * u * 1.3]; }
     oeil = but.e; vp = M4.mul(M4.persp(but.fov, W / Hh, 0.5, 200), M4.vue(but.e, but.c)); return but;
   }
   const ecran = (x, y, z) => { const p = M4.proj(vp, x, y, z); return p[2] > 0.2 ? [(p[0] * 0.5 + 0.5) * W, (0.5 - p[1] * 0.5) * Hh, p[2]] : null; };
@@ -224,6 +234,8 @@ function creer(champ, options) {
       if (ennemi) { const e = V.anim.get(ennemi.uid); if (e) regard = Math.atan2(e.x - a.x, e.z - a.z); } else if (bout) regard = Math.atan2((u.red ? -16.4 : 16.4) - a.x, -a.z); a.dir = angle(a.dir, regard, Math.min(1, dt * 11));
       if (!u.red && !a.q && u.cd > 0 && u.cd < 0.17 && (ennemi || bout) && !(run.active[u.id]?.heal) && !(u.hero && pris)) geste(a, suivant(a), 0.5, 0.34); // l'élan part avant le coup pour tomber juste
       if (a.q && !a.gel) { a.q.t += dt; if (a.q.t >= a.q.d) a.q = null; } if (u.stun > 0) a.q = null; if (a.choc) { a.choc.t += dt * 5; if (a.choc.t >= 1) a.choc = null; } if (a.esq) { a.esq.t += dt; if (a.esq.t > a.esq.d) a.esq = null; } if (a.nait && a.nait < 1) a.nait = Math.min(1, a.nait + dt * 3.6); a.rx = (a.rx || 0) * Math.max(0, 1 - dt * 14); a.rz = (a.rz || 0) * Math.max(0, 1 - dt * 14); a.pv = u.hp / u.max; a.trace = Math.max(a.pv, a.trace - dt * 0.6);
+      // Mobile contact shadow on the local floor, independent of the landscape shadow map.
+      m.push().t(a.x+.12,a.y+.035,a.z+.12).c(0,0,0,u.hero?1.7:1.3,.04,u.hero?1.35:1,rgb('#312a3f')).pop();
       const n = a.nait || 1, chute = (1 - Math.min(1, n * 1.35)) ** 2 * 6, tasse = n < 1 && n > 0.74 ? 1 - Math.sin((n - 0.74) / 0.26 * Math.PI) * 0.28 : 1, e = lerp(fig(), 1.12, melange); m.push().t(a.x + a.rx, a.y + chute, a.z + a.rz).ry(a.dir).s(e * (2 - tasse), e * tasse, e * (2 - tasse)); m.flash = a.flash * 0.75;
       dessinerFigurine(m, u.id, { t: t + u.uid, marche: a.ph, va: a.va, q: a.q ? { g: a.q.g, f: a.q.t / a.q.d, i: a.q.i } : null, choc: a.choc ? { x: a.choc.x, z: a.choc.z, f: a.choc.f * Math.sin(Math.min(1, a.choc.t * 1.5) * Math.PI) } : null, garde: !!u.block, sonne: u.stun > 0, roule: a.esq ? a.esq.t / a.esq.d : 0, ra: -1 }, { camp: u.red ? 1 : 0, g: u.uid }); m.flash = 0; const H = hauteurFigurine(u.id);
       if (u.stun > 0) for (let i = 0; i < 3; i++) m.push().t(0, H + 0.25, 0).ry(t * 5 + i * 2.09).t(0, 0, 0.45).f(BOITE, 0.15, 0.15, 0.15, OR, 1).pop(); if (u.venom > 0 && Math.random() < 0.14) etinc(a.x, a.y + 1, a.z, rgb('#8ae04a'), 1, 1.2); if (u.slow > 0) m.push().t(0, 0.14, 0).f(ANNEAU, 1.7, 1, 1.7, rgb('#8fd0ff'), 1).pop();
@@ -243,10 +255,12 @@ function creer(champ, options) {
       else if (q.k === 'corde') { const { a, b } = q, dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz); m.push().t(a.x + dx / 2, a.y + 1.3, a.z + dz / 2).ry(Math.atan2(dx, dz)).f(BOITE, 0.08, 0.08, l, rgb('#f0d08a'), 0.7).pop(); } return true;
     });
     const a0 = pris ? V.anim.get(h.uid) : null, C = viser(s, a0, dt), q = melange, pc = pris && a0 ? [a0.x, 0, a0.z] : [0, 0, 0];
-    G.rendre({ lot, vp, libre: doux(q)* (paysage()?6.1:9.1), oeil: C.e, near: 0.5, far: 200, amb: AMB, w: iw, h: ih, ombre: { centre: [pc[0] * q, pc[2] * q], demi: lerp(24, 13, q) }, t, tension: s.hp[0] < 78 ? 0.6 : 0, brumeDist: q > 0.5 ? [24, 58] : [tactique.D + 12, tactique.D + 46] });
+    G.rendre({ lot, vp, fixe: !q&&!V.finale, rapide:qualite<600, choc:V.chocEcran, libre: doux(q)* (paysage()?6.1:9.1), oeil: C.e, near: 0.5, far: 200, amb: AMB, w: iw, h: ih, ombre: { centre: [pc[0] * q, pc[2] * q], demi: lerp(24, 13, q) }, t, tension: s.hp[0] < 78 ? 0.6 : 0, brumeDist: q > 0.5 ? [24, 58] : [tactique.D + 12, tactique.D + 46] });
     surcouche(s, run, dt, choix, vise, pris);
     // définition adaptative : on mesure, on ne promet pas
-    V.ips = lerp(V.ips, 1 / Math.max(dt, 0.004), 0.05); if (V.t > 2) { lent = V.ips < 40 ? lent + dt : 0; rapide = V.ips > 57 ? rapide + dt : 0; if (lent > 1.5 && qualite > 330) { qualite = Math.max(330, qualite * 0.8); definir(); lent = 0; V.ips = 50; } }
+    V.ips = 1 / lerp(1/V.ips, Math.max(dt, 0.004), 0.05); if (V.t > 2) { lent = V.ips < 40 ? lent + dt : 0; rapide = V.ips > 57 ? rapide + dt : 0; const plancher=G.soft?288:330;
+      if(lent>1.5&&qualite>plancher){qualite=Math.max(plancher,Math.round(qualite*.8));definir();lent=0;V.ips=50}
+      else if(rapide>7&&qualite<(G.soft?370:700)){qualite=Math.min(G.soft?370:700,Math.round(qualite*1.12));definir();rapide=0} }
   }
   const prochaines = (s, run) => { const w0 = run.waves[s.wave]; return w0 ? run.waves.slice(s.wave, s.wave + 3).filter((w) => w.at === w0.at).map((w) => ({ lane: w.lane, type: w.type, dans: Math.max(0, options.quand(w, s) - s.time) })) : []; };
 
