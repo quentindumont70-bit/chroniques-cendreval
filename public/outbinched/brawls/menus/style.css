@@ -261,3 +261,39 @@ a.preset.libre{opacity:1;color:#b9cdee}a.preset.libre:hover{--c:#ffd27b}
  .carte:not(.grand) .lieu b{font-size:17px;min-width:34px;padding:7px 5px 10px}
  .carte:not(.grand) .lieu.choisi b{background:#f4bc5f;color:#101932}
 }
+
+/* Repères de la compagnie */
+.appel .sous{background:linear-gradient(90deg,#09102ac9,#09102ae6 82%,#09102ac9);color:#fff1cb;padding:4px 8px;text-shadow:0 1px 1px #030616;width:fit-content;max-width:100%}
+@media(max-width:899px){.appel .sous{margin-inline:auto}}
+.legende,.conseil,.vide-recrues{padding:10px 14px;background:linear-gradient(105deg,#162953,#0a1531);border-left:3px solid #dfaf60;color:#e7edff;font-size:17px}
+.legende{display:grid;grid-template-columns:1fr auto;align-items:center;margin-bottom:14px;line-height:1.35}
+.legende b{color:#d2bcff}.legende strong{color:#ffd381}.legende a{grid-area:1/2;display:flex;align-items:center;min-height:44px;color:#a5efff;text-decoration:underline}
+.conseil b,.conseil summary{color:#ffdb98;font:18px var(--pixel)}
+.conseil summary{cursor:pointer;line-height:44px}
+details.conseil{padding-block:3px}
+.conseil p,.conseil a{margin-block:10px}
+.vide-recrues{grid-column:1/-1}
+.vide-recrues a{margin-top:10px}
+.scene .poste{border:1px solid #7385a6;background:radial-gradient(ellipse at 50% 25%,#324b74,#0b1633 70%);box-shadow:inset 0 -4px #050c20}
+.scene .poste:hover,.scene .poste:focus-visible,.petite .poste:hover{border-color:#ffd085;background-color:#182b52}
+.poste .fonction{color:#ffdb98}
+.scene .poste strong,.piece strong,.petite strong{overflow-wrap:anywhere;white-space:normal;line-height:1.12}
+.piece,.poste{grid-template-columns:minmax(0,1fr)}
+.piece em,.poste em{background:linear-gradient(#9769f7,#532eaf);box-shadow:0 0 0 1px #c1a0ff,0 2px 5px #050517;border-radius:50%}
+.piece.absente .fig{filter:grayscale(.32) brightness(.92)}
+.piece.absente strong{color:#f2f4ff}
+.piece .metier{color:#c4d8ff}
+.piece .ec{padding:2px 5px;background:#112c48}
+.piece .financable{background:#134143}
+.petite .poste{border:1px solid #48628a}
+.petite .poste small.or{color:#ffda88}
+@media(max-width:700px){
+ .legende{font-size:16px;padding:4px 10px}
+ .legende a{max-width:92px;text-align:center;justify-content:center}
+ .scene .poste{padding:9px 2px;align-content:start}
+ .scene .poste .fig{max-width:100%}
+ .scene .poste .fonction{font-size:13px}
+ .poste em{top:2px;left:2px;width:19px;line-height:19px}
+ .briefing .panorama{height:128px;min-height:0}
+ .briefing .panorama .fig{height:112px;width:105px}
+}
