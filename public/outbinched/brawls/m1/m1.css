@@ -63,7 +63,25 @@
 #fight.trois .deck .unit{border-radius:10px}
 #fight.trois .deck .unit img{filter:drop-shadow(0 3px 2px #080c1b85)}
 #fight.trois .deck .unit.dim img{filter:saturate(.42) brightness(.68)}
-@media(max-height:580px){#lignesM1:not([hidden]){display:none}}
+/* Keep lane targets mounted at short heights. ResizeObserver also uses the
+   tray for camera framing, so selecting a unit must not change its height. */
+#fight.trois #lignesM1 button:focus-visible{outline:3px solid white;outline-offset:1px}
+@media(max-height:580px) and (orientation:portrait){
+  #fight.trois .deck .unit img{height:40px}
+  #fight.trois #tray{padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+}
+@media(max-height:500px) and (min-width:520px){
+  #fight.trois #tray:has(#lignesM1:not([hidden])){
+    display:grid;grid-template-columns:minmax(0,1fr) 38%;column-gap:10px;
+    width:min(760px,100% - env(safe-area-inset-left) - env(safe-area-inset-right))
+  }
+  #fight.trois #manaLine{grid-column:1/-1;grid-row:1;width:100%}
+  #fight.trois .deck{grid-column:1;grid-row:2;width:100%;min-width:0}
+  #fight.trois #lignesM1:not([hidden]){grid-column:2;grid-row:2;margin:0;align-self:stretch}
+  #fight.trois #lignesM1>*{padding:5px 1px;text-align:center;font-size:13px}
+  #lignesM1 i{position:static;display:block;margin-top:3px}
+  #lignesM1 small{font-size:11px}
+}
 @media(max-width:365px){#lignesM1 i{display:none}#fight.trois #lignesM1>*{font-size:13px}}
 
 #fight.trois #msg{margin-bottom:10px}
