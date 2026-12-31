@@ -12,3 +12,16 @@ Ces écrans lisent le profil du jeu (`outbinched.sentier.v1`, puis `.bak`) et n�
 - Le Sentier présente les trois relais de M1. La durée de 2,4 s concerne un relais neutre sans opposition (fonction `advancePosts`). La carte entière et sa vue agrandie partagent la même sélection.
 - Les fanions numérotent la formation active. « À ma portée » filtre les unités absentes dont le coût ne dépasse pas les éclats disponibles. Le volet Progrès recalcule les statistiques avec une copie de l’entraînement au seuil suivant et le même équipement.
 - Les textures de la galerie sont celles de M1 (`foret.webp`, `roche.webp`, CC0). Le catalogue reste lisible sans elles.
+
+## Difficultés
+
+Cinq paliers du jeu d’origine : Facile, Normal, Difficile, Cauchemar (rang 6), Mythique (rang 10). Les chiffres vivent dans `play.html` ; `outils/extraire-donnees.mjs` les recopie ici.
+Une prime se touche une seule fois, multipliée par le palier joué ce jour-là. `p.paliers` note les paliers gagnés ; une ancienne sauvegarde ne l’a pas et reste valable.
+Mission 1 : vagues jamais accélérées et dégâts ennemis plafonnés à ×2, comme dans le jeu d’origine.
+Seul chiffre sans source : le mana maximum en Mythique, repris du Cauchemar (9).
+
+## Objets du Bazar
+
+Trois objets du jeu d’origine : Fiole de Willowhaze, Totem de Rage, Fiole de Givre. Achat unique, trois niveaux, prix et effets d’`Economie_pack`. Ils s’achètent dans l’Intendance de `play.html` ; la page Forge les montre en lecture seule.
+En bataille : `useItem` dans `play.html`, recharge gardée dans `s.sac`. Recharges (32, 38 et 34 s) sans source : valeurs de réglage reprises de la passe 3.
+Les six objets de l’extension (Sablier, Fanion, Cloche, Braise, Encre, Métronome) ne sont pas faits : chacun demande une mécanique de combat nouvelle, et quatre n’ont pas de chiffres.
