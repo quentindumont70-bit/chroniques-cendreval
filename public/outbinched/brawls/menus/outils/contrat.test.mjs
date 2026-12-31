@@ -2,7 +2,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import {chargerMoteur} from './moteur.mjs';import {donnees} from './extraire-donnees.mjs';import {profilFictif} from './profil-fictif.mjs';
-import * as P from '../profil.js';import {UNITES,CHEF} from '../donnees.js';import {MISSIONS} from '../campagne.js';
+import * as P from '../profil.js';import {UNITES,CHEF} from '../donnees.js';import {HISTOIRES} from '../histoires.js';import {MISSIONS} from '../campagne.js';
 const M=chargerMoteur(),net=x=>JSON.parse(JSON.stringify(x));
 const boite=(o={})=>({getItem:k=>o[k]??null});
 test('donnees.js est à jour avec play.html',()=>assert.equal(readFileSync(new URL('../donnees.js',import.meta.url),'utf8'),donnees()));
@@ -28,3 +28,5 @@ test('quatre missions jouables, cinq annoncées sans chiffre',()=>{assert.equal(
 test('aucune écriture, aucun réseau, aucun nom hors roster public',()=>{const d=new URL('../',import.meta.url);let t=readFileSync(new URL('../../index.html',import.meta.url),'utf8');for(const f of readdirSync(d))if(/\.(js|css)$/.test(f))t+=readFileSync(new URL(f,d),'utf8');
  for(const r of[/setItem|removeItem|\.clear\(|indexedDB|document\.cookie/,/fetch\(|XMLHttp|WebSocket|sendBeacon/,/https?:\/\/(?!www\.w3\.org)/])assert.doesNotMatch(t,r);
  for(const id of['sanchez','grimjaw','halgrim','grindlewick','elowen','kestrel','isolde','ruumba','_mythic','_leader'])assert.ok(!t.toLowerCase().replaceAll('sevan_leader','').includes(id),id)});
+test('chaque figurine a sa capacité, son histoire et sa réplique',()=>{assert.deepEqual(Object.keys(HISTOIRES).sort(),[...UNITES.map(u=>u.id),CHEF.id].sort());for(const h of Object.values(HISTOIRES))assert.ok(h.length===3&&h.every(x=>x.length>4));assert.doesNotMatch(JSON.stringify(HISTOIRES),/Sévan|Maurice/)});
+test('les succès viennent de la sauvegarde',()=>{const a=P.succes(P.compagnieNeuve());assert.equal(a.length,8);assert.equal(a.filter(x=>x.acquis).length,0);const f=profilFictif().p;assert.deepEqual(P.succes(f).filter(x=>x.acquis).map(x=>x.nom),['Premier Souffle','Un Pied dans l’Arène','Le Bazar t’Accueille','Vétéran']);for(const u of UNITES)f.training[u.id]??=0;f.xp=1e6;assert.deepEqual(P.succes(f).filter(x=>!x.acquis).map(x=>x.nom),['Légende de la Campagne'])});

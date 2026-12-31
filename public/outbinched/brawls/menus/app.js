@@ -1,6 +1,7 @@
 import {UNITES,CHEF,RANGS,EMBLEMES,REGLES} from './donnees.js';
 import {LIEUX,MISSIONS,CHEFS_A_VENIR} from './campagne.js';
-import {CLE,unites,emblemes,niveau,seuil,rang,possede,lireProfil,stats,primes,contrats,victoires,faits,suite} from './profil.js';
+import {CLE,unites,emblemes,niveau,seuil,rang,possede,lireProfil,stats,primes,contrats,victoires,faits,suite,succes} from './profil.js';
+import {HISTOIRES} from './histoires.js';
 import {figurine,silhouette} from './figurines.js';
 import {decor,atlas} from './decors.js';
 
@@ -18,9 +19,9 @@ const ICONES={
  or:'M8 3h8v2h3v3h2v8h-2v3h-3v2H8v-2H5v-3H3V8h2V5h3zM10 7v10h4V7z',eclat:'M11 1h2v3h2v4h2v3h2v3h-2v3h-2v4h-2v2h-2v-2H9v-4H7v-3H5v-3h2V8h2V4h2z',rang:'M4 4h4v4h2V3h4v5h2V4h4v11H4zM4 17h16v3H4z'};
 const icone=n=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" shape-rendering="crispEdges"><path fill-rule="evenodd" d="${ICONES[n]}"/></svg>`;
 const SECTIONS=[['accueil','Accueil',''],['campagne','Campagne','campagne'],['collection','Collection','collection'],['armees','Armées','armees'],['intendance','Intendance','progression']];
-const SOUS={collection:[['collection','Figurines'],['chefs','Chefs']],intendance:[['progression','Rangs'],['contrats','Contrats'],['forge','Forge'],['butin','Butin']]};
+const SOUS={collection:[['collection','Figurines'],['chefs','Chefs']],intendance:[['progression','Rangs'],['contrats','Contrats'],['forge','Forge'],['butin','Butin'],['succes','Succès']]};
 // Les anciennes adresses restent valables.
-const PAGES={'':'accueil',campagne:'campagne',collection:'collection',chefs:'collection',armees:'armees',progression:'intendance',contrats:'intendance',forge:'intendance',bazar:'intendance',butin:'intendance'};
+const PAGES={'':'accueil',campagne:'campagne',collection:'collection',chefs:'collection',armees:'armees',progression:'intendance',contrats:'intendance',forge:'intendance',bazar:'intendance',butin:'intendance',succes:'intendance'};
 const etat={page:'',arg:'',mission:0,unite:'gorlok',filtre:{texte:'',role:'',rarete:'',possede:false,tri:'roster'},equipe:-1};
 let profil=lireProfil(),carteImage;
 
@@ -133,11 +134,12 @@ function fiche(id){
  <p class="etiquettes"><i class="rar">${RARETES[u.rarity]}</i><i>${ROLES[u.role]}</i><i>${ech(u.race)}</i><i>${u.cost} mana</i></p>
  ${o?xpBloc(p.training[id]):''}
  ${lignesStats(s,u)}
- ${c.length?`<ul class="capacites">${c.map(([t,x])=>`<li><b>${t}</b> ${x}</li>`).join('')}</ul>`:`<p class="note">${ech(u.signature)}. Pas d’effet particulier.</p>`}
+ <p class="ligne"><span>Capacité</span><b>${ech(HISTOIRES[id][0])}</b></p>${c.length?`<ul class="capacites">${c.map(([t,x])=>`<li><b>${t}</b> ${x}</li>`).join('')}</ul>`:`<p class="note">${ech(u.signature)}. Pas d’effet particulier.</p>`}
  ${o?`<p class="ligne"><span>Emblème</span><b>${e?ech(e.name)+' · '+ech(e.desc):'Aucun'}</b></p><p class="ligne"><span>Armée</span><b>${place<0?'Pas alignée':place<4?'En main, place '+(place+1):'En réserve, place '+(place+1)}</b></p>`:''}
  <p class="ligne"><span>Talents</span><b>Pas encore dans le jeu</b></p>
- ${!p?'':o?gerer('#equipe','Gérer dans le jeu'):`<p class="ligne"><span>Recrutement</span><b class="ec">${nb(u.unlockCost)} ${icone('eclat')}</b></p>${barre(p.shards,u.unlockCost,'Éclats réunis')}<p class="note">${p.shards>=u.unlockCost?'Tu as assez d’éclats.':`Encore ${nb(u.unlockCost-p.shards,1)} éclats.`}</p>${gerer('#equipe',p.shards>=u.unlockCost?'Recruter dans le jeu':'Ouvrir la compagnie')}`}`
+ ${!p?'':o?gerer('#equipe','Gérer dans le jeu'):`<p class="ligne"><span>Recrutement</span><b class="ec">${nb(u.unlockCost)} ${icone('eclat')}</b></p>${barre(p.shards,u.unlockCost,'Éclats réunis')}<p class="note">${p.shards>=u.unlockCost?'Tu as assez d’éclats.':`Encore ${nb(u.unlockCost-p.shards,1)} éclats.`}</p>${gerer('#equipe',p.shards>=u.unlockCost?'Recruter dans le jeu':'Ouvrir la compagnie')}`}${histoire(id)}`
 }
+const histoire=id=>{const[,t,q]=HISTOIRES[id];return `<section class="histoire"><h3>Histoire</h3><p>${ech(t)}</p><blockquote>${ech(q)}</blockquote></section>`};
 const large=()=>matchMedia('(min-width:900px)').matches;
 function montrer(html){feuille.innerHTML=`<button class="fermer" data-fermer aria-label="Fermer">✕</button>${html}`;if(!feuille.open)feuille.showModal();feuille.scrollTop=0}
 function ouvrirFiche(id){
@@ -149,7 +151,7 @@ function ficheChef(){
  return `<div class="portrait r-legendary">${socle(CHEF.id,'geant')}</div><h2>${ech(CHEF.name)}</h2><p class="etiquettes"><i class="rar">Légendaire</i><i>Chef</i><i>${CHEF.race}</i><i class="vert">Jouable</i></p>
  ${p?xpBloc(p.training[CHEF.id]):''}${lignesStats(s,CHEF)}
  <ul class="capacites"><li><b>Passif</b> +8 % de PV pour les Humains de l’armée${p?` (${allies.length?allies.map(court).join(', '):'aucun aligné pour l’instant'})`:''}.</li><li><b>Au combat</b> Corde d’assurage, Prise ferme, Corde tendue. Touche son portrait pour le contrôler.</li></ul>
- <p class="ligne"><span>Talents</span><b>Pas encore dans le jeu</b></p>${p?gerer('#equipe','Gérer dans le jeu'):''}`
+ <p class="ligne"><span>Talents</span><b>Pas encore dans le jeu</b></p>${p?gerer('#equipe','Gérer dans le jeu'):''}${histoire(CHEF.id)}`
 }
 function chefs(){
  vue.innerHTML=titre('Chefs','Une armée part toujours avec un chef. Un seul est jouable sur les douze prévus.')+avisProfil()+`<section class="chefs"><article class="cadre fiche">${ficheChef()}</article>
@@ -203,9 +205,15 @@ function butin(){
  <p class="ligne"><span>Or</span><b>Contrats du jour et primes de rang</b></p><p class="ligne"><span>XP de figurine</span><b>1 par déploiement, bataille terminée</b></p></article></section>`
 }
 
+function pageSucces(){
+ const p=profil.p;if(!p){vue.innerHTML=titre('Succès')+illisible();return}
+ const l=succes(p),k=l.filter(x=>x.acquis).length;
+ vue.innerHTML=titre('Succès',`${k} sur ${l.length}. Pour la gloire, sans récompense.`)+avisProfil()+`<section class="succes">${l.map(x=>`<article class="cadre bloc ${x.acquis?'acquis':''}"><span class="medaille" aria-hidden="true">${icone(x.icone)}</span><div><h2>${ech(x.nom)}</h2><p>${ech(x.texte)}</p>${x.acquis?'<p class="obtenu">Obtenu</p>':`${barre(x.fait,x.but,x.nom)}<p class="note">${nb(x.fait)} sur ${nb(x.but)}${x.attente?' · '+x.attente:''}</p>`}</div></article>`).join('')}</section>`
+}
+
 /* ---------- Navigation ---------- */
-const RENDU={collection,chefs,progression,contrats:pageContrats,forge,bazar:forge,butin};
-const FOND={campagne:'fleches',collection:'bazar',chefs:'ruines',armees:'route',progression:'ile',contrats:'bois',forge:'forge',butin:'bazar'};
+const RENDU={collection,chefs,progression,contrats:pageContrats,forge,bazar:forge,butin,succes:pageSucces};
+const FOND={campagne:'fleches',collection:'bazar',chefs:'ruines',armees:'route',progression:'ile',contrats:'bois',forge:'forge',butin:'bazar',succes:'fleches'};
 function entete(){
  $('#nav').innerHTML=SECTIONS.map(([id,t,h])=>`<a href="#${h}" ${etat.page===id?'aria-current="page"':''}>${icone(id)}<span>${t}</span></a>`).join('');
  const p=profil.p;$('#bourse').innerHTML=p?`<span class="or" title="Or">${icone('or')}<b>${nb(p.gold)}</b></span><span class="ec" title="Éclats d’âme">${icone('eclat')}<b>${nb(p.shards,1)}</b></span><span class="rg" title="Expérience du compte">${icone('rang')}<b>${rang(p)}</b></span>`:''

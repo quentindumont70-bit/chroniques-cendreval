@@ -61,3 +61,17 @@ export function suite(profil){
  const nouvelle=REGLES.findIndex((_,i)=>!victoires(p,i+1))+1;if(nouvelle)return{n:nouvelle,type:'nouvelle'};
  const defi=REGLES.findIndex((_,i)=>faits(p,i+1).some(f=>!f.acquis))+1;return defi?{n:defi,type:'defi'}:{n:REGLES.length,type:'rejouer'}
 }
+// Succès du jeu d'origine, limités à ceux que la sauvegarde actuelle permet de prouver. Calculés, jamais enregistrés.
+export function succes(p){
+ const gagnees=REGLES.filter((_,i)=>victoires(p,i+1)).length,recrues=UNITES.filter(u=>possede(p,u.id)).length,r=rang(p);
+ return[
+  ['Premier Souffle','Remporte ta première bataille.','armees',gagnees,1],
+  ['Un Pied dans l’Arène','Recrute ta première figurine.','collection',recrues-DEPART.length,1],
+  ['Le Bazar t’Accueille','Achète ton premier emblème à la Forge.','intendance',p.forge.length,1],
+  ['Vétéran','Atteins le rang 3.','rang',r,3],
+  ['Champion de Campagne','Atteins le rang 7.','rang',r,7],
+  ['Éternel','Atteins le rang 13.','rang',r,13],
+  ['Rassembleur','Réunis les 27 figurines.','collection',recrues,UNITES.length],
+  ['Légende de la Campagne','Gagne les neuf missions.','campagne',gagnees,9,REGLES.length+' missions jouables pour l’instant']
+ ].map(([nom,texte,icone,n,but,attente])=>({nom,texte,icone,fait:Math.min(n,but),but,acquis:n>=but,attente}))
+}
