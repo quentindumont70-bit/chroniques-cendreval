@@ -49,10 +49,10 @@ La caméra ne bouge pas. Quand Ranulf est possédé, les pièces d'un Totem plac
 ## Les figurines
 Vue seulement : gestes, instants de contact, tailles et vitesses viennent toujours du moteur.
 
-- **Sculptées** : Ranulf, Gorlok, Bramm, Kevin, Fizzwick, Cinderpocket, Maribel, Willow, Marrow, Maraudeur et Brute. Costumes et accessoires suivent les fiches visuelles déjà écrites du projet. Les autres héros à débloquer gardent l'ancienne silhouette en blocs, portrait compris.
+- **Sculptées** : Ranulf, Gorlok, Bramm, Kevin, Fizzwick, Cinderpocket, Maribel, Willow, Marrow, Maraudeur et Brute, puis les deux premières recrues, MC Ossuar et Fenwick. Costumes et accessoires suivent les fiches visuelles déjà écrites du projet. Les autres héros à débloquer gardent l'ancienne silhouette en blocs, portrait compris.
 - **Un personnage = un maillage**, 18 os, un seul tracé par passe. Les coudes, genoux, capes et pagnes se plient (`lisse`) ; les pièces dures restent rigides. Matières : peau, tissu, métal à facettes, étoffe de camp, liseré.
-- **Mêmes gestes** : `ossature()` reprend `poseGeste`. L'arme a la même direction que sur l'ancienne figurine à chaque instant.
-- **Deux finesses** : `modele(id, D, loin)`. De près et en portrait, 2 900 à 4 600 triangles. En vue tactique, environ moitié moins, petits détails retirés, tête et arme grossies de 20 %, couleurs un peu relevées.
+- **Mêmes gestes** : `ossature()` reprend `poseGeste`. L'arme a la même direction que sur l'ancienne figurine à chaque instant. Seule exception, voulue : sur `cri`, Fenwick porte son cor aux lèvres (`sonner`), au même instant de contact ; l'ancien pavillon finissait contre son visage.
+- **Deux finesses** : `modele(id, D, loin)`. De près et en portrait, 2 900 à 4 600 triangles (environ 5 700 pour Ossuar et Fenwick). En vue tactique, environ moitié moins, petits détails retirés, tête et arme grossies de 20 %, couleurs un peu relevées. L'os d'Ossuar y est au contraire assombri : clair, il se perdait sur la Chaussée.
 - **Portraits des cartes** : même maillage que la bataille, sans étoffe de camp.
 - **Repli 2D** : sprites inchangés. `sprite()` sert aussi à M2, M3, M4 et à l'écran-titre, le modifier aurait débordé du M1.
 - **Pièges** : dans `tour`, `q` est l'arrondi de la section et `e` la lumière émise. Les faces arrière ne sont pas dessinées : garder l'ordre des sommets, ou passer par les fabriques d'`Argile`.
