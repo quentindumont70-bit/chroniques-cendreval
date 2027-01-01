@@ -212,6 +212,13 @@ function creer(champ, options) {
     if (u > 0.0001 && (melange||V.finale)) { const q = V.t * 48; but.e = [but.e[0] + Math.sin(q) * u * 1.3, but.e[1] + Math.cos(q * 1.3) * u * 0.9, but.e[2] + Math.sin(q * 0.8 + 2) * u * 1.3]; }
     oeil = but.e; vp = M4.mul(M4.persp(but.fov, W / Hh, 0.5, 200), M4.vue(but.e, but.c)); return but;
   }
+  /** Ellipse à l'écran (pixels de la scène, origine en bas) et distance sous laquelle les pièces d'un Totem s'effacent. Suit Ranulf image par image. */
+  function fenetre(a, oeil) {
+    const H = hauteurFigurine(a.id) * lerp(fig(), 1.12, melange), bas = M4.proj(vp, a.x, a.y, a.z), haut = M4.proj(vp, a.x, a.y + H, a.z), y = (a.y + H * 0.55);
+    const c = M4.proj(vp, a.x, y, a.z); if (c[2] <= 0.2) return null;
+    const h = Math.abs(haut[1] - bas[1]) * 0.5 * ih * 0.5 * doux(melange); // demi-hauteur de Ranulf à l'écran
+    return { e: [(c[0] * 0.5 + 0.5) * iw, (c[1] * 0.5 + 0.5) * ih, h * 1.9, h * 1.65], d: Math.hypot(a.x - oeil[0], y - oeil[1], a.z - oeil[2]) + 0.2 };
+  }
   const ecran = (x, y, z) => { const p = M4.proj(vp, x, y, z); return p[2] > 0.2 ? [(p[0] * 0.5 + 0.5) * W, (0.5 - p[1] * 0.5) * Hh, p[2]] : null; };
 
   // ---------- effets ----------
@@ -281,7 +288,7 @@ function creer(champ, options) {
         for(let i=0;i<6;i++)m.push().t(16.4,y,0).ry(i*Math.PI/3+t*.6).t(2.5,0,0).rz(Math.PI/4).f(BOITE,.36,.36,.36,ward,.95).pop()
       }
     }
-    for (const i of [0, 1]) { const f = s.hp[i] / (i ? run.enemyTotemHp : 260), ch = V.finale?.camp === i ? doux(V.finale.t / 1.1) : 0; m.push().t(i ? 16.4 : -16.4, 0.5, 0); totem(m, i, f, t, V.choc[i], ch); m.pop(); if (f < 0.5 && Math.random() < 0.09) fumee((i ? 16.4 : -16.4), 2.4, 0, rgb('#4a4048'), 1, 0.7); }
+    for (const i of [0, 1]) { const f = s.hp[i] / (i ? run.enemyTotemHp : 260), ch = V.finale?.camp === i ? doux(V.finale.t / 1.1) : 0; m.push().t(i ? 16.4 : -16.4, 0.5, 0); lot.marque = 4; totem(m, i, f, t, V.choc[i], ch); lot.marque = 0; m.pop(); if (f < 0.5 && Math.random() < 0.09) fumee((i ? 16.4 : -16.4), 2.4, 0, rgb('#4a4048'), 1, 0.7); }
     for (const b of M.bannieres) banniere(m, b.x, b.y, b.z, CAMPS[b.camp], t);
     for(const k of [0,1,2]){
       const r=M.relais[k],p=s.posts?.[k],progress=p?.progress||0,held=s.captured[k],enemy=p?.owner===-1;
@@ -358,7 +365,8 @@ function creer(champ, options) {
       else if (q.k === 'corde') { const { a, b } = q, dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz); m.push().t(a.x + dx / 2, a.y + 1.3, a.z + dz / 2).ry(Math.atan2(dx, dz)).f(BOITE, 0.08, 0.08, l, rgb('#f0d08a'), 0.7).pop(); } return true;
     });
     const a0 = pris ? V.anim.get(h.uid) : null, C = viser(s, a0, dt), q = melange, pc = pris && a0 ? [a0.x, 0, a0.z] : [0, 0, 0];
-    G.rendre({ lot, vp, ombres: V.ombres, relais:M.sanctuaires, fixe: !q&&!V.finale, rapide:qualite<600, choc:V.chocEcran, libre: doux(q)* (paysage()?6.1:9.1), oeil: C.e, near: 0.5, far: 200, amb: AMB, w: iw, h: ih, ombre: { centre: [pc[0] * q, pc[2] * q], demi: lerp(24, 13, q) }, t, tension: s.hp[0] < 78 ? 0.6 : 0, brumeDist: q > 0.5 ? [24, 58] : [tactique.D + 12, tactique.D + 46] });
+    const voile = a0 && q > 0.02 ? fenetre(a0, C.e) : null; // en possession, le Totem ne cache pas Ranulf
+    G.rendre({ lot, vp, voile, ombres: V.ombres, relais:M.sanctuaires, fixe: !q&&!V.finale, rapide:qualite<600, choc:V.chocEcran, libre: doux(q)* (paysage()?6.1:9.1), oeil: C.e, near: 0.5, far: 200, amb: AMB, w: iw, h: ih, ombre: { centre: [pc[0] * q, pc[2] * q], demi: lerp(24, 13, q) }, t, tension: s.hp[0] < 78 ? 0.6 : 0, brumeDist: q > 0.5 ? [24, 58] : [tactique.D + 12, tactique.D + 46] });
     surcouche(s, run, dt, choix, vise, pris);
     // définition adaptative : on mesure, on ne promet pas
     V.ips = 1 / lerp(1/V.ips, Math.max(dt, 0.004), 0.05); if (V.t > 2) { lent = V.ips < 40 ? lent + dt : 0; rapide = V.ips > 57 ? rapide + dt : 0; const plancher=G.soft?288:330;

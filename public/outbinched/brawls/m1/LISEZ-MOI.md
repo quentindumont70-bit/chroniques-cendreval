@@ -43,6 +43,9 @@
 ## Le volume du cockpit
 Dans le cockpit, `play.html` envoie `outbinched:pret` et reçoit `contexte.volume` (0 si la cabine est muette). Ce nombre multiplie la sortie du M1 : un gain après le compresseur de `son.js` (`cabine`), et un gain après chaque note du repli 2D. 100 % = le niveau d'origine, 70 % (réglage de départ de la cabine) = 0,7 fois ce niveau. En accès direct, 1. Le bouton son de Brawls garde la priorité. Les notes, la musique, M2 à M4 et les clics hors bataille ne changent pas.
 
+## Le Totem en possession
+La caméra ne bouge pas. Quand Ranulf est possédé, les pièces d'un Totem placées devant lui, dans une ellipse qui le suit à l'écran, ne sont pas peintes (`fenetre` dans `sentier.js`, `uVoile` dans `moteur3d.js`). Socle, ombre, volume, PV et règles restent. Seules les formes du Totem portent la marque (`lot.marque = 4`, ajouté au rouge puis retiré par le shader) : signes, étincelles, arcs de frappe et figurines ne sont jamais coupés.
+
 ## Les figurines
 Vue seulement : gestes, instants de contact, tailles et vitesses viennent toujours du moteur.
 
