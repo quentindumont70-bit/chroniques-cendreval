@@ -1415,13 +1415,14 @@ function scene(canvas,state){
  if(!temples){temples=[towerArt(false),towerArt(true)]}
  const at=u=>point(u.k,u.pos);
  // M1 : mêmes signes que la vue en relief, tirés des seuls événements du moteur. M2 à M4 gardent leur dessin.
- const signe=state.mission==='m1'?window.M1_UI?.signe:null,dejaVu=new Map();
+ const signe=state.mission==='m1'?window.M1_UI?.signe:null,dejaVu=new Map();let crit=null;
  view.fxAdd=(type,u,n,v)=>{
  const [a,b]=at(u);const [c,d]=v?at(v):[a,b];
- const f={type,n,a,b,c,d,life:0,red:u.red,fort:n>=28};view.fx.push(f);
+ if(signe&&type==='CRIT')crit={u,t:state.time}; // le moteur annonce CRIT juste avant ses coups
+ const f={type,n,a,b,c,d,life:0,red:u.red,fort:n>=28||!!crit&&!!v&&crit.u===v&&crit.t===state.time};view.fx.push(f);
  // La provocation se montre seulement si elle détourne vraiment le coup d'une autre cible.
- if(signe&&type==='wind'){const x=view.etat,q=x?.s.troops.find(o=>o.uid===u.target);
- if(q&&(q.taunt>0||x.run.active[q.id]?.taunt)&&x.s.troops.some(o=>!o.red&&o!==q&&o.hp>0&&o.k===u.k&&Math.abs(o.pos-u.pos)<=u.reach)){[f.a,f.b]=at(q);f.defi=1}}
+ if(signe&&type==='wind'){const x=view.etat,q=x&&M1_UI.detourne?.(x.s,x.run,u);
+ if(q){[f.a,f.b]=at(q);f.defi=1}}
  if((type==='base'||type==='PARADE')&&!(signe&&M1_UI.leger()))view.shake=.11
  };
  function label(str,a,b,size=10,c='#fff3c4'){

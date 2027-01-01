@@ -29,11 +29,11 @@
 
 | Signe | Fait du moteur |
 |---|---|
-| étoile, étoile à rayons | `hit`, `base` ; rayons dès 28 dégâts, ou sur un critique en relief |
+| étoile, étoile à rayons | `hit`, `base` ; rayons dès 28 dégâts, ou sur tout coup critique (`CRIT`), en relief comme en 2D |
 | croix verte | `heal` |
 | écu bleu, écu brisé | `GARDE`, ou `guardHP` qui baisse ; brisé quand il tombe à zéro |
 | écu doré | `PARADE`, puis tant que `riposte` est prête |
-| pastille « ! » orange | `DÉFI` tant que `taunt` court ; provocation passive seulement si elle détourne le coup d'une autre figurine à portée |
+| pastille « ! » orange | `DÉFI` tant que `taunt` court ; sur un coup annoncé, seulement si la cible provocatrice n'est pas celle que le classement du moteur aurait prise sans provocation (`M1_UI.detourne`) |
 | losange violet | `seal`, et gardiens vivants tant que le Totem est scellé |
 
 - **Effets légers** : `M1_UI.leger` lit le confort du cockpit (`outbinched-cockpit-confort-v1`, jamais écrit) ou les mouvements réduits du système. L'image ne tremble plus, trois fois moins d'étincelles, éclats et pulsations adoucis.

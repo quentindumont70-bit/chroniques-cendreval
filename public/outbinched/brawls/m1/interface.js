@@ -27,6 +27,12 @@ window.M1_UI = (() => { 'use strict';
   return {
     /** Dessine un signe centré ; px = taille d'un pixel du signe. */
     signe(g, nom, x, y, px) { const c = (images[nom] ||= planche(nom)), lisse = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(c, Math.round(x - c.width * px / 2), Math.round(y - c.height * px / 2), c.width * px, c.height * px); g.imageSmoothingEnabled = lisse; },
+    /** Provocation qui détourne : relit au moment du coup annoncé le classement du moteur (le plus proche d'abord, ordre de pose à égalité).
+     *  Renvoie la figurine visée seulement si, sans provocation, une autre aurait été choisie. */
+    detourne(s, run, u) {
+      const ecart = (v) => Math.abs(v.pos - u.pos), L = s.troops.filter((v) => v.hp > 0 && v !== u && v.red !== u.red && v.k === u.k && ecart(v) <= u.reach).sort((a, b) => ecart(a) - ecart(b));
+      const v = L.find((o) => o.uid === u.target); return v && v !== L[0] && (v.taunt > 0 || run.active[v.id]?.taunt) ? v : null;
+    },
     /** Effets légers : réglage de confort du cockpit (lu, jamais écrit) ou mouvements réduits du système. */
     leger() { let o = null; try { o = JSON.parse(localStorage.getItem('outbinched-cockpit-confort-v1')); } catch {} return o?.effets === 'legers' || o?.mouvements === 'reduits' || matchMedia('(prefers-reduced-motion: reduce)').matches; },
     role: (r) => ROLE[r] || 'Chef',

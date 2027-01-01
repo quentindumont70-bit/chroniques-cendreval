@@ -176,7 +176,8 @@ function creer(champ, options) {
   function impact(v, n, u, coup) {
     const loin = u && DISTANCE[u.id] && u.id, b = u?.uid && V.anim.get(u.uid); if (b && !(b.q && b.q.t < b.q.d * b.q.i + 0.12)) geste(b, suivant(b), 0.46, 0.16);
     const dx = v.x - (u ? lieu(u).x : v.x), dz = v.z - (u ? lieu(u).z : v.z), l = Math.hypot(dx, dz) || 1, haut = v.uid ? corps(v) : v.y + 2.2;
-    const porte = () => { coup(); signe(n >= 28 || b?.crit > V.t ? 'fort' : 'frappe', v.x - dx / l * 0.7, haut, v.z - dz / l * 0.7, v.uid || -1, 0.17, n >= 28 || b?.crit > V.t ? 1 : 0); V.bruit(FEU.includes(loin) ? 'eclat' : n > 18 ? 'fort' : loin ? 'tir' : 'coup'); etinc(v.x - dx / l * 0.4, haut, v.z - dz / l * 0.4, loin ? couleurAccent(u.id) : rgb('#fff0c8'), n > 18 ? 12 : 7, n > 18 ? 6 : 4.2); if (FEU.includes(loin)) { onde(v.x, v.y + 0.1, v.z, 3.1, rgb('#ff9a3a'), 0.38); etinc(v.x, v.y + 0.6, v.z, rgb('#ff8a30'), 16, 6, 1, 0.24); fumee(v.x, v.y + 0.5, v.z, rgb('#5a4a4a'), 4, 0.6); V.secousse = Math.max(V.secousse, 0.2); } if (v.uid && b) { const c = Math.cos(v.dir), s = Math.sin(v.dir); v.choc = { x: (dx * c - dz * s) / l, z: (dx * s + dz * c) / l, f: Math.min(0.6, 0.2 + n * 0.012), t: 0 }; v.flash = V.leger ? 0.4 : 1; v.gel = 0.05; v.rx = dx / l * 0.28; v.rz = dz / l * 0.28; } };
+    const crit = b?.crit === V.t, fort = crit || n >= 28; // CRIT et ses coups arrivent dans la même image : on le retient avant le trajet du projectile
+    const porte = () => { coup(crit); signe(fort ? 'fort' : 'frappe', v.x - dx / l * 0.7, haut, v.z - dz / l * 0.7, v.uid || -1, 0.17, fort ? 1 : 0); V.bruit(FEU.includes(loin) ? 'eclat' : n > 18 ? 'fort' : loin ? 'tir' : 'coup'); etinc(v.x - dx / l * 0.4, haut, v.z - dz / l * 0.4, loin ? couleurAccent(u.id) : rgb('#fff0c8'), n > 18 ? 12 : 7, n > 18 ? 6 : 4.2); if (FEU.includes(loin)) { onde(v.x, v.y + 0.1, v.z, 3.1, rgb('#ff9a3a'), 0.38); etinc(v.x, v.y + 0.6, v.z, rgb('#ff8a30'), 16, 6, 1, 0.24); fumee(v.x, v.y + 0.5, v.z, rgb('#5a4a4a'), 4, 0.6); V.secousse = Math.max(V.secousse, 0.2); } if (v.uid && b) { const c = Math.cos(v.dir), s = Math.sin(v.dir); v.choc = { x: (dx * c - dz * s) / l, z: (dx * s + dz * c) / l, f: Math.min(0.6, 0.2 + n * 0.012), t: 0 }; v.flash = V.leger ? 0.4 : 1; v.gel = 0.05; v.rx = dx / l * 0.28; v.rz = dz / l * 0.28; } };
     if (loin && b) { const d = Math.min(0.24, 0.07 + l * 0.016); trait(b, [v.x, haut - 0.2, v.z], couleurAccent(loin), d, porte, FEU.includes(loin) ? 0.36 : 0.22, FEU.includes(loin) ? 1.6 : 0.35); } else { if (b) { b.gel = Math.max(b.gel, 0.045); V.fx.push({ k: 'arc', a: b, r: b.hero ? 2.5 : 2.1, c: b.red ? rgb('#ff9a6a') : b.hero ? OR : couleurAccent(b.id), t: 0, d: 0.24, s: b.n % 2 ? 1 : -1 }); } porte(); }
   }
   V.fxAdd = (type, u, n, w) => {
@@ -184,9 +185,8 @@ function creer(champ, options) {
     switch (type) {
       case 'deploy': { a.nait = 0.001; const c = BLEU; plus(0.24, () => { onde(p.x, p.y + 0.1, p.z, 3.4, c, 0.5); fumee(p.x, p.y + 0.2, p.z, rgb('#d9c7a0'), 9, 0.55); etinc(p.x, p.y + 0.3, p.z, c, 12, 5); V.secousse = Math.max(V.secousse, u.hero ? 0.42 : 0.24); }); break; }
       case 'spawn': a.nait = 0.4; onde(p.x, p.y + 0.1, p.z, 3.6, ROUGE, 0.6); fumee(p.x, p.y + 0.2, p.z, rgb('#7a3a34'), 7, 0.6); break;
-      case 'hit': impact(p, n || 0, w, () => { if (n >= 1) {
+      case 'hit': impact(p, n || 0, w, (crit) => { if (n >= 1) {
         const side=u.red?1:-1;
-        const crit=w&&V.anim.get(w.uid)?.crit>V.t;if(crit)V.anim.get(w.uid).crit=0;
         texte(p.x,a?tete(a)-.5:p.y+2.8,p.z,(u.red?'':'−')+Math.round(n)+(crit?' !':''),crit?'#ffc23a':u.red?'#ffed9b':'#ff9282',crit?1.65:n>=28?1.4:1);
         const q=V.txt[V.txt.length-1];q.side=side;
       } }); break;
@@ -194,11 +194,11 @@ function creer(champ, options) {
       case 'base': { const i = u.red ? 1 : 0, T = { x: i ? 15.4 : -15.4, y: 0.6, z: p.z * 0.35 }; impact(T, n, w, () => { V.choc[i] = 1; V.cumul[i] += n; V.secousse = Math.max(V.secousse, i ? 0.16 : 0.3); etinc(T.x, 2.2, T.z, rgb(i ? '#c87a54' : '#a99c88'), 6, 4.5, 0, 0.26); etinc(T.x, 2.6, T.z, CAMPS[i], 5, 5); }); break; }
       case 'heal': { const b = w && V.anim.get(w.uid); if (b) { geste(b, 'leve', 0.6, 0.3); trait(b, [p.x, p.y + 1.4, p.z], rgb('#8dffa0'), 0.2, () => {}, 0.18, 1.2); } onde(p.x, p.y + 0.15, p.z, 3.2, rgb('#7dff9a'), 0.5); etinc(p.x, p.y + 0.4, p.z, rgb('#8dffa0'), 8, 2.4, 1, 0.16, 0.7); if (a) signe('soin', p.x, corps(a), p.z, u.uid, 0.7); texte(p.x, a ? tete(a) + 0.5 : p.y + 2.8, p.z, '+' + Math.round(n), '#8dffa0', 1.15); break; }
       case 'wind': { // la provocation ne se montre que si elle détourne vraiment le coup d'une autre cible
-        const E = V.etat, v = E && E.s.troops.find((o) => o.uid === u.target), b = v && V.anim.get(v.uid); if (b && (v.taunt > 0 || E.run.active[v.id]?.taunt) && E.s.troops.some((o) => !o.red && o !== v && o.hp > 0 && o.k === u.k && Math.abs(o.pos - u.pos) <= u.reach)) signe('defi', b.x, tete(b) + 0.9, b.z, v.uid, 0.6);
+        const E = V.etat, v = E && window.M1_UI?.detourne?.(E.s, E.run, u), b = v && V.anim.get(v.uid); if (b) signe('defi', b.x, tete(b) + 0.9, b.z, v.uid, 0.6);
         geste(a, a.id === 'brute' ? 'ecrase' : DISTANCE[a.id] || 'taille', u.total / 0.6, 0.6); break; }
       case 'swing': geste(a, suivant(a), 0.42, 0.33); plus(0.14, () => V.fx.push({ k: 'arc', a, r: 2.6, c: OR, t: 0, d: 0.2, s: a.n % 2 ? 1 : -1 })); break;
       case 'miss': texte(p.x, p.y + 2.7, p.z, 'dans le vide', '#cfd8e6', 0.8); break;
-      case 'CRIT': a.crit = V.t + .5; V.secousse = Math.max(V.secousse, 0.2); break;
+      case 'CRIT': a.crit = V.t; V.secousse = Math.max(V.secousse, 0.2); break;
       case 'death': { V.morts.push({ a: { ...a }, t: 0, vx: (u.red ? 1 : -1) * 2.6, vz: (Math.random() - 0.5) * 2 }); V.anim.delete(u.uid); onde(p.x, p.y + 0.1, p.z, 2.8, u.red ? OR : BLEU, 0.4); etinc(p.x, p.y + 1, p.z, CAMPS[u.red ? 1 : 0], 14, 6); if (u.id === 'brute' || u.hero) V.secousse = Math.max(V.secousse, 0.42); break; }
       case 'PARADE': signe('parade', p.x, corps(a) + 0.3, p.z, u.uid, 0.55, 1); texte(p.x, p.y + 0.3, p.z, 'PARADE', '#ffd45a', 1.6); V.fx.push({ k: 'eclair', x: p.x, y: p.y + 1.4, z: p.z, t: 0, d: 0.3 }); etinc(p.x, p.y + 1.4, p.z, OR, 28, 9); V.secousse = Math.max(V.secousse, 0.5); break;
       case 'GARDE': signe('garde', p.x, corps(a), p.z, u.uid, 0.5, 1); onde(p.x, p.y + 1, p.z, 2, rgb('#9ad4ff'), 0.25); etinc(p.x, p.y + 1.2, p.z, BLANC, 6, 3); break; case 'MISS': texte(p.x, p.y + 3, p.z, 'ÉVITÉ', '#bfe9ff', 1.3); break;

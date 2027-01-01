@@ -88,3 +88,16 @@ test('les signes de combat ne montrent que des faits du moteur, et le rendu ne l
  for(const fait of['hit','heal','wind','GARDE','PARADE','DÉFI','seal','base'])assert.ok(moteur.includes("fx('"+fait+"'"),fait);
  assert.doesNotMatch(vue,/\b(?:u|v|o|s|run|E\.s)\.(?:hp|guardHP|taunt|wind|pos|target|stamina|mana|captured|guardianSeal)(?:\[\w+\])?\s*(?:=(?!=)|[-+*/]=|\+\+|--)/);
  assert.doesNotMatch(vue+habits,/setItem|removeItem/)});
+test('le signe de provocation suit le vrai choix du moteur, comparé à la même bataille sans provocation',()=>{
+ const f={};vm.runInNewContext(readFileSync(new URL('../../m1/interface.js',import.meta.url),'utf8'),{window:f});const M1=f.M1_UI;
+ // Même situation rejouée par le moteur : avec les provocations, puis sans. Le signe doit valoir « la cible a changé ».
+ const jouer=(poses,defi,avec)=>{const p=C.launch(C.create(),'m1','2027-01-01'),s=C.begin(p.run),run=structuredClone(p.run);s.mana=10;
+  for(const [id,,k=1] of poses){s.mana=10;assert.ok(C.deploy(s,run,id===CHEF.id?4:s.deck.indexOf(id),k))}
+  while(!s.troops.some(u=>u.red))C.tick(s,run,1/60);const r=s.troops.find(u=>u.red);r.pos=250;r.cd=r.wind=0;
+  for(const [id,d] of poses){const u=s.troops.find(t=>t.id===id);u.pos=250-d;u.cd=5;u.spd=0;if(defi===id)u.taunt=avec?4:0}
+  if(!avec)for(const a of Object.values(run.active))a.taunt=false;
+  let vu=null;C.tick(s,run,1/60,{axis:0},(t,u)=>{if(t==='wind'&&u===r)vu={cible:s.troops.find(v=>v.uid===u.target)?.id,signe:M1.detourne(s,run,u)?.id??null}});return vu};
+ const cas=[[[['kevin',10],['gorlok',25]],null,'gorlok'],[[['gorlok',10],['kevin',25]],null,null],[[['gorlok',20]],null,null],[[['kevin',10],['gorlok',45]],null,null],[[['kevin',10],['gorlok',25,0]],null,null],[[['gorlok',10],[CHEF.id,25]],CHEF.id,CHEF.id],[[[CHEF.id,10],['kevin',25]],CHEF.id,null],[[['kevin',20],['gorlok',20]],null,'gorlok'],[[['gorlok',20],['kevin',20]],null,null]];
+ for(const [poses,defi,attendu] of cas){const a=jouer(poses,defi,true),b=jouer(poses,defi,false);assert.equal(a.signe,attendu,JSON.stringify(poses));assert.equal(a.signe!==null,a.cible!==b.cible,JSON.stringify(poses));if(a.signe)assert.equal(a.signe,a.cible)}
+});
+test('le mélange émissif du relief n’est pas avalé par un commentaire',()=>{const t=readFileSync(new URL('../../m1/moteur3d.js',import.meta.url),'utf8').replace(/\/\/.*$/gm,'');assert.match(t,/L=mix\(L,c\*1\.35,clamp\(e,0\.,1\.\)\);/)});

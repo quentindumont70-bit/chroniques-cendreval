@@ -37,7 +37,8 @@ void main(){
  float d=h2(gl_FragCoord.xy)*.09; float l=smoothstep(-.06,.1,nl*s-.02)*.5+smoothstep(.34,.46,nl*s+d)*.32+smoothstep(.72,.82,nl*s+d)*.18;
  vec3 amb=mix(uBrumeC*.55,uCielC,N.y*.5+.5);
  float face=max(dot(N,normalize(uOeil-vW)),0.), fig=uFig*(1.-min(e*1.4,1.));
- vec3 L=c*(amb*(.72+fig*.14)+uSolC*l*(s*.55+.45)+fig*face*(1.-l)*vec3(.27,.28,.32)); float rim=pow(1.-face,3.)*(1.-uSolTex); L+=uSolC*c*rim*.35*s+fig*rim*vec3(.13,.14,.17); // uFig : débouche le dos des figurines, tourné vers la caméra L=mix(L,c*1.35,clamp(e,0.,1.));
+ vec3 L=c*(amb*(.72+fig*.14)+uSolC*l*(s*.55+.45)+fig*face*(1.-l)*vec3(.27,.28,.32)); float rim=pow(1.-face,3.)*(1.-uSolTex); L+=uSolC*c*rim*.35*s+fig*rim*vec3(.13,.14,.17); // uFig : débouche le dos des figurines, tourné vers la caméra
+ L=mix(L,c*1.35,clamp(e,0.,1.));
  float dist=length(vW-uOeil); L=mix(L,uBrumeC,clamp((dist-uBrume.x)/(uBrume.y-uBrume.x),0.,.92)*(1.-e*.5));
  L=mix(L,L*vec3(1.1,.93,.88),uTension*.6); o=vec4(L,e*.9); }`;
 const FO = `#version 300 es
