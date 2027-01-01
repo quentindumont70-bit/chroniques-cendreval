@@ -19,7 +19,7 @@ const doux = (x) => x * x * (3 - 2 * x), b01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x
 function poseGeste(g, f, i) {
   const G = GESTE[g]; if (!G) return null; const pre = i * 0.62; let a = 0, b = 0;
   if (f < pre) a = doux(f / pre); else if (f < i) { b = b01((f - pre) / (i - pre)) ** 2; a = 1 - b; } else { const q = (f - i) / (1 - i); b = q < 0.3 ? 1 : 1 - doux((q - 0.3) / 0.7); }
-  const m = (k, d) => (G[0][k] ?? d) * a + (G[1][k] ?? d) * b; const w = POIGNET[g] || [0, 0]; return { w: w[0] * a + w[1] * b, p: a + b, r: m('r', 0), x: m('p', 0), d: m('d', 0), g: m('g', 0), z: m('z', 0), y: m('y', 0), tour: g === 'tourne' ? doux(b01((f - pre) / (1 - pre) * 1.35)) * -6.283 : 0 };
+  const m = (k, d) => (G[0][k] ?? d) * a + (G[1][k] ?? d) * b; const w = POIGNET[g] || [0, 0]; return { a, b, w: w[0] * a + w[1] * b, p: a + b, r: m('r', 0), x: m('p', 0), d: m('d', 0), g: m('g', 0), z: m('z', 0), y: m('y', 0), tour: g === 'tourne' ? doux(b01((f - pre) / (1 - pre) * 1.35)) * -6.283 : 0 };
 }
 // Figurines procédurales : chaque unité a sa silhouette, son arme, son accessoire. Aucune image importée.
 const rgb = (h) => [1, 3, 5].map((i) => (parseInt(h.slice(i, i + 2), 16) / 255) ** 1.25);
@@ -61,7 +61,7 @@ const ALLURE = {
   raider: { a: 'hache', t: ['casque'], x: '#ff7a4a' }, brute: { a: 'masse', t: ['epaulieres', 'cornes'], e: 1.24, x: '#ff5a3a' }, archer: { a: 'arc', t: ['capuche'], d: 'carquois', x: '#ff9a7a' }, wraith: { a: 'rien', t: ['capuche'], r: 1, e: 1.05, x: '#d08aff' }, 
   
 };
-const BOIS = rgb('#6b4527'), FER = rgb('#b9c2cc'), FERS = rgb('#5d6672'), OS = rgb('#efe7cc'), CUIR = rgb('#5a3a26'), NOIR = rgb('#1e1a22'), CAMP = [rgb('#3fb6ff'), rgb('#ff4b3a')], DRAP = [rgb('#2277d6'), rgb('#c22a26')], SOCLE = [rgb('#17497f'), rgb('#7c1f22')], DESSUS = [rgb('#3a78ad'), rgb('#a04438')];
+const BOIS = rgb('#6b4527'), FER = rgb('#b9c2cc'), FERS = rgb('#5d6672'), OS = rgb('#efe7cc'), CUIR = rgb('#5a3a26'), NOIR = rgb('#1e1a22'), CAMP = [rgb('#3fb6ff'), rgb('#ff4b3a')], DRAP = [rgb('#2277d6'), rgb('#c22a26')], DRAP_S = [rgb('#1f78e4'), rgb('#d62a26')], SOCLE = [rgb('#17497f'), rgb('#7c1f22')], DESSUS = [rgb('#3a78ad'), rgb('#a04438')];
 
 const ARMES = {
   bol(m, x) { m.c(0, 0.06, 0.16, 0.34, 0.16, 0.34, rgb('#7a4e2c')); m.c(0, 0.13, 0.16, 0.28, 0.05, 0.28, rgb('#d8743a'), 0.3); }, chope(m, x) { m.c(0, 0.08, 0.16, 0.3, 0.36, 0.3, rgb('#8a5a30')); m.c(0, 0.27, 0.16, 0.32, 0.1, 0.32, rgb('#fff4dc'), 0.3); m.b(0.2, 0.08, 0.16, 0.06, 0.2, 0.1, FERS); }, espadon(m, x) { m.b(0, 0, 0.05, 0.08, 0.08, 0.4, CUIR); m.b(0, 0, 0.26, 0.46, 0.1, 0.09, FERS); m.b(0, 0, 1.02, 0.07, 0.2, 1.45, rgb('#8b93a6')); m.b(0, 0, 1, 0.08, 0.05, 1.2, x, 0.9); },
@@ -119,6 +119,28 @@ const DOS = {
   mortier(m, X) { m.push().t(0, 0.34, -0.06).rx(1.05).f(CYL, 0.52, 1.15, 0.52, FERS).t(0, 0.5, 0).f(CYL, 0.6, 0.16, 0.6, X).f(BOULE, 0.36, 0.34, 0.36, rgb('#ffb040'), 1).pop(); }, baril(m, X) { m.c(0, -0.06, 0.18, 0.98, 0.82, 0.86, BOIS); m.c(0, 0.16, 0.18, 1.02, 0.09, 0.9, FERS); m.c(0, -0.28, 0.18, 1.02, 0.09, 0.9, FERS); m.b(0.3, 0.06, 0.6, 0.26, 0.3, 0.05, X); }, corde(m, X) { m.push().t(0, 0, -0.08).rx(Math.PI / 2).f(ANNEAU, 0.62, 2, 0.62, rgb('#e6c884')).t(0, -0.06, 0).f(CYL, 0.4, 0.1, 0.4, rgb('#c8a45c')).pop(); }, carquois(m, X) { m.push().t(0.08, 0.06, -0.1).rz(0.4).f(CYL, 0.18, 0.62, 0.18, CUIR).b(0, 0.4, 0, 0.13, 0.2, 0.13, X).pop(); },
   etendard(m, X) { m.b(0.12, 0.62, -0.1, 0.05, 1.7, 0.05, BOIS); m.b(-0.12, 1.18, -0.1, 0.46, 0.46, 0.04, X); m.b(-0.12, 1.18, -0.13, 0.14, 0.14, 0.03, OS); }, orbes(m, X, t) { for (let i = 0; i < 3; i++) m.push().ry(t * 1.5 + i * 2.09).t(0, 0.32 + Math.sin(t * 2 + i) * 0.08, 0.62).f(BOULE, 0.17, 0.17, 0.17, X, 1).pop(); }, metier(m, X, t) { for (let i = 0; i < 4; i++) m.push().t(0, 0.2, -0.16).rz(i * 0.785 + t * 0.3).f(BOITE, 1.05, 0.03, 0.03, X, 0.8).pop(); }, tambour(m, X) { m.push().t(0, -0.08, 0.5).rx(0.35).f(CYL, 0.72, 0.44, 0.72, BOIS).t(0, 0.24, 0).f(CYL, 0.76, 0.05, 0.76, OS).pop(); m.b(0, -0.08, 0.86, 0.12, 0.3, 0.05, X); },
 };
+/** Pose d'une figurine sculptée. Mêmes angles que les figurines d'origine : l'arme arrive au contact au même instant, dans la même direction. */
+const NUL = new Float32Array(12);
+function ossature(m, S, D, L, p, o, Q, { t, va, ph, c, jb, bas }) {
+  const { OS } = window.M1_SCULPT, j = D.j, by = D.th * 0.88, ax = D.tw * 0.64, tasse = Math.max(0, bas - (Q ? Math.min(0, Q.y * 1.2) : 0)), souple = va * 0.35;
+  const gros = o.loin ? 1.2 : 1; // vue tactique : tête et arme forcées, comme sur une vraie figurine de plateau
+  const sortie = m.lot.figurine(S, DRAP_S[c], CAMP[c], m.flash, m.fantome);
+  const os = (k, x = 0, y = 0, z = 0) => { const a = m.m, i = k * 12; for (let r = 0; r < 12; r += 4) { sortie[i + r] = a[r]; sortie[i + r + 1] = a[r + 1]; sortie[i + r + 2] = a[r + 2]; sortie[i + r + 3] = a[r + 3] - a[r] * x - a[r + 1] * y - a[r + 2] * z; } };
+  os(OS.bassin); const flechi = Math.acos(Math.max(0.55, 1 - tasse / j)), assise = p.garde ? 0.16 : 0.07;
+  for (const s of [1, -1]) { // cuisse, genou : la jambe se plie quand elle avance ou quand le corps se tasse
+    const [a, b] = s > 0 ? [OS.cuisseD, OS.tibiaD] : [OS.cuisseG, OS.tibiaG], pli = va * 1.05 * Math.max(0, -Math.cos(ph) * s) + flechi * 2; m.push().t(s * D.tw * 0.26, j, 0).rz(s * (assise + flechi * 0.2)).ry(s * 0.18).rx(jb * s * 0.92 - flechi - (pli - flechi * 2) * 0.35 - s * assise * 0.6); os(a, s * D.tw * 0.26, j, 0); m.t(0, -j * 0.5, 0).rx(pli); os(b, s * D.tw * 0.26, j * 0.5, 0); m.pop();
+  }
+  m.push().t(0, j * 1.1, 0).rx(va * 0.1).rz(Math.sin(ph) * 0.06 * va); os(OS.robe, 0, j * 1.1, 0); m.pop();
+  m.t(0, j, 0).rx(0.06 * va + (Q ? Q.x : 0)).ry((Q ? Q.r : 0) - Math.sin(ph) * 0.12 * va); const souffle = Math.sin(t * 2.4 + (o.g || 0)); os(OS.torse, 0, j, 0);
+  m.push().t(0, D.th, 0).rx(-0.05 * va + (p.sonne ? 0.3 : 0) - (Q ? Q.x * 0.55 : 0) + souffle * 0.012).ry(Q ? -Q.r * 0.55 : Math.sin(ph) * 0.1 * va).s(gros); os(OS.tete, 0, j + D.th, 0);
+  m.t(0, D.hd * 0.6, -0.05).rx(Math.sin(t * 5 + 1) * 0.05 * (0.5 + va) + va * 0.12); os(OS.libre, 0, j + D.th + D.hd * 0.6, -0.05); m.pop();
+  if (o.drap || L.h) { m.push().t(0, D.th * 0.97, -D.td * 0.6).rx(0.1 + va * 0.34 + Math.sin(t * 4.2) * 0.035 * (0.5 + va)); os(OS.dos, 0, j + D.th * 0.97, -D.td * 0.6); m.t(0, -D.th * 0.5, 0).rx(va * 0.3 + Math.sin(t * 4.2 - 1.1) * 0.07 * (0.5 + va)).rz(Math.sin(t * 2.7) * 0.03); os(OS.dosBas, 0, j + D.th * 0.47, -D.td * 0.6); m.pop(); } else { sortie.set(NUL, OS.dos * 12); sortie.set(NUL, OS.dosBas * 12); }
+  if (o.drap || L.h) { m.push().t(0, D.th * 0.02, D.td * 0.5).rx(-va * 0.25 - Math.abs(jb) * 0.35 - flechi * 0.5 - (Q ? Q.x * 0.8 : 0)); os(OS.pagne, 0, j + D.th * 0.02, D.td * 0.5); m.pop(); } else sortie.set(NUL, OS.pagne * 12);
+  const dist = ['baton', 'batonSoleil', 'batonFeuille'].includes(L.a), aD = p.garde ? -1.35 : dist ? -0.75 - jb * 0.12 : -0.35 + jb * 0.5, aG = p.garde ? -1.45 : L.g ? -0.55 - jb * 0.4 : -0.15 - jb * 0.6, mix = (v, q) => (Q ? v * (1 - Q.p) + q : v);
+  const membre = (s, a, z) => { const [A, B, C] = s > 0 ? [OS.brasD, OS.avantD, OS.armeD] : [OS.brasG, OS.avantG, OS.armeG], f = (p.garde ? 0.75 : L.g || s > 0 ? 0.62 : 0.42) * (Q ? 1 - Q.p : 1) + (Q ? Q.a * 0.75 + Q.b * 0.1 : 0);
+    m.push().t(s * ax, by, 0).rz(s * z).rx(a + f * 0.45); os(A, s * ax, j + by, 0); m.t(0, -D.br * 0.46, 0).rx(-f); os(B, s * ax, j + by - D.br * 0.46, 0); m.t(0, -D.br * 0.42, 0.02).rx(-0.35 + (Q && s > 0 ? Q.w : 0) + f * 0.55).s(gros); os(C); m.pop(); };
+  if (L.d === 'mortier' && !Q) { membre(1, -0.5 + jb * 0.4, 0.16); membre(-1, -0.5 - jb * 0.4, 0.16); } else { membre(1, mix(aD, Q?.d), 0.1 + (p.garde ? -0.4 : 0) + (Q ? Q.z : 0)); membre(-1, mix(aG, Q?.g), 0.12 + (p.garde ? -0.45 : 0) + (Q && ['cri', 'tourne', 'leve', 'saut'].includes(p.q.g) ? Q.z : 0)); }
+}
 /** Pose : p = { t, marche (phase), va (0-1), arme (0-1), coup (0-1), garde, sonne, roule (0-1), geste, chute (0-1) } */
 function dessinerFigurine(m, id, p, o = {}) {
   const d = FICHES[id], L = ALLURE[id], D = { ...RACE[d.race], peau: rgb(id === 'thornbark' ? '#7a5836' : id === 'bulmog' ? '#67808c' : RACE[d.race].p) }, T = rgb(o.ton || d.color), X = rgb(L.x), T2 = fonce(T, 0.62), c = o.camp ?? 0, e = (L.e || 1) * (L.h ? 1.12 : 1), t = p.t;
@@ -134,6 +156,7 @@ function dessinerFigurine(m, id, p, o = {}) {
   if (p.roule) { const k = p.roule * p.roule * (3 - 2 * p.roule) * 6.283; m.t(0, 0.55, 0); if (Math.abs(p.rl || 0) > Math.abs(p.ra ?? 1)) m.rz(-Math.sign(p.rl) * k); else m.rx(((p.ra ?? 1) < 0 ? -1 : 1) * k); m.t(0, -0.55, 0).s(1, 0.8, 1); }
   if (p.pas) { const k = Math.sin(p.pas * Math.PI); m.t(0, -0.16 * k, 0).rz(-(p.rl || 0) * 0.5 * k).rx((p.ra || 0) * 0.45 * k); } if (Q) m.t(0, Q.y * 1.2, 0).ry(Q.tour); if (p.sonne) m.rz(Math.sin(t * 9) * 0.1);
   const jb = Math.sin(ph) * 0.75 * va, hanche = D.j;
+  const S = o.ancien ? null : window.M1_SCULPT?.modele(id, D, o.loin); if (S) { ossature(m, S, D, L, p, o, Q, { t, va, ph, c, jb, bas }); m.pop(); return; }
   if (L.r) { m.push().t(0, hanche * 0.52, 0).rx(va * 0.08).f(CYL, D.tw * 1.25, hanche * 1.02, D.td * 1.9, T2).pop(); m.k(0, hanche * 0.82, 0, D.tw * 1.6, hanche * 1.15, D.td * 2.3, T); }
   else for (const s of [-1, 1]) m.push().t(s * D.tw * 0.26, hanche, 0).rx(jb * s).b(0, -hanche * 0.45, 0, D.tw * 0.36, hanche * 0.9, D.td * 0.62, id === 'thornbark' || id === 'ossuar' ? D.peau : T2).b(0, -hanche + 0.06, 0.05, D.tw * 0.4, 0.13, D.td * 0.95, id === 'ossuar' ? OS : CUIR).pop();
   const arm = p.arme || 0, cp = p.coup || 0, elan = arm > 0 ? arm : 0, frap = cp > 0 ? Math.sin(Math.min(1, cp * 1.4) * Math.PI) : 0;
