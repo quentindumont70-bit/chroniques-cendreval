@@ -40,6 +40,9 @@
 - **Effets légers** : `M1_UI.leger` lit le confort du cockpit (`outbinched-cockpit-confort-v1`, jamais écrit) ou les mouvements réduits du système. L'image ne tremble plus, trois fois moins d'étincelles, éclats et pulsations adoucis. Plus d'embruns animés au pied des chutes.
 - **Effets légers, repli 2D du M1** (relu chaque seconde) : 3 particules au lieu de 9 pour `hit`, `base` et `death`, 3 traits au lieu de 8 pour `deploy` et `spawn`, ni flash blanc ni sursaut de figurine, ni éclair sur un Totem touché, ni secousse. Restent entiers : chiffres, barres, socles, traits d'attaque, cercles de garde et d'esquive, et tous les signes (garde, parade, soin, sceau, provocation, étoiles).
 
+## Le volume du cockpit
+Dans le cockpit, `play.html` envoie `outbinched:pret` et reçoit `contexte.volume` (0 si la cabine est muette). Ce nombre multiplie la sortie du M1 : un gain après le compresseur de `son.js` (`cabine`), et un gain après chaque note du repli 2D. 100 % = le niveau d'origine, 70 % (réglage de départ de la cabine) = 0,7 fois ce niveau. En accès direct, 1. Le bouton son de Brawls garde la priorité. Les notes, la musique, M2 à M4 et les clics hors bataille ne changent pas.
+
 ## Les figurines
 Vue seulement : gestes, instants de contact, tailles et vitesses viennent toujours du moteur.
 

@@ -1,3 +1,12 @@
+# Claude — Brawls M1, volume du cockpit (1er janvier 2027)
+
+Base : 57e186b5 (main, #635). Branche : `claude/project-thread-en7qgr`. Aucun push sur main.
+Périmètre : `public/outbinched/brawls/m1/{son.js,LISEZ-MOI.md}` et, dans `play.html`, la sortie audio du M1 et l'écoute du contexte du cockpit.
+Non modifiés : sons, musique, moteur, règles, sauvegarde, économie, source et libellés du cockpit, M2 à M4.
+Statut : PR brouillon ouverte, vérification et publication par l'intégrateur.
+
+---
+
 # Claude — Brawls M1, figurines sculptées (1er janvier 2027)
 
 Base : 98a027cc (main, #634). Branche : `claude/project-thread-en7qgr`. Aucun push sur main.
