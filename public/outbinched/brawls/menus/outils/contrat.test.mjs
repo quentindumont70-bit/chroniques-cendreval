@@ -1,6 +1,6 @@
 // node --test outils/contrat.test.mjs : les menus disent exactement ce que dit le moteur publié.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {readFileSync,readdirSync} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';import {createHash} from 'node:crypto';import {empreintes} from './modeles.mjs';
 import {chargerMoteur,chargerCombat} from './moteur.mjs';import {donnees} from './extraire-donnees.mjs';import {profilFictif} from './profil-fictif.mjs';
 import * as P from '../profil.js';import {UNITES,CHEF} from '../donnees.js';import {HISTOIRES} from '../histoires.js';import {MISSIONS} from '../campagne.js';
 const M=chargerMoteur(),net=x=>JSON.parse(JSON.stringify(x));
@@ -30,6 +30,13 @@ test('aucune écriture, aucun réseau, aucun nom hors roster public',()=>{const 
  for(const id of['sanchez','grimjaw','halgrim','grindlewick','elowen','kestrel','isolde','ruumba','_mythic','_leader'])assert.ok(!t.toLowerCase().replaceAll('sevan_leader','').includes(id),id)});
 test('chaque figurine a sa capacité, son histoire et sa réplique',()=>{assert.deepEqual(Object.keys(HISTOIRES).sort(),[...UNITES.map(u=>u.id),CHEF.id].sort());for(const h of Object.values(HISTOIRES))assert.ok(h.length===3&&h.every(x=>x.length>4));assert.doesNotMatch(JSON.stringify(HISTOIRES),/Sévan|Maurice/)});
 test('les succès viennent de la sauvegarde',()=>{const a=P.succes(P.compagnieNeuve());assert.equal(a.length,8);assert.equal(a.filter(x=>x.acquis).length,0);const f=profilFictif().p;assert.deepEqual(P.succes(f).filter(x=>x.acquis).map(x=>x.nom),['Premier Souffle','Un Pied dans l’Arène','Le Bazar t’Accueille','Vétéran']);for(const u of UNITES)f.training[u.id]??=0;f.xp=1e6;assert.deepEqual(P.succes(f).filter(x=>!x.acquis).map(x=>x.nom),['Légende de la Campagne'])});
+test('les portraits montrent les figurines sculptées actuelles',()=>{
+ const d=new URL('../portraits/',import.meta.url),P=JSON.parse(readFileSync(new URL('PROVENANCE.json',d),'utf8')),v=empreintes(),f=readdirSync(d).filter(x=>x.endsWith('.webp')).sort();
+ const conseil='modèle modifié : relancer outils/portraits.mjs';
+ assert.deepEqual(P.modeles,v,conseil);assert.equal(readFileSync(new URL('liste.js',d),'utf8').match(/=(\{.*\});/)[1],JSON.stringify(v),conseil);
+ assert.deepEqual(Object.keys(v).sort(),['bramm','cinderpocket','fenwick','fizzwick','gorlok','kevin','maribel','marrow','ossuar','sevan_leader','willow']);
+ assert.deepEqual(f,Object.keys(v).flatMap(x=>[x+'-buste.webp',x+'.webp']).sort());let total=0;
+ for(const x of f){const b=readFileSync(new URL(x,d));total+=b.length;assert.equal(createHash('sha256').update(b).digest('hex'),P.images[x].sha256,x)}assert.ok(total<400000,'poids '+total)});
 // Plans du Sentier : joués sur le vrai moteur, au pas du jeu, sans contrôle de Ranulf.
 import vm from 'node:vm';
 import {PLANS,VOIES,adapter,etatPlan,situation,corriger,usage} from '../plans.js';

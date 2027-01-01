@@ -4,7 +4,7 @@ import {LIEUX,MISSIONS,CHEFS_A_VENIR} from './campagne.js';
 import {CLE,unites,emblemes,niveau,seuil,rang,possede,lireProfil,stats,primes,contrats,victoires,faits,suite,succes} from './profil.js';
 import {PLANS,VOIES,adapter,situation,corriger,usage} from './plans.js';
 import {HISTOIRES} from './histoires.js';
-import {figurine,silhouette} from './figurines.js';
+import {figurine,buste,silhouette} from './figurines.js';
 import {decor,atlas} from './decors.js';
 
 const $=q=>document.querySelector(q),vue=$('#vue'),feuille=$('#feuille');
@@ -83,7 +83,7 @@ function etatFormation(plan,etapes,p){
 }
 function planSentier(p){
  const plan=PLANS[etat.plan],etapes=adapter(plan,p.army.ids);
- const pose=x=>x.id?`<button class="pose ${!x.enMain?'hors':x.id!==x.voulue?'autre':''}" data-unite="${x.id}"><em>${x.t?x.t+' s':'Départ'}</em>${figurine(x.id)}<b>${ech(court(x.id))}</b><small>${!x.enMain?'Hors main':x.chef?'Chef':ROLES[unites[x.id].role]}</small></button>`
+ const pose=x=>x.id?`<button class="pose ${!x.enMain?'hors':x.id!==x.voulue?'autre':''}" data-unite="${x.id}"><em>${x.t?x.t+' s':'Départ'}</em>${buste(x.id)}<b>${ech(court(x.id))}</b><small>${!x.enMain?'Hors main':x.chef?'Chef':ROLES[unites[x.id].role]}</small></button>`
   :`<a class="pose vide" href="#armees/active"><em>${x.t?x.t+' s':'Départ'}</em><b>À choisir</b><small>${ROLES[unites[x.voulue].role]}</small></a>`;
  const notes=etapes.filter(x=>x.id&&x.id!==x.voulue).map(x=>`${ech(court(x.id))} prend la place de ${ech(court(x.voulue))} : même rôle, même portée.`);
  return `<div class="choix-plan" role="group" aria-label="Plans indicatifs">${PLANS.map((x,i)=>`<button data-plan="${i}" aria-pressed="${i===etat.plan}">${x.nom}<small>${ETATS[situation(adapter(x,p.army.ids))]}</small></button>`).join('')}</div>
@@ -124,7 +124,7 @@ function preparer(){
  <h3>Chef de mission</h3>
  <button class="capitaine" data-unite="${CHEF.id}">${socle(CHEF.id)}<span><b>Ranulf</b> · Niv. ${s.level}<small>${nb(s.hp)} PV · ${nb(s.atk,1)} dégâts</small><small>+8 % de PV aux Humains</small></span><strong>›</strong></button>
  <h3>Main de départ</h3><div class="main-depart">${p.army.ids.slice(0,4).map(ligne).join('')}</div>
- <div class="reserve"><span>Réserve</span>${p.army.ids.slice(4).map(id=>`<button aria-label="${ech(nomDe(id))}" data-unite="${id}">${figurine(id)}</button>`).join('')}</div>
+ <div class="reserve"><span>Réserve</span>${p.army.ids.slice(4).map(id=>`<button aria-label="${ech(nomDe(id))}" data-unite="${id}">${buste(id)}</button>`).join('')}</div>
  <div class="liens"><a href="#armees">Armées</a><a href="#chefs">Chefs</a><a href="#forge">Forge</a></div>
  
  </article></section>`;
@@ -299,7 +299,7 @@ function ficheChef(){
 function synergie(p){
  const lignes=p.army.ids.map((id,i)=>{
   const aide=unites[id].race===CHEF.effet.race;
-  return `<button data-unite="${id}" class="${aide?'aide':''}">${figurine(id)}<strong>${ech(court(id))}</strong><small>${i<4?'Main':'Réserve'} · ${i+1}</small>${aide?'<b>+8 % PV</b>':''}</button>`
+  return `<button data-unite="${id}" class="${aide?'aide':''}">${buste(id)}<strong>${ech(court(id))}</strong><small>${i<4?'Main':'Réserve'} · ${i+1}</small>${aide?'<b>+8 % PV</b>':''}</button>`
  });
  return `<section class="cadre compagnie"><a href="#armees/active">Armée active ›</a><h3>Synergie humaine</h3>
  <p>Les figurines marquées reçoivent le bonus de Ranulf. Leurs PV affichés en tiennent déjà compte.</p><div>${lignes.join('')}</div></section>`
@@ -335,8 +335,8 @@ function armees(){
  <p>Touche une figurine de l’armée active, puis « Permuter ». Choisis sa nouvelle place et confirme dans le jeu. Pour ajouter une recrue, ouvre sa fiche dans la collection et choisis « Intégrer ».</p>
  <a class="bouton" href="#collection">Choisir mes figurines</a></details>
  ${bilanArmee(p,g)}</article>
- <div class="presets"><h2>Dix équipes</h2><button class="preset ${g===p.army?'choisi':''}" data-equipe="-1" aria-pressed="${g===p.army}"><b>Actuelle</b><span>${[p.army.leader,...p.army.ids].map(x=>figurine(x)).join('')}</span></button>
- ${p.presets.map((a,k)=>a?`<button class="preset ${g===a?'choisi':''}" data-equipe="${k}" aria-pressed="${g===a}"><b>Équipe ${k+1}${memes(a,p.army)?' · alignée':''}</b><span>${[a.leader,...a.ids].map(x=>figurine(x)).join('')}</span></button>`:profil.bataille?`<div class="preset libre">Équipe ${k+1} · libre</div>`:`<a class="preset libre" href="./play.html" data-gestion="equipe" data-cible="${k}"><b>Équipe ${k+1}</b><small>Mémoriser ici ›</small></a>`).join('')}</div></section>`
+ <div class="presets"><h2>Dix équipes</h2><button class="preset ${g===p.army?'choisi':''}" data-equipe="-1" aria-pressed="${g===p.army}"><b>Actuelle</b><span>${[p.army.leader,...p.army.ids].map(buste).join('')}</span></button>
+ ${p.presets.map((a,k)=>a?`<button class="preset ${g===a?'choisi':''}" data-equipe="${k}" aria-pressed="${g===a}"><b>Équipe ${k+1}${memes(a,p.army)?' · alignée':''}</b><span>${[a.leader,...a.ids].map(buste).join('')}</span></button>`:profil.bataille?`<div class="preset libre">Équipe ${k+1} · libre</div>`:`<a class="preset libre" href="./play.html" data-gestion="equipe" data-cible="${k}"><b>Équipe ${k+1}</b><small>Mémoriser ici ›</small></a>`).join('')}</div></section>`
 }
 
 /* ---------- Intendance ---------- */

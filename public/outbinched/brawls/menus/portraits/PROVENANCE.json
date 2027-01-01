@@ -1,0 +1,127 @@
+{
+ "origine": "Rendus originaux des figurines sculptées du Sentier, produits par le moteur du jeu. Aucune image extérieure, aucun générateur d’images.",
+ "methode": "menus/outils/portraits.mjs",
+ "sources": {
+  "m1/moteur3d.js": "8af95976df05e17eb17fe59433eeda85f834d9581c31281d0ffde2d7d41eea4b",
+  "m1/sculptures.js": "35ca42a719aa99b2b8da4b65a9d8740a3809103a738b777d38393cb906458e11",
+  "m1/figurines.js": "dcbf04df2c5eb477516a586c62948bfd3fa1b753aa655bc03e7c3f5b11a107b9"
+ },
+ "pose": {
+  "t": 0.6,
+  "marche": 0.9,
+  "va": 0
+ },
+ "angle": 0.4,
+ "pied": [
+  336,
+  360
+ ],
+ "buste": [
+  168,
+  180
+ ],
+ "navigateur": "Chromium 159.0.8154.112",
+ "modeles": {
+  "sevan_leader": "bef760ce5a",
+  "gorlok": "548a8a1694",
+  "bramm": "3dd88f8a20",
+  "kevin": "5c3e49b6a7",
+  "fizzwick": "67e00fcb54",
+  "marrow": "7658e41d96",
+  "maribel": "be665db816",
+  "willow": "5231aa6a83",
+  "cinderpocket": "c2bf8d8306",
+  "ossuar": "36365ffe6c",
+  "fenwick": "4cdde93716"
+ },
+ "images": {
+  "sevan_leader.webp": {
+   "octets": 10510,
+   "sha256": "7c07d44a6c2eef9721e264a36ae863f24e7fe1c3f45f7c143f84b79a7d6f80ca"
+  },
+  "sevan_leader-buste.webp": {
+   "octets": 6778,
+   "sha256": "d181010f0034e1bced64da3060d0d6b1d727b16396eb3af0326eec8bda7f207e"
+  },
+  "gorlok.webp": {
+   "octets": 12448,
+   "sha256": "c05ae1aff7cb55b40ebe016920a4749a5a219cb4c87a93022c94cddcd713c165"
+  },
+  "gorlok-buste.webp": {
+   "octets": 6568,
+   "sha256": "86ebc3df5085fda0b85cd0ea4dbb924a7011c91550caa61c78c79e55da1e81a3"
+  },
+  "bramm.webp": {
+   "octets": 11612,
+   "sha256": "55b5cfbd2f9ce2dc5a04731547af2eee70e11e80975ef22866f5f223c8b6f14a"
+  },
+  "bramm-buste.webp": {
+   "octets": 5748,
+   "sha256": "5142272ee73055c44ed6e42f61a83493b5043d7f3da410a7af8bf9cd327f16b0"
+  },
+  "kevin.webp": {
+   "octets": 9926,
+   "sha256": "90da98a2218c07a5416398ce7f36ab0b2714430a17e78f4b328e43b4ca018e58"
+  },
+  "kevin-buste.webp": {
+   "octets": 6628,
+   "sha256": "5798e4244097dc01eb4224704c1ad3a9513292c683256f9b8f3447a1ea3da868"
+  },
+  "fizzwick.webp": {
+   "octets": 10018,
+   "sha256": "c7e4f0744402581aaa826657967fa4fcbb5c0827771516ab4910a9377792d73a"
+  },
+  "fizzwick-buste.webp": {
+   "octets": 7218,
+   "sha256": "90203e14067d9a47747aa9c9445a7042a7c8fe39c319c288ea8795717199397f"
+  },
+  "marrow.webp": {
+   "octets": 10416,
+   "sha256": "20f5eb9f571610dc009c9384c3e1f46233a6006d5ddfc7e576b0d8e76bc71370"
+  },
+  "marrow-buste.webp": {
+   "octets": 8460,
+   "sha256": "7b82326e0fca1aef1b290360c2e4e8b985c5bf8d7b31dcfa8893c5c24cfbfed5"
+  },
+  "maribel.webp": {
+   "octets": 9708,
+   "sha256": "a59dfd6026e5d4c8d742107ff98b85384e8a56651099975c27c11693e49e2fb0"
+  },
+  "maribel-buste.webp": {
+   "octets": 8328,
+   "sha256": "9f8b46da515dc420df27ff7eb062e366428c42fd409f6b3f6fb74b7b2049814a"
+  },
+  "willow.webp": {
+   "octets": 10454,
+   "sha256": "820e897464a6b7672c17b8c7044f0cc2419cc50822eb2de62f7e2c0876a459f3"
+  },
+  "willow-buste.webp": {
+   "octets": 9162,
+   "sha256": "0072e92ea9decc77fed7f783bafffbb77dbe14e044010d1ebf2324cd9cb5437e"
+  },
+  "cinderpocket.webp": {
+   "octets": 9732,
+   "sha256": "c73317fa5d54cef51de96f2984efbc059fe061188e646c259655e8b2298e5fc5"
+  },
+  "cinderpocket-buste.webp": {
+   "octets": 6096,
+   "sha256": "84ec8a5124ac1bdbf5a89bd895110202c36e737ee797bfe5c96cad4da35452a6"
+  },
+  "ossuar.webp": {
+   "octets": 14452,
+   "sha256": "6cd797ff28e210e53b5cfe540ee951b2f5434723704a0d1417dfd8cd9aba5837"
+  },
+  "ossuar-buste.webp": {
+   "octets": 9424,
+   "sha256": "287da728314352b221833cf3e35c019680d3094222027839b2823567c60bc944"
+  },
+  "fenwick.webp": {
+   "octets": 13928,
+   "sha256": "11573190adf4d034b86fcbd9994d79ce69542adbf1b35070dbf1c49fcfb2294f"
+  },
+  "fenwick-buste.webp": {
+   "octets": 9258,
+   "sha256": "3e5d24573c12f3637cc6ced681c917ba1984578a7d35e4d4dcbf1761309f40e5"
+  }
+ }
+}

@@ -1,5 +1,6 @@
 // Figurines originales, une silhouette par combattant. Illustratif : aucune règle ici.
 import {Toile,clair,sombre,mix} from './pixel.js';
+import './portraits/liste.js';
 const L=56,H=60,PIED=56,CX=27,INKY='#141021';
 const OR='#ffcf5c',ACIER='#9fb2c9',BOIS='#9a5f35',CUIR='#6d4230',BLANC='#fff3d6';
 const RACES={
@@ -179,4 +180,13 @@ export function silhouette(race){
  const d=[...t.d];for(let y=0;y<H;y++)for(let x=0;x<L;x++)if(d[y*L+x]>=0&&(!(d[y*L+x-1]>=0)||!(d[(y-1)*L+x]>=0)))t.px(x,y,'#8fa9dd');
  caches.set(cle,t.canvas().toDataURL());return caches.get(cle)
 }
-export function figurine(id,classe=''){return `<img class="fig ${classe}" src="${image(id)}" alt="" draggable="false" width="${L}" height="${H}">`}
+// Figurines sculptées : la vraie miniature du Sentier, pré-rendue par son moteur (portraits/, outils/portraits.mjs). Les autres gardent la silhouette dessinée ici.
+const SCULPTES=globalThis.BRAWLS_PORTRAITS||{};
+export const sculptee=id=>Object.hasOwn(SCULPTES,id);
+export function figurine(id,classe='',buste=false){
+ const s=sculptee(id);
+ return `<img class="fig ${s?'sculptee ':''}${classe}" ${s?`data-figure="${id}" `:''}src="${s?`./menus/portraits/${id}${buste?'-buste':''}.webp?v=${SCULPTES[id]}`:image(id)}" alt="" draggable="false" width="${L}" height="${H}">`
+}
+export const buste=id=>figurine(id,'',true);
+// Image absente ou illisible : la silhouette dessinée prend sa place, sans case vide.
+document.addEventListener('error',e=>{const i=e.target,id=i?.dataset?.figure;if(!id)return;delete i.dataset.figure;i.classList.remove('sculptee');i.src=image(id)},true)

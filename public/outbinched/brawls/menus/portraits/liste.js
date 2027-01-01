@@ -1,0 +1,2 @@
+// Généré par outils/portraits.mjs. Figurines sculptées et version de leur modèle. Lu par les menus et par play.html.
+globalThis.BRAWLS_PORTRAITS={"sevan_leader":"bef760ce5a","gorlok":"548a8a1694","bramm":"3dd88f8a20","kevin":"5c3e49b6a7","fizzwick":"67e00fcb54","marrow":"7658e41d96","maribel":"be665db816","willow":"5231aa6a83","cinderpocket":"c2bf8d8306","ossuar":"36365ffe6c","fenwick":"4cdde93716"};
