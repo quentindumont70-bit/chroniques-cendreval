@@ -1,3 +1,12 @@
+# Claude — Brawls M1, Ranulf visible au pied des Totems (1er janvier 2027)
+
+Base : 6303f992 (main, #636). Branche : `claude/project-thread-en7qgr`. Aucun push sur main.
+Périmètre : `public/outbinched/brawls/m1/{sentier.js,moteur3d.js,LISEZ-MOI.md}`.
+Non modifiés : caméra (cadrage et mouvement), Totems (taille, place, règles), moteur, économie, sauvegarde, sons, M2 à M4, cockpit.
+Statut : PR brouillon ouverte, vérification et publication par l'intégrateur.
+
+---
+
 # Claude — Brawls M1, volume du cockpit (1er janvier 2027)
 
 Base : 57e186b5 (main, #635). Branche : `claude/project-thread-en7qgr`. Aucun push sur main.

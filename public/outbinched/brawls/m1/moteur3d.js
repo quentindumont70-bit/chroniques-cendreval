@@ -14,12 +14,14 @@ void main(){ vH=.5; vN=n; vW=p; vK=vec4(k.rgb,k.a); vO=uOmbre*vec4(p,1.); gl_Pos
 const FS = `#version 300 es
 precision highp float; precision highp sampler2DShadow;
 in vec3 vN, vW; in vec4 vK, vO; in float vH; layout(location=0) out vec4 o;
-uniform vec3 uSol, uSolC, uCielC, uBrumeC, uOeil; uniform vec2 uBrume; uniform float uT, uSolTex, uTension, uLibre, uFig, uDecor; uniform sampler2DShadow uCarte; uniform sampler2D uForet,uRoche;
+uniform vec3 uSol, uSolC, uCielC, uBrumeC, uOeil; uniform vec2 uBrume; uniform float uT, uSolTex, uTension, uLibre, uFig, uDecor, uVoileD; uniform vec4 uVoile; uniform sampler2DShadow uCarte; uniform sampler2D uForet,uRoche;
 float h2(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
 void main(){
+ // Fenêtre sur Ranulf : seules les pièces du Totem (rouge marqué +4) placées devant lui, dans une ellipse autour de lui, ne sont pas peintes. L'ombre et le volume restent.
+ float totem=step(3.,vK.r); if(totem>.5&&uVoile.z>0.){ vec2 f=(gl_FragCoord.xy-uVoile.xy)/uVoile.zw; if(dot(f,f)<1.&&distance(vW,uOeil)<uVoileD)discard; }
  // Dégager la vue derrière Ranulf, y compris au pied du Totem.
  if(uLibre>0. && uSolTex<.5 && distance(vW,uOeil)<uLibre)discard;
- vec3 N=normalize(vN); vec3 c=vK.rgb; float e=max(vK.a,0.);
+ vec3 N=normalize(vN); vec3 c=vK.rgb; c.r-=4.*totem; float e=max(vK.a,0.);
  // Eau : bord = distance à l'axe (rouge), chute = nappe qui tombe (vert), f = écume au pied d'une chute ou d'une pile. Le courant va du nord au sud.
  if(e>1.5){ float bord=c.r, chute=c.g, f=(e-2.)/.95; vec2 g=floor(vW.xz*7.)/7.;
   float n=h2(floor(vec2(g.x*5.,g.y*1.6-uT*2.1))), m=h2(floor(vec2(g.x*2.2+sin(g.y*.9)*1.1,g.y*.9-uT*1.2)));
@@ -145,11 +147,11 @@ const BOULE = 3;
 const ANNEAU = 4;
 
 class Lot { // tampon d'instances par forme
-  constructor() { this.d = [0, 1, 2, 3, 4].map(() => ({ a: new Float32Array(16 * 256), n: 0 })); this.f = []; this.nf = 0; }
+  constructor() { this.d = [0, 1, 2, 3, 4].map(() => ({ a: new Float32Array(16 * 256), n: 0 })); this.f = []; this.nf = 0; this.marque = 0; }
   vider() { this.d.forEach((x) => { x.n = 0; }); this.nf = 0; }
   /** Une figurine sculptée : volume, matrices d'os à remplir, teintes de camp, éclat et transparence lumineuse. */
   figurine(modele, drap, lisere, flash, fantome) { const x = this.f[this.nf] ||= { os: new Float32Array(216) }; this.nf++; x.modele = modele; x.drap = drap; x.lisere = lisere; x.flash = flash; x.fantome = fantome; return x.os; }
-  add(f, m, r, g, b, e) { const x = this.d[f]; if ((x.n + 1) * 16 > x.a.length) { const q = new Float32Array(x.a.length * 2); q.set(x.a); x.a = q; } const i = x.n * 16; x.a.set(m, i); x.a[i + 12] = r; x.a[i + 13] = g; x.a[i + 14] = b; x.a[i + 15] = e; x.n++; }
+  add(f, m, r, g, b, e) { const x = this.d[f]; if ((x.n + 1) * 16 > x.a.length) { const q = new Float32Array(x.a.length * 2); q.set(x.a); x.a = q; } const i = x.n * 16; x.a.set(m, i); x.a[i + 12] = r + this.marque; x.a[i + 13] = g; x.a[i + 14] = b; x.a[i + 15] = e; x.n++; }
 }
 function creerGL(cv) {
   const gl = cv.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' }); if (!gl) return null;
@@ -341,7 +343,7 @@ function creerGL(cv) {
       gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,to);
       gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,foret);
       gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,roche);gl.activeTexture(gl.TEXTURE0);
-      const dessine=()=>dessiner(P.inst, P.sol, (u, sol) => { gl.uniformMatrix4fv(u.uVP, false, o.vp); gl.uniformMatrix4fv(u.uOmbre, false, LV); gl.uniform3fv(u.uSol, s); gl.uniform3fv(u.uSolC, A.solC); gl.uniform3fv(u.uCielC, A.ciel); gl.uniform3fv(u.uBrumeC, A.brume); gl.uniform3fv(u.uOeil, o.oeil); gl.uniform2fv(u.uBrume, o.brumeDist); gl.uniform1f(u.uT, o.t); gl.uniform1f(u.uSolTex, sol); gl.uniform1f(u.uTension, o.tension || 0); gl.uniform1i(u.uCarte, 0);gl.uniform1f(u.uLibre,o.libre||0);gl.uniform1i(u.uForet,2);gl.uniform1i(u.uRoche,3); }, P.fig);
+      const dessine=()=>dessiner(P.inst, P.sol, (u, sol) => { gl.uniformMatrix4fv(u.uVP, false, o.vp); gl.uniformMatrix4fv(u.uOmbre, false, LV); gl.uniform3fv(u.uSol, s); gl.uniform3fv(u.uSolC, A.solC); gl.uniform3fv(u.uCielC, A.ciel); gl.uniform3fv(u.uBrumeC, A.brume); gl.uniform3fv(u.uOeil, o.oeil); gl.uniform2fv(u.uBrume, o.brumeDist); gl.uniform1f(u.uT, o.t); gl.uniform1f(u.uSolTex, sol); gl.uniform1f(u.uTension, o.tension || 0); gl.uniform1i(u.uCarte, 0);gl.uniform1f(u.uLibre,o.libre||0);if(u.uVoile){gl.uniform4fv(u.uVoile,o.voile?o.voile.e:[0,0,0,0]);gl.uniform1f(u.uVoileD,o.voile?o.voile.d:0)}gl.uniform1i(u.uForet,2);gl.uniform1i(u.uRoche,3); }, P.fig);
       const clear=()=>{gl.viewport(0,0,o.w,o.h);gl.clearColor(...(scene?[.13,.21,.25]:A.brume),0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)};
       if(o.fixe)cadrage(o.w,o.h);
       if(o.fixe&&fond.ok){
