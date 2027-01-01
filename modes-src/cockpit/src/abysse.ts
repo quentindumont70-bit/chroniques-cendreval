@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { GLSL_EAU, Kit, hasard, lumineux, peinture } from './kit';
 
+const EAU_CLAIRE = new THREE.Color('#3aa6d8');
 export class Abysse {
   groupe = new THREE.Group();
   private dome: THREE.ShaderMaterial; private rais: THREE.ShaderMaterial; private poudre: THREE.ShaderMaterial; private bulles: THREE.ShaderMaterial;
@@ -14,12 +15,13 @@ export class Abysse {
   alleger(oui: boolean) { for (const o of this.decor) o.visible = !oui; }
   constructor() {
     const r = hasard(42);
-    this.dome = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { uT: { value: 0 } },
+    this.dome = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { uT: { value: 0 }, uLueur: { value: new THREE.Color(0, 0, 0) }, uVers: { value: new THREE.Vector3(0, 0, -1) } },
       vertexShader: `varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-      fragmentShader: `varying vec3 vP; uniform float uT; ${GLSL_EAU}
+      fragmentShader: `varying vec3 vP; uniform float uT; uniform vec3 uLueur, uVers; ${GLSL_EAU}
         void main(){ vec3 d=normalize(vP); vec3 c=eau(d); float a=atan(d.x,-d.z);
           float k=sin(a*9.+uT*.13)*sin(a*17.-uT*.09)+.5*sin(a*31.+uT*.2); c+=vec3(.10,.26,.30)*max(k,0.)*smoothstep(-.12,.6,d.y)*.5;
           float o=sin(d.x*22.+uT*.7)*sin(d.z*22.-uT*.5); c+=vec3(.25,.4,.4)*smoothstep(.35,.95,o)*smoothstep(.55,.85,d.y);
+          float vs=max(dot(d,uVers),0.); c+=uLueur*(pow(vs,7.)*.20+pow(vs,40.)*.16);
           gl_FragColor=vec4(c,1.); }` });
     const dome = new THREE.Mesh(new THREE.SphereGeometry(110, 32, 20), this.dome); dome.renderOrder = -10; this.groupe.add(dome);
 
@@ -51,11 +53,16 @@ export class Abysse {
     for (let i = 0; i < 34; i++) { const a = r() * 6.283, d = 14 + r() * 26, x = Math.sin(a) * d, z = -Math.cos(a) * d, l = 1.4 + r() * 1.4; k.bloc(l, l * 0.75, l, x, -7.7, z, r() < 0.5 ? P : Q, { ry: a, rz: (r() - 0.5) * 0.14 }); k.cone(l * 0.92, l * 0.8, x, -7.7 + l * 0.75, z, '#4c5c90', 4, { ry: a + Math.PI / 4 }); if (r() < 0.35) k.bloc(l * 0.2, l * 0.28, 0.05, x - Math.sin(a) * l * 0.52, -7.7 + l * 0.2, z + Math.cos(a) * l * 0.52, '#ffb860', { ry: -a, lueur: true }); }
     for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, d = 13.5, x = Math.sin(a) * d, z = -Math.cos(a) * d; for (const s of [-1, 1]) k.tube(0.32, 0.4, 5.2, x + Math.cos(a) * s * 1.7, -7.8, z + Math.sin(a) * s * 1.7, Q, 7); if (i % 3) k.forme(new THREE.TorusGeometry(1.7, 0.33, 5, 9, Math.PI), x, -2.6, z, P, { ry: -a }); }
     for (let i = 0; i < 60; i++) { const a = r() * 6.283, d = 8 + r() * 16; k.cone(0.11, 1.2 + r() * 2.6, Math.sin(a) * d, -8.3, -Math.cos(a) * d, r() < 0.5 ? '#3a8a86' : '#6a4a9a', 4, { rz: (r() - 0.5) * 0.4 }); }
-    this.groupe.add(k.fermer(peinture({ soleil: new THREE.Color('#9fd4e8'), ombre: new THREE.Color('#2a3a80'), dir: new THREE.Vector3(-0.3, 1, 0.2), brume: 0.052 }), lumineux(0.9, 0.06)));
+    this.groupe.add(k.fermer(peinture({ soleil: new THREE.Color('#9fd4e8'), ombre: new THREE.Color('#2a3a80'), dir: new THREE.Vector3(-0.3, 1, 0.2), brume: 0.040, lisere: new THREE.Color('#1c4f66') }), lumineux(1.15, 0.046)));
+    // Un rideau d'algues entre les globes et le village : le plan moyen, sombre, qui donne l'échelle.
+    const q = new Kit(9), couleurs = ['#2f7f86', '#3a639c', '#5a4fa6'];
+    for (let i = 0; i < 63; i++) { const g = (i % 21) * 0.3 + r() * 0.16, d = 14 + r() * 5, h = 2.6 + r() * r() * 7.5; q.cone(0.34 + r() * 0.3, h, Math.sin(g) * d, -8.2, -Math.cos(g) * d, couleurs[i % 3], 4, { rz: (r() - 0.5) * 0.16, ry: r() * 3 }); }
+    const onde = (m: THREE.ShaderMaterial) => { m.uniforms.uT = this.dome.uniforms.uT; m.vertexShader = 'uniform float uT;\n' + m.vertexShader.replace('modelMatrix * vec4(position,1.)', 'modelMatrix * vec4(position + onde(position),1.)').replace('void main()', 'vec3 onde(vec3 p){ float h=max(p.y+8.2,0.); return vec3(sin(uT*.7+p.z*.6+h*.35),0.,cos(uT*.55+p.x*.6+h*.3))*h*h*.011; }\n void main()'); return m; };
+    this.groupe.add(q.fermer(onde(peinture({ soleil: new THREE.Color('#8fd0dc'), ombre: new THREE.Color('#33458c'), dir: new THREE.Vector3(-0.3, 1, 0.2), brume: 0.046 })), lumineux()));
 
     this.rais = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: { value: 0 } },
       vertexShader: `varying vec2 vU; varying float vI; void main(){ vU=uv; vI=float(gl_InstanceID); gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }`,
-      fragmentShader: `varying vec2 vU; varying float vI; uniform float uT; void main(){ float x=abs(vU.x*2.-1.); float a=(1.-x*x)*pow(vU.y,1.3)*(.55+.45*sin(uT*.4+vI*2.1)); gl_FragColor=vec4(vec3(.20,.50,.55)*a*.30,1.); }` });
+      fragmentShader: `varying vec2 vU; varying float vI; uniform float uT; void main(){ float x=abs(vU.x*2.-1.); float a=(1.-x*x)*pow(vU.y,1.3)*(.55+.45*sin(uT*.4+vI*2.1)); gl_FragColor=vec4(vec3(.22,.56,.62)*a*.40,1.); }` });
     const rais = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), this.rais, 16), o = new THREE.Object3D(); rais.frustumCulled = false;
     for (let i = 0; i < 16; i++) { const a = i * 0.393 + r() * 0.2, d = 12 + r() * 14; o.position.set(Math.sin(a) * d, 5, -Math.cos(a) * d); o.rotation.set(0, -a, 0.22 + r() * 0.16); o.scale.set(1.4 + r() * 3, 26, 1); o.updateMatrix(); rais.setMatrixAt(i, o.matrix); }
     this.groupe.add(rais); this.decor.push(rais);
@@ -69,6 +76,12 @@ export class Abysse {
     const gp = new THREE.ConeGeometry(0.09, 0.4, 4); gp.rotateX(Math.PI / 2); gp.scale(0.5, 1, 1); const cp = new Float32Array(gp.attributes.position.count * 3).fill(0.85); gp.setAttribute('color', new THREE.BufferAttribute(cp, 3));
     const mp = peinture({ brume: 0.05 }); mp.vertexShader = mp.vertexShader.replace('modelMatrix * vec4(position,1.)', 'modelMatrix * instanceMatrix * vec4(position,1.)').replace('mat3(modelMatrix) * normal', 'mat3(modelMatrix) * mat3(instanceMatrix) * normal');
     for (let b = 0; b < 2; b++) { const m = new THREE.InstancedMesh(gp, mp, 26); m.frustumCulled = false; this.bancs.push(m); this.groupe.add(m); if (b) this.decor.push(m); }
+  }
+  private teinte = new THREE.Color();
+  /** L'eau derrière le globe choisi prend sa lumière : sa silhouette se détache, et l'œil sait où aller. */
+  eclairer(lueur: string, angle: number, part: number) {
+    const u = this.dome.uniforms; u.uLueur.value.lerp(this.teinte.set(lueur).lerp(EAU_CLAIRE, 0.55), part);
+    u.uVers.value.set(Math.sin(angle), 0.02, -Math.cos(angle)).normalize();
   }
   souffler(o: THREE.Vector3, t: number) { this.bulles.uniforms.uO.value.copy(o); this.tBulles = t; }
   animer(t: number, dt: number, cap: number) {

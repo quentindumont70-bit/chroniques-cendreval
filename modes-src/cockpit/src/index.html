@@ -47,12 +47,14 @@
   </nav>
   <nav id="voyage" aria-label="Voyage"><button id="accueil" aria-label="Accueil">⌂</button><button id="v-modes" aria-haspopup="dialog">Modes</button><button type="button" id="v-carte">Carte</button><button type="button" id="v-cabine">Cabine</button><button type="button" id="v-journal">Journal</button></nav>
   <section id="approche" hidden>
-    <p id="approche-texte"></p>
     <div class="rotation">
-      <button id="tour-g" aria-label="Tourner à gauche">◀</button>
-      <button id="reculer">Retour</button>
+      <button type="button" id="tour-g" aria-label="Tourner à gauche"></button>
+      <p id="approche-texte"></p>
+      <button type="button" id="tour-d" aria-label="Tourner à droite"></button>
+    </div>
+    <div class="suite">
       <button type="button" id="jouer-approche" hidden>Jouer</button>
-      <button id="tour-d" aria-label="Tourner à droite">▶</button>
+      <button type="button" id="reculer">Retour</button>
     </div>
   </section>
   <p id="annonce" role="status"></p>

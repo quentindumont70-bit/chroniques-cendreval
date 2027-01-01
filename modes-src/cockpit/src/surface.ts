@@ -1,7 +1,7 @@
 // La surface : l'île de Valbrume au crépuscule, et autour d'elle une île par monde que le joueur connaît.
 // C'est à la fois l'écran d'arrivée et la carte. Un monde caché n'y laisse rien : ni île, ni place réservée.
 import * as THREE from 'three';
-import { CENTRE, lit, place, relief, vague } from './lieux';
+import { CENTRE, CITADELLE, lit, place, relief, vague } from './lieux';
 import { GLSL_AIR, Kit, RECUL, halo, hasard, lumineux, peinture } from './kit';
 
 export const VALBRUME = new THREE.Vector3(CENTRE[0], 0, CENTRE[1]);
@@ -78,14 +78,18 @@ export class Surface {
     const f = g.toNonIndexed(); f.deleteAttribute('uv'); f.computeVertexNormals(); const q = f.attributes.position, m = f.attributes.normal, col = new Float32Array(q.count * 3), c = new THREE.Color(), r = hasard(21);
     for (let i = 0; i < q.count; i += 3) {
       const x = (q.getX(i) + q.getX(i + 1) + q.getX(i + 2)) / 3, y = (q.getY(i) + q.getY(i + 1) + q.getY(i + 2)) / 3, z = (q.getZ(i) + q.getZ(i + 1) + q.getZ(i + 2)) / 3, pente = m.getY(i);
-      c.set(y < 0.16 ? '#e2bf88' : y < 1.5 ? (vague(x * 1.1, z * 1.1) > 0.2 ? '#6aa545' : '#57953f') : y < 2.6 ? '#6b8a52' : '#7d76a8'); if (pente < 0.72 && y > 0.4) c.set(y > 2.2 ? '#6f689c' : '#8a6f6a'); if (y > 5.4 && pente > 0.55) c.set('#e6def4');
+      c.set(y < 0.16 ? '#e2bf88' : y < 1.5 ? (vague(x * 1.1, z * 1.1) > 0.2 ? '#6aa545' : '#57953f') : y < 2.6 ? '#6b8a52' : '#7d76a8'); if (pente < 0.72 && y > 0.4) c.set(y > 2.2 ? '#6f689c' : '#8a6f6a'); if (y > 5.4 && pente > 0.55) c.set(Math.abs(y - CITADELLE.y) < 0.02 ? '#9a8fb4' : '#e6def4');
       if (y > 0.3 && y < 1.4 && Math.abs(x - lit(z) - 1.05 - Math.sin(z * 1.4) * 0.25) < 0.17 && z > -3.4) c.set('#d3a56b');
       c.multiplyScalar(0.93 + r() * 0.14); for (let j = 0; j < 3; j++) c.toArray(col, (i + j) * 3);
     }
     f.setAttribute('color', new THREE.BufferAttribute(col, 3)); const ile = new THREE.Group(); ile.position.copy(VALBRUME); this.scene.add(ile); ile.add(new THREE.Mesh(f, this.terre()));
     const k = new Kit(33), pose = (x: number, z: number) => Math.max(0.05, relief(x, z) - 0.06), MUR = '#cfc3e6', TOIT = '#3f4bb4';
     // La citadelle.
-    const cx = 0.6, cz = -5.1, y = relief(cx, cz) - 0.75;
+    const cx = CITADELLE.x, cz = CITADELLE.z, y = CITADELLE.y - 0.2;
+    // Ses fondations : un soubassement taillé qui descend dans la roche, et un pied évasé sous chaque tour d'angle.
+    k.bloc(3, 1.1, 2.3, cx, y - 0.78, cz, '#857aa6'); k.bloc(2.8, 0.14, 2.16, cx, y + 0.32, cz, '#a99bc4');
+    for (const [x, z] of [[-1.25, 0.85], [1.25, 0.85], [-1.2, -0.8], [1.2, -0.8]]) k.tube(0.42, 0.58, 0.95, cx + x, y - 0.5, cz + z, '#9387b2', 8);
+    for (const [x, z, t] of [[-1.85, 1.1, 0.3], [1.8, 1.2, 0.26], [-1.5, 1.5, 0.2], [1.95, 0.2, 0.28], [-1.95, -0.2, 0.3]]) k.boule(t, cx + x, CITADELLE.y + t * 0.1, cz + z, '#756c9c', 0);
     k.bloc(2.5, 1.35, 1.9, cx, y, cz, '#b9accf'); k.bloc(2.7, 0.16, 2.1, cx, y + 1.3, cz, MUR); for (let i = -4; i <= 4; i++) k.bloc(0.16, 0.18, 0.16, cx + i * 0.3, y + 1.44, cz + 0.98, MUR);
     for (const [x, z, h, e] of [[-1.25, 0.85, 1.9, 0.33], [1.25, 0.85, 1.75, 0.33], [-1.2, -0.8, 2.3, 0.3], [1.2, -0.8, 2.2, 0.3], [-0.45, -0.15, 3.3, 0.36], [0.45, -0.3, 2.8, 0.32], [0, -0.35, 4.3, 0.42]]) {
       k.tube(e, e * 1.12, h, cx + x, y, cz + z, MUR, 8); k.tube(e * 1.28, e * 1.05, 0.2, cx + x, y + h, cz + z, '#a99bc4', 8); k.cone(e * 1.34, e * 3, cx + x, y + h + 0.2, cz + z, TOIT, 8); k.boite(0.03, 0.42, 0.03, cx + x, y + h + e * 3 + 0.3, cz + z, '#e8c070');
@@ -93,7 +97,10 @@ export class Surface {
     }
     k.bloc(0.52, 0.8, 0.12, cx, y + 0.28, cz + 0.96, '#ffb050', { lueur: true }); k.boite(0.72, 0.12, 0.2, cx, y + 1.12, cz + 0.98, '#8d7fb0'); for (const s of [-1, 1]) k.boite(0.2, 0.55, 0.03, cx + s * 0.62, y + 0.9, cz + 0.98, '#b8323a');
     // Le chemin en lacets jusqu'à la porte.
-    for (let i = 0; i < 26; i++) { const u = i / 25, z = -2.3 - u * 1.9, x = cx + Math.sin(u * 9) * (1.5 - u * 1.2); k.boite(0.36, 0.07, 0.24, x, relief(x, z) + 0.03, z, '#d3a56b', { ry: u * 9 }); }
+    for (let i = 0; i < 96; i++) { const u = i / 95, z = -1 - u * 2.36, x = 0.14 + u * (cx - 0.14) + Math.sin(u * 12.57) * (1.15 - u * 0.75), b = relief(x, z); k.bloc(0.3, 0.3, 0.17, x, b - 0.24, z, b < 2.4 ? '#c99c6a' : i % 2 ? '#b39a9c' : '#9c8692'); }
+    // Le parvis : dallé du bord de la falaise au seuil.
+    for (let i = 0; i < 6; i++) k.bloc(0.62 + (i % 2) * 0.1, 0.1, 0.15, cx, CITADELLE.y - 0.04, cz + 1.08 + i * 0.15, i % 2 ? '#c4abab' : '#b39a9c');
+    k.bloc(0.8, 0.14, 0.2, cx, CITADELLE.y - 0.02, cz + 1.14, '#a99bc4');
     // Le village, le pont, le seuil.
     const maison = (x: number, z: number, l: number, toit: string, ry: number) => { const b = pose(x, z); k.bloc(l, l * 0.72, l * 0.82, x, b, z, '#d8bd96', { ry }); k.cone(l * 0.84, l * 0.72, x, b + l * 0.7, z, toit, 4, { ry: ry + Math.PI / 4 }); k.bloc(l * 0.12, l * 0.5, l * 0.12, x + l * 0.22, b + l * 0.85, z, '#7a6a80'); for (const s of [-1, 1]) k.boite(l * 0.17, l * 0.22, 0.03, x + Math.sin(ry) * l * 0.42 + Math.cos(ry) * s * l * 0.22, b + l * 0.38, z + Math.cos(ry) * l * 0.42 - Math.sin(ry) * s * l * 0.22, '#ffd070', { ry, lueur: true }); };
     for (const [x, z, l, c2, ry] of [[-1.7, 3.2, 0.72, 0, 0.3], [-2.7, 2.6, 0.62, 1, 0.7], [-2.3, 4.2, 0.6, 1, 0.2], [-3.5, 3.7, 0.7, 0, 0.6], [-1.5, 4.9, 0.56, 0, 0], [-3.2, 5, 0.5, 1, 0.4], [2.3, 3.6, 0.66, 0, -0.4], [2.7, 4.8, 0.56, 1, -0.3], [-1.9, 1.9, 0.55, 0, 0.5]] as [number, number, number, number, number][]) maison(x, z, l, c2 ? '#6e3a62' : '#a4483c', ry);

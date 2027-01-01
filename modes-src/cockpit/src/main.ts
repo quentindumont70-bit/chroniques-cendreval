@@ -16,7 +16,7 @@ import { Son } from './son';
 import { placeDe, Surface, type Ile } from './surface';
 import { RECUL } from './kit';
 import { Magasin } from './store';
-import { chaine, R, Tentacule } from './tentacule';
+import { chaine, R, Repere, Tentacule } from './tentacule';
 import { vignette } from './vignettes';
 import type { Atelier } from './atelier';
 
@@ -35,6 +35,8 @@ type Etat = 'cabine' | 'plongee' | 'mode' | 'retour' | 'approche' | 'decouverte'
 /** Deux vues du même monde : la carte en surface, la cabine au fond. 'cabine' reste le nom de l'état de repos dans les deux. */
 type Lieu = 'surface' | 'cabine';
 type IleVue = Ile & { globe?: Globe; tent?: Tentacule; mode: Mode; bouton: HTMLButtonElement };
+/** États qui durent un temps donné, et pas un nombre d'images. */
+const TRANSITIONS: Etat[] = ['plongee', 'retour', 'passage'];
 const ROUTES = ['carte', 'cabine', 'journal'];
 
 let stockage: Storage | undefined;
@@ -77,7 +79,7 @@ export class Cockpit {
   private champ = new THREE.Frustum();
   private matrice = new THREE.Matrix4();
   private zoneIle = new THREE.Sphere(new THREE.Vector3(), 10);
-  private abysse = new Abysse(); private cabine = new Cabine(); private pieces: Piece[] = [];
+  private repere = new Repere(); private abysse = new Abysse(); private cabine = new Cabine(); private pieces: Piece[] = [];
   private surface = new Surface(); private iles: IleVue[] = []; private vers: Lieu = 'surface'; private regard = { p: new THREE.Vector3(-9, 7, 34), c: new THREE.Vector3(0, 5, -8), dx: 0, dy: 0 }; private tour = 0; private zoom = 1; private ensemble = false; private loupe = 1; private souris = 0; private debut = 0;
   private cap = 0; private tang = 0; private ecart = 0; private monte = 0; private large = true; private secousse = 0;
   private depuis = 0; private tourneV = 0; private lanceur = new Lanceur($('hote')); private plein = 0; private piece?: Piece; private approche = 0; private apres?: () => void;
@@ -101,7 +103,7 @@ export class Cockpit {
     this.graphics = window.CockpitOptions?.connect(this);
     const porte = this.mag.s.porte === 'campagne' ? 'brawls' : this.mag.s.porte;
     this.vise = this.mag.s.dernier === 'campagne' ? 'brawls' : parId.get(this.mag.s.dernier) && this.mag.catalogue(ATELIER).some((m) => m.id === this.mag.s.dernier) ? this.mag.s.dernier : porte;
-    this.cam.rotation.order = 'YXZ'; this.cam.add(this.cabine.groupe); this.scene.add(this.abysse.groupe, this.cam);
+    this.cam.rotation.order = 'YXZ'; this.cam.add(this.cabine.groupe); this.scene.add(this.abysse.groupe, this.repere.groupe, this.cam);
     logo($<HTMLCanvasElement>('logo')); logo($<HTMLCanvasElement>('enseigne'));
     this.carnet = new Carnet(this.mag, stockage, (m) => { this.choisir(m.id); this.afficher(); this.plonger(); }, (m) => (this.branche(m) ? 'Jouer' : 'Voir le globe'), () => this.route(), ATELIER);
     this.composer(); this.cap = this.pieces.find((p) => p.mode.id === this.vise)?.angle ?? 0;
@@ -199,7 +201,7 @@ export class Cockpit {
       rail.replaceChildren(...liste.map(m => {
         const b = document.createElement('button');
         b.type = 'button'; b.dataset.id = m.id; b.style.setProperty('--c',m.lueur);
-        b.onclick = () => this.viser(m.id);
+        b.onclick = () => this.viser(m.id); b.append(vignette(m.id));
         return b;
       }));
     }
@@ -238,7 +240,7 @@ export class Cockpit {
   private examiner() {
     if (this.etat !== 'cabine') return;
     this.tourneV = 0; this.loupe = 1; $('jouer-approche').hidden = !this.branche(parId.get(this.vise)!);
-    $('approche-texte').textContent = parId.get(this.vise)!.nom;
+    { const m = parId.get(this.vise)!, nom = document.createElement('strong'); nom.textContent = m.nom; $('approche-texte').replaceChildren(nom, m.genre); }
     this.passer('approche'); this.son.clic(); $('reculer').focus({preventScroll:true});
   }
 
@@ -419,14 +421,16 @@ export class Cockpit {
   }
 
   /** Avance d'un pas et dessine. Séparé de la boucle pour pouvoir filmer image par image. */
-  avancer(dt: number) {
+  avancer(dt: number, reel = dt) {
+    // Le décor avance à pas bornés ; les transitions suivent l'horloge. Sinon, à 5 images par seconde, une remontée d'une seconde en dure quatre.
+    if (reel > dt && TRANSITIONS.includes(this.etat)) this.depuis -= reel - dt;
     this.temps += dt; const t = this.temps, e = this.temps - this.depuis, vite = calme(); 
     if (this.etat === 'cabine' && this.mag.s.enAttente.length && e > 0.9 && !document.querySelector('dialog[open]')) this.decouvrir();
     let plonge = 0, tire = 0, iris = 1.9, onde = 0;
     if (this.etat === 'plongee') { const k = vite ? 1 : borne(e / 1.35, 0, 1); plonge = k ** 2.6; tire = borne(e * 4, 0, 1); iris = mix(1.9, 0, borne((k - 0.62) / 0.38, 0, 1)); onde = vite ? 0 : k; if (k >= 1) { const f = this.apres; this.apres = undefined; f?.(); } }
     if (this.etat === 'mode') return;
     // Suivre l’iris avec la caméra et la sélection, sans accélérer les décors.
-    const dtVue = this.etat === 'retour' ? dt / this.dureeRetour : dt;
+    const dtVue = this.etat === 'retour' ? reel / this.dureeRetour : reel;
     if (this.etat === 'retour') {
       const k = vite ? 1 : borne(e / this.dureeRetour, 0, 1);
       plonge = (1 - k) ** 2.6; tire = 1 - k; iris = 1.9 * doux(k); onde = vite ? 0 : 1 - k;
@@ -441,7 +445,7 @@ export class Cockpit {
     }
     let eau = 0, voile = 0;
     if (this.etat === 'passage') {
-      const k = vite ? 1 : borne(e / 2.3, 0, 1), bas = this.vers === 'cabine';
+      const k = vite ? 1 : borne(e / 1.5, 0, 1), bas = this.vers === 'cabine';
       if (k >= 0.5 && this.lieu !== this.vers) { this.lieu = this.vers; this.dimensionner(); if (bas) { this.cap = this.pieces.find((p) => p.mode.id === this.vise)?.angle ?? this.cap; this.tang = vite ? (this.large ? -.075 : -.19) : .5; this.abysse.souffler(new THREE.Vector3(Math.sin(this.cap) * 3.4, 0, -Math.cos(this.cap) * 3.4), t); } }
       const m = Math.abs(k - 0.5) * 2; if (this.lieu === 'surface') eau = 1 - doux(borne((m - 0.05) / 0.62, 0, 1)); else voile = 1 - borne(m / 0.7, 0, 1);
       if (eau < 0.001) eau = 0; if (k >= 1) { this.passer(this.retitre ? 'titre' : 'cabine'); this.retitre = false; }
@@ -456,7 +460,7 @@ export class Cockpit {
       this.px.mat.uniforms.uFlash.value.set(p.mode.lueur).multiplyScalar(vite ? 0 : Math.exp(-Math.max(0, e - 3) * 5) * (e > 3 ? 0.35 : 0));
       if (e > 5.6) { this.secousse = 0; this.passer('cabine'); this.afficher(); }
     }
-    this.approche += ((this.etat === 'approche' ? 1 : 0) - this.approche) * Math.min(1, dt * (vite ? 20 : 4));
+    this.approche += ((this.etat === 'approche' ? 1 : 0) - this.approche) * Math.min(1, reel * (vite ? 20 : 4.5));
     if (this.lieu === 'surface') { this.avancerSurface(t, dt, plonge, iris, onde, dtVue); return; }
     const a = this.approche, cible = this.pieces.find((p) => p.mode.id === this.vise)!;
     const centre = Math.max(a, releve, plonge), dec = (this.large ? (this.atelierOuvert ? 0.02 : 0.165) : 0) * (1 - centre);
@@ -466,7 +470,7 @@ export class Cockpit {
     this.cabine.tire = tire; this.cabine.retrait = Math.max(doux(a), borne(plonge * 3, 0, 1));
     for (const p of this.pieces) {
       const moi = p === cible; p.choix += ((moi ? 1 : 0) - p.choix) * (vite ? 1 : Math.min(1, dtVue * 4)); const c = doux(p.choix);
-      let r = mix(p.r, this.large ? 6.5 : 7.8, c); if (moi) { r = mix(r, (3.75 - (this.large ? 0 : -1.6)) * this.loupe, doux(a)); r = mix(r, 0.55, plonge); }
+      let r = mix(p.r, this.large ? 6.5 : 7.3, c); if (moi) { r = mix(r, (this.large ? 4.1 : 6.1) * this.loupe, doux(a)); r = mix(r, 0.55, plonge); }
       const gauche = this.large && !this.atelierOuvert ? THREE.MathUtils.smoothstep(Math.atan2(Math.sin(this.cap - p.angle), Math.cos(this.cap - p.angle)), 0.06, 0.3) * (1 - c) : 0; if (!moi) r += gauche * 5;
       const y = mix(p.y, 0, c) + Math.sin(t * 0.7 + p.angle * 3) * 0.07 * (1 - plonge) - (1 - p.leve) * 9.5, an = p.angle;
       p.nacelle.position.set(Math.sin(an) * r, y, -Math.cos(an) * r); p.nacelle.rotation.y = -an;
@@ -477,7 +481,8 @@ export class Cockpit {
       if (p.tent) { p.tent.animer(t + an, mix(0.72, 1, c)); p.tent.mat.uniforms.uJour.value = p.tent.matV.uniforms.uJour.value = cache ? 0.55 : 1; }
       if (p.ch) p.nacelle.rotation.z = Math.sin(t * 0.5 + an) * 0.018;
     }
-    this.cabine.eclairer(cible.mode.lueur, vite ? 1 : Math.min(1, dtVue * 3)); this.abysse.animer(t, dt, this.cap); this.cabine.animer(t, this.angles, this.cap, cible.angle / Math.max(0.1, this.angles.at(-1) ?? 0));
+    this.cabine.eclairer(cible.mode.lueur, vite ? 1 : Math.min(1, dtVue * 3)); this.abysse.eclairer(cible.mode.lueur, cible.angle, vite ? 1 : Math.min(1, dtVue * 3));
+    this.repere.groupe.position.copy(cible.nacelle.position); this.repere.groupe.rotation.y = -cible.angle; this.repere.animer(t, cible.mode.lueur, doux(cible.choix) * cible.leve * (1 - plonge) * (1 - a), confort.effets === 'legers', vite); this.abysse.animer(t, dt, this.cap); this.cabine.animer(t, this.angles, this.cap, cible.angle / Math.max(0.1, this.angles.at(-1) ?? 0));
     const u = this.px.mat.uniforms, v = this.projection.copy(cible.nacelle.position).project(this.cam); u.uIrisC.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5); u.uIris.value = iris; u.uOnde.value = onde; u.uT.value = t; u.uLoin.value = 1;
     this.px.rendre(this.scene, this.cam);
   }
@@ -613,7 +618,7 @@ export class Cockpit {
       if (!document.getElementById('repertoire') && !this.carnet.ouvert && !$<HTMLDialogElement>('echec-mode').open) {
         n++; somme += brut;
         if (somme >= 1) { this.ips = Math.round(n / somme); n = somme = 0; this.atelier?.dessinerIps(); }
-        this.avancer(Math.min(.05, brut));
+        this.avancer(Math.min(.05, brut), Math.min(.25, brut));
       }
       if (repos()) { av = n = somme = 0; return; }
       this.programmer();

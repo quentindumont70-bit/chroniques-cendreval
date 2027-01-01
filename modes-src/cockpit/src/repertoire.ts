@@ -65,5 +65,7 @@ export function creerRepertoire(ouvrir: (mode: Mode, jouer: boolean) => void) {
     }
     document.body.append(d);
     d.showModal();
+    // Le globe choisi en cabine ou sur la carte est déjà sous les yeux, et sous le pouce.
+    const choisi = d.querySelector<HTMLButtonElement>('button[aria-current=true]'); choisi?.focus({ preventScroll: true }); choisi?.parentElement?.scrollIntoView({ block: 'center' });
   };
 }

@@ -12,10 +12,10 @@ export class Cabine {
   tire = 0; retrait = 0;
   private reflet = new THREE.Color('#7fa8c8'); private base = new THREE.Color('#7fa8c8');
   /** Le monde choisi éclaire le cuivre : la lumière froide de la vitre prend sa couleur. */
-  eclairer(lueur: string, part: number) { this.but.set(lueur).lerp(this.base, 0.42); this.reflet.lerp(this.but, part); for (const m of this.mats) m.uniforms.uSoleil.value.copy(this.reflet); }
+  eclairer(lueur: string, part: number) { this.but.set(lueur).lerp(this.base, 0.5).multiplyScalar(0.82); this.reflet.lerp(this.but, part); for (const m of this.mats) m.uniforms.uSoleil.value.copy(this.reflet); }
   private but = new THREE.Color();
   constructor() {
-    const fait = (f: (k: Kit) => void, lp: THREE.Vector3, portee: number) => { const k = new Kit(3); f(k); const m = peinture({ soleil: new THREE.Color('#7fa8c8'), ombre: new THREE.Color('#231c3e'), dir: new THREE.Vector3(0.1, 0.7, -0.7), lampe: lp, lampeCouleur: this.lampeC, portee, brume: 0 }); return { g: k.fermer(m, lumineux()), m }; };
+    const fait = (f: (k: Kit) => void, lp: THREE.Vector3, portee: number) => { const k = new Kit(3, true); f(k); const m = peinture({ soleil: new THREE.Color('#7fa8c8'), ombre: new THREE.Color('#2b2148'), lisere: new THREE.Color('#2a3c58'), dir: new THREE.Vector3(0.1, 0.7, -0.7), lampe: lp, lampeCouleur: this.lampeC, portee, brume: 0 }); return { g: k.fermer(m, lumineux()), m }; };
     const cu = '#b87340', cu2 = '#8a5230', la = '#d8a860', fer = '#4a4660';
     // Le pupitre : plan local xy tourné vers le pilote, +z sort du panneau.
     this.pupitre.position.set(0, -0.05, 0.05); this.pupitre.rotation.x = -0.62;
@@ -33,7 +33,16 @@ export class Cabine {
       for (let i = 0; i < 6; i++) k.boite(0.09, 0.008, 0.01, -0.9, 0.055 - i * 0.022, 0.004, '#201428');
     }, new THREE.Vector3(-0.3, 0.42, 0.45), 1.45);
     const h = fait((k) => { k.boite(4.2, 0.09, 0.16, 0, 0.02, 0, cu2, { grain: 0.05 }); k.boite(4.2, 0.022, 0.18, 0, -0.03, 0, cu); for (let i = -20; i <= 20; i++) k.boule(0.011, i * 0.1, 0.0, 0.085, '#f0cc88', 0); for (const x of [-0.5, 0.35]) k.tube(0.02, 0.02, 1.1, x - 0.5, 0.0, 0.1, cu, 6, { rz: -Math.PI / 2, rx: 0 }); }, new THREE.Vector3(-0.3, -0.25, 0.25), 1.2);
-    const c = [-1, 1].map((s) => fait((k) => { for (let i = -5; i <= 5; i++) { const y = i * 0.12, x = s * (0.012 * i * i * -0.28); k.boite(0.085, 0.126, 0.14, x, y, 0, i % 2 ? cu2 : '#96593a', { rz: s * i * 0.055 }); k.boite(0.02, 0.13, 0.17, x - s * 0.045, y, 0, cu, { rz: s * i * 0.055 }); if (i % 2) k.boule(0.013, x, y, 0.078, '#f0cc88', 0); } }, new THREE.Vector3(s < 0 ? 0.6 : -1.1, 0.3, 0.2), s < 0 ? 1.15 : 1.75));
+    // Les montants : tôle sombre en retrait, gorge, puis un jonc de laiton qui borde la vitre. Le clair suit le bord, jamais la surface.
+    const c = [-1, 1].map((s) => fait((k) => {
+      for (let i = -7; i <= 7; i++) {
+        const y = i * 0.09, x = s * (i * i * -0.0019), rz = s * i * 0.042;
+        k.boite(0.1, 0.094, 0.03, x + s * 0.05, y, 0, '#6a3d3c', { rz, grain: 0.05 });
+        k.boite(0.03, 0.094, 0.045, x - s * 0.006, y, 0.008, '#96593a', { rz, grain: 0.05 });
+        k.boite(0.009, 0.096, 0.05, x - s * 0.026, y, 0.01, '#e0b068', { rz, grain: 0.03 });
+        if (i % 2 === 0) { k.boite(0.13, 0.013, 0.05, x + s * 0.035, y, 0.004, '#4c2b34', { rz, grain: 0.03 }); k.boule(0.0085, x - s * 0.005, y + 0.045, 0.034, '#f0cc88', 0); }
+      }
+    }, new THREE.Vector3(s < 0 ? 0.6 : -1.1, 0.3, 0.2), s < 0 ? 1.15 : 1.75));
     this.cotes = c.map((x) => x.g);
     const l = fait((k) => { k.bloc(0.006, 0.16, 0.006, 0, 0.05, 0, fer); k.cone(0.06, 0.05, 0, 0.025, 0, cu, 8); k.tube(0.045, 0.045, 0.012, 0, -0.075, 0, cu, 8); k.boule(0.036, 0, -0.022, 0, '#ffe09a', 1, { lueur: true }); for (let i = 0; i < 4; i++) k.bloc(0.006, 0.1, 0.006, Math.sin(i * 1.571 + 0.7) * 0.043, -0.07, Math.cos(i * 1.571 + 0.7) * 0.043, cu2); }, new THREE.Vector3(0, -0.02, 0.05), 0.4);
     this.lampe.add(l.g); const hl = halo('#ff9a48', 0.7, 0.34); hl.position.y = -0.02; this.lampe.add(hl);
@@ -54,13 +63,13 @@ export class Cabine {
     const hh = Math.tan((fov * Math.PI) / 360) * -Z, hw = hh * aspect; this.hh = hh;
     const e = Math.min(1, hw / 0.72);
     this.bas.scale.setScalar(e); this.bas.position.set(0, -hh + 0.105 * e, Z); this.haut.position.set(0, hh + 0.01, Z);
-    this.cotes[0].position.set(-hw - 0.012, 0, Z); this.cotes[1].position.set(hw + 0.012, 0, Z); this.lampe.position.set(-hw * 0.24, hh - 0.14, Z + 0.1); this.lampe.visible = aspect > 1.2;
+    this.cotes[0].position.set(-hw + 0.022 * e, 0, Z); this.cotes[1].position.set(hw - 0.022 * e, 0, Z); this.lampe.position.set(-hw * 0.24, hh - 0.14, Z + 0.1); this.lampe.visible = aspect > 1.2;
   }
   /** cap : angle regardé ; echos : angles des globes visibles ; part : position dans la rangée, 0 à 1. Ne jamais y mettre la part de secrets trouvés, elle dirait combien il en manque. */
   animer(t: number, echos: number[], cap: number, part: number) {
     this.lampe.rotation.z = Math.sin(t * 0.9) * 0.07; this.lampe.rotation.x = Math.sin(t * 0.7) * 0.04;
     this.groupe.position.set(Math.sin(t * 0.33) * 0.004, Math.sin(t * 0.5) * 0.006, 0);
-    this.lampeC.set('#ffab62').multiplyScalar(0.62 + Math.sin(t * 11) * 0.03 + Math.sin(t * 4.1) * 0.05);
+    this.lampeC.set('#ffab62').multiplyScalar(0.34 + Math.sin(t * 11) * 0.03 + Math.sin(t * 4.1) * 0.05);
     this.levier.rotation.x = -0.75 + this.tire * 1.5;
     this.aiguilles[0].rotation.z = 2.1 - part * 4.2 + Math.sin(t * 2.2) * 0.03; this.aiguilles[1].rotation.z = Math.sin(t * 0.5) * 0.5 - this.tire * 1.6;
     this.bas.visible = this.haut.visible = this.retrait < 0.98; const d = this.retrait * this.hh * 0.9;

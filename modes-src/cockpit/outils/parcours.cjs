@@ -1,5 +1,5 @@
 // Parcours réel sur la page publiée : vrais clics, vrai clavier, vrai tactile, vrais modes. Le cockpit ne sait pas qu'il est testé.
-// node outils/parcours.cjs [commandes|pc|reprise|carte|ensemble|rotation|chargement|confort|panneaux|atelier|telephone|paysage|sans3d]   (sans argument : tout, en parallèle)
+// node outils/parcours.cjs [commandes|pc|reprise|carte|ensemble|rotation|chargement|confort|panneaux|atelier|telephone|paysage|pouce|horloge|sans3d]   (sans argument : tout, en parallèle)
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert'), { spawn } = require('child_process');
 const PUBLIC = path.resolve(__dirname, '../../../public'), CLE = 'outbinched-cockpit-v1', TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 const TEMOINS = { 'cendreval-temoin': 'intact', 'outbinched-expedition3d-v1': '{"temoin":1}', 'outbinched-cockpit-render-v1': '[50,180]', 'outbinched-cockpit-volume-v1': '40' };
@@ -161,6 +161,33 @@ const tactile = (viewport) => async ({ page, lieu, nom, lancer }) => {
   const t = await p.context().newCDPSession(p), d = (type, x) => t.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: viewport.height * 0.36 }] }); await d('touchStart', viewport.width * 0.8); await d('touchMove', viewport.width * 0.6); await d('touchMove', viewport.width * 0.4); await d('touchEnd'); await nom(p, 'Vacarme');
 };
 S.telephone = tactile({ width: 390, height: 844 }); S.paysage = tactile({ width: 844, height: 390 });
+S.pouce = async ({ page, lieu, nom, temoins }) => {
+  // Au pouce : 17 portraits, un seul repère, et l'examen qui garde Jouer et Retour sous le doigt.
+  const boite = (p, q) => p.locator(q).boundingBox(), proche = (a, b, quoi) => assert.ok(Math.abs(a.x - b.x) <= 14 && Math.abs(a.y - b.y) <= 14, quoi + ' ' + JSON.stringify([a, b]));
+  await Promise.all([[393, 852], [844, 390]].map(async ([width, height]) => {
+    const p = await page({ viewport: { width, height }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' }, ETAT, '#cabine'); await lieu(p, 'cabine'); await nom(p, 'Valbrume');
+    assert.equal(await p.locator('#pastilles button .vignette').count(), 17);
+    await p.tap('#apres'); await nom(p, 'Brawls'); await p.waitForTimeout(500);
+    const choisis = await p.locator('#pastilles button[aria-current=true]').evaluateAll((l) => l.map((b) => { const r = b.getBoundingClientRect(), c = b.parentElement.getBoundingClientRect(); return { nom: b.getAttribute('aria-label'), vu: r.left >= c.left - 1 && r.right <= c.right + 1, h: r.height, w: r.width }; }));
+    assert.equal(choisis.length, 1); assert.match(choisis[0].nom, /Brawls/); assert.ok(choisis[0].vu && choisis[0].h >= 44 && choisis[0].w >= 44, JSON.stringify(choisis));
+    assert.equal(await p.locator('#voyage [aria-current]:not([aria-current=false])').count(), 1, 'un seul onglet choisi');
+    const jouer = await boite(p, '#plonger'), examiner = await boite(p, '#examiner');
+    await p.tap('#examiner'); await p.waitForSelector('#approche:not([hidden])'); await p.waitForTimeout(400);
+    assert.match(await p.innerText('#approche-texte'), /Brawls/);
+    for (const q of ['#tour-g', '#tour-d', '#jouer-approche', '#reculer']) { const r = await boite(p, q); assert.ok(r.width >= 44 && r.height >= 44 && r.x >= 0 && r.y >= 0 && r.x + r.width <= width && r.y + r.height <= height, q + JSON.stringify(r)); }
+    if (width < height) { proche(await boite(p, '#jouer-approche'), { x: jouer.x, y: (await boite(p, '#reculer')).y }, 'même rangée'); assert.ok(Math.abs((await boite(p, '#reculer')).x - examiner.x) <= 14, 'Retour sous Examiner'); }
+    await p.tap('#tour-d'); await p.tap('#tour-g'); await p.tap('#reculer'); await lieu(p, 'cabine'); await nom(p, 'Brawls'); await temoins(p);
+    // Le catalogue s'ouvre sur le globe choisi.
+    for (let i = 0; i < 9; i++) await p.tap('#apres'); await p.tap('#v-modes'); await p.waitForSelector('#repertoire[open]');
+    const c = await p.locator('#repertoire button[aria-current=true]').evaluate((b) => { const r = b.getBoundingClientRect(), d = b.closest('dialog').getBoundingClientRect(); return r.top >= d.top && r.bottom <= d.bottom; }); assert.ok(c, 'globe choisi visible dans le catalogue');
+  }));
+};
+S.horloge = async ({ b }) => {
+  // À cinq images par seconde, une remontée dure le temps prévu, pas quatre fois plus.
+  const p = await b.newPage({ viewport: PETIT.viewport }); await p.goto('file://' + path.join(PUBLIC, 'outbinched/index.html')); await p.waitForFunction('window.cockpit');
+  const r = await p.evaluate(() => { window.requestAnimationFrame = () => 0; const c = cockpit, duree = (reel) => { c.passer('retour'); let s = 0; while (c.etat === 'retour' && s < 20) { c.avancer(.05, reel); s += reel; } return s; }; c.aller('cabine'); for (let i = 0; i < 80; i++) c.avancer(.05); return [duree(.05), duree(.2)]; });
+  assert.ok(r[0] < 3 && Math.abs(r[1] - r[0]) <= .45, JSON.stringify(r)); await p.close();
+};
 S.sans3d = async ({ page, temoins, base }) => {
   for (const viewport of [{ width: 1100, height: 700 }, { width: 390, height: 844 }]) {
     const p = await page({ viewport }, ETAT); await p.waitForSelector('main#panne'); assert.equal(await p.locator('.plan canvas').count(), 1); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'pas de défilement de côté'); if (process.env.PHOTOS) await p.screenshot({ path: process.env.PHOTOS + '/sans3d-' + viewport.width + '.png' });
