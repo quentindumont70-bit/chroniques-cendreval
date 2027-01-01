@@ -1,3 +1,12 @@
+# Claude — Brawls M1, deux plans et bilan commun (1er janvier 2027)
+
+Base : 2051ebdc (main, #629). Branche : `claude/project-thread-en7qgr`. Aucun push sur main.
+Périmètre : `public/outbinched/brawls/menus/` (guide M1, fiches, armées, contrat), `m1/{interface.js,m1.css,LISEZ-MOI.md}` et, dans `play.html`, l'affichage de `finish`, `guide` et de la main 2D du M1.
+Non modifiés : moteur, chiffres, vagues, économie, sauvegarde, récit, M2 à M4, source du cockpit. Sans rapport avec la PR #620.
+Statut : PR brouillon ouverte, vérification et publication par l'intégrateur.
+
+---
+
 # Claude — Brawls au doigt dans le cockpit (31 décembre 2026)
 
 Base : 4af587f5 (main, #628). Branche : `claude/project-thread-en7qgr`. Aucun push sur main.

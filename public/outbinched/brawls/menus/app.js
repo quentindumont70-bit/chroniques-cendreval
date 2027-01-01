@@ -1,7 +1,8 @@
 import {gestion} from './gestion.js';
-import {UNITES,CHEF,RANGS,EMBLEMES,REGLES} from './donnees.js';
+import {UNITES,CHEF,RANGS,EMBLEMES,REGLES,ARRIVEES_M1} from './donnees.js';
 import {LIEUX,MISSIONS,CHEFS_A_VENIR} from './campagne.js';
 import {CLE,unites,emblemes,niveau,seuil,rang,possede,lireProfil,stats,primes,contrats,victoires,faits,suite,succes} from './profil.js';
+import {PLANS,VOIES,adapter,etatPlan,usage} from './plans.js';
 import {HISTOIRES} from './histoires.js';
 import {figurine,silhouette} from './figurines.js';
 import {decor,atlas} from './decors.js';
@@ -24,7 +25,7 @@ const SOUS={collection:[['collection','Figurines'],['chefs','Chefs']],intendance
 // Les anciennes adresses restent valables.
 const PAGES={'':'accueil',campagne:'campagne',preparer:'campagne',collection:'collection',chefs:'collection',armees:'armees',progression:'intendance',contrats:'intendance',forge:'intendance',bazar:'intendance',butin:'intendance',succes:'intendance'};
 const filtresInitiaux=()=>({texte:'',role:'',rarete:'',groupe:'toutes',tri:'roster'});
-const etat={page:'',arg:'',mission:0,unite:'gorlok',filtre:filtresInitiaux(),equipe:-1};
+const etat={page:'',arg:'',mission:0,unite:'gorlok',filtre:filtresInitiaux(),equipe:-1,plan:0};
 let profil=lireProfil(),carteImage;
 
 const enJeu=(ancre,texte,classe='')=>`<a class="bouton ${classe}" href="./play.html${ancre}">${texte}</a>`;
@@ -66,29 +67,49 @@ function recitSentier(gagne){
   : 'Les maraudeurs barrent la route marchande. Leurs pas battent la mesure. Un peu trop bien pour des pillards.'
 }
 
+// Deux plans rejoués sur le moteur par outils/contrat.test.mjs. Ils s'adaptent à l'armée active et n'imposent rien.
+const GARDIENS={raider:'Maraudeur',brute:'Brute',archer:'Archer'};
+function planSentier(p){
+ const plan=PLANS[etat.plan],etapes=adapter(plan,p.army.ids),e=etatPlan(etapes);
+ const pose=x=>x.id?`<button class="pose ${x.id!==x.voulue?'autre':''}" data-unite="${x.id}"><em>${x.t?x.t+' s':'Départ'}</em>${figurine(x.id)}<b>${ech(court(x.id))}</b><small>${x.chef?'Chef':ROLES[unites[x.id].role]}</small></button>`
+  :`<a class="pose vide" href="#armees/active"><em>${x.t?x.t+' s':'Départ'}</em><b>À choisir</b><small>${ROLES[unites[x.voulue].role]}</small></a>`;
+ const notes=[...etapes.filter(x=>x.id&&x.id!==x.voulue).map(x=>`${ech(court(x.id))} remplace ${ech(court(x.voulue))}, absente de ton armée : même rôle, même portée.`),
+  ...etapes.filter(x=>!x.id).map(x=>`Ton armée n’a pas d’équivalent pour ${ech(court(x.voulue))}. Choisis librement.`),
+  ...etapes.filter(x=>x.id&&!x.enMain).map(x=>`${ech(court(x.id))} n’arrive pas en main à temps. Avance sa place dans la formation.`)];
+ return `<div class="choix-plan" role="group" aria-label="Plans indicatifs">${PLANS.map((x,i)=>`<button data-plan="${i}" aria-pressed="${i===etat.plan}">${x.nom}</button>`).join('')}</div>
+ <p>${plan.resume}</p>
+ <div class="plan">${VOIES.map((v,k)=>`<div class="voie"><h4>${v}</h4><p class="arrivees"><span class="lecteur">Gardiens ennemis : </span>${ARRIVEES_M1.filter(a=>a.voie===k).map(a=>`<i class="${a.type}">${GARDIENS[a.type]} ${nb(a.t)} s</i>`).join('')}</p><div class="poses">${etapes.filter(x=>x.voie===k).map(pose).join('')||'<small>Aucune pose prévue</small>'}</div></div>`).join('')}</div>
+ ${notes.length?`<ul class="adaptations">${notes.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
+ <ul class="raisons">${plan.raisons.map(x=>`<li>${x}</li>`).join('')}</ul>
+ <p class="note">${e.pret||!e.autres&&!e.vides?`En simulation, avec des figurines de niveau 1, ce plan gagne en ${plan.secondes} s environ. C’est un repère à adapter, pas une garantie.`:'Plan adapté à ton armée. C’est une piste, pas une garantie.'}</p>`
+}
+
 // Briefing M1 : les objectifs et récompenses viennent du même contrat que l'atlas.
 function preparer(){
  const p=profil.p;
  if(!p){vue.innerHTML=titre('Le Sentier')+illisible();return}
  const m=MISSIONS[0],r=REGLES[0],v=victoires(p,1),s=stats(p,CHEF.id),f=faits(p,1);
  const reste=(v?0:r.prime)+f.reduce((total,x)=>total+(x.acquis?0:x.reward),0);
- const ligne=id=>`<button class="carte-main" data-unite="${id}">${socle(id)}<b>${ech(court(id))}</b><small>${unites[id].cost} mana</small></button>`;
+ const ligne=id=>`<button class="carte-main" data-unite="${id}">${socle(id)}<b>${ech(court(id))}</b><small class="role">${ROLES[unites[id].role]}</small><small>${unites[id].cost} mana</small></button>`;
  vue.innerHTML=`<div class="titre"><div><h3>${v?'Entraînement':'Campagne'} · Mission 01</h3><h1>${ech(m.titre)}</h1></div><a class="bouton" href="#campagne/1">‹ Carte</a></div>
  ${avisProfil()}<section class="preparation">
  <article class="cadre briefing">
  <div class="panorama" style="background-image:url(${decor('route')})"><span>Route marchande</span>${figurine(CHEF.id)}</div>
  <h2>${libelleBut(1)}</h2>
  <p>${recitSentier(v)}</p>
- ${!profil.bataille?'<p class="note"><b>Sceau du Totem</b> Tant qu’un gardien ennemi est en vie, le Totem ne subit aucun dégât.</p>':''}
- ${!v&&!profil.bataille?'<p class="conseil"><b>Premier geste</b> Touche une figurine, puis la voie centrale. Le chiffre violet indique son coût en mana. La première carte de réserve rejoint ta main.</p>':''}
  ${profil.bataille?enJeu('#m'+profil.bataille.mission,'Reprendre la mission '+nn(profil.bataille.mission),'rouge'):enJeu('#m1',v?'Rejouer le Sentier':'Partir en bataille','rouge')}
+ ${!profil.bataille?'<p class="note loi-totem"><b>Sceau du Totem</b> Tant qu’un gardien ennemi est en vie, sur n’importe quelle voie, le Totem ne subit aucun dégât. Abats les gardiens présents, puis frappe avant l’arrivée suivante.</p>':''}
+ ${!v&&!profil.bataille?'<p class="conseil"><b>Premier geste</b> Touche une figurine, puis la voie centrale. Le chiffre violet indique son coût en mana. La première carte de réserve rejoint ta main.</p>':''}
  <div class="relais"><h3>Trois voies · trois relais</h3>
- <div>${['Crête','Chaussée','Racines'].map(t=>`<span><i aria-hidden="true"></i>${t}</span>`).join('')}</div>
+ <div>${VOIES.map(t=>`<span><i aria-hidden="true"></i>${t}</span>`).join('')}</div>
  <p>Tiens un relais neutre 2,4 s sans ennemi sur place. Tes renforts partiront juste derrière lui sur cette voie. Ranulf part toujours de la base.</p></div>
  <h3>Victoire · +${v?8:25} XP de campagne</h3>
  <ul class="primes">${[{acquis:v,label:'Première victoire',reward:r.prime},...f].map(x=>`<li class="${x.acquis?'acquis':''}"><span>${x.label||libelleFait(x)}</span><b class="ec">${x.reward} ${icone('eclat')}</b></li>`).join('')}</ul>
  <p class="ec">${reste?'Encore '+reste+' éclats à obtenir':'Tous les éclats de cette mission sont acquis'}</p>
  </article>
+ <article class="cadre briefing plans">
+ <section class="strategies" id="plans"><h2>Deux façons de gagner</h2><div id="plan">${planSentier(p)}</div>
+ ${profil.bataille?'':enJeu('#m1',v?'Rejouer avec ce repère':'Essayer en bataille')}</section></article>
  <article class="cadre briefing">
  <h3>Chef de mission</h3>
  <button class="capitaine" data-unite="${CHEF.id}">${socle(CHEF.id)}<span><b>Ranulf</b> · Niv. ${s.level}<small>${nb(s.hp)} PV · ${nb(s.atk,1)} dégâts</small><small>+8 % de PV aux Humains</small></span><strong>›</strong></button>
@@ -229,11 +250,15 @@ function prochain(p,id,s){
  ${gains.map(([k,t])=>`<p class="ligne"><span>${t}</span><b>${nb(s[k],2)} → ${nb(suivant[k],2)}</b></p>`).join('')}
  <p>${id===CHEF.id?'Ranulf gagne 1 XP s’il a été déployé.':'Chaque déploiement rapporte 1 XP à cette figurine.'} Termine la bataille pour conserver ces gains.</p>`;
 }
+function surLeSentier(id){
+ const poses=PLANS.flatMap(x=>x.etapes.filter(e=>e[1]===id).map(([t,,v])=>`<li><b>${x.nom}</b> ${VOIES[v]}, ${t?'vers '+t+' s':'au départ'}</li>`));
+ return `<div class="usage"><h3>Sur le Sentier</h3><p>${usage(id)}</p>${poses.length?`<ul>${poses.join('')}</ul>`:''}<a href="#preparer">Voir les deux plans ›</a></div>`
+}
 function fiche(id){
  const u=unites[id],p=profil.p,o=p&&possede(p,id),s=o?stats(p,id):{...u,critChance:u.critChance||0,heal:u.heal||0},e=o&&emblemes[p.equipped[id]],c=capacites(u,s);
  const ornement=e?ech(e.name)+' · '+ech(e.desc):'Aucun emblème équipé';
  const profilStats=lignesStats(s,u)+(o&&etat.route!=='forge'?`<a class="inscription" href="#forge/${id}">${ornement} <span>Comparer ›</span></a>`:o?`<p class="note">${ornement}</p>`:'<p class="note">Valeurs de base, sans équipement.</p>');
- const talents=`<div class="signature"><h3>${ech(HISTOIRES[id][0])}</h3><p>${ech(u.signature)}</p></div>${c.length?`<ul class="capacites">${c.map(([t,x])=>`<li><b>${t}</b> ${x}</li>`).join('')}</ul>`:''}`;
+ const talents=`<div class="signature"><h3>${ech(HISTOIRES[id][0])}</h3><p>${ech(u.signature)}</p></div>${c.length?`<ul class="capacites">${c.map(([t,x])=>`<li><b>${t}</b> ${x}</li>`).join('')}</ul>`:''}${surLeSentier(id)}`;
  const actions=!p?'':profil.bataille?enJeu('#m'+profil.bataille.mission,'Reprendre la bataille'):
  o?gerer('#equipe',p.army.ids.includes(id)?'Permuter':'Intégrer',id)+gerer('#intendance','Forge',id):
  p.shards>=u.unlockCost?gerer('#equipe','Recruter · '+nb(u.unlockCost)+' ◆',id):'<a class="bouton" href="#butin">Trouver des éclats</a>';
@@ -254,7 +279,7 @@ function ficheChef(){
  const pouvoirs=`<ul class="capacites pouvoirs"><li><b>Passif</b> +8 % de PV pour les Humains de l’armée${p?` (${allies.length?allies.map(court).join(', '):'aucun aligné pour l’instant'})`:''}.</li><li><b>Au combat</b> Déploie Ranulf une seule fois, puis touche sa carte pour le contrôler.</li>
  <li><b>Corde d’assurage · recharge 6 s</b> Attire un ennemi et l’étourdit pendant 0,75 s.</li>
  <li><b>Prise ferme (Défi) · recharge 9 s</b> Provoque les adversaires pendant 4 s.</li>
- <li><b>Corde tendue (Lien) · recharge 22 s</b> Lie un allié pendant 8 s. Sous 10 % de PV, il rejoint Ranulf et récupère 30 % de ses PV max si le chef est encore en vie.</li></ul>`;
+ <li><b>Corde tendue (Lien) · recharge 22 s</b> Lie un allié pendant 8 s. Sous 10 % de PV, il rejoint Ranulf et récupère 30 % de ses PV max si le chef est encore en vie.</li></ul>${surLeSentier(CHEF.id)}`;
  // Rareté et rôle du registre Godot GameData.HEROES.ranulf.
  return enteteFiche(CHEF.id,CHEF,'rare','Chef · Tank')+voletFiche([
   lignesStats(s,CHEF)+'<p class="note">Les unités humaines gagnent 8 % de PV avec Ranulf.</p>',
@@ -275,11 +300,13 @@ function chefs(){
 }
 
 /* ---------- Armées ---------- */
+const AIDE_ROLES={tank:'Ouvre la voie et encaisse devant.',dps_physical:'Abat les gardiens. De loin derrière un tank, ou au contact avec un allié.',dps_magical:'Frappe de loin. Fragile si rien ne le protège.',healer:'Soigne les alliés de sa propre voie.',support:'Renforce, ralentit ou absorbe selon la figurine.'};
 function bilanArmee(p,g){
  const us=g.ids.map(i=>unites[i]),r={};for(const u of us)r[u.role]=(r[u.role]||0)+1;
  const h=us.filter(u=>u.race===CHEF.race);
  return `<div class="bilan"><p class="ligne"><span>Mana moyen</span><b>${nb(us.reduce((a,u)=>a+u.cost,0)/8,1)}</b></p><p class="ligne"><span>PV cumulés</span><b>${nb(g.ids.reduce((a,i)=>a+stats(p,i).hp,0))}</b></p>
- <p class="ligne"><span>Rôles</span><b>${Object.entries(ROLES).filter(([k])=>r[k]).map(([k,t])=>r[k]+' '+t).join(' · ')}</b></p><p class="ligne"><span>Passif de Ranulf</span><b>${h.length?'+8 % PV : '+h.map(u=>court(u.id)).join(', '):'Aucun Humain aligné'}</b></p></div>`
+ <p class="ligne"><span>Rôles</span><b>${Object.entries(ROLES).filter(([k])=>r[k]).map(([k,t])=>r[k]+' '+t).join(' · ')}</b></p><p class="ligne"><span>Passif de Ranulf</span><b>${h.length?'+8 % PV : '+h.map(u=>court(u.id)).join(', '):'Aucun Humain aligné'}</b></p>
+ ${PLANS.map(x=>{const e=etatPlan(adapter(x,g.ids)),n=e.autres+e.vides;return `<p class="ligne"><span>Sentier · ${x.nom}</span><b>${e.pret?'✓ Figurines prêtes':n?n+(n>1?' figurines à adapter':' figurine à adapter'):'Place à revoir'}</b></p>`}).join('')}</div>`
 }
 const memes=(a,b)=>a&&b&&a.leader===b.leader&&a.ids.every((x,i)=>x===b.ids[i]);
 function armees(){
@@ -292,6 +319,8 @@ function armees(){
  <div class="rangee chef">${place(g.leader)}</div><h3>En main · 1 à 4</h3><div class="rangee">${g.ids.slice(0,4).map(place).join('')}</div><h3>En réserve · 5 à 8</h3><div class="rangee">${g.ids.slice(4).map(place).join('')}</div></div>
  <details class="conseil"><summary>Comment composer mon armée ?</summary>
  <p>Place un tank dans les quatre premières cases pour protéger tes attaquants. Garde une carte peu coûteuse en main pour réagir vite. Chaque figurine jouée retourne en fin de réserve. La première de la file rejoint ta main.</p>
+ <ul class="roles">${Object.entries(AIDE_ROLES).map(([k,x])=>`<li><b>${ROLES[k]}</b> ${x}</li>`).join('')}</ul>
+ <p>Aucune armée n’est obligatoire.</p><a class="vers-plans" href="#preparer">Deux plans à adapter pour le Sentier ›</a>
  <p>Touche une figurine de l’armée active, puis « Permuter ». Choisis sa nouvelle place et confirme dans le jeu. Pour ajouter une recrue, ouvre sa fiche dans la collection et choisis « Intégrer ».</p>
  <a class="bouton" href="#collection">Choisir mes figurines</a></details>
  ${bilanArmee(p,g)}</article>
@@ -436,6 +465,11 @@ document.addEventListener('click',e=>{
   etagere();return
  }
  if(e.target.closest('[data-effacer]')){effacerFiltres();$('#cherche').focus();return}
+ const choixPlan=e.target.closest('[data-plan]');
+ if(choixPlan){
+  etat.plan=+choixPlan.dataset.plan;$('#plan').innerHTML=planSentier(profil.p);
+  $('#plan [data-plan="'+etat.plan+'"]').focus({preventScroll:true});$('#annonce').textContent=PLANS[etat.plan].nom+'. '+PLANS[etat.plan].resume;return
+ }
  const pas=e.target.closest('[data-pas]');
  if(pas){
   const onglet=(feuille.open?feuille:$('#fiche')).querySelector('[data-partie][aria-pressed=true]')?.dataset.partie;

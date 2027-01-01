@@ -53,3 +53,9 @@ export const REGLES=[{"id":"m1","prime":30,"totem":260,"faits":[{"check":"hpAbov
 {"check":"noUnitLost","id":"noloss","reward":35}],"but":{"type":"destroy_totem"}},
 {"id":"m4","prime":50,"totem":null,"faits":[{"check":"hpAbove","id":"clean","val":0.75,"reward":40},
 {"check":"noUnitLost","id":"noloss","reward":40}],"but":{"type":"checkpoints","interval":18,"count":3}}];
+export const ARRIVEES_M1=[{"t":2.9,"voie":1,"type":"raider"},
+{"t":12.9,"voie":0,"type":"raider"},
+{"t":22.9,"voie":2,"type":"raider"},
+{"t":34.3,"voie":1,"type":"brute"},
+{"t":45.7,"voie":0,"type":"raider"},
+{"t":45.7,"voie":2,"type":"raider"}];
