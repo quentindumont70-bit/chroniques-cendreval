@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MODES, optionsPour, parId } from '../src/registry.ts';
-import { CENTRE, place, PLACES, relief } from '../src/lieux.ts';
+import { CENTRE, CITADELLE as c, place, PLACES, relief } from '../src/lieux.ts';
 import { lignes, lireVallee } from '../src/recit.ts';
 import { CLE_CONFORT, CONFORT, ecrireConfort, lireConfort, limiteur } from '../src/confort.ts';
 import { PORTRAITS } from '../src/vignettes.ts';
@@ -111,4 +111,8 @@ test('libre accès développeur sans découverte, écriture ni gabarit', () => {
   assert.equal(JSON.stringify(mag.s), avant);
   assert.deepEqual(stockage.x, {});
   assert.deepEqual(lignes(parId.get('fosse'), mag, lireVallee(stockage)), ['Pas encore exploré.']);
+});
+test('citadelle : toute son emprise pose sur la roche',  () => {
+  for (const dx of [-1.7, 0, 1.7]) for (const dz of [-1.4, 0, 1.3]) assert.equal(relief(c.x + dx, c.z + dz), c.y);
+  assert.ok(relief(c.x + 2.8, c.z) < c.y - 1.5, 'la falaise tombe vraiment');
 });

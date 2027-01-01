@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Kit, hasard, lumineux, peinture } from './kit';
 
 export const R = 1.25;
@@ -19,11 +20,11 @@ export class Tentacule {
     const r = hasard(graine * 97 + 3);
     this.phase = r() * 6.28; this.sens = r() < 0.5 ? -1 : 1; this.base = v((r() - 0.5) * 5, -8.5, -1.5 - r() * 2);
     const col = new Float32Array((N + 1) * C * 3), idx: number[] = [];
-    const dos = new THREE.Color('#4b2f86'), bout = new THREE.Color('#a14f9e'), ventre = new THREE.Color('#d39ac4'), c = new THREE.Color();
+    const dos = new THREE.Color('#5b36a6'), bout = new THREE.Color('#d85fa8'), ventre = new THREE.Color('#f2a8c4'), c = new THREE.Color();
     for (let i = 0; i <= N; i++) for (let j = 0; j < C; j++) {
       const u = i / N, a = Math.cos((j / C) * 6.283);
       c.copy(dos).lerp(bout, u * u).lerp(ventre, Math.max(0, a - 0.35) * 1.1);
-      if (a < 0 && r() < 0.3) c.multiplyScalar(0.72); else c.multiplyScalar(0.94 + r() * 0.12);
+      if (a < 0 && r() < 0.16) c.multiplyScalar(0.74); else c.multiplyScalar(0.94 + r() * 0.12);
       c.toArray(col, (i * C + j) * 3);
       if (i < N) { const p = i * C + j, q = i * C + ((j + 1) % C); idx.push(p, q, p + C, q, q + C, p + C); }
     }
@@ -31,10 +32,10 @@ export class Tentacule {
     this.geo.setAttribute('normal', new THREE.BufferAttribute(this.nor, 3).setUsage(THREE.DynamicDrawUsage));
     this.geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     this.geo.setIndex(idx);
-    const op = { soleil: new THREE.Color('#c8d8ff'), ombre: new THREE.Color('#3a3a90'), lampeCouleur: new THREE.Color(lueur).multiplyScalar(0.55), portee: 4.2, brume: air ? 0.0075 : 0.035, air };
+    const op = { soleil: new THREE.Color('#c8d8ff'), ombre: new THREE.Color('#3a3a90'), lampeCouleur: new THREE.Color(lueur).multiplyScalar(0.55), portee: 4.2, brume: air ? 0.0075 : 0.030, air, lisere: new THREE.Color(lueur).lerp(new THREE.Color('#8fb4ff'), 0.45).multiplyScalar(air ? 0.3 : 0.62) };
     this.mat = peinture(op);
     const chair = new THREE.Mesh(this.geo, this.mat); chair.frustumCulled = false;
-    const g = new THREE.TorusGeometry(0.7, 0.34, 5, 9), nb = g.attributes.position.count, cv = new Float32Array(nb * 3), cc = new THREE.Color('#f0c4dc');
+    const g = new THREE.TorusGeometry(0.7, 0.34, 5, 9), nb = g.attributes.position.count, cv = new Float32Array(nb * 3), cc = new THREE.Color('#ffd6e2');
     for (let i = 0; i < nb; i++) cc.toArray(cv, i * 3);
     g.setAttribute('color', new THREE.BufferAttribute(cv, 3));
     this.matV = peinture({ ...op, portee: 0.001 });
@@ -79,6 +80,31 @@ export class Tentacule {
     this.geo.attributes.position.needsUpdate = true; this.geo.attributes.normal.needsUpdate = true;
   }
   liberer() { this.geo.dispose(); this.vent.geometry.dispose(); this.vent.dispose(); this.mat.dispose(); this.matV.dispose(); }
+}
+
+const EAU = new THREE.Color('#58c0f0');
+/** Le repère du globe choisi : une couronne de losanges, le même signe que dans la réglette et sur la carte, et un rai venu de la surface. */
+export class Repere {
+  groupe = new THREE.Group(); private couronne: THREE.Mesh; private rai: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>; private c = new THREE.Color();
+  private mat = new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color() }, uF: { value: 0 } },
+    vertexShader: `varying float vH; void main(){ vH=position.y; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `uniform vec3 uC; uniform float uF; void main(){ gl_FragColor=vec4(mix(uC,vec3(1.,.95,.82),.35)*uF,0.); }` });
+  constructor(rayon = R) {
+    const perles: THREE.BufferGeometry[] = [], o = new THREE.Object3D();
+    for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2, gros = i % 6 === 0, g = new THREE.OctahedronGeometry(gros ? 0.07 : 0.032, 0); o.position.set(Math.sin(a) * rayon * 1.16, Math.cos(a) * rayon * 1.16, 0); o.rotation.z = -a; o.scale.set(gros ? 0.8 : 1, gros ? 1.9 : 1, 0.3); o.updateMatrix(); perles.push(g.applyMatrix4(o.matrix)); }
+    this.couronne = new THREE.Mesh(mergeGeometries(perles), this.mat);
+    this.rai = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uC: { value: new THREE.Color() }, uF: { value: 0 }, uT: { value: 0 } },
+      vertexShader: `varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+      fragmentShader: `varying vec2 vU; uniform vec3 uC; uniform float uF,uT; void main(){ float l=mix(.98,.34,vU.y), x=abs(vU.x*2.-1.)/l; float a=pow(max(1.-x,0.),1.4)*smoothstep(0.,.35,vU.y)*(.72+.28*sin(vU.x*26.+uT*.5)*sin(vU.x*11.-uT*.3)); gl_FragColor=vec4(uC*a*uF,1.); }` }));
+    this.rai.scale.set(rayon * 3.1, rayon * 7.5, 1); this.rai.position.set(0, rayon * 2.6, -rayon * 0.9); this.rai.renderOrder = -2;
+    this.groupe.add(this.couronne, this.rai);
+  }
+  /** choix : 0 à 1, le globe arrive au centre. leger : la couronne seule, sans le rai. */
+  animer(t: number, lueur: string, choix: number, leger: boolean, calme: boolean) {
+    this.c.set(lueur); this.mat.uniforms.uC.value.copy(this.c); this.mat.uniforms.uF.value = choix; this.groupe.visible = choix > 0.02;
+    this.couronne.rotation.z = calme ? 0 : t * 0.09; this.couronne.scale.setScalar(1.25 - 0.25 * choix);
+    const u = this.rai.material.uniforms; u.uC.value.copy(this.c).lerp(EAU, 0.6); u.uF.value = choix * 0.34; u.uT.value = calme ? 0 : t; this.rai.visible = !leger;
+  }
 }
 
 /** Les modes connus pendent à une chaîne qui monte vers la surface. */

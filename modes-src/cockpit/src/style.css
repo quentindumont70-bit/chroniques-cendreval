@@ -176,8 +176,8 @@ body[data-lieu=surface] #fiche::before{content:"";position:absolute;z-index:-1;i
 #titre div{width:100%;gap:7px}
 #titre div button,#voyage button{flex:1;padding:0 10px;font-size:16px}
 #titre #entrer,#t-modes{width:100%;min-height:52px;font-size:clamp(18px,2vw,25px);padding:5px;margin:0}
-#t-modes,#voyage #v-modes{color:#191329;background:linear-gradient(#ffdda2,#e1a858);border:2px solid #ffde9b;box-shadow:0 4px #82502d;font-weight:700}
-#t-modes:hover,#voyage #v-modes:hover{background:#fff0bf}
+#t-modes{color:#191329;background:linear-gradient(#ffdda2,#e1a858);border:2px solid #ffde9b;box-shadow:0 4px #82502d;font-weight:700}
+#t-modes:hover{background:#fff0bf}
 #statut{display:inline-flex;align-items:center;gap:9px;font:600 15px "Pixelify Sans";color:#f7cc91;letter-spacing:1px;text-transform:uppercase;margin-bottom:9px}
 #statut:before{content:"";width:8px;height:8px;border:1px solid;transform:rotate(45deg)}
 #statut.pret{color:#88f4d0}#statut.pret:before{background:currentColor;box-shadow:0 0 10px #7be2d6}
@@ -308,9 +308,6 @@ body[data-lieu=surface] #fiche::before{content:"";position:absolute;z-index:-1;i
 #reglages-cabine .aide-commandes{margin:8px 0;border-block:1px solid #9d794b;padding:4px}
 .aide-commandes summary{cursor:pointer;line-height:36px;font:500 17px/36px "Pixelify Sans";color:var(--ambre)}
 .aide-commandes p{font-size:16px;line-height:1.25;margin:5px 0}
-.rotation :is(#tour-g,#tour-d){font-size:0}
-.rotation :is(#tour-g,#tour-d)::before{content:"";display:block;width:10px;height:10px;border:solid var(--ambre);border-width:3px 3px 0 0;transform:rotate(45deg)}
-.rotation #tour-g::before{transform:rotate(-135deg)}
 
 #reprise-3d{position:fixed;z-index:8;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(340px,92vw);padding:20px;background:var(--profondeur);color:var(--encre);border:2px solid var(--cuivre);text-align:center;box-shadow:0 0 0 100vmax #030820a8}
 #reprise-3d a{display:block;margin-top:16px;line-height:46px;background:var(--ambre);color:var(--profondeur);font:600 18px/46px "Pixelify Sans";text-decoration:none}
@@ -432,7 +429,7 @@ dialog#reglages-cabine .volume-cabine input{width:auto;flex:1}
 
 
 /* Portraits des globes, tirés du vrai rendu. */
-.vignette{flex:none;display:block;width:48px;height:48px;border-radius:50%;background:var(--portraits) calc(var(--i)*-48px) 0/auto 48px no-repeat;image-rendering:pixelated;box-shadow:0 0 0 2px #0a1230,0 0 0 3px var(--c,#c98a45)}
+.vignette{--t:48px;flex:none;display:block;width:var(--t);height:var(--t);border-radius:50%;background:var(--portraits) calc(var(--i)*-1*var(--t)) 0/auto var(--t) no-repeat;image-rendering:pixelated;box-shadow:0 0 0 2px #0a1230,0 0 0 3px var(--c,#c98a45)}
 .vignette.vide{background:radial-gradient(circle at 34% 28%,#fff8d8 0 8%,transparent 9%),var(--c)}
 #repertoire .grille button:first-child{padding-left:66px;min-height:64px}
 #repertoire .grille button:first-child:before{display:none}
@@ -440,7 +437,7 @@ dialog#reglages-cabine .volume-cabine input{width:auto;flex:1}
 .grille>div:hover .vignette,.grille>div:has(:focus-visible) .vignette{box-shadow:0 0 0 2px #0a1230,0 0 0 4px var(--c),0 0 18px var(--c)}
 #repertoire .tag{white-space:nowrap;padding-right:8px}
 #carnet .portrait{float:right;margin:52px 10px 12px 18px}
-#carnet .portrait .vignette{width:144px;height:144px;background-position:calc(var(--i)*-144px) 0;background-size:auto 144px;box-shadow:0 0 0 3px #3a2130,0 0 0 7px #c98a45,0 0 0 9px #3a2130,0 8px 18px #3a213066}
+#carnet .portrait .vignette{--t:144px;box-shadow:0 0 0 3px #3a2130,0 0 0 7px #c98a45,0 0 0 9px #3a2130,0 8px 18px #3a213066}
 #carnet .bilan{margin:-8px 0 10px;font-size:17px;color:#633721}
 
 /* Carte : la mer entière. */
@@ -464,7 +461,7 @@ body.ensemble #lieux button{font-size:15px}
 
 /* Un jeu se charge : son globe attend au centre. */
 #chargement{position:absolute;inset:0;z-index:1;display:grid;place-content:center;justify-items:center;gap:14px;padding:80px 24px 24px;text-align:center;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--c) 26%,#0a1638),#050b1e 62%)}
-#chargement .vignette{width:192px;height:192px;background-position:calc(var(--i)*-192px) 0;background-size:auto 192px;box-shadow:0 0 0 4px #0a1230,0 0 0 8px var(--cuivre),0 0 0 10px #0a1230,0 0 60px color-mix(in srgb,var(--c) 60%,transparent);animation:flotte 2.6s ease-in-out infinite}
+#chargement .vignette{--t:192px;box-shadow:0 0 0 4px #0a1230,0 0 0 8px var(--cuivre),0 0 0 10px #0a1230,0 0 60px color-mix(in srgb,var(--c) 60%,transparent);animation:flotte 2.6s ease-in-out infinite}
 #chargement h2{font:400 clamp(40px,9vw,72px)/1 "Jacquard 24",serif;margin-top:14px;text-shadow:0 3px 0 #050b1e}
 #chargement p{max-width:34ch;color:var(--doux)}
 #chargement i{width:180px;height:8px;border:1px solid var(--cuivre);background:linear-gradient(90deg,transparent,var(--c),transparent) 0 0/60px 100% no-repeat #050b1e;animation:sonde 1.4s steps(14) infinite}
@@ -490,7 +487,7 @@ body.ensemble #lieux button{font-size:15px}
 @media(max-width:410px),(max-height:680px){dialog#reglages-cabine fieldset select{font-size:16px}}
 @media(max-height:620px) and (max-width:410px){dialog#reglages-cabine .mesures{padding:4px 8px;font-size:14px;line-height:1.2}#reglages-cabine .volets .aide-commandes{margin:0;padding:0 4px}#reglages-cabine .aide-commandes+.aide-commandes{border-top:0}}
 @media(orientation:portrait) and (max-width:900px){
- #carnet .portrait{margin:10px 10px 8px 16px}#carnet .portrait .vignette{width:96px;height:96px;background-position:calc(var(--i)*-96px) 0;background-size:auto 96px}
+ #carnet .portrait{margin:10px 10px 8px 16px}#carnet .portrait .vignette{--t:96px}
  #carnet .bilan{margin:-2px 0 4px;font-size:16px}
  .rotation button{padding:0 12px}
 }
@@ -499,8 +496,8 @@ body.ensemble #lieux button{font-size:15px}
  #interface #vue-mer{top:calc(var(--h) + 52px)}
  /* Vue d'ensemble en paysage : la réglette a laissé sa place, le bouton libère l'est de la mer. */
  body.ensemble #interface #vue-mer{top:auto;right:auto;left:var(--g);bottom:var(--b)}
- #carnet .portrait{margin:54px 10px 8px 16px}#carnet .portrait .vignette{width:96px;height:96px;background-position:calc(var(--i)*-96px) 0;background-size:auto 96px}#carnet .bilan{display:none}
- #chargement{grid-auto-flow:row;gap:6px;padding:20px}#chargement .vignette{width:96px;height:96px;background-position:calc(var(--i)*-96px) 0;background-size:auto 96px}
+ #carnet .portrait{margin:54px 10px 8px 16px}#carnet .portrait .vignette{--t:96px}#carnet .bilan{display:none}
+ #chargement{grid-auto-flow:row;gap:6px;padding:20px}#chargement .vignette{--t:96px}
 }
 @media(min-width:700px) and (max-height:550px){
  #reglages-cabine .volets{grid-area:1/2;display:grid;grid-template-columns:1fr 1fr;gap:0 6px;align-content:start}
@@ -510,3 +507,49 @@ body.ensemble #lieux button{font-size:15px}
  #reglages-cabine:has(.volets [open]) .volets{grid-area:1/2/span 3}
  #reglages-cabine:has(.volets [open]) :is(.volume-cabine,.controle-son){display:none}
 }
+
+/* Réglette : les 17 globes en portrait, le choisi plus grand et cerclé de laiton. */
+#reglette :is(#avant,#apres){flex:none}
+#reglette #pastilles button{width:48px;height:52px;padding:0}
+#reglette #pastilles button:before{display:none}
+#pastilles .vignette{--t:34px;image-rendering:auto;box-shadow:0 0 0 2px #0a1230,0 0 0 3px color-mix(in srgb,var(--c) 75%,#0a1230);transition:transform .18s}
+#pastilles .attente .vignette{filter:saturate(.55) brightness(.78);box-shadow:0 0 0 2px #0a1230,0 0 0 3px #566488}
+#reglette #pastilles button[aria-current=true]{background:radial-gradient(circle,color-mix(in srgb,var(--c) 48%,transparent),transparent 72%);box-shadow:none}
+#pastilles button[aria-current=true] .vignette{transform:scale(1.18);filter:none;box-shadow:0 0 0 2px #0a1230,0 0 0 4px var(--ambre)}
+#pastilles button[aria-current=true]:after{content:"";position:absolute;left:50%;bottom:-1px;width:9px;height:9px;margin-left:-5px;background:var(--ambre);box-shadow:0 0 0 2px #0a1230;transform:rotate(45deg)}
+#reglette #pastilles button.cache{opacity:.6}
+
+/* Examen : la même vitrine que la fiche. « Retour » prend la place d'« Examiner », « Jouer » ne bouge pas. */
+#approche{gap:0;width:min(440px,calc(100vw - 32px));left:50%;right:auto;transform:translateX(-50%);padding:10px 14px 16px;background:linear-gradient(125deg,#081530fa,#172847fa);border:2px solid var(--cuivre);border-block-color:var(--ambre) #b57649;box-shadow:inset 0 0 0 3px #09102b,inset 0 0 0 4px #c18a5866,0 3px #512c25,0 8px 18px #040c21a8;pointer-events:auto}
+.rotation{width:100%;padding:0;background:none;border:0;justify-content:space-between}
+.rotation button,.suite button{min-height:46px;border:1px solid var(--cuivre);background:var(--profondeur);box-shadow:inset 0 0 0 3px #192b4b,0 4px #040a1b;font:600 20px "Pixelify Sans"}
+.rotation button{flex:none;width:52px;min-width:0;padding:0;display:grid;place-items:center}
+/* Une flèche courbe : elle tourne le globe, elle ne change pas de mode. */
+.rotation button:before{content:"";width:16px;height:16px;border:3px solid var(--ambre);border-radius:50%;border-bottom-color:transparent;transform:rotate(-45deg);clip-path:polygon(0 0,100% 0,100% 100%,62% 100%,62% 60%,0 60%)}
+.rotation button:after{content:"";position:absolute;margin:13px 0 0 -18px;border:6px solid transparent;border-top-color:var(--ambre)}
+.rotation #tour-d{transform:scaleX(-1)}
+.rotation button:active{transform:translateY(3px)}.rotation #tour-d:active{transform:scaleX(-1) translateY(3px)}
+#approche-texte{flex:1;color:var(--cristal);font:500 16px/1.2 "Pixelify Sans",monospace;text-shadow:none}
+#approche-texte strong{display:block;color:var(--encre);font:400 clamp(28px,3vw,38px)/1 "Jacquard 24",serif;margin-bottom:3px}
+.suite{display:flex;gap:12px;width:100%;margin-top:12px}
+.suite button{flex:1;padding:0 18px}.suite button:active{transform:translateY(3px)}
+@media(hover:hover){.suite button:hover{filter:brightness(1.15);background:var(--profondeur);color:var(--encre)}}
+/* La fiche garde un titre net, sans voile sombre. */
+#fiche #nom{text-shadow:0 2px #050b1e;color:#fff6e0}
+@media(orientation:portrait) and (max-width:900px){
+ /* De bas en haut, au pouce : où je suis, quel globe, ce que j'en fais. */
+ #voyage{bottom:var(--b)}#reglette{bottom:calc(var(--b) + 54px)}
+ #fiche{bottom:calc(var(--b) + 136px)!important}
+ #reglette #avant,#reglette #apres{height:52px}
+ #approche{bottom:calc(var(--b) + 6px);padding:10px 12px 14px}
+ .suite{gap:9px}.suite button{font-size:18px;padding:0 10px}
+}
+@media(max-height:550px) and (orientation:landscape){
+ #reglette #pastilles button{width:44px;height:44px}#pastilles .vignette{--t:30px}
+ #approche{left:auto;right:var(--d);transform:none;bottom:var(--b);width:300px;max-width:none;padding:8px 10px 12px}
+ #approche-texte strong{font-size:26px}#approche-texte{font-size:13px;letter-spacing:-.2px}
+ .suite{margin-top:8px;gap:8px}.suite button,.rotation button{min-height:44px;font-size:17px}
+}
+/* Le globe choisi dans le catalogue porte le même laiton que dans la réglette. */
+.grille>div:has([aria-current=true]){border-color:var(--ambre);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 30%,#0b152d),#14234a)}
+.grille>div:has([aria-current=true]) .vignette{box-shadow:0 0 0 2px #0a1230,0 0 0 4px var(--ambre)}

@@ -293,7 +293,7 @@ export class Globe {
     const d = DECORS[cle];
     if (!d) throw new Error('Décor de globe inconnu : ' + cle);
     if (d.lampe) this.lampeC = new THREE.Color(d.lampe.c);
-    const p = peinture({ soleil: new THREE.Color(d.soleil), ombre: new THREE.Color(d.ombre), lampe: d.lampe && new THREE.Vector3(...d.lampe.p), lampeCouleur: this.lampe, portee: d.lampe?.r, brume: libre ? 0.0075 : 0.022, air: libre });
+    const p = peinture({ soleil: new THREE.Color(d.soleil), ombre: new THREE.Color(d.ombre), lampe: d.lampe && new THREE.Vector3(...d.lampe.p), lampeCouleur: this.lampe, portee: d.lampe?.r, brume: libre ? 0.0075 : 0.022, air: libre, lisere: libre ? undefined : new THREE.Color(lueur).multiplyScalar(0.2) });
     const l = lumineux(1.05);
     this.mats.push(p, l);
     let graine = 11;

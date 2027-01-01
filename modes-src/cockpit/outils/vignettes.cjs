@@ -10,11 +10,11 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
     c.fantomes = true; c.atelierOuvert = true; c.composer(); c.aller('cabine'); c.lieu = 'cabine'; c.passer('cabine');
     for (const [i, id] of ordre.entries()) {
       c.vise = id; const rendre = c.px.rendre; c.px.rendre = () => {}; for (let k = 0; k < 60; k++) c.avancer(0.05); c.px.rendre = rendre;
-      const n = c.pieces.find((q) => q.mode.id === id); for (const q of c.pieces) q.nacelle.visible = q === n; c.cabine.groupe.visible = c.abysse.groupe.visible = false; if (n.tent) n.tent.groupe.visible = false; if (n.ch) n.ch.groupe.visible = false; n.globe.aura.visible = false;
+      const n = c.pieces.find((q) => q.mode.id === id); for (const q of c.pieces) q.nacelle.visible = q === n; c.cabine.groupe.visible = c.abysse.groupe.visible = false; const repere = c.repere.groupe.visible; c.repere.groupe.visible = false; if (n.tent) n.tent.groupe.visible = false; if (n.ch) n.ch.groupe.visible = false; n.globe.aura.visible = false;
       n.nacelle.position.set(0, 0, -3.75); n.nacelle.rotation.set(0, 0, 0); n.globe.monde.rotation.set(0.16, 0, 0); c.cam.position.set(0, 0, 0); c.cam.rotation.set(0, 0, 0); c.cam.aspect = 1; c.cam.fov = 40.5; c.cam.updateProjectionMatrix(); c.cam.updateMatrixWorld(true);
       c.px.dimensionner(N, N, 1, N); c.px.mat.uniforms.uIris.value = 99; c.px.rendre(c.scene, c.cam);
       x.save(); x.beginPath(); x.arc(N * i + N / 2, N / 2, N / 2 - 1.5, 0, 7); x.clip(); x.drawImage(c.r.domElement, 0, 0, N, N, N * i, 0, N, N); x.restore();
-      c.cabine.groupe.visible = c.abysse.groupe.visible = true; if (n.tent) n.tent.groupe.visible = true; if (n.ch) n.ch.groupe.visible = true;
+      c.repere.groupe.visible = repere; c.cabine.groupe.visible = c.abysse.groupe.visible = true; if (n.tent) n.tent.groupe.visible = true; if (n.ch) n.ch.groupe.visible = true;
     }
     return cv.toDataURL('image/webp', 0.86);
   }, ordre);

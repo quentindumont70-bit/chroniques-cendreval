@@ -16,7 +16,8 @@ export class Kit {
   private mats: THREE.BufferGeometry[] = [];
   private lueurs: THREE.BufferGeometry[] = [];
   private r: () => number;
-  constructor(graine = 1) { this.r = hasard(graine); }
+  /** parFace : une teinte par face de boîte, sans la diagonale des triangles. Pour les grandes pièces vues de près. */
+  constructor(graine = 1, private parFace = false) { this.r = hasard(graine); }
 
   forme(g: THREE.BufferGeometry, x: number, y: number, z: number, couleur: string, p: Pose = {}) {
     const n = g.index ? g.toNonIndexed() : g;
@@ -25,9 +26,10 @@ export class Kit {
     n.applyMatrix4(_m);
     n.computeVertexNormals();
     const nb = n.attributes.position.count, col = new Float32Array(nb * 3), grain = p.grain ?? 0.09;
-    for (let i = 0; i < nb; i += 3) {
+    const pas = this.parFace && g instanceof THREE.BoxGeometry ? 6 : 3;
+    for (let i = 0; i < nb; i += pas) {
       _c.set(couleur).multiplyScalar(1 + (this.r() - 0.5) * 2 * (p.lueur ? 0 : grain));
-      for (let k = 0; k < 3; k++) _c.toArray(col, (i + k) * 3);
+      for (let k = 0; k < pas; k++) _c.toArray(col, (i + k) * 3);
     }
     n.setAttribute('color', new THREE.BufferAttribute(col, 3));
     (p.lueur ? this.lueurs : this.mats).push(n);
@@ -74,7 +76,7 @@ export const GLSL_AIR = /* glsl */ `
 /** Recul de la carte : vue de très haut, la brume et l'horizon s'écartent d'autant. Partagé par toute la surface. */
 export const RECUL = { value: 1 };
 
-export interface Peinture { soleil?: THREE.Color; ombre?: THREE.Color; dir?: THREE.Vector3; lampe?: THREE.Vector3; lampeCouleur?: THREE.Color; portee?: number; brume?: number; lisse?: boolean; /** À la surface : la brume prend la couleur du ciel, pas celle de l'eau. */ air?: boolean }
+export interface Peinture { soleil?: THREE.Color; ombre?: THREE.Color; dir?: THREE.Vector3; lampe?: THREE.Vector3; lampeCouleur?: THREE.Color; portee?: number; brume?: number; lisse?: boolean; /** Liseré de lumière sur les bords, pour détacher la silhouette du fond. */ lisere?: THREE.Color; /** À la surface : la brume prend la couleur du ciel, pas celle de l'eau. */ air?: boolean }
 
 /** Matière peinte : une lumière principale en paliers, une ombre colorée, une lampe locale, la brume d'eau. */
 export function peinture(o: Peinture = {}): THREE.ShaderMaterial {
@@ -90,6 +92,7 @@ export function peinture(o: Peinture = {}): THREE.ShaderMaterial {
       uBrume: { value: o.brume ?? 0.05 },
       uJour: { value: 1 },
       uRecul: o.air ? RECUL : { value: 1 },
+      uLisere: { value: o.lisere ?? new THREE.Color(0, 0, 0) },
     },
     vertexShader: /* glsl */ `
       varying vec3 vN, vL, vW, vC, vNl;
@@ -101,7 +104,7 @@ export function peinture(o: Peinture = {}): THREE.ShaderMaterial {
       }`,
     fragmentShader: /* glsl */ `
       varying vec3 vN, vL, vW, vC, vNl;
-      uniform vec3 uSoleil, uOmbre, uDir, uLampe, uLampeC; uniform float uPortee, uBrume, uJour, uRecul;
+      uniform vec3 uSoleil, uOmbre, uDir, uLampe, uLampeC, uLisere; uniform float uPortee, uBrume, uJour, uRecul;
       ${o.air ? GLSL_AIR : GLSL_EAU}
       void main(){
         vec3 n = normalize(vN);
@@ -112,6 +115,7 @@ export function peinture(o: Peinture = {}): THREE.ShaderMaterial {
         float p = pow(clamp(1. - d/uPortee, 0., 1.), 1.5) * (.55 + .45*clamp(dot(normalize(vNl), dl/max(d,.001)),0.,1.));
         vec3 c = vC * (l + uLampeC * p * 2.2);
         vec3 v = vW - cameraPosition; float z = length(v);
+        c += uLisere * pow(1. - abs(dot(n, v/z)), 2.6);
         c = mix(c, ${o.air ? 'air' : 'eau'}(v/z), (1. - exp(-z*uBrume/uRecul)) );
         gl_FragColor = vec4(c*uJour, 1.);
       }`,
