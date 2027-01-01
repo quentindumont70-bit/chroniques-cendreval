@@ -4,10 +4,12 @@ import {LIEUX,MISSIONS,CHEFS_A_VENIR} from './campagne.js';
 import {CLE,unites,emblemes,niveau,seuil,rang,possede,lireProfil,stats,primes,contrats,victoires,faits,suite,succes} from './profil.js';
 import {PLANS,VOIES,adapter,situation,corriger,usage} from './plans.js';
 import {HISTOIRES} from './histoires.js';
-import {figurine,buste,silhouette} from './figurines.js';
+import {figurine,silhouette} from './figurines.js';
 import {decor,atlas} from './decors.js';
 
 const $=q=>document.querySelector(q),vue=$('#vue'),feuille=$('#feuille');
+// Défini ici et non importé : un figurines.js resté en cache d’une version précédente n’empêche pas les menus de s’ouvrir.
+const buste=id=>figurine(id,'',true);
 const ech=v=>String(v).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const nb=(v,d=0)=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:d}).format(v),nn=n=>String(n).padStart(2,'0');
 const ROLES={tank:'Tank',dps_physical:'DPS physique',dps_magical:'DPS magique',healer:'Soin',support:'Support'};

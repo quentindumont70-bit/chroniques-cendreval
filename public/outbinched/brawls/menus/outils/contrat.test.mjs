@@ -37,6 +37,11 @@ test('les portraits montrent les figurines sculptées actuelles',()=>{
  assert.deepEqual(Object.keys(v).sort(),['bramm','cinderpocket','fenwick','fizzwick','gorlok','kevin','maribel','marrow','ossuar','sevan_leader','willow']);
  assert.deepEqual(f,Object.keys(v).flatMap(x=>[x+'-buste.webp',x+'.webp']).sort());let total=0;
  for(const x of f){const b=readFileSync(new URL(x,d));total+=b.length;assert.equal(createHash('sha256').update(b).digest('hex'),P.images[x].sha256,x)}assert.ok(total<400000,'poids '+total)});
+test('la liste des portraits reste facultative : ni import, ni export nouveau attendu par app.js',()=>{
+ const lire=f=>readFileSync(new URL('../../'+f,import.meta.url),'utf8');
+ for(const f of['menus/app.js','menus/figurines.js'])assert.doesNotMatch(lire(f),/import[^;\n]*portraits\//,f);
+ const i=lire('index.html');assert.ok(i.indexOf('menus/portraits/liste.js')>0&&i.indexOf('menus/portraits/liste.js')<i.indexOf('menus/app.js'));
+ assert.match(i,/<script defer src="\.\/menus\/portraits\/liste\.js">/);assert.doesNotMatch(lire('menus/app.js'),/import \{[^}]*\bbuste\b/)});
 // Plans du Sentier : joués sur le vrai moteur, au pas du jeu, sans contrôle de Ranulf.
 import vm from 'node:vm';
 import {PLANS,VOIES,adapter,etatPlan,situation,corriger,usage} from '../plans.js';
