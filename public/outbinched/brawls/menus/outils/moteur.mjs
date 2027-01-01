@@ -14,3 +14,9 @@ export function chargerMoteur(stockage={getItem:()=>null}){
   +';({data,units,heroes,missions,ranks,seals,create,validate,level,threshold,ratio,rank,profile,chief,passes,daily,transact,launch,readSave,codeRanulf:combatChief("m1").stats})';
  return {...vm.runInNewContext(code,{structuredClone,localStorage:stockage,Date}),html}
 }
+// Le combat complet, du catalogue à la clôture, pour rejouer une bataille sans dessin.
+export function chargerCombat(){
+ const html=readFileSync(PLAY,'utf8'),debut=html.indexOf('const data='),fin=html.indexOf('const make=(w,h)=>');
+ if(debut<0||fin<debut)throw Error('play.html a changé de structure : revoir outils/moteur.mjs');
+ return vm.runInNewContext(html.slice(debut,fin)+';({units,create,launch,begin,deploy,tick,closeRun,waveTime,sentier})',{structuredClone,Date})
+}

@@ -38,7 +38,7 @@
 .m1etoiles{display:flex;justify-content:center;gap:12px}.m1etoiles div{flex:1;font-size:14px;color:#8b96b4;line-height:1.2}
 .m1etoiles b{display:block;font-size:46px;line-height:1;color:#3a4566}.m1etoiles .oui{color:#fff1cf}.m1etoiles .oui b{color:#ffd45a;text-shadow:0 0 18px #ff9c3a,0 3px 0 #7a3b1c;animation:m1etoile .5s backwards cubic-bezier(.2,1.8,.5,1)}
 .m1etoiles div:nth-child(2) b{animation-delay:.18s!important}.m1etoiles div:nth-child(3) b{animation-delay:.36s!important}
-#fight.trois .m1suite{color:#ffd99a;font-size:17px;margin:0}
+#fight .m1suite{color:#ffd99a;font-size:17px;margin:0}
 @keyframes m1etoile{from{transform:scale(0) rotate(-90deg)}}
 @keyframes m1attend{to{box-shadow:0 0 0 3px #ffb63d,0 0 18px #ffb63d}}
 @keyframes m1pret{40%{transform:translateY(-8px);box-shadow:0 0 20px #fff}}
@@ -47,7 +47,7 @@
 @media(max-height:500px){#fight.trois .hud .hp{font-size:13px;line-height:1.05}#fight.trois .hud button{min-height:44px;padding:4px 10px}#fight.trois .hud{padding-top:3px}#fight.trois #clock{font-size:19px}.m1buts{top:56px;font-size:12px;gap:3px}.m1buts div{padding:3px 7px}#fight.trois #tray{padding-bottom:calc(5px + env(safe-area-inset-bottom));width:min(560px,100%)}#fight.trois .deck .unit img{height:46px;object-position:50% 22%}#fight.trois .deck .unit em{display:none}#fight.trois .deck .unit span{font-size:12px;padding:2px}#fight.trois #msg{position:fixed;left:50%;transform:translateX(-50%);top:54px;font-size:13px;min-height:20px;margin:0}#fight.trois #manaLine{min-height:14px;margin-bottom:7px;font-size:12px}#fight.trois #manaLine .meter{height:9px}#fight.trois .deck .unit.sel{transform:translateY(-6px)}#fight.trois .skill{min-height:48px}}
 @media(prefers-reduced-motion:reduce){#fight.trois *{animation:none!important}}
 /* Chiffres et noms en Alegreya Sans : la police pixel confond 2 et 8, 5 et S à ces tailles. */
-#fight.trois .hp,#fight.trois .hp small,#fight.trois #clock,#fight.trois #manaLine,#fight.trois .deck .unit b,#fight.trois .deck .unit span,#fight.trois .skill,#fight.trois .m1etoiles div{font-family:var(--net);font-weight:800}
+#fight.trois .hp,#fight.trois .hp small,#fight.trois #clock,#fight.trois #manaLine,#fight.trois .deck .unit b,#fight.trois .deck .unit span,#fight.trois .skill,#fight .m1etoiles div{font-family:var(--net);font-weight:800}
 #fight.trois{font-variant-numeric:lining-nums}
 #fight.trois .hp small{font-size:1.15em}
 .m1buts[hidden]{display:none}
@@ -134,10 +134,15 @@
 }
 @media(max-height:500px){.m1fiche{left:8px;top:52px;width:208px;padding:5px 7px;grid-template-columns:32px minmax(0,1fr);gap:3px 7px;font-size:12px}.m1fiche img{width:32px;height:32px}.m1fiche b{font-size:15px}.m1fiche dd{font-size:13px}}
 .m1etoiles em{display:block;font-style:normal;color:#e3b0ff}
-#fight.trois .m1bilan{gap:6px}.m1bilan h2{margin:0}#fight.trois .m1bilan .m1etoiles b{font-size:38px}
-#fight.trois .m1bilan .primary{position:sticky;bottom:-2px;z-index:2;width:100%;box-shadow:0 -10px 16px #0c1533}
+#fight .m1bilan{--net:'Alegreya Sans',system-ui,sans-serif;gap:6px}.m1bilan h2{margin:0}#fight .m1bilan .m1etoiles b{font-size:38px}
+#fight .m1bilan .primary{position:sticky;bottom:-2px;z-index:2;width:100%;box-shadow:0 -10px 16px #0c1533}
 @media(min-width:900px){.m1bilan h2{font-size:40px;line-height:1}.m1gains{grid-template-columns:repeat(4,1fr)}.m1objectifs{grid-template-columns:1fr 1fr}.m1objectifs a{min-height:26px}}
 #fight.trois .deck:has([data-skill]){align-items:stretch}
 #fight.trois #manaLine>span{white-space:nowrap}
 .m1bilan .eyebrow{font:800 15px/1.2 'Alegreya Sans',sans-serif;letter-spacing:.08em;font-variant-numeric:lining-nums}
 #fight.trois #manaLine{gap:12px}
+.m1etoiles .deja{color:#9fb4dc}
+/* Repli 2D du Sentier : le rôle reste lisible sous chaque carte. */
+#fight:not(.trois) .deck .unit em{display:block;font:normal 700 13px/1.1 'Alegreya Sans',system-ui,sans-serif;padding:2px 1px 4px;color:#c9d8f2;background:#081028d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m1gains p>i{grid-column:1;align-self:center}.m1gains u{text-decoration:none;font-size:12px;color:#c3d0ea;white-space:nowrap}
+@media(min-width:700px) and (max-height:500px){.m1bilan{width:min(700px,94vw)}#fight .m1bilan .m1gains{grid-template-columns:repeat(3,1fr)}#fight .m1bilan .m1etoiles b{font-size:26px}.m1bilan h2{font-size:30px;line-height:1}}

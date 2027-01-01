@@ -404,3 +404,32 @@ details.conseil{padding-block:3px}
 .vers-collection:hover{background:#24386f}
 .versements .ligne b,.mini b{white-space:nowrap}
 .inconnu{--r:#66799f}
+
+/* Plans du Sentier */
+.strategies{display:grid;gap:12px;min-width:0}.strategies h2{font-size:32px}
+#plan{display:grid;gap:10px}#plan p{margin:0}
+.choix-plan{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.choix-plan button{min-height:48px;padding:6px;text-align:center;justify-content:center;background:#0f1d3f;border:1px solid #49618d;color:var(--encre);font:600 16px/1.1 var(--pixel)}
+.choix-plan button[aria-pressed=true]{background:#e9b35f;border-color:#ffe0a0;color:#1a1020}
+.plan{display:grid;gap:6px}
+.voie{display:grid;grid-template-columns:100px minmax(0,1fr);gap:4px 10px;align-items:center;padding:8px 10px;background:linear-gradient(100deg,#1a2e57,#0a1531);border-left:3px solid #ffc055}
+.voie h4{margin:0;font:600 17px var(--pixel);color:#ffdb98;align-self:end}
+.arrivees{display:flex;flex-direction:column;gap:2px;grid-column:1;align-self:start}
+.preparation{grid-template-rows:auto 1fr}.briefing.plans{grid-column:2;grid-row:1/3}
+.arrivees i{white-space:nowrap;font:600 14px/1.25 "Alegreya Sans",sans-serif;color:#ff9d84}.arrivees .brute{color:#ffc46b}
+.poses{grid-column:2;grid-row:1/3;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.pose{display:grid;justify-items:center;align-content:end;position:relative;min-width:0;min-height:104px;padding:20px 2px 5px;background:#0a1532;border:1px solid #6e87b8;color:var(--encre);font:600 15px/1.15 var(--pixel);text-align:center;text-decoration:none}
+.pose:hover{border-color:#ffda8b;background:#20305c}
+.pose em{position:absolute;top:0;left:0;right:0;font-style:normal;font-size:14px;line-height:19px;background:#274173;color:#dff3ff}
+.pose .fig{width:46px;height:49px}.pose b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.pose small{font:600 13px/1.1 "Alegreya Sans",sans-serif;color:#b9cdf3}
+.pose.autre{border-style:dashed;border-color:#ffc055}.pose.vide{align-content:center;border-style:dashed}
+.adaptations,.raisons,.usage ul,.conseil .roles{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:17px;line-height:1.25}
+.raisons li{padding-left:18px;position:relative}.raisons li:before{content:"";position:absolute;left:3px;top:.45em;width:7px;height:7px;background:var(--laiton);transform:rotate(45deg)}
+.adaptations{padding:8px 12px;border-left:3px solid #ffc055;background:#2a2547}
+.loi-totem{color:#e7edff;border-left:3px solid #c08bff;padding:6px 10px;background:#1c1b46}.loi-totem b{color:#e0c2ff}
+.usage{display:grid;gap:6px;padding:10px 12px;border-left:3px solid #ffc055;background:#14254b}.usage h3,.usage p{margin:0}.usage a{min-height:44px;display:flex;align-items:center;color:#ffdb98}
+.usage li b,.conseil .roles b{color:#ffdb98;font-weight:600}
+.carte-main .role{color:#c8d9f6;font-family:"Alegreya Sans",sans-serif}
+@media(max-width:899px){.briefing.plans{grid-column:1;grid-row:auto}}
+@media(max-width:700px){.voie{grid-template-columns:96px minmax(0,1fr);gap:4px 6px;padding:7px 6px}.strategies h2{font-size:29px}.strategies>.bouton{text-align:center}}
+.vers-plans{display:flex;align-items:center;min-height:44px;color:#ffdf90}

@@ -1692,7 +1692,7 @@ function home(){
  <button class="bar" data-a="tuto">${s?'Bataille en cours · '+Math.floor(s.time)+' s':save.defeats||p.wins.m1||p.wins.m2||p.wins.m3||p.wins.m4?'Victoires ' +((p.wins.m1||0)+(p.wins.m2||0)+(p.wins.m3||0)+(p.wins.m4||0))+'　·　Défaites '+save.defeats+'　·　'+Object.keys(p.training).length+' combattants':'Comment jouer　?'}</button><div id="cover"></div></section>`;app.scrollTop=0
 }
 function guide(){
- $('#cover').innerHTML=`<article class="dialog panel"><h2>${chapterTitles[mission]}</h2><p>Choisis une figurine, puis touche la voie à défendre. ${mission==='m4'?'Défends le chariot de tête sur trois voies. Il s’arrête à chaque carrefour.':mission==='m3'?'La Crypte et le Pont partagent un passage. Les figurines peuvent s’y affronter ou s’y soigner. La Corniche contourne le goulet.':mission==='m2'?'Tiens 45 s. Les deux ailes sont attaquées ensemble.':'La première menace arrive au centre.'}</p><p>${mission==='m4'?'Les renforts partent du convoi. Trois assauts simultanés ouvrent la marche.':'Prends les anneaux dorés des ailes pour déployer plus près du Totem rouge.'} Le mana violet se recharge tout seul.</p><p>Place Ranulf une fois, puis touche son portrait pour le contrôler. Ses deux passages dorés relient les voies. Pare au dernier instant pour riposter.</p>${button('close','Compris','primary')}</article>`
+ $('#cover').innerHTML=`<article class="dialog panel"><h2>${chapterTitles[mission]}</h2><p>Choisis une figurine, puis touche la voie à défendre. ${mission==='m4'?'Défends le chariot de tête sur trois voies. Il s’arrête à chaque carrefour.':mission==='m3'?'La Crypte et le Pont partagent un passage. Les figurines peuvent s’y affronter ou s’y soigner. La Corniche contourne le goulet.':mission==='m2'?'Tiens 45 s. Les deux ailes sont attaquées ensemble.':'La première menace arrive au centre. Tant qu’un gardien ennemi est en vie, le Totem ne subit aucun dégât.'}</p><p>${mission==='m4'?'Les renforts partent du convoi. Trois assauts simultanés ouvrent la marche.':'Prends les anneaux dorés des ailes pour déployer plus près du Totem rouge.'} Le mana violet se recharge tout seul.</p><p>Place Ranulf une fois, puis touche son portrait pour le contrôler. Ses deux passages dorés relient les voies. Pare au dernier instant pour riposter.</p>${button('close','Compris','primary')}</article>`
 }
 const amountLine=(v,max)=>`<div class="meter"><i style="width:${Math.min(100,v/max*100)}%"></i></div>`;
 function record(a){
@@ -1800,7 +1800,7 @@ function hud(){
  const {name,skills}=combatChief(s.mission);
  $('#tips').innerHTML=controlled?`<h3>${name}</h3><p>↑ ↓ ou Z / S　Avancer, reculer</p><p>J / clic droit　Frapper<br>F　Garde et parade<br>Espace　Esquive</p><p>Q　${skills.q.hint}<br>E　${skills.e.hint}<br>R　${skills.r.hint}</p><p>X　Passage doré<br>H　Quitter</p>`:`<h3>Commandement</h3><p>Choisis une figurine ou appuie sur <strong>1 à 4</strong>.</p><p>Touche une voie ou utilise <strong>← ↑ →</strong>.</p><p><strong>H</strong>　Déployer ou contrôler ${name}.</p><small>Glisser-déposer fonctionne aussi.</small>`;
  $('.deck').innerHTML=controlled?[['block','Garde'],[input.mobile?'dodge':'attack',input.mobile?'Pas':'Frappe'],['q',skills.q.label],['e',skills.e.label],['r',skills.r.label],['gate','Pont'],['leave','Sortir']].map(([a,t])=>`<button class="skill" data-skill="${a}"><i>${({block:'⬟',attack:'⚔',dodge:'»',q:'↜',e:'✹',r:'✚',gate:'⇄',leave:'↩'})[a]}</i>${t}<small></small></button>`).join(''):
- [...s.deck.slice(0,4),p.army.leader].map((id,i)=>view.trois?M1_UI.carte(id,i,i<4?units[id]:null,view,{sel:sel===i,nom:short(id),mort:i===4&&s.heroUsed&&!h,texte:i===4&&s.heroUsed?h?'Posséder':'Tombé':''}):`<button data-index="${i}" class="unit ${i===4?'lead':''} ${sel===i?'sel':''}" ${i===4&&s.heroUsed&&!h?'disabled':''}>${pic(id)}<b>${i===4?'♛':units[id].cost}</b><span>${i===4&&s.heroUsed?h?'Posséder':'Tombé':short(id)}</span></button>`).join('')
+ [...s.deck.slice(0,4),p.army.leader].map((id,i)=>view.trois?M1_UI.carte(id,i,i<4?units[id]:null,view,{sel:sel===i,nom:short(id),mort:i===4&&s.heroUsed&&!h,texte:i===4&&s.heroUsed?h?'Posséder':'Tombé':''}):`<button data-index="${i}" class="unit ${i===4?'lead':''} ${sel===i?'sel':''}" ${i===4&&s.heroUsed&&!h?'disabled':''}>${pic(id)}<b>${i===4?'♛':units[id].cost}</b><span>${i===4&&s.heroUsed?h?'Posséder':'Tombé':short(id)}</span>${s.mission==='m1'&&window.M1_UI?'<em>'+M1_UI.role(units[id]?.role)+'</em>':''}</button>`).join('')
  }
  const next=p.run.waves[s.wave],board=fieldFor(s);
  if(mission==='m3')change('#bonus',s.time>=70?'Bonus expiré · assaut en cours':'Objectif bonus · encore '+Math.ceil(70-s.time)+' s');
@@ -1897,21 +1897,24 @@ function finish(abandon=false){
  p=closeRun(p,s,abandon);
  if(!won&&!abandon)save.defeats++;
  s=null;mode='end';const ok=persist();sound(won?'win':'lose');const a=p.latest;
- const m=missions[r.mission],stars=view.trois&&!abandon?M1_UI.bilan(won,chrono,vie,missions.m1,a):'';
+ // Le Sentier a le même bilan en relief et en 2D. Sans les fichiers m1/, l'ancien bilan reste.
+ const riche=r.mission==='m1'&&!abandon&&!!window.M1_UI,portraits=view.trois?view:{img:id=>(imgs[id]??=sprite(id).toDataURL())};
+ const m=missions[r.mission],stars=riche?M1_UI.bilan(won,chrono,vie,missions.m1,a):'';
  const changes=Object.entries(a.training).map(([k,n])=>{
  const v=p.training[k],lv=level(v);return '<span>'+short(k)+' +'+n+' XP · '+(level(v-n)<lv?'↑ ':'')+'Niv. '+lv+'</span>'}).join('');
- const releve=view.trois&&!abandon?M1_UI.releve({
- lignes:Object.entries(a.training).map(([id,n])=>{const xp=p.training[id],niv=level(xp);return {id,nom:short(id),gain:n,xp,niv,monte:level(xp-n)<niv,bas:threshold(niv),haut:threshold(niv+1)}}),
+ const releve=riche?M1_UI.releve({
+ lignes:Object.entries(a.training).map(([id,n])=>{const xp=p.training[id],niv=level(xp);return {id,nom:short(id),role:units[id]?.role,gain:n,xp,niv,monte:level(xp-n)<niv,bas:threshold(niv),haut:threshold(niv+1)}}),
  rang:{nom:ranks.rankNames[rank(p)],xp:p.xp,bas:ranks.xpThresholdsCumulative[rank(p)-1],haut:ranks.xpThresholdsCumulative[rank(p)]},
  primes:passes(p).filter(t=>t.id.startsWith('s')&&t.open&&!p.claimed.includes(t.id)).length,
  or:p.gold,eclats:p.shards,
  sceau:Object.values(Object.fromEntries(Object.entries(seals).filter(([k])=>!p.forge.includes(k)))).sort((x,y)=>x.cost-y.cost)[0],
  recrue:Object.keys(units).filter(k=>!owns(p,k)).map(k=>({nom:short(k),cost:price(k)})).sort((x,y)=>x.cost-y.cost)[0],
+ guide:!won||vie<=.8||chrono>=40,
  lien:/^https?:$/.test(location.protocol)
- },view):'';
+ },portraits):'';
  $('#cover').innerHTML=`<article class="dialog panel summary ${releve?'m1bilan':''}"><div class="eyebrow">${chapterTitles[r.mission]} · ${a.seconds.toFixed(1)} s</div><h2>${abandon?'Retraite':won?mission==='m4'?'Convoi arrivé !':'Victoire !':mission==='m4'?'Convoi perdu':'Totem tombé'}</h2>${stars}
  ${entrainement?'<small>Entraînement des guildes · la route reste libre.</small>':r.mission==='m1'&&won&&!abandon?'<small>Les marchands reprennent la route. Les guildes rejoueront la bataille à l’entraînement.</small>':''}
- ${abandon?'<p>Aucun gain ni progression de quête.</p>':`<div class="reward">+${a.shards} ◆　+${a.gold} Or</div>
+ ${abandon?'<p>Aucun gain ni progression de quête.</p>':`${releve&&!a.shards&&!a.gold?'':`<div class="reward">+${a.shards} ◆　+${a.gold} Or</div>`}
  <strong>+${a.xp} XP · ${rank(p)>prevLevel?'↑ ':''}${ranks.rankNames[rank(p)-1]} · ${p.xp} XP</strong>
  <small>${releve&&a.first?'Première victoire':a.first?'Première victoire · +'+m.baseShardReward+' ◆':won?'Rejeu · première prime déjà obtenue':'Entraînement conservé'} · ${a.kills} élim. · ${a.lost} perte(s)</small>
  ${releve?'':m.feats.filter(f=>a.fresh.includes(f.label)).map(f=>'<div>★ '+(f.check==='hpAbove'?'Totem au-dessus de '+Math.round(100*f.val)+' %':f.label)+' · +'+f.reward+' ◆</div>').join('')}
@@ -1920,7 +1923,7 @@ function finish(abandon=false){
  ${won&&mission==='m3'?'<small>'+(a.bonus?'✓ Objectif bonus réussi · moins de 70 s':'Objectif bonus dépassé · victoire conservée')+'</small>':''}
  ${releve||'<div class="changes">'+changes+'</div>'}`}
  ${ok?button('play','Rejouer · '+(p.wins[mission]?'+8':'+25')+' XP si victoire','primary')+destinations()+'<div class="row">'+button('team','Collection')+button('home','Accueil')+'</div>'+portal():button('retrySave','Réessayer la sauvegarde')}</article>`;
- if(view.trois)$('#cover .primary')?.focus({preventScroll:true})
+ if(riche)$('#cover .primary')?.focus({preventScroll:true})
 }
 function pause(){
  if(!s||mode!=='fight'||s.end&&view.trois)return;

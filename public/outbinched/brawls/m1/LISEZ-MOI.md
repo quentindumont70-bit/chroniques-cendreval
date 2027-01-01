@@ -7,7 +7,7 @@
 | `moteur3d.js` | rendu WebGL2 (formes instanciées, ombres, eau, contours) |
 | `figurines.js` | silhouettes et gestes des figurines du roster public |
 | `sentier.js` | carte, caméras, animations, impacts, télégraphes, repères à l'écran |
-| `interface.js`, `m1.css` | objectifs en direct, cartes, bilan étoilé (`#fight.trois` seulement) |
+| `interface.js`, `m1.css` | objectifs en direct, cartes, bilan étoilé (M1, commun au relief et au repli 2D) |
 | `son.js` | sons et musique synthétisés, muets si le son du jeu est coupé |
 
 ## Contrat avec le moteur

@@ -72,6 +72,16 @@ await ok('Collection tactile · positions, filtres, progression et recrutement',
  assert.match(await p.innerText('#feuille'),/Niveau 1/);assert.match(await p.innerText('#bourse'),/62,5/);
  assert.equal(await p.evaluate(()=>ecrits),0);await p.context().close()
 });
+for(const v of [formats.telephone,formats.paysage,formats.pc])await ok('Plans du Sentier · '+v.viewport.width,async()=>{
+ const p=await ouvrir(v);await aller(p,'preparer');const plan=p.locator('.strategies');
+ assert.equal(await plan.locator('[data-plan]').count(),2);assert.equal(await plan.locator('.voie').count(),3);
+ const un=await plan.innerText();await p.focus('[data-plan="1"]');await p.keyboard.press('Enter');
+ assert.equal(await p.getAttribute('[data-plan="1"]','aria-pressed'),'true');assert.notEqual(await plan.innerText(),un);
+ assert.equal(await p.evaluate(()=>document.activeElement.dataset.plan),'1');assert.ok(await deborde(p)<=0);
+ assert.equal(await plan.locator('a').getAttribute('href'),'./play.html#m1');
+ await aller(p,'collection/gorlok');const fiche=await p.locator('#feuille[open]').count()?'#feuille ':'#fiche ';await p.click(fiche+'[data-partie=".pouvoirs"]');assert.match(await p.innerText(fiche),/Sur le Sentier/);
+ assert.equal(await p.evaluate(()=>ecrits+localStorage.length),0);await p.context().close()
+});
 for(const v of [formats.telephone,formats.pc])await ok('Première visite et retour M1 · '+v.viewport.width,async()=>{
  const p=await ouvrir(v);await aller(p,'');assert.match(await p.innerText('.appel'),/Première bataille/);
  await p.click('.raccourcis [href="#preparer"]');assert.match(await p.innerText('.briefing:first-child'),/Premier geste/);

@@ -1,6 +1,11 @@
 // node outils/extraire-donnees.mjs : régénère donnees.js depuis le moteur publié.
 import {writeFileSync} from 'node:fs';
-import {chargerMoteur} from './moteur.mjs';
+import {chargerMoteur,chargerCombat} from './moteur.mjs';
+// Arrivée des gardiens du Sentier, en secondes de bataille.
+function arrivees(){
+ const c=chargerCombat(),run=c.launch(c.create(),'m1','2027-01-01').run,s=c.begin(run);
+ return run.waves.map(w=>({t:Math.round(c.waveTime(w,s)*10)/10,voie:w.lane,type:w.type}))
+}
 export function donnees(){
  const m=chargerMoteur(),d=m.data,{passiveLabel,name,race,id}=d.roster.heroes[0];
  const lignes=o=>JSON.stringify(o).replace(/\},\{/g,'},\n{');
@@ -14,5 +19,6 @@ export const EMBLEMES=${lignes(Object.entries(d.economy.emblems.list).map(([id,e
 export const CONTRATS=${lignes(d.rotations.dailyQuestPool.quests)};
 export const DIFFICULTES=${JSON.stringify(Object.keys(d.roster.difficulties.tiers))};
 export const REGLES=${lignes(d.campaign.missions.map(({id,baseShardReward,enemyTotemHp,feats,objectives})=>({id,prime:baseShardReward,totem:enemyTotemHp,faits:feats.map(({label,...f})=>f),but:objectives[0]})))};
+export const ARRIVEES_M1=${lignes(arrivees())};
 `}
 if(process.argv[1]===new URL(import.meta.url).pathname){writeFileSync(new URL('../donnees.js',import.meta.url),donnees());console.log('donnees.js régénéré')}

@@ -1,7 +1,7 @@
 // node --test outils/contrat.test.mjs : les menus disent exactement ce que dit le moteur publié.
 import test from 'node:test';import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
-import {chargerMoteur} from './moteur.mjs';import {donnees} from './extraire-donnees.mjs';import {profilFictif} from './profil-fictif.mjs';
+import {chargerMoteur,chargerCombat} from './moteur.mjs';import {donnees} from './extraire-donnees.mjs';import {profilFictif} from './profil-fictif.mjs';
 import * as P from '../profil.js';import {UNITES,CHEF} from '../donnees.js';import {HISTOIRES} from '../histoires.js';import {MISSIONS} from '../campagne.js';
 const M=chargerMoteur(),net=x=>JSON.parse(JSON.stringify(x));
 const boite=(o={})=>({getItem:k=>o[k]??null});
@@ -30,3 +30,25 @@ test('aucune écriture, aucun réseau, aucun nom hors roster public',()=>{const 
  for(const id of['sanchez','grimjaw','halgrim','grindlewick','elowen','kestrel','isolde','ruumba','_mythic','_leader'])assert.ok(!t.toLowerCase().replaceAll('sevan_leader','').includes(id),id)});
 test('chaque figurine a sa capacité, son histoire et sa réplique',()=>{assert.deepEqual(Object.keys(HISTOIRES).sort(),[...UNITES.map(u=>u.id),CHEF.id].sort());for(const h of Object.values(HISTOIRES))assert.ok(h.length===3&&h.every(x=>x.length>4));assert.doesNotMatch(JSON.stringify(HISTOIRES),/Sévan|Maurice/)});
 test('les succès viennent de la sauvegarde',()=>{const a=P.succes(P.compagnieNeuve());assert.equal(a.length,8);assert.equal(a.filter(x=>x.acquis).length,0);const f=profilFictif().p;assert.deepEqual(P.succes(f).filter(x=>x.acquis).map(x=>x.nom),['Premier Souffle','Un Pied dans l’Arène','Le Bazar t’Accueille','Vétéran']);for(const u of UNITES)f.training[u.id]??=0;f.xp=1e6;assert.deepEqual(P.succes(f).filter(x=>!x.acquis).map(x=>x.nom),['Légende de la Campagne'])});
+// Plans du Sentier : joués sur le vrai moteur, au pas du jeu, sans contrôle de Ranulf.
+import {PLANS,VOIES,adapter,etatPlan,usage} from '../plans.js';
+const C=chargerCombat();
+function bataille(etapes,profil=C.create()){
+ const p=C.launch(profil,'m1','2027-01-01'),s=C.begin(p.run),reste=etapes.map(e=>({...e}));
+ for(let i=0;i<7200&&!s.end;i++){
+  for(const e of reste)if(!e.fait&&s.time+1e-9>=e.t&&(s.active||!e.t)){const k=e.id===CHEF.id?4:s.deck.indexOf(e.id);if((k===4)===(e.id===CHEF.id)&&k>=0&&k<5)e.fait=C.deploy(s,p.run,k,e.voie)}
+  if(!s.active)break;C.tick(s,p.run,1/60)
+ }
+ return{s,poses:reste.filter(e=>e.fait).length,p:s.end?C.closeRun(p,s):null}
+}
+test('les deux plans du guide gagnent sur le moteur, puis au rejeu, aux gains habituels',()=>{
+ assert.deepEqual(VOIES,net(C.sentier.names));
+ for(const plan of PLANS){const e=adapter(plan,P.compagnieNeuve().army.ids);assert.ok(etatPlan(e).pret,plan.id);
+  const a=bataille(e);assert.equal(a.s.end,'won');assert.equal(a.poses,plan.etapes.length);assert.equal(a.s.hp[0],260);assert.ok(Math.abs(a.s.time-plan.secondes)<1,plan.id+' '+a.s.time);
+  assert.deepEqual([a.p.latest.xp,a.p.latest.shards,a.p.latest.fresh.length],[25,80,2]);
+  const b=bataille(e,a.p);assert.equal(b.s.end,'won');assert.deepEqual([b.p.latest.xp,b.p.latest.shards,b.p.latest.fresh.length],[8,0,0]);assert.ok(Object.values(b.p.latest.training).every(x=>x===1))}
+ const deux=adapter(PLANS[1],P.compagnieNeuve().army.ids).slice(0,2);assert.equal(bataille(deux).s.end,'lost');assert.equal(bataille(deux.slice(0,1)).s.end,'lost')});
+test('un plan s’adapte à une autre armée sans rien imposer',()=>{
+ const p=profilFictif().p,ids=p.army.ids;for(const plan of PLANS){const e=adapter(plan,ids),t=e.find(x=>x.voulue==='fizzwick');assert.equal(t.id,'yuna');assert.equal(bataille(e,p).s.end,'won');assert.ok(e.every(x=>!x.id||x.id===CHEF.id||ids.includes(x.id)));assert.equal(new Set(e.map(x=>x.id)).size,e.length)}
+ const sans=adapter(PLANS[0],['skarn','kevin','willow','marrow','korrin','lysander','tumba','fenwick']);assert.equal(etatPlan(sans).vides,4);assert.ok(sans.some(x=>x.chef));
+ for(const u of UNITES)assert.ok(usage(u.id).length>20)});
