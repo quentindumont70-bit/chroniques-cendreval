@@ -433,3 +433,12 @@ details.conseil{padding-block:3px}
 @media(max-width:899px){.briefing.plans{grid-column:1;grid-row:auto}}
 @media(max-width:700px){.voie{grid-template-columns:96px minmax(0,1fr);gap:4px 6px;padding:7px 6px}.strategies h2{font-size:29px}.strategies>.bouton{text-align:center}}
 .vers-plans{display:flex;align-items:center;min-height:44px;color:#ffdf90}
+.strategies{scroll-margin-top:130px}
+.choix-plan small{display:block;margin-top:3px;font:600 14px/1.1 "Alegreya Sans",sans-serif;opacity:.9}
+.etat-plan{display:grid;gap:7px;padding:10px 12px;border-left:3px solid #ffc055;background:#2a2547;font-size:17px;line-height:1.25}
+.etat-plan.pret{border-color:#7fe3a0;background:#123a3c}.etat-plan>b{font:600 18px/1.15 var(--pixel);color:#ffdb98}.etat-plan.pret>b{color:#a9f5c0}
+.etat-plan ul,.etat-plan ol{margin:0;padding:0;list-style:none;display:grid;gap:4px}.etat-plan .bouton{justify-self:start;min-height:48px}
+.etat-plan details{display:grid;gap:7px}.etat-plan summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:#ffdf90}
+.pose.hors{border:2px dashed #ff8468}.pose.hors small{color:#ffb09a}
+.ligne.sentier{flex-wrap:wrap;gap:2px 12px}.ligne.sentier b{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:0 12px;margin-left:auto;text-align:right}.ligne.sentier.arevoir b{color:#ffc46b}.ligne.sentier a{display:inline-flex;align-items:center;min-height:44px;color:#ffdf90}
+.etat-plan li:nth-last-child(n+2),.etat-plan li:nth-child(n+2){padding-left:12px;border-left:2px solid #6e87b8}

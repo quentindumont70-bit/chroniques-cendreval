@@ -1,3 +1,12 @@
+# Claude — Brawls M1, formation, défaite et bilan en paysage (1er janvier 2027)
+
+Base : dcdd1ccf (main, #630). Branche : `claude/project-thread-en7qgr`. Aucun push sur main.
+Périmètre : `public/outbinched/brawls/menus/` (guide, Armées, ouverture de la gestion, tests), `m1/{interface.js,m1.css,LISEZ-MOI.md}` et, dans `play.html`, l'affichage de `finish` pour le M1 et une règle CSS de la fiche de formation en paysage court.
+Non modifiés : moteur, chiffres, vagues, économie, sauvegarde, récit, écrans de fin M2 à M4, cockpit. Sans rapport avec la PR #620.
+Statut : PR brouillon ouverte, vérification et publication par l'intégrateur.
+
+---
+
 # Claude — Brawls M1, deux plans et bilan commun (1er janvier 2027)
 
 Base : 2051ebdc (main, #629). Branche : `claude/project-thread-en7qgr`. Aucun push sur main.
