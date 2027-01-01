@@ -1,3 +1,12 @@
+# Claude — Brawls M1, le Sentier en scène d'art (1er janvier 2027)
+
+Base : 466189ff (main, #633). Branche : `claude/project-thread-en7qgr`. Aucun push sur main.
+Périmètre : `public/outbinched/brawls/m1/{moteur3d.js,sentier.js,LISEZ-MOI.md}` et, dans `play.html`, l'image de fond 2D du M1 (`terrain`) et les effets légers de `scene` au M1.
+Non modifiés : moteur, tracés, distances, chiffres, économie, butin, sauvegarde, récit, sons, menus, M2 à M4, cockpit. Sans rapport avec la PR #620.
+Statut : PR brouillon ouverte, vérification et publication par l'intégrateur.
+
+---
+
 # Claude — Brawls M1, beauté et lisibilité du combat (1er janvier 2027)
 
 Base : d48e3b99 (main, #632). Branche : `claude/project-thread-en7qgr`. Aucun push sur main.

@@ -36,7 +36,19 @@
 | pastille « ! » orange | `DÉFI` tant que `taunt` court ; sur un coup annoncé, seulement si la cible provocatrice n'est pas celle que le classement du moteur aurait prise sans provocation (`M1_UI.detourne`) |
 | losange violet | `seal`, et gardiens vivants tant que le Totem est scellé |
 
-- **Effets légers** : `M1_UI.leger` lit le confort du cockpit (`outbinched-cockpit-confort-v1`, jamais écrit) ou les mouvements réduits du système. L'image ne tremble plus, trois fois moins d'étincelles, éclats et pulsations adoucis.
+- **Effets légers** : `M1_UI.leger` lit le confort du cockpit (`outbinched-cockpit-confort-v1`, jamais écrit) ou les mouvements réduits du système. L'image ne tremble plus, trois fois moins d'étincelles, éclats et pulsations adoucis. Plus d'embruns animés au pied des chutes.
+- **Effets légers, repli 2D du M1** (relu chaque seconde) : 3 particules au lieu de 9 pour `hit`, `base` et `death`, 3 traits au lieu de 8 pour `deploy` et `spawn`, ni flash blanc ni sursaut de figurine, ni éclair sur un Totem touché, ni secousse. Restent entiers : chiffres, barres, socles, traits d'attaque, cercles de garde et d'esquive, et tous les signes (garde, parade, soin, sceau, provocation, étoiles).
+
+## Le décor
+Vue seulement : tracés, distances, relais et passages viennent toujours du moteur, et rien ici ne bloque une figurine.
+
+- **Hiérarchie** : clairière lumineuse, lisière assombrie, matin frais côté allié, braise côté Maraudeurs. Ce réglage (`uDecor` dans `moteur3d.js`) ne touche ni les figurines, ni les socles, ni les portraits.
+- **Voies** : Crête en sable avec ornières, muret de pierre sèche, garde-corps et cairns ; Chaussée en dalles et bordures taillées, bornes aux couleurs des camps ; Racines en humus moussu, racines qui longent et traversent, champignons en grappes. Le bord est tracé au pixel dans le shader : l'alpha du sol code la voie et la distance à son axe.
+- **Eau** : quatre paliers (`SAUTS` dans `sentier.js`), trois chutes, écume au pied et contre les piles. Rouge = distance à l'axe, vert = nappe, alpha = écume.
+- **Végétation et roches** : six silhouettes et cinq roches, posées par bosquets. `devant` et `reserves` empêchent de cacher une voie, les ruines, la source ou les sanctuaires.
+- **Camps** : parvis dallé autour de chaque Totem, pierres levées à runes chez nous, défenses et pieux chez les Maraudeurs.
+- **Budget** : en vue tactique, le décor est gardé en mémoire et ne coûte presque rien. En possession, les formes passent avant le sol et les brindilles lointaines ne sont pas envoyées.
+- **Repli 2D** : `terrain()` dans `play.html` reprend les mêmes idées. Cette image ne sert qu'au M1.
 
 ## Choix ouverts, non tranchés ici
 - **Synergies** : la table du jeu est vide. Les cartes affichent les seuls effets que le moteur applique (zone, poison, soin, provocation, critique…).
