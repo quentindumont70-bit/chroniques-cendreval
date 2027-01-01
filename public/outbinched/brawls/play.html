@@ -1722,11 +1722,15 @@ function persist(){
  localStorage.setItem(keyName,next);if(localStorage.getItem(keyName)!==next)throw Error();save.rev++;if(!s)try{localStorage.setItem(keyName+'.bak',next)}catch{}warning('');return true
  }catch{warning('Sauvegarde impossible · garde cette page ouverte');return false}
 }
+// Volume réglé dans le cockpit (0 si sa cabine est muette), reçu par le protocole des modes et appliqué à la seule sortie du M1. En accès direct : 1, le son d'origine.
+let cabine=1,sortie2d;
+if(parent!==window){addEventListener('message',e=>{if(e.source!==parent||e.data?.type!=='outbinched:bienvenue')return;const v=e.data.contexte?.volume;if(typeof v==='number'&&v>=0&&v<=1){cabine=v;view?.son?.cabine(v);if(sortie2d)sortie2d.gain.value=v}});parent.postMessage({type:'outbinched:pret'},'*')}
+function versSortie(){if((s?s.mission:mode==='end'&&p.latest?.mission)!=='m1')return ac.destination;if(!sortie2d){sortie2d=ac.createGain();sortie2d.gain.value=cabine;sortie2d.connect(ac.destination)}return sortie2d}
 function sound(type){
  if(relief()){view.muet=!save.sound;view.sonne(type);return}
  if(!save.sound||!ac)return;
  const osc=ac.createOscillator(),gain=ac.createGain(),t=ac.currentTime,f={hit:118,base:83,heal:510,wind:195,deploy:440,win:710,lose:100,click:324,PARADE:940,death:88,rope:300}[type]||260;
- osc.type=['hit','base','death'].includes(type)?'triangle':'sine';osc.frequency.setValueAtTime(f,t);osc.frequency.exponentialRampToValueAtTime(type==='deploy'||type==='win'?f*1.65:f*.45,t+.13);gain.gain.setValueAtTime(.075,t);gain.gain.exponentialRampToValueAtTime(.001,t+.19);osc.connect(gain);gain.connect(ac.destination);osc.start(t);osc.stop(t+.2)
+ osc.type=['hit','base','death'].includes(type)?'triangle':'sine';osc.frequency.setValueAtTime(f,t);osc.frequency.exponentialRampToValueAtTime(type==='deploy'||type==='win'?f*1.65:f*.45,t+.13);gain.gain.setValueAtTime(.075,t);gain.gain.exponentialRampToValueAtTime(.001,t+.19);osc.connect(gain);gain.connect(versSortie());osc.start(t);osc.stop(t+.2)
 }
 // M1 en relief : la vue 3D remplace seulement le dessin. Sans WebGL2 ou sans ses fichiers, la vue 2D reste.
 const relief=()=>!!view?.trois&&(mode==='fight'||mode==='end');
@@ -1836,7 +1840,7 @@ function start(){
  }
  view=null;
  if(mission==='m1'&&window.M1&&window.M1_UI)view=M1.ouvrir({toile:$('#battle'),champ:fieldFor(s),unites:units,heros:heroes,ennemis:R.enemyTypes,chef:p.army.leader,quand:waveTime,clavier:!input.mobile});
- if(view){M1_UI.monter($('#fight'),view);view.muet=!save.sound;view.son?.musique(save.sound)}else view=scene($('#battle'),s);
+ if(view){M1_UI.monter($('#fight'),view);view.muet=!save.sound;view.son?.cabine(cabine);view.son?.musique(save.sound)}else view=scene($('#battle'),s);
  hud();view.draw(s,p.run,s.time,0,sel,hover)
 }
 function change(q,t){const el=$(q);if(el&&el.textContent!==t)el.textContent=t}

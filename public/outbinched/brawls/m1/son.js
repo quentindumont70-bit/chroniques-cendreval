@@ -1,9 +1,11 @@
 (() => { 'use strict';
 // Tout le son est synthétisé : aucun fichier. La musique suit l'intensité CALME / TENDU / CLIMAX, fondu de 1,5 s.
 function creerSon() {
-  let C = null, maitre, fxG, muG, couches, bruit, vol = { son: 0.7, musique: 0.5 }, pas16 = 0, prochain = 0, etat = 'CALME', actif = false, dernier = {};
-  const ouvrir = () => { if (C) { if (C.state === 'suspended') C.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; C = new A(); maitre = C.createDynamicsCompressor(); maitre.connect(C.destination); fxG = C.createGain(); muG = C.createGain(); fxG.connect(maitre); muG.connect(maitre); couches = ['nappe', 'break', 'basse', 'chant'].reduce((o, k) => { o[k] = C.createGain(); o[k].gain.value = 0; o[k].connect(muG); return o; }, {}); bruit = C.createBuffer(1, C.sampleRate, C.sampleRate); const d = bruit.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; volume(vol); melanger(0.05); };
+  let C = null, sortie, niveau = 1, maitre, fxG, muG, couches, bruit, vol = { son: 0.7, musique: 0.5 }, pas16 = 0, prochain = 0, etat = 'CALME', actif = false, dernier = {};
+  const ouvrir = () => { if (C) { if (C.state === 'suspended') C.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; C = new A(); maitre = C.createDynamicsCompressor(); sortie = C.createGain(); sortie.gain.value = niveau; maitre.connect(sortie); sortie.connect(C.destination); fxG = C.createGain(); muG = C.createGain(); fxG.connect(maitre); muG.connect(maitre); couches = ['nappe', 'break', 'basse', 'chant'].reduce((o, k) => { o[k] = C.createGain(); o[k].gain.value = 0; o[k].connect(muG); return o; }, {}); bruit = C.createBuffer(1, C.sampleRate, C.sampleRate); const d = bruit.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; volume(vol); melanger(0.05); };
   const volume = (v) => { vol = { ...vol, ...v }; if (C) { fxG.gain.value = vol.son * 0.8; muG.gain.value = vol.musique * 0.5; } };
+  // Volume de la cabine : un seul gain après le compresseur, sans toucher aux notes ni aux mélanges.
+  const cabine = (v) => { niveau = v; if (sortie) sortie.gain.value = v; };
   const env = (t, a, d, g, vers) => { const e = C.createGain(); e.gain.setValueAtTime(0.0001, t); e.gain.linearRampToValueAtTime(g, t + a); e.gain.exponentialRampToValueAtTime(0.0001, t + a + d); e.connect(vers); return e; };
   const note = (f, t, d, g, type = 'square', vers = fxG, f2, a = 0.004) => { const o = C.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); o.connect(env(t, a, d, g, vers)); o.start(t); o.stop(t + d + a + 0.05); };
   const souffle = (t, d, g, f, type = 'bandpass', vers = fxG, q = 1) => { const s = C.createBufferSource(), b = C.createBiquadFilter(); s.buffer = bruit; b.type = type; b.frequency.value = f; b.Q.value = q; s.connect(b); b.connect(env(t, 0.002, d, g, vers)); s.start(t, Math.random() * 0.7, d + 0.1); };
@@ -21,7 +23,7 @@ function creerSon() {
     while (prochain < C.currentTime + 0.22) { const i = pas16 % 16, mes = Math.floor(pas16 / 16), t = prochain + (i % 2 ? s16 * 0.12 : 0), r = 2 ** (ACC[Math.floor(mes / 2) % 4] / 12); if (K[i] === 'x') note(150, t, 0.13, 0.75, 'sine', couches.break, 42); if (Sn[i] !== '.') { const g = Sn[i] === 'x' ? 0.5 : 0.14; souffle(t, 0.11, g, 1900, 'bandpass', couches.break, 0.7); note(210, t, 0.07, g * 0.6, 'triangle', couches.break, 130); } souffle(t, i % 4 === 2 ? 0.07 : 0.025, 0.1, 8200, 'highpass', couches.break); if (B[i] >= 0) note(55 * r * 2 ** (B[i] / 12), t, s16 * 1.7, 0.5, 'sawtooth', couches.basse); if (i % 2 === 0 && (mes % 4 !== 3 || i < 8)) note(G[(i * 3 + mes * 5) % 7] * r * (mes % 4 > 1 ? 2 : 1), t, s16 * 1.4, 0.16, 'square', couches.chant); if (i === 0 && mes % 2 === 0) for (const f of [220, 261.6, 329.6]) note(f * r / 1, t, s16 * 30, 0.09, 'triangle', couches.nappe, 0, 0.5); pas16++; prochain += s16; }
   };
   setInterval(rythmer, 60);
-  return { ouvrir, volume, jouer, intensite(e) { if (e !== etat) { etat = e; melanger(); } }, musique(b) { if (b !== actif) { actif = b; if (b) prochain = 0; melanger(b ? 0.6 : 0.9); } }, pause(b) { if (C) b ? C.suspend() : C.resume(); } };
+  return { ouvrir, volume, cabine, jouer, intensite(e) { if (e !== etat) { etat = e; melanger(); } }, musique(b) { if (b !== actif) { actif = b; if (b) prochain = 0; melanger(b ? 0.6 : 0.9); } }, pause(b) { if (C) b ? C.suspend() : C.resume(); } };
 }
 
 window.M1_SON = creerSon;
