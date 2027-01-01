@@ -1,3 +1,12 @@
+# Claude — Brawls M1, MC Ossuar et Fenwick sculptés (1er janvier 2027)
+
+Base : 38aed860 (main, #637). Branche : `claude/project-thread-en7qgr`. Aucun push sur main.
+Périmètre : `public/outbinched/brawls/m1/{sculptures.js,figurines.js,LISEZ-MOI.md}`.
+Non modifiés : les onze figurines déjà sculptées, `play.html`, moteur, chiffres, économie, progression, sauvegarde, sons, caméra, sprites 2D, menus, M2 à M4, cockpit.
+Statut : PR brouillon ouverte, vérification et publication par l'intégrateur.
+
+---
+
 # Claude — Brawls M1, Ranulf visible au pied des Totems (1er janvier 2027)
 
 Base : 6303f992 (main, #636). Branche : `claude/project-thread-en7qgr`. Aucun push sur main.
