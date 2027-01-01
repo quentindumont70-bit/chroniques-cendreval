@@ -61,7 +61,7 @@ const ALLURE = {
   raider: { a: 'hache', t: ['casque'], x: '#ff7a4a' }, brute: { a: 'masse', t: ['epaulieres', 'cornes'], e: 1.24, x: '#ff5a3a' }, archer: { a: 'arc', t: ['capuche'], d: 'carquois', x: '#ff9a7a' }, wraith: { a: 'rien', t: ['capuche'], r: 1, e: 1.05, x: '#d08aff' }, 
   
 };
-const BOIS = rgb('#6b4527'), FER = rgb('#b9c2cc'), FERS = rgb('#5d6672'), OS = rgb('#efe7cc'), CUIR = rgb('#5a3a26'), NOIR = rgb('#1e1a22'), CAMP = [rgb('#3fb6ff'), rgb('#ff4b3a')];
+const BOIS = rgb('#6b4527'), FER = rgb('#b9c2cc'), FERS = rgb('#5d6672'), OS = rgb('#efe7cc'), CUIR = rgb('#5a3a26'), NOIR = rgb('#1e1a22'), CAMP = [rgb('#3fb6ff'), rgb('#ff4b3a')], DRAP = [rgb('#2277d6'), rgb('#c22a26')], SOCLE = [rgb('#17497f'), rgb('#7c1f22')], DESSUS = [rgb('#3a78ad'), rgb('#a04438')];
 
 const ARMES = {
   bol(m, x) { m.c(0, 0.06, 0.16, 0.34, 0.16, 0.34, rgb('#7a4e2c')); m.c(0, 0.13, 0.16, 0.28, 0.05, 0.28, rgb('#d8743a'), 0.3); }, chope(m, x) { m.c(0, 0.08, 0.16, 0.3, 0.36, 0.3, rgb('#8a5a30')); m.c(0, 0.27, 0.16, 0.32, 0.1, 0.32, rgb('#fff4dc'), 0.3); m.b(0.2, 0.08, 0.16, 0.06, 0.2, 0.1, FERS); }, espadon(m, x) { m.b(0, 0, 0.05, 0.08, 0.08, 0.4, CUIR); m.b(0, 0, 0.26, 0.46, 0.1, 0.09, FERS); m.b(0, 0, 1.02, 0.07, 0.2, 1.45, rgb('#8b93a6')); m.b(0, 0, 1, 0.08, 0.05, 1.2, x, 0.9); },
@@ -123,7 +123,9 @@ const DOS = {
 function dessinerFigurine(m, id, p, o = {}) {
   const d = FICHES[id], L = ALLURE[id], D = { ...RACE[d.race], peau: rgb(id === 'thornbark' ? '#7a5836' : id === 'bulmog' ? '#67808c' : RACE[d.race].p) }, T = rgb(o.ton || d.color), X = rgb(L.x), T2 = fonce(T, 0.62), c = o.camp ?? 0, e = (L.e || 1) * (L.h ? 1.12 : 1), t = p.t;
   m.push();
-  if (o.socle !== false) { if (!o.plat) m.c(0, 0.04, 0, L.h ? 1.3 : 1.06, 0.08, L.h ? 1.3 : 1.06, NOIR); m.push().t(0, 0.1, 0).f(ANNEAU, L.h ? 1.42 : 1.14, 1, L.h ? 1.42 : 1.14, CAMP[c], 0.75).pop(); m.t(0, 0.08, 0); }
+  if (o.socle !== false) { // socle peint aux couleurs du camp, comme une vraie figurine de plateau
+    const l = L.h ? 1.3 : 1.06; if (!o.plat) m.c(0, 0.07, 0, l, 0.14, l, SOCLE[c]).c(0, 0.15, 0, l * 0.84, 0.02, l * 0.84, DESSUS[c]);
+    m.push().t(0, 0.15, 0).f(ANNEAU, l * 1.1, 1, l * 1.1, CAMP[c], 0.75).pop(); m.t(0, 0.15, 0); }
   m.s(e); const Q = p.q ? poseGeste(p.q.g, p.q.f, p.q.i) : null;
   if (p.choc) { const c = p.choc; m.rx(c.z * c.f).rz(-c.x * c.f).s(1 + 0.12 * Math.abs(c.f), 1 - 0.2 * Math.abs(c.f), 1 + 0.12 * Math.abs(c.f)); } // le corps accuse le coup, les pieds restent ancrés
   if (p.lx || p.lz) m.rx((p.lz || 0) * 0.12).rz(-(p.lx || 0) * 0.14); if (p.dort) m.rz(0.16 + Math.sin(t * 1.6) * 0.05).s(1, 0.86, 1);
@@ -141,6 +143,11 @@ function dessinerFigurine(m, id, p, o = {}) {
   else { m.b(0, D.th * 0.3, 0, D.tw * 0.86, D.th * 0.6, D.td * 0.92, T2); m.b(0, D.th * 0.68, 0.01, D.tw, D.th * 0.62, D.td, T); m.b(0, D.th * 0.06, 0, D.tw * 0.92, 0.11, D.td * 1.02, CUIR); m.b(0, D.th * 0.06, D.td * 0.53, 0.13, 0.12, 0.03, X, L.h ? 0.6 : 0.15); }
   if (L.d) { m.push().t(0, D.th * 0.6, L.d === 'baril' || L.d === 'tambour' || L.d === 'orbes' ? 0 : -D.td * 0.5); DOS[L.d](m, X, t); m.pop(); }
   if (L.t.includes('epaulieres')) for (const s of [-1, 1]) { m.o(s * D.tw * 0.56, D.th * 0.94, 0, 0.36, 0.28, 0.38, FERS); m.push().t(s * D.tw * 0.66, D.th * 1.05, 0).rz(-s * 0.6).f(CONE, 0.12, 0.26, 0.12, X).pop(); }
+  if (o.drap && !L.h) { // étoffe de camp : dos et taille, là où la caméra regarde
+    const E = DRAP[c], F = CAMP[c]; m.b(0, D.th * 0.02, D.td * 0.58, D.tw * 0.36, 0.3, 0.05, E);
+    if (!L.d) { m.push().t(0, D.th * 0.98, -D.td * (L.r ? 0.8 : 0.58)).rx(0.1 + va * 0.3 + Math.sin(t * 4) * 0.04 * va); m.b(0, -D.th * 0.5, 0, D.tw * 0.8, D.th * 1.08, 0.06, E).b(0, -D.th * 1, 0, D.tw * 0.82, 0.07, 0.08, F).push().t(0, -D.th * 0.46, -0.04).rz(0.785).f(BOITE, D.tw * 0.24, D.tw * 0.24, 0.03, F, 0.2).pop(); m.pop(); }
+    else for (const k of [-1, 1]) m.b(k * D.tw * 0.58, D.th * 0.98, 0, 0.26, 0.12, D.td * 1.05, E).b(k * D.tw * 0.58, D.th * 0.98 + 0.07, 0, 0.27, 0.04, D.td * 1.07, F);
+  }
   if(L.t.includes('cape')){
     const marine=rgb('#123363'),azur=rgb('#227acc');
     m.push().t(0,D.th*.96,-D.td*.62).rx(.16+va*.45+Math.sin(t*5)*.05*(.4+va));
@@ -166,8 +173,8 @@ function dessinerFigurine(m, id, p, o = {}) {
   if(id==='raider'||id==='brute'){
     for(const side of [-1,1]){
       m.push().t(side*D.tw*.61,D.th,.02).rz(-side*.5)
-        .b(0,0,0,.35,.25,.48,rgb('#801e2b'))
-        .b(0,.12,0,.32,.06,.49,X)
+        .b(0,0,0,.35,.25,.48,rgb('#8c1420'))
+        .b(0,.12,0,.32,.06,.49,rgb('#d93a34'))
         .f(CONE,.16,.65,.16,OS).pop()
     }
   }

@@ -5,7 +5,36 @@ window.M1_UI = (() => { 'use strict';
   const nb = (x) => String(Math.round(x * 10) / 10).replace('.', ',');
   /** Ce que fait vraiment la figurine, lu dans les données du moteur. */
   const talent = (u) => [u.heal && 'soigne ' + nb(u.heal), u.taunt && 'attire les coups', u.splash && 'touche en zone', u.dot && 'empoisonne', u.slow && 'ralentit', u.atkBuffAura && 'renforce ses voisins', u.shield && 'arrive protégée', u.critChance && Math.round(u.critChance * 100) + ' % de critique', u.range > 60 ? 'distance' : 'mêlée'].filter(Boolean).slice(0, 2).join(' · ');
+  // Signes de combat en pixels : chacun répond à un fait du moteur. Lettre = couleur, point = vide ; le contour sombre est ajouté.
+  const TEINTES = { b: '#ffffff', o: '#ffd45a', r: '#ff6a3a', v: '#6dffa0', d: '#22b866', c: '#a8ecff', e: '#3f9bf0', s: '#d9a6ff', p: '#8f4be0', g: '#8b93a8' };
+  const SIGNES = {
+    frappe: ['....o....', '....b....', '...bbb...', '..bbbbb..', 'obbbbbbbo', '..bbbbb..', '...bbb...', '....b....', '....o....'],
+    fort: ['.....o.....', '.r...b...r.', '..o..b..o..', '...obbbo...', '...bbbbb...', 'obbbbbbbbbo', '...bbbbb...', '...obbbo...', '..o..b..o..', '.r...b...r.', '.....o.....'],
+    soin: ['..vvv..', '..vbv..', 'vvvbvvv', 'vbbbbbv', 'vvvbvvv', '..dbd..', '..ddd..'],
+    garde: ['ccccccc', 'cbceeec', 'cbceeec', 'cbceeec', '.ceeec.', '..cec..', '...c...'],
+    bris: ['cc..ccc', 'cb.ceec', 'cbc.eec', 'cb.eeec', '.c.eec.', '..c.c..', '...c...'],
+    parade: ['ooooooo', 'obbooro', 'oboobro', 'ooobbro', '.obbor.', '..oor..', '...r...'],
+    defi: ['.rrrrr.', 'rrrbrrr', 'rrrbrrr', 'rrrbrrr', 'rrrrrrr', 'rrrbrrr', '.rrrrr.'],
+    sceau: ['...s...', '..sbs..', '.sbsps.', 'sbsspps', '.ssppp.', '..spp..', '...p...'],
+  };
+  const images = {};
+  function planche(nom) {
+    const L = SIGNES[nom], h = L.length + 2, w = Math.max(...L.map((l) => l.length)) + 2, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = w; c.height = h;
+    const plein = (x, y) => TEINTES[L[y]?.[x]]; g.fillStyle = '#160f1c';
+    for (let y = -1; y <= L.length; y++) for (let x = -1; x < w - 1; x++) if (!plein(x, y) && (plein(x - 1, y) || plein(x + 1, y) || plein(x, y - 1) || plein(x, y + 1))) g.fillRect(x + 1, y + 1, 1, 1);
+    L.forEach((l, y) => [...l].forEach((k, x) => { if (TEINTES[k]) { g.fillStyle = TEINTES[k]; g.fillRect(x + 1, y + 1, 1, 1); } })); return c;
+  }
   return {
+    /** Dessine un signe centré ; px = taille d'un pixel du signe. */
+    signe(g, nom, x, y, px) { const c = (images[nom] ||= planche(nom)), lisse = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(c, Math.round(x - c.width * px / 2), Math.round(y - c.height * px / 2), c.width * px, c.height * px); g.imageSmoothingEnabled = lisse; },
+    /** Provocation qui détourne : relit au moment du coup annoncé le classement du moteur (le plus proche d'abord, ordre de pose à égalité).
+     *  Renvoie la figurine visée seulement si, sans provocation, une autre aurait été choisie. */
+    detourne(s, run, u) {
+      const ecart = (v) => Math.abs(v.pos - u.pos), L = s.troops.filter((v) => v.hp > 0 && v !== u && v.red !== u.red && v.k === u.k && ecart(v) <= u.reach).sort((a, b) => ecart(a) - ecart(b));
+      const v = L.find((o) => o.uid === u.target); return v && v !== L[0] && (v.taunt > 0 || run.active[v.id]?.taunt) ? v : null;
+    },
+    /** Effets légers : réglage de confort du cockpit (lu, jamais écrit) ou mouvements réduits du système. */
+    leger() { let o = null; try { o = JSON.parse(localStorage.getItem('outbinched-cockpit-confort-v1')); } catch {} return o?.effets === 'legers' || o?.mouvements === 'reduits' || matchMedia('(prefers-reduced-motion: reduce)').matches; },
     role: (r) => ROLE[r] || 'Chef',
     monter(fight, view) {
       fight.classList.add('trois'); prets = {}; const b = document.createElement('div'); b.className = 'm1buts'; const f = document.createElement('aside'); f.className = 'm1fiche'; f.hidden = true; fight.append(b, f); view.vu = null;
@@ -55,7 +84,7 @@ window.M1_UI = (() => { 'use strict';
     },
     carte(id, i, u, view, etat) { return `<button data-index="${i}" class="unit ${i === 4 ? 'lead' : ''} ${etat.sel ? 'sel' : ''}" ${etat.mort ? 'disabled' : ''} aria-label="${etat.nom}${u ? ', ' + u.cost + ' mana, ' + ROLE[u.role] : ''}"><img draggable="false" alt="" src="${view.img(id)}"><b>${u ? u.cost : '♛'}</b><kbd>${i === 4 ? 'H' : i + 1}</kbd><span>${etat.texte || etat.nom}</span><em class="${u ? u.role : 'chef'}">${u ? ROLE[u.role] : 'Chef'}</em></button>`; },
     maj(s, run, mission, acquis, view) {
-      const el = document.querySelector('.m1buts'); if (el) { const h = mission.feats.map((f) => { const ok = f.check === 'hpAbove' ? s.hp[0] / 260 > f.val : s.time < f.val; const fait = acquis.includes('m1.' + f.id); return `<div class="${ok ? '' : 'rate'}"><i>★</i> ${f.check === 'hpAbove' ? 'Totem > ' + Math.round(f.val * 100) + ' %' : 'Moins de ' + f.val + ' s'}${fait ? ' ✓' : ' · ' + f.reward + ' ◆'}</div>`; }).join(''); if (h !== el.dataset.h) { el.dataset.h = h; el.innerHTML = h; } el.hidden = !!s.control; }
+      const el = document.querySelector('.m1buts'); if (el) { const h = mission.feats.map((f) => { const ok = f.check === 'hpAbove' ? s.hp[0] / 260 > f.val : s.time < f.val; const fait = acquis.includes('m1.' + f.id); return `<div class="${ok ? '' : 'rate'}"><i>★</i> <span>${f.check === 'hpAbove' ? 'Totem > ' + Math.round(f.val * 100) + ' %' : 'Moins de ' + f.val + ' s'}${fait ? ' ✓' : ' · ' + f.reward + ' ◆'}</span><b>${f.check === 'hpAbove' ? '> ' + Math.round(f.val * 100) + ' %' : '< ' + f.val + ' s'}</b></div>`; }).join(''); if (h !== el.dataset.h) { el.dataset.h = h; el.innerHTML = h; } el.hidden = !!s.control; el.classList.toggle('court', !!s.active); }
       const picked=document.querySelector('.deck [data-index].sel');
       const id=picked?s.deck[Number(picked.dataset.index)]:view.attente?.id;
       const meter=document.getElementById('mp')?.parentElement;

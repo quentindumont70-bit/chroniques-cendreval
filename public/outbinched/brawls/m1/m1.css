@@ -51,6 +51,11 @@
 #fight.trois{font-variant-numeric:lining-nums}
 #fight.trois .hp small{font-size:1.15em}
 .m1buts[hidden]{display:none}
+/* Une fois la bataille lancée, les objectifs se font petits : la Crête se joue juste dessous. */
+.m1buts b{display:none}
+@media(max-width:520px) and (orientation:portrait){.m1buts.court{display:flex}.m1buts.court[hidden]{display:none}.m1buts.court span{display:none}.m1buts.court b{display:inline}}
+/* Téléphone couché : la consigne quitte le milieu de la Crête, sauf fiche ouverte ou chef contrôlé. */
+@media(max-height:500px) and (min-width:640px){#fight.trois:has(.m1fiche[hidden]):not(:has([data-skill])) #msg{left:max(8px,env(safe-area-inset-left));top:104px;transform:none;width:auto;max-width:132px;text-align:left;padding:3px 8px;line-height:1.15}}
 #fight.trois .hud,#fight.trois #tray,.m1buts{transition:opacity .35s}#fight.trois.fini .hud,#fight.trois.fini #tray,.fini .m1buts{opacity:0;pointer-events:none!important}
 
 #lignesM1:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-width:534px;margin:0 auto 4px}

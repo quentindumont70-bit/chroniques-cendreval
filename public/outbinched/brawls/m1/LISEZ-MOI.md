@@ -23,6 +23,21 @@
 - Pendant le contrôle, un coup porté par le chef fige l'image 0,060 s, valeur Godot. Le temps simulé ne change pas.
 - `M1_UI.releve` montre l'expérience de chaque figurine et ce qui est à portée de bourse. Il n'accorde rien ; les liens ouvrent les menus.
 
+## Lecture du combat
+- **Camp** : socle peint bleu ou rouge, étoffe de camp au dos et à la taille (`drap`, bataille seulement, jamais sur les portraits). Ombre couchée à l'opposé du soleil : un seul tracé pour toutes les figurines (`ombres` dans `moteur3d.js`).
+- **Signes en pixels** (`M1_UI.signe`, communs au relief et au repli 2D du M1), 0,2 à 0,7 s, chacun lié à un fait :
+
+| Signe | Fait du moteur |
+|---|---|
+| étoile, étoile à rayons | `hit`, `base` ; rayons dès 28 dégâts, ou sur tout coup critique (`CRIT`), en relief comme en 2D |
+| croix verte | `heal` |
+| écu bleu, écu brisé | `GARDE`, ou `guardHP` qui baisse ; brisé quand il tombe à zéro |
+| écu doré | `PARADE`, puis tant que `riposte` est prête |
+| pastille « ! » orange | `DÉFI` tant que `taunt` court ; sur un coup annoncé, seulement si la cible provocatrice n'est pas celle que le classement du moteur aurait prise sans provocation (`M1_UI.detourne`) |
+| losange violet | `seal`, et gardiens vivants tant que le Totem est scellé |
+
+- **Effets légers** : `M1_UI.leger` lit le confort du cockpit (`outbinched-cockpit-confort-v1`, jamais écrit) ou les mouvements réduits du système. L'image ne tremble plus, trois fois moins d'étincelles, éclats et pulsations adoucis.
+
 ## Choix ouverts, non tranchés ici
 - **Synergies** : la table du jeu est vide. Les cartes affichent les seuls effets que le moteur applique (zone, poison, soin, provocation, critique…).
 - **Rejeu** : +8 XP et aucun ◆ après les premières primes ; talents et reliques absents du combat M1.
