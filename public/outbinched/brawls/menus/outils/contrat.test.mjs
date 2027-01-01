@@ -31,7 +31,8 @@ test('aucune écriture, aucun réseau, aucun nom hors roster public',()=>{const 
 test('chaque figurine a sa capacité, son histoire et sa réplique',()=>{assert.deepEqual(Object.keys(HISTOIRES).sort(),[...UNITES.map(u=>u.id),CHEF.id].sort());for(const h of Object.values(HISTOIRES))assert.ok(h.length===3&&h.every(x=>x.length>4));assert.doesNotMatch(JSON.stringify(HISTOIRES),/Sévan|Maurice/)});
 test('les succès viennent de la sauvegarde',()=>{const a=P.succes(P.compagnieNeuve());assert.equal(a.length,8);assert.equal(a.filter(x=>x.acquis).length,0);const f=profilFictif().p;assert.deepEqual(P.succes(f).filter(x=>x.acquis).map(x=>x.nom),['Premier Souffle','Un Pied dans l’Arène','Le Bazar t’Accueille','Vétéran']);for(const u of UNITES)f.training[u.id]??=0;f.xp=1e6;assert.deepEqual(P.succes(f).filter(x=>!x.acquis).map(x=>x.nom),['Légende de la Campagne'])});
 // Plans du Sentier : joués sur le vrai moteur, au pas du jeu, sans contrôle de Ranulf.
-import {PLANS,VOIES,adapter,etatPlan,usage} from '../plans.js';
+import vm from 'node:vm';
+import {PLANS,VOIES,adapter,etatPlan,situation,corriger,usage} from '../plans.js';
 const C=chargerCombat();
 function bataille(etapes,profil=C.create()){
  const p=C.launch(profil,'m1','2027-01-01'),s=C.begin(p.run),reste=etapes.map(e=>({...e}));
@@ -52,3 +53,32 @@ test('un plan s’adapte à une autre armée sans rien imposer',()=>{
  const p=profilFictif().p,ids=p.army.ids;for(const plan of PLANS){const e=adapter(plan,ids),t=e.find(x=>x.voulue==='fizzwick');assert.equal(t.id,'yuna');assert.equal(bataille(e,p).s.end,'won');assert.ok(e.every(x=>!x.id||x.id===CHEF.id||ids.includes(x.id)));assert.equal(new Set(e.map(x=>x.id)).size,e.length)}
  const sans=adapter(PLANS[0],['skarn','kevin','willow','marrow','korrin','lysander','tumba','fenwick']);assert.equal(etatPlan(sans).vides,4);assert.ok(sans.some(x=>x.chef));
  for(const u of UNITES)assert.ok(usage(u.id).length>20)});
+const melanger=(l,g)=>{const r=[...l];for(let i=r.length-1;i;i--){g=g*16807%2147483647;const k=g%(i+1);[r[i],r[k]]=[r[k],r[i]]}return r};
+const avec=ids=>{const p=net(C.create());p.army.ids=ids;return p};
+test('« prêt » veut dire chronométré : ordre initial, échange, restauration, ordre différent',()=>{
+ const d=P.compagnieNeuve().army.ids,x=[...d];[x[2],x[7]]=[x[7],x[2]];
+ for(const plan of PLANS){
+  assert.equal(situation(adapter(plan,d)),'pret');assert.deepEqual(corriger(plan,d).gestes,[]);
+  // Gorlok en réserve, Cinderpocket en main : aucun temps promis, un seul échange rétablit l'ordre initial.
+  const e=etatPlan(adapter(plan,x));assert.deepEqual([e.pret,e.loinMain,e.autres,e.vides],[false,1,0,0]);assert.equal(situation(adapter(plan,x)),'arevoir');
+  const c=corriger(plan,x);assert.equal(c.gestes.length,1);assert.deepEqual([c.gestes[0].id,c.gestes[0].place,c.gestes[0].contre],['gorlok',2,'cinderpocket']);assert.deepEqual(c.ids,d);assert.equal(x[2],'cinderpocket');
+  let prets=0;for(let g=1;g<=60;g++){
+   const ids=melanger(d,g*7919),s=situation(adapter(plan,ids)),r=corriger(plan,ids);
+   assert.ok(r.pret&&r.gestes.length<=4);assert.equal(s==='pret',!r.gestes.length);assert.deepEqual([...r.ids].sort(),[...d].sort());
+   if(g%6&&s!=='pret')continue;if(s==='pret')prets++;
+   const b=bataille(adapter(plan,r.ids),avec(r.ids));assert.equal(b.s.end,'won');assert.ok(Math.abs(b.s.time-plan.secondes)<1,plan.id+' '+r.ids)}
+  assert.ok(prets>0,plan.id)}
+});
+test('figurine absente : jamais « prêt », intégrer si elle est possédée, ne rien inventer sinon',()=>{
+ const d=P.compagnieNeuve().army.ids;
+ for(const plan of PLANS){
+  const sans=d.map(id=>id==='fizzwick'?'lysander':id);assert.notEqual(situation(adapter(plan,sans)),'pret');
+  const c=corriger(plan,sans,[...sans,'fizzwick']);assert.ok(c.pret);assert.equal(c.gestes[0].type,'integrer');assert.equal(c.gestes[0].id,'fizzwick');assert.ok(!plan.etapes.some(e=>e[1]===c.gestes[0].contre));
+  const n=corriger(plan,sans);assert.ok(!n.pret);assert.ok(n.gestes.every(g=>sans.includes(g.id)))}
+});
+test('le retour de défaite ne cite que l’état réel de la bataille',()=>{
+ const f={};vm.runInNewContext(readFileSync(new URL('../../m1/interface.js',import.meta.url),'utf8'),{window:f});
+ const court=id=>id===CHEF.id?'Ranulf':id,dire=poses=>{const p=C.launch(C.create(),'m1','2027-01-01'),s=C.begin(p.run);for(const [i,k] of poses)assert.ok(C.deploy(s,p.run,i,k));while(!s.end)C.tick(s,p.run,1/60);assert.equal(s.end,'lost');return{s,t:f.M1_UI.echec(s,p.run,VOIES,C.waveTime,court)}};
+ const a=dire([[4,1]]);assert.match(a.t,/Voies percées : Crête et Racines\./);assert.match(a.t,/Aucune de tes figurines/);assert.match(a.t,/10 mana, de quoi poser une de ces cartes : kevin, bramm, gorlok, fizzwick/);assert.doesNotMatch(a.t,/Ranulf/);assert.match(a.t,/Crête à 13\ss et 46\ss ; Racines à 23\ss et 46\ss/);assert.match(a.t,/aucun dégât/);
+ const b=dire([[0,1]]);assert.match(b.t,/Ranulf, jamais posé/);assert.match(b.t,new RegExp(Math.round(260-b.s.hp[1])+' PV retirés sur 260'))
+});

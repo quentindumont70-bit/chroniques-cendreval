@@ -1,6 +1,6 @@
 // node outils/navigateur.mjs [dossier de captures] : parcours réels dans Chromium (Playwright requis).
 import assert from 'node:assert/strict';import http from 'node:http';import {readFileSync,mkdirSync} from 'node:fs';import {createRequire} from 'node:module';import path from 'node:path';
-import {profilFictif} from './profil-fictif.mjs';import {jourLocal,contrats} from '../profil.js';
+import {profilFictif} from './profil-fictif.mjs';import {jourLocal,contrats} from '../profil.js';import {chargerCombat} from './moteur.mjs';
 const {chromium}=createRequire(import.meta.url)('playwright'),racine=new URL('../../',import.meta.url).pathname,sortie=process.argv[2];if(sortie)mkdirSync(sortie,{recursive:true});
 const type={'.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2'};
 const srv=http.createServer((q,r)=>{const f=path.join(racine,q.url.split('?')[0]==='/'?'index.html':q.url.split('?')[0]);try{const d=readFileSync(f);r.setHeader('content-type',type[path.extname(f)]||'text/plain');r.end(d)}catch{r.statusCode=404;r.end()}}).listen(0);
@@ -81,6 +81,20 @@ for(const v of [formats.telephone,formats.paysage,formats.pc])await ok('Plans du
  assert.equal(await plan.locator('a').getAttribute('href'),'./play.html#m1');
  await aller(p,'collection/gorlok');const fiche=await p.locator('#feuille[open]').count()?'#feuille ':'#fiche ';await p.click(fiche+'[data-partie=".pouvoirs"]');assert.match(await p.innerText(fiche),/Sur le Sentier/);
  assert.equal(await p.evaluate(()=>ecrits+localStorage.length),0);await p.context().close()
+});
+for(const v of [formats.telephone,formats.paysage,formats.pc])await ok('Formation à corriger, échange réel, restauration · '+v.viewport.width,async()=>{
+ const neuf=JSON.parse(JSON.stringify(chargerCombat().create())),d=[...neuf.army.ids],x=[...d];[x[2],x[7]]=[x[7],x[2]];neuf.army.ids=x;
+ const p=await ouvrir(v,JSON.stringify({p:neuf,s:null,rev:0,defeats:0,sound:true}));await aller(p,'armees');
+ assert.match(await p.innerText('.bilan'),/Gorlok \(Tank\) n’arrive pas en main/);assert.doesNotMatch(await p.innerText('.bilan'),/Prêt/);
+ await p.click('.ligne.sentier:last-child a');await p.waitForSelector('.etat-plan.arevoir');
+ assert.equal(await p.getAttribute('[data-plan="1"]','aria-pressed'),'true');
+ const plan=p.locator('#plan');assert.doesNotMatch(await plan.innerText(),/Temps de référence|gagne en/);assert.match(await plan.innerText(),/Échange Gorlok \(place 8\) avec Cinderpocket \(place 3\)/);
+ await p.click('.etat-plan [data-gestion]');const jeu=p.frameLocator('.gestion iframe');await jeu.locator('#slot').waitFor();await p.waitForTimeout(150);
+ assert.equal(await jeu.locator('#slot').inputValue(),'2');const b=await jeu.locator('[data-a=place]').boundingBox();assert.ok(b.y>=0&&b.y+b.height<=v.viewport.height,'Permuter hors écran');
+ assert.deepEqual(await p.evaluate(k=>JSON.parse(localStorage.getItem(k)).p.army.ids,K),x);
+ await jeu.locator('[data-a=place]').click();await p.click('.gestion .bouton');await p.waitForSelector('.etat-plan.pret');
+ assert.match(await plan.innerText(),/Temps de référence : 31 s/);assert.deepEqual(await p.evaluate(k=>JSON.parse(localStorage.getItem(k)).p.army.ids,K),d);
+ assert.ok(await deborde(p)<=0);await p.context().close()
 });
 for(const v of [formats.telephone,formats.pc])await ok('Première visite et retour M1 · '+v.viewport.width,async()=>{
  const p=await ouvrir(v);await aller(p,'');assert.match(await p.innerText('.appel'),/Première bataille/);

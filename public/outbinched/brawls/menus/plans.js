@@ -34,6 +34,25 @@ export function etatPlan(etapes){
  const vides=etapes.filter(e=>!e.id).length,autres=etapes.filter(e=>e.id&&e.id!==e.voulue).length,loinMain=etapes.filter(e=>e.id&&!e.enMain).length;
  return{vides,autres,loinMain,pret:!vides&&!autres&&!loinMain}
 }
+/** Où en est la formation : 'pret' (celle que les tests chronomètrent), 'variante' (remplaçants en main à temps, non chronométrée) ou 'arevoir'. */
+export const situation=etapes=>{const e=etatPlan(etapes);return e.pret?'pret':e.vides||e.loinMain?'arevoir':'variante'};
+const manques=etapes=>{const e=etatPlan(etapes);return 100*(e.vides+e.autres)+e.loinMain};
+/** Le moins de gestes possible pour rendre le plan prêt : intégrer une figurine possédée ou échanger deux places. Ne modifie jamais l'armée. */
+export function corriger(plan,ids,possedees=ids){
+ const utiles=plan.etapes.map(e=>e[1]),essais=[...ids],gestes=[];
+ const reste=liste=>PLANS.reduce((n,p)=>n+manques(adapter(p,liste)),0);
+ while(gestes.length<8){
+  const actuel=manques(adapter(plan,essais));if(!actuel)break;
+  let choix=null;
+  const juger=(geste,liste)=>{const m=manques(adapter(plan,liste));if(m<actuel){const note=[m,reste(liste)];if(!choix||note[0]<choix.note[0]||note[0]===choix.note[0]&&note[1]<choix.note[1])choix={geste,liste,note}}};
+  const absente=utiles.find(id=>id!==CHEF.id&&!essais.includes(id)&&possedees.includes(id));
+  if(absente)for(let k=7;k>=0;k--){if(utiles.includes(essais[k]))continue;const l=[...essais];l[k]=absente;juger({type:'integrer',id:absente,place:k,contre:essais[k]},l)}
+  else for(let i=7;i>0;i--)for(let k=0;k<i;k++){const l=[...essais];[l[i],l[k]]=[l[k],l[i]];juger({type:'echanger',id:essais[i],depuis:i,place:k,contre:essais[k]},l)}
+  if(!choix)break;
+  gestes.push(choix.geste);essais.splice(0,8,...choix.liste)
+ }
+ return{gestes,ids:essais,pret:!manques(adapter(plan,essais))}
+}
 /** À quoi sert une figurine sur le Sentier, d'après ses vraies valeurs. */
 export function usage(id){
  if(id===CHEF.id)return 'Il se pose une seule fois et part toujours de la base. Ouvre une voie avec lui, puis touche son portrait pour le contrôler.';

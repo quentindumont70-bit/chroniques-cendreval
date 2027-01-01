@@ -357,6 +357,8 @@ button,select,.coin,.bar{background:#0a1638ec;border:2px solid var(--bord);color
 .forged{justify-content:flex-start;margin:10px 0}
 .forged img{width:76px}.forged div{min-width:0}.forged small{display:block;margin:6px 0}
 .register{margin:12px 0;flex-wrap:wrap}.sheet .meter{clear:both;margin:9px 0 4px}
+/* Téléphone couché : la fiche collée défile elle-même, sinon « Permuter » reste hors écran. */
+@media(min-width:761px) and (max-height:600px){.sheet{max-height:calc(100dvh - 20px);overflow:auto;touch-action:pan-y}}
 @media(max-width:760px){.campgrid{grid-template-columns:1fr}.camp .between{flex-wrap:wrap}.camp .between strong{font-size:15px}.summary h2{font-size:38px;margin:2px}.summary button{font-size:16px}.camp .panel{padding:14px}.register{gap:4px}.register button{width:100%}}
 .roads{display:flex;gap:6px;justify-content:center}.roads button{flex:1;font-size:16px;padding:6px;line-height:1.05}
 @media(max-width:460px){.roads button,.summary .roads button{font-size:14px}.summary{gap:7px}}
@@ -1890,7 +1892,7 @@ function ability(k){
  hud()
 }
 function finish(abandon=false){
- const r=p.run,won=s.end==='won';
+ const r=p.run,fin=s,won=s.end==='won';
  const entrainement=r.mission==='m1'&&p.wins.m1>0;
  const prevLevel=rank(p),chrono=s.time,vie=s.hp[0]/260;
  view.son?.musique(false);
@@ -1899,7 +1901,7 @@ function finish(abandon=false){
  s=null;mode='end';const ok=persist();sound(won?'win':'lose');const a=p.latest;
  // Le Sentier a le même bilan en relief et en 2D. Sans les fichiers m1/, l'ancien bilan reste.
  const riche=r.mission==='m1'&&!abandon&&!!window.M1_UI,portraits=view.trois?view:{img:id=>(imgs[id]??=sprite(id).toDataURL())};
- const m=missions[r.mission],stars=riche?M1_UI.bilan(won,chrono,vie,missions.m1,a):'';
+ const m=missions[r.mission],stars=riche?M1_UI.bilan(won,chrono,vie,missions.m1,a)+(won?'':M1_UI.echec(fin,r,sentier.names,waveTime,short)):'';
  const changes=Object.entries(a.training).map(([k,n])=>{
  const v=p.training[k],lv=level(v);return '<span>'+short(k)+' +'+n+' XP · '+(level(v-n)<lv?'↑ ':'')+'Niv. '+lv+'</span>'}).join('');
  const releve=riche?M1_UI.releve({
@@ -1909,10 +1911,11 @@ function finish(abandon=false){
  or:p.gold,eclats:p.shards,
  sceau:Object.values(Object.fromEntries(Object.entries(seals).filter(([k])=>!p.forge.includes(k)))).sort((x,y)=>x.cost-y.cost)[0],
  recrue:Object.keys(units).filter(k=>!owns(p,k)).map(k=>({nom:short(k),cost:price(k)})).sort((x,y)=>x.cost-y.cost)[0],
- guide:!won||vie<=.8||chrono>=40,
  lien:/^https?:$/.test(location.protocol)
  },portraits):'';
- $('#cover').innerHTML=`<article class="dialog panel summary ${releve?'m1bilan':''}"><div class="eyebrow">${chapterTitles[r.mission]} · ${a.seconds.toFixed(1)} s</div><h2>${abandon?'Retraite':won?mission==='m4'?'Convoi arrivé !':'Victoire !':mission==='m4'?'Convoi perdu':'Totem tombé'}</h2>${stars}
+ const plans=riche&&(!won||vie<=.8||chrono>=40)&&/^https?:$/.test(location.protocol)?'<a class="m1plans" href="./#preparer/plans">'+(won?'Voir les plans':'Préparer ma revanche')+'</a>':'';
+ const suite=!ok?button('retrySave','Réessayer la sauvegarde'):riche?'<div class="m1choix">'+button('play','Rejouer · '+(p.wins.m1?'+8':'+25')+' XP si victoire','primary')+plans+'</div><div class="m1autres"><div class="row">'+button('team','Collection')+button('home','Accueil')+portal()+'</div>'+destinations()+'</div>':'';
+ $('#cover').innerHTML=`<article class="dialog panel summary ${releve?'m1bilan':''}">${riche?'<div class="m1corps">':''}<div class="eyebrow">${chapterTitles[r.mission]} · ${a.seconds.toFixed(1)} s</div><h2>${abandon?'Retraite':won?mission==='m4'?'Convoi arrivé !':'Victoire !':mission==='m4'?'Convoi perdu':'Totem tombé'}</h2>${stars}
  ${entrainement?'<small>Entraînement des guildes · la route reste libre.</small>':r.mission==='m1'&&won&&!abandon?'<small>Les marchands reprennent la route. Les guildes rejoueront la bataille à l’entraînement.</small>':''}
  ${abandon?'<p>Aucun gain ni progression de quête.</p>':`${releve&&!a.shards&&!a.gold?'':`<div class="reward">+${a.shards} ◆　+${a.gold} Or</div>`}
  <strong>+${a.xp} XP · ${rank(p)>prevLevel?'↑ ':''}${ranks.rankNames[rank(p)-1]} · ${p.xp} XP</strong>
@@ -1922,7 +1925,7 @@ function finish(abandon=false){
  ${mission==='m4'?'<small>'+a.posts+'/3 carrefours · '+Math.ceil(a.health)+' PV restants</small>':''}
  ${won&&mission==='m3'?'<small>'+(a.bonus?'✓ Objectif bonus réussi · moins de 70 s':'Objectif bonus dépassé · victoire conservée')+'</small>':''}
  ${releve||'<div class="changes">'+changes+'</div>'}`}
- ${ok?button('play','Rejouer · '+(p.wins[mission]?'+8':'+25')+' XP si victoire','primary')+destinations()+'<div class="row">'+button('team','Collection')+button('home','Accueil')+'</div>'+portal():button('retrySave','Réessayer la sauvegarde')}</article>`;
+ ${riche?'</div><div class="m1actions">'+suite+'</div>':ok?button('play','Rejouer · '+(p.wins[mission]?'+8':'+25')+' XP si victoire','primary')+destinations()+'<div class="row">'+button('team','Collection')+button('home','Accueil')+'</div>'+portal():button('retrySave','Réessayer la sauvegarde')}</article>`;
  if(riche)$('#cover .primary')?.focus({preventScroll:true})
 }
 function pause(){

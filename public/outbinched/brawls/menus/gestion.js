@@ -25,6 +25,11 @@ export function gestion(lien,retour){
   }else if(cible){
    const unite=[...doc.querySelectorAll('[data-info]')].find(b=>b.dataset.info===cible);
    unite?.click();
+   // Présélectionner la place conseillée. Le joueur garde le geste « Permuter » ou « Intégrer ».
+   const place=doc.querySelector('#slot');
+   if(place&&/^[0-7]$/.test(lien.dataset.place||'')){
+    place.value=lien.dataset.place;place.dispatchEvent(new Event('change',{bubbles:true}));
+   }
   }
   if(forge)doc.querySelector('[data-a="progress"]')?.click();
   if(forge&&!doc.querySelector('#forgeUnit'))secours();
@@ -36,13 +41,15 @@ export function gestion(lien,retour){
    const sceau=lien.dataset.sceau;
    const bouton=forge&&sceau&&[...doc.querySelectorAll('button[data-id][data-unit]')]
     .find(b=>b.dataset.unit===cible&&b.dataset.id===sceau&&['forge','equip'].includes(b.dataset.a));
-   const zone=bouton?bouton.closest('.receipt')||bouton:doc.querySelector(destination);
-   if(bouton&&zone){
+   // Téléphone couché : la fiche dépasse l’écran, montrer directement le choix de place et son bouton.
+   const emplacement=lien.dataset.place&&doc.querySelector('#slot');
+   const zone=emplacement?emplacement:bouton?bouton.closest('.receipt')||bouton:doc.querySelector(destination);
+   if((bouton||emplacement)&&zone){
     zone.style.outline='2px solid #ffcc71';
     zone.style.outlineOffset='-2px';
    }
    if(zone)cadre.contentWindow.requestAnimationFrame(()=>{
-    if(boite.open&&zone.isConnected)zone.scrollIntoView({block:bouton?'center':'nearest',behavior:'instant'});
+    if(boite.open&&zone.isConnected)zone.scrollIntoView({block:bouton||emplacement?'center':'nearest',behavior:'instant'});
    });
   }
   // Leave the embedded editor before a battle so that the normal game owns

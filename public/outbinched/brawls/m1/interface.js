@@ -83,14 +83,28 @@ window.M1_UI = (() => { 'use strict';
       const part = (x, a, b) => Math.max(3, Math.min(100, b ? (x - a) / (b - a) * 100 : 100)).toFixed(0), aller = (h, t) => d.lien ? `<a href="./#${h}">${t} ›</a>` : t;
       const but = (nom, a, cout, unite, h) => `<li class="${a >= cout ? 'pret' : ''}"><span>${nom}</span><b>${a >= cout ? aller(h, 'À ta portée') : 'encore ' + nb(cout - a) + ' ' + unite}</b></li>`;
       return `<div class="m1gains">${d.lignes.sort((x, y) => (x.haut - x.xp) - (y.haut - y.xp)).map((l) => `<div class="${l.monte ? 'monte' : ''}"><img alt="" src="${view.img(l.id)}"><p><b>${l.nom}</b><em>+${l.gain} XP</em><small>${this.role(l.role)} · ${l.monte ? '↑ Niv. ' + l.niv : 'Niv. ' + l.niv}</small><i style="--p:${part(l.xp, l.bas, l.haut)}%"></i><u>encore ${l.haut - l.xp}</u></p></div>`).join('')}</div>
-      <ul class="m1objectifs">${d.primes ? `<li class="pret"><span>${d.primes > 1 ? d.primes + ' primes de rang' : 'Prime de rang'}</span><b>${aller('progression', 'À réclamer')}</b></li>` : ''}${d.rang.haut ? `<li><span>Rang ${d.rang.nom}</span><b>encore ${d.rang.haut - d.rang.xp} XP</b></li>` : ''}${d.sceau ? but(d.sceau.name, d.or, d.sceau.cost, 'Or', 'forge') : ''}${d.recrue ? but('Recrue ' + d.recrue.nom, d.eclats, d.recrue.cost, '◆', 'collection') : ''}${d.guide && d.lien ? `<li class="pret"><span>Deux plans pour le Sentier</span><b>${aller('preparer', 'Guide')}</b></li>` : ''}</ul>`;
+      <ul class="m1objectifs">${d.primes ? `<li class="pret"><span>${d.primes > 1 ? d.primes + ' primes de rang' : 'Prime de rang'}</span><b>${aller('progression', 'À réclamer')}</b></li>` : ''}${d.rang.haut ? `<li><span>Rang ${d.rang.nom}</span><b>encore ${d.rang.haut - d.rang.xp} XP</b></li>` : ''}${d.sceau ? but(d.sceau.name, d.or, d.sceau.cost, 'Or', 'forge') : ''}${d.recrue ? but('Recrue ' + d.recrue.nom, d.eclats, d.recrue.cost, '◆', 'collection') : ''}</ul>`;
     },
     /** Bilan : trois étoiles gagnées dans CETTE partie, puis le prochain but concret. */
     bilan(won, sec, vie, mission, a) {
       const prix = [a?.first && mission.baseShardReward, ...mission.feats.map((f) => a?.fresh.includes(f.label) && f.reward)];
       const L = [['Victoire', won], ...mission.feats.map((f) => f.check === 'hpAbove' ? ['Totem > ' + Math.round(f.val * 100) + ' %', won && vie > f.val] : ['Moins de ' + f.val + ' s', won && sec < f.val])], t = mission.feats.find((f) => f.check === 'timeUnder')?.val ?? 40;
-      const suite = !won ? 'Renforce la voie annoncée avant l’arrivée du gardien, puis frappe le Totem quand il n’en reste aucun.' : !L[1][1] ? `Totem à ${Math.round(vie * 100)} % : arrête les Maraudeurs avant ton camp.` : !L[2][1] ? `${nb(sec)} s : prends un relais tôt pour passer sous ${t} s.` : `Trois étoiles en ${nb(sec)} s. Bats ton temps !`;
-      return `<div class="m1etoiles">${L.map(([n, ok], i) => `<div class="${ok ? 'oui' : ''}"><b>★</b>${n}${prix[i] ? `<em>+${prix[i]} ◆</em>` : ok && a ? '<em class="deja">déjà acquis</em>' : ''}</div>`).join('')}</div><p class="m1suite">${suite}</p>`;
+      const suite = !won ? '' : !L[1][1] ? `Totem à ${Math.round(vie * 100)} % : arrête les Maraudeurs avant ton camp.` : !L[2][1] ? `${nb(sec)} s : il faut gagner en moins de ${t} s pour la dernière étoile.` : `Trois étoiles en ${nb(sec)} s. Bats ton temps !`;
+      return `<div class="m1etoiles">${L.map(([n, ok], i) => `<div class="${ok ? 'oui' : ''}"><b>★</b>${n}${prix[i] ? `<em>+${prix[i]} ◆</em>` : ok && a ? '<em class="deja">déjà acquis</em>' : ''}</div>`).join('')}</div>${suite ? `<p class="m1suite">${suite}</p>` : ''}`;
+    },
+    /** Défaite : seulement ce que contient l'état final de la bataille (positions, mana, main, vagues passées). */
+    echec(s, run, noms, quand, court) {
+      const sec = (t) => nb(Math.round(t)) + '\u00a0s', liste = (l) => l.length > 1 ? l.slice(0, -1).join(', ') + ' et ' + l.at(-1) : l[0], vivants = s.troops.filter((u) => u.hp > 0), faits = [], L = [0, 1, 2];
+      const percees = L.filter((k) => vivants.some((u) => u.red && u.k === k && u.pos <= u.reach)), seules = percees.filter((k) => !vivants.some((u) => !u.red && u.k === k));
+      const cibles = seules.length ? seules : percees, nomsDe = (l) => liste(l.map((k) => noms[k]));
+      if (percees.length) faits.push(`<b>Voie${percees.length > 1 ? 's' : ''} percée${percees.length > 1 ? 's' : ''} : ${nomsDe(percees)}.</b> ` + (seules.length === percees.length ? 'Aucune de tes figurines n’y était debout.' : seules.length ? `Aucune figurine debout sur : ${nomsDe(seules)}.` : 'Tes figurines n’y ont pas arrêté les gardiens.'));
+      const main = s.deck.slice(0, 4).filter((id) => run.active[id].cost <= s.mana), chef = !s.heroUsed;
+      if (main.length || chef) faits.push(`<b>Il te restait</b> ${[main.length && `${Math.floor(s.mana)} mana, de quoi poser ${main.length > 1 ? 'une de ces cartes : ' + main.map(court).join(', ') : court(main[0])}`, chef && court(run.leader) + ', jamais posé'].filter(Boolean).join('. Et ')}.`);
+      const passages = cibles.map((k) => `${noms[k]} à ${liste(run.waves.slice(0, s.wave).filter((w) => w.lane === k).map((w) => sec(quand(w, s))))}`);
+      if (passages.length) faits.push(`<b>À la prochaine :</b> ${main.length ? 'garde une pose pour ces arrivées' : 'économise du mana pour ces arrivées'}. ${passages.join(' ; ')}.`);
+      const frappe = Math.round(run.enemyTotemHp - s.hp[1]);
+      faits.push(`Totem ennemi : ${frappe ? `${frappe} PV retirés sur ${run.enemyTotemHp}` : 'aucun dégât'}.${s.guardianSeal ? ' Il est resté scellé tant qu’un gardien vivait.' : ''}`);
+      return `<ul class="m1echec">${faits.map((f) => `<li>${f}</li>`).join('')}</ul>`;
     },
   };
 })();

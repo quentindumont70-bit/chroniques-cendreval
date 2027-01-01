@@ -135,7 +135,6 @@
 @media(max-height:500px){.m1fiche{left:8px;top:52px;width:208px;padding:5px 7px;grid-template-columns:32px minmax(0,1fr);gap:3px 7px;font-size:12px}.m1fiche img{width:32px;height:32px}.m1fiche b{font-size:15px}.m1fiche dd{font-size:13px}}
 .m1etoiles em{display:block;font-style:normal;color:#e3b0ff}
 #fight .m1bilan{--net:'Alegreya Sans',system-ui,sans-serif;gap:6px}.m1bilan h2{margin:0}#fight .m1bilan .m1etoiles b{font-size:38px}
-#fight .m1bilan .primary{position:sticky;bottom:-2px;z-index:2;width:100%;box-shadow:0 -10px 16px #0c1533}
 @media(min-width:900px){.m1bilan h2{font-size:40px;line-height:1}.m1gains{grid-template-columns:repeat(4,1fr)}.m1objectifs{grid-template-columns:1fr 1fr}.m1objectifs a{min-height:26px}}
 #fight.trois .deck:has([data-skill]){align-items:stretch}
 #fight.trois #manaLine>span{white-space:nowrap}
@@ -145,4 +144,16 @@
 /* Repli 2D du Sentier : le rôle reste lisible sous chaque carte. */
 #fight:not(.trois) .deck .unit em{display:block;font:normal 700 13px/1.1 'Alegreya Sans',system-ui,sans-serif;padding:2px 1px 4px;color:#c9d8f2;background:#081028d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .m1gains p>i{grid-column:1;align-self:center}.m1gains u{text-decoration:none;font-size:12px;color:#c3d0ea;white-space:nowrap}
-@media(min-width:700px) and (max-height:500px){.m1bilan{width:min(700px,94vw)}#fight .m1bilan .m1gains{grid-template-columns:repeat(3,1fr)}#fight .m1bilan .m1etoiles b{font-size:26px}.m1bilan h2{font-size:30px;line-height:1}}
+/* Bilan du Sentier : le récit d'un côté, les actions toujours à l'écran. */
+.m1corps{display:grid;gap:6px;min-width:0}.m1actions{display:contents}
+.m1choix{position:sticky;bottom:-2px;z-index:2;display:flex;gap:6px;background:#0c1533;box-shadow:0 -10px 16px #0c1533}
+.m1choix>*{flex:1 1 0;min-height:48px;margin:0}.m1plans{display:flex;align-items:center;justify-content:center;padding:6px 8px;background:#0a1638;border:2px solid #ffcc71;color:#ffe2a4;font:600 16px/1.1 var(--pixel);text-align:center;text-decoration:none}
+.m1plans:focus-visible{outline:3px solid #8df7ff;outline-offset:2px}
+.m1autres{display:grid;gap:6px}.m1autres .row{display:flex;gap:6px;margin:0}.m1autres .row button{flex:1;min-height:44px;padding:4px;font-size:15px;white-space:nowrap}
+.m1echec{list-style:none;margin:0;padding:8px 10px;display:grid;gap:6px;text-align:left;border-left:3px solid #ff8468;background:#2a2547;font:600 16px/1.25 'Alegreya Sans',sans-serif;color:#e9edff}.m1echec b{color:#ffcf9a}
+@media(min-width:560px) and (max-height:500px){
+  #fight .m1bilan{width:min(820px,96vw);padding:12px;grid-template-columns:minmax(0,1fr) 232px;gap:12px;align-items:start}
+  .m1actions{display:grid;gap:6px;position:sticky;top:0}.m1choix{position:static;flex-direction:column;box-shadow:none}.m1choix>*{flex:none;width:100%}
+  .m1autres .row{flex-wrap:wrap}.m1autres .row button{flex:1 1 45%}.m1autres .roads{display:flex;gap:4px;margin:0}.m1autres .roads button{flex:1;min-height:44px;font-size:12px;padding:2px}
+  #fight .m1bilan .m1etoiles b{font-size:24px}#fight .m1bilan h2{font-size:28px;line-height:1}#fight .m1bilan .m1gains{grid-template-columns:repeat(2,1fr)}.m1echec{font-size:15px;padding:6px 8px;gap:4px}
+}

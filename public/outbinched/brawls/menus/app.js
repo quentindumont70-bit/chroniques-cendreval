@@ -2,7 +2,7 @@ import {gestion} from './gestion.js';
 import {UNITES,CHEF,RANGS,EMBLEMES,REGLES,ARRIVEES_M1} from './donnees.js';
 import {LIEUX,MISSIONS,CHEFS_A_VENIR} from './campagne.js';
 import {CLE,unites,emblemes,niveau,seuil,rang,possede,lireProfil,stats,primes,contrats,victoires,faits,suite,succes} from './profil.js';
-import {PLANS,VOIES,adapter,etatPlan,usage} from './plans.js';
+import {PLANS,VOIES,adapter,situation,corriger,usage} from './plans.js';
 import {HISTOIRES} from './histoires.js';
 import {figurine,silhouette} from './figurines.js';
 import {decor,atlas} from './decors.js';
@@ -69,19 +69,29 @@ function recitSentier(gagne){
 
 // Deux plans rejoués sur le moteur par outils/contrat.test.mjs. Ils s'adaptent à l'armée active et n'imposent rien.
 const GARDIENS={raider:'Maraudeur',brute:'Brute',archer:'Archer'};
+const ETATS={pret:'✓ Prêt',variante:'Avec remplaçants',arevoir:'À préparer'};
+const problemes=etapes=>etapes.flatMap(x=>!x.id?[`${ROLES[unites[x.voulue].role]} manquant : ${ech(court(x.voulue))} n’est pas dans ton armée.`]:x.enMain?[]:[`${ech(court(x.id))} (${ROLES[unites[x.id].role]}) n’arrive pas en main à temps.`]);
+// Le temps de référence ne vaut que pour la formation rejouée par les tests. Sinon : ce qui manque et le geste pour y remédier.
+function etatFormation(plan,etapes,p){
+ const s=situation(etapes),c=corriger(plan,p.army.ids,Object.keys(p.training)),g=c.pret?c.gestes:[];
+ const geste=x=>x.type==='integrer'?`Intègre ${ech(court(x.id))} à la place ${x.place+1}. ${ech(court(x.contre))} quitte l’armée.`:`Échange ${ech(court(x.id))} (place ${x.depuis+1}) avec ${ech(court(x.contre))} (place ${x.place+1}).`;
+ const corrections=g.length?`<ol>${g.map(x=>`<li>${geste(x)}</li>`).join('')}</ol>${profil.bataille?'<p>La formation se règle une fois la bataille en cours terminée.</p>':`<a class="bouton" href="./play.html" data-gestion="equipe" data-cible="${g[0].id}" data-place="${g[0].place}">${g.length>1?'Faire le premier geste':g[0].type==='integrer'?'Ouvrir la fiche':'Préparer l’échange'}</a><p>La place est déjà choisie. Confirme avec « ${g[0].type==='integrer'?'Intégrer':'Permuter'} », puis reviens ici.</p>`}`:'';
+ if(s==='pret')return `<div class="etat-plan pret"><b>✓ Ta formation est prête</b><p>Temps de référence : ${plan.secondes} s, en simulation, avec des figurines de niveau 1. Un repère à adapter, pas une garantie.</p></div>`;
+ if(s==='variante')return `<div class="etat-plan variante"><b>Jouable avec tes remplaçants</b><p>Cette version n’a pas de temps de référence.</p>${corrections?`<details><summary>Retrouver la formation de référence ›</summary>${corrections}</details>`:''}</div>`;
+ const absentes=etapes.filter(x=>x.voulue!==CHEF.id&&!p.army.ids.includes(x.voulue)&&!possede(p,x.voulue));
+ return `<div class="etat-plan arevoir"><b>Ce plan n’est pas prêt</b><ul>${problemes(etapes).map(x=>`<li>${x}</li>`).join('')}</ul>${corrections||`<p>${absentes.length?'Pas encore dans ta collection : '+ech(absentes.map(x=>court(x.voulue)).join(', ').replace(/\.$/,''))+'. ':''}Joue une autre figurine du même rôle, ou essaie l’autre plan.</p><a class="bouton" href="#armees/active">Voir mon armée</a>`}</div>`
+}
 function planSentier(p){
- const plan=PLANS[etat.plan],etapes=adapter(plan,p.army.ids),e=etatPlan(etapes);
- const pose=x=>x.id?`<button class="pose ${x.id!==x.voulue?'autre':''}" data-unite="${x.id}"><em>${x.t?x.t+' s':'Départ'}</em>${figurine(x.id)}<b>${ech(court(x.id))}</b><small>${x.chef?'Chef':ROLES[unites[x.id].role]}</small></button>`
+ const plan=PLANS[etat.plan],etapes=adapter(plan,p.army.ids);
+ const pose=x=>x.id?`<button class="pose ${!x.enMain?'hors':x.id!==x.voulue?'autre':''}" data-unite="${x.id}"><em>${x.t?x.t+' s':'Départ'}</em>${figurine(x.id)}<b>${ech(court(x.id))}</b><small>${!x.enMain?'Hors main':x.chef?'Chef':ROLES[unites[x.id].role]}</small></button>`
   :`<a class="pose vide" href="#armees/active"><em>${x.t?x.t+' s':'Départ'}</em><b>À choisir</b><small>${ROLES[unites[x.voulue].role]}</small></a>`;
- const notes=[...etapes.filter(x=>x.id&&x.id!==x.voulue).map(x=>`${ech(court(x.id))} remplace ${ech(court(x.voulue))}, absente de ton armée : même rôle, même portée.`),
-  ...etapes.filter(x=>!x.id).map(x=>`Ton armée n’a pas d’équivalent pour ${ech(court(x.voulue))}. Choisis librement.`),
-  ...etapes.filter(x=>x.id&&!x.enMain).map(x=>`${ech(court(x.id))} n’arrive pas en main à temps. Avance sa place dans la formation.`)];
- return `<div class="choix-plan" role="group" aria-label="Plans indicatifs">${PLANS.map((x,i)=>`<button data-plan="${i}" aria-pressed="${i===etat.plan}">${x.nom}</button>`).join('')}</div>
+ const notes=etapes.filter(x=>x.id&&x.id!==x.voulue).map(x=>`${ech(court(x.id))} prend la place de ${ech(court(x.voulue))} : même rôle, même portée.`);
+ return `<div class="choix-plan" role="group" aria-label="Plans indicatifs">${PLANS.map((x,i)=>`<button data-plan="${i}" aria-pressed="${i===etat.plan}">${x.nom}<small>${ETATS[situation(adapter(x,p.army.ids))]}</small></button>`).join('')}</div>
  <p>${plan.resume}</p>
+ ${etatFormation(plan,etapes,p)}
  <div class="plan">${VOIES.map((v,k)=>`<div class="voie"><h4>${v}</h4><p class="arrivees"><span class="lecteur">Gardiens ennemis : </span>${ARRIVEES_M1.filter(a=>a.voie===k).map(a=>`<i class="${a.type}">${GARDIENS[a.type]} ${nb(a.t)} s</i>`).join('')}</p><div class="poses">${etapes.filter(x=>x.voie===k).map(pose).join('')||'<small>Aucune pose prévue</small>'}</div></div>`).join('')}</div>
  ${notes.length?`<ul class="adaptations">${notes.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
- <ul class="raisons">${plan.raisons.map(x=>`<li>${x}</li>`).join('')}</ul>
- <p class="note">${e.pret||!e.autres&&!e.vides?`En simulation, avec des figurines de niveau 1, ce plan gagne en ${plan.secondes} s environ. C’est un repère à adapter, pas une garantie.`:'Plan adapté à ton armée. C’est une piste, pas une garantie.'}</p>`
+ <ul class="raisons">${plan.raisons.map(x=>`<li>${x}</li>`).join('')}</ul>`
 }
 
 // Briefing M1 : les objectifs et récompenses viennent du même contrat que l'atlas.
@@ -109,7 +119,7 @@ function preparer(){
  </article>
  <article class="cadre briefing plans">
  <section class="strategies" id="plans"><h2>Deux façons de gagner</h2><div id="plan">${planSentier(p)}</div>
- ${profil.bataille?'':enJeu('#m1',v?'Rejouer avec ce repère':'Essayer en bataille')}</section></article>
+ ${profil.bataille?'':enJeu('#m1',v?'Rejouer le Sentier':'Essayer en bataille')}</section></article>
  <article class="cadre briefing">
  <h3>Chef de mission</h3>
  <button class="capitaine" data-unite="${CHEF.id}">${socle(CHEF.id)}<span><b>Ranulf</b> · Niv. ${s.level}<small>${nb(s.hp)} PV · ${nb(s.atk,1)} dégâts</small><small>+8 % de PV aux Humains</small></span><strong>›</strong></button>
@@ -306,7 +316,8 @@ function bilanArmee(p,g){
  const h=us.filter(u=>u.race===CHEF.race);
  return `<div class="bilan"><p class="ligne"><span>Mana moyen</span><b>${nb(us.reduce((a,u)=>a+u.cost,0)/8,1)}</b></p><p class="ligne"><span>PV cumulés</span><b>${nb(g.ids.reduce((a,i)=>a+stats(p,i).hp,0))}</b></p>
  <p class="ligne"><span>Rôles</span><b>${Object.entries(ROLES).filter(([k])=>r[k]).map(([k,t])=>r[k]+' '+t).join(' · ')}</b></p><p class="ligne"><span>Passif de Ranulf</span><b>${h.length?'+8 % PV : '+h.map(u=>court(u.id)).join(', '):'Aucun Humain aligné'}</b></p>
- ${PLANS.map(x=>{const e=etatPlan(adapter(x,g.ids)),n=e.autres+e.vides;return `<p class="ligne"><span>Sentier · ${x.nom}</span><b>${e.pret?'✓ Figurines prêtes':n?n+(n>1?' figurines à adapter':' figurine à adapter'):'Place à revoir'}</b></p>`}).join('')}</div>`
+ ${PLANS.map((x,i)=>{const l=adapter(x,g.ids),s=situation(l),n=problemes(l),texte=s==='pret'?`✓ Prêt · ${x.secondes} s en simulation`:s==='variante'?'Jouable avec remplaçants, non chronométré':n[0].replace(/\.$/,'')+(n.length>1?` (+${n.length-1})`:'');
+  return `<p class="ligne sentier ${s}"><span>Sentier · ${x.nom}</span><b>${texte}${g===p.army?`<a href="#preparer/plan-${i+1}">${s==='arevoir'?'Corriger':'Voir le plan'} ›</a>`:''}</b></p>`}).join('')}</div>`
 }
 const memes=(a,b)=>a&&b&&a.leader===b.leader&&a.ids.every((x,i)=>x===b.ids[i]);
 function armees(){
@@ -320,7 +331,7 @@ function armees(){
  <details class="conseil"><summary>Comment composer mon armée ?</summary>
  <p>Place un tank dans les quatre premières cases pour protéger tes attaquants. Garde une carte peu coûteuse en main pour réagir vite. Chaque figurine jouée retourne en fin de réserve. La première de la file rejoint ta main.</p>
  <ul class="roles">${Object.entries(AIDE_ROLES).map(([k,x])=>`<li><b>${ROLES[k]}</b> ${x}</li>`).join('')}</ul>
- <p>Aucune armée n’est obligatoire.</p><a class="vers-plans" href="#preparer">Deux plans à adapter pour le Sentier ›</a>
+ <p>Aucune armée n’est obligatoire.</p><a class="vers-plans" href="#preparer/plans">Deux plans à adapter pour le Sentier ›</a>
  <p>Touche une figurine de l’armée active, puis « Permuter ». Choisis sa nouvelle place et confirme dans le jeu. Pour ajouter une recrue, ouvre sa fiche dans la collection et choisis « Intégrer ».</p>
  <a class="bouton" href="#collection">Choisir mes figurines</a></details>
  ${bilanArmee(p,g)}</article>
@@ -435,11 +446,13 @@ function aller(rafraichir){
  etat.route=brut==='bazar'?'forge':brut;etat.page=PAGES[brut];etat.arg=rafraichir?'':arg;
  if(brut==='armees'&&arg==='active'&&!rafraichir)etat.equipe=-1;
  if(etat.page==='campagne'&&!rafraichir&&+arg>=1&&+arg<=9)etat.mission=Math.floor(+arg);
+ const versPlan=brut==='preparer'&&!rafraichir&&/^plan/.test(arg);if(versPlan&&/^plan-[12]$/.test(arg))etat.plan=arg.at(-1)-1;
  if(feuille.open)feuille.close();
  document.body.dataset.page=etat.page;$('#fond').style.backgroundImage=`url(${decor(etat.page==='accueil'?'accueil':FOND[etat.route])})`;
  document.title=(etat.page==='accueil'?'':(SOUS[etat.page]?.find(x=>x[0]===etat.route)?.[1]||SECTIONS.find(x=>x[0]===etat.page)[1])+' · ')+'Outbinched Brawls';
  entete();(etat.route==='preparer'?preparer:({accueil,campagne,armees}[etat.page]||RENDU[etat.route]))();
- if(!rafraichir)scrollTo({top:0,behavior:'instant'})
+ if(!rafraichir)scrollTo({top:0,behavior:'instant'});
+ if(versPlan)$('#plans')?.scrollIntoView({behavior:'instant'})
 }
 function effacerFiltres(){
  etat.filtre=filtresInitiaux();
