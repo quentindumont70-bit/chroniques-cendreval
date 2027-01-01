@@ -1,3 +1,12 @@
+# Claude — Brawls M1, beauté et lisibilité du combat (1er janvier 2027)
+
+Base : d48e3b99 (main, #632). Branche : `claude/project-thread-en7qgr`. Aucun push sur main.
+Périmètre : `public/outbinched/brawls/m1/{moteur3d.js,figurines.js,sentier.js,interface.js,m1.css,LISEZ-MOI.md}`, un test de contrat dans `menus/outils/` et, dans `play.html`, le seul dessin 2D du M1 (`scene`) et le passage de l'événement `seal` à cette vue.
+Non modifiés : moteur, chiffres, vagues, économie, butin, sauvegarde, récit, sons, menus de préparation, M2 à M4, cockpit. Sans rapport avec la PR #620.
+Statut : PR brouillon ouverte, vérification et publication par l'intégrateur.
+
+---
+
 # Claude — Brawls M1, formation, défaite et bilan en paysage (1er janvier 2027)
 
 Base : dcdd1ccf (main, #630). Branche : `claude/project-thread-en7qgr`. Aucun push sur main.

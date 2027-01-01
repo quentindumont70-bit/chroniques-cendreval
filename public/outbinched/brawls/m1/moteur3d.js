@@ -14,7 +14,7 @@ void main(){ vN=n; vW=p; vK=vec4(k.rgb,k.a); vO=uOmbre*vec4(p,1.); gl_Position=u
 const FS = `#version 300 es
 precision highp float; precision highp sampler2DShadow;
 in vec3 vN, vW; in vec4 vK, vO; layout(location=0) out vec4 o;
-uniform vec3 uSol, uSolC, uCielC, uBrumeC, uOeil; uniform vec2 uBrume; uniform float uT, uSolTex, uTension, uLibre; uniform sampler2DShadow uCarte; uniform sampler2D uForet,uRoche;
+uniform vec3 uSol, uSolC, uCielC, uBrumeC, uOeil; uniform vec2 uBrume; uniform float uT, uSolTex, uTension, uLibre, uFig; uniform sampler2DShadow uCarte; uniform sampler2D uForet,uRoche;
 float h2(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
 void main(){
  // Dégager la vue derrière Ranulf, y compris au pied du Totem.
@@ -36,7 +36,8 @@ void main(){
  if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.&&q.z<1.) s=texture(uCarte,vec3(q.xy,q.z-.0022-.0016*(1.-max(nl,0.))));
  float d=h2(gl_FragCoord.xy)*.09; float l=smoothstep(-.06,.1,nl*s-.02)*.5+smoothstep(.34,.46,nl*s+d)*.32+smoothstep(.72,.82,nl*s+d)*.18;
  vec3 amb=mix(uBrumeC*.55,uCielC,N.y*.5+.5);
- vec3 L=c*(amb*.72+uSolC*l*(s*.55+.45)); float rim=pow(1.-max(dot(N,normalize(uOeil-vW)),0.),3.)*(1.-uSolTex); L+=uSolC*c*rim*.35*s; L=mix(L,c*1.35,clamp(e,0.,1.));
+ float face=max(dot(N,normalize(uOeil-vW)),0.), fig=uFig*(1.-min(e*1.4,1.));
+ vec3 L=c*(amb*(.72+fig*.14)+uSolC*l*(s*.55+.45)+fig*face*(1.-l)*vec3(.27,.28,.32)); float rim=pow(1.-face,3.)*(1.-uSolTex); L+=uSolC*c*rim*.35*s+fig*rim*vec3(.13,.14,.17); // uFig : débouche le dos des figurines, tourné vers la caméra L=mix(L,c*1.35,clamp(e,0.,1.));
  float dist=length(vW-uOeil); L=mix(L,uBrumeC,clamp((dist-uBrume.x)/(uBrume.y-uBrume.x),0.,.92)*(1.-e*.5));
  L=mix(L,L*vec3(1.1,.93,.88),uTension*.6); o=vec4(L,e*.9); }`;
 const FO = `#version 300 es
@@ -52,6 +53,16 @@ void main(){ vec2 p=(floor((u+uChoc)/uPx)+.5)*uPx; vec4 t=texture(uC,p); vec3 c=
  for(int i=0;i<uRayons;i++){ float a=float(i)*6.283185/float(uRayons), r=(i%2==0)?3.:6.5; vec4 q=texture(uC,p+vec2(cos(a),sin(a))*uPx*r); g+=q.rgb*q.a; }
  c=mix(c,c*.22,k*(1.-t.a)); c+=g/float(uRayons)*.62; vec2 v=u-.5; c*=1.-dot(v,v)*(.55+uTension*.35);
  c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.1); o=vec4(pow(max(c,0.),vec3(.94)),1.); }`;
+
+// Ombre au sol des figurines : une tache allongée à l'opposé du soleil, posée sur la pente de la voie. Un seul tracé pour toutes.
+const VG = `#version 300 es
+layout(location=0) in vec4 a; layout(location=1) in vec4 b; uniform mat4 uVP; uniform vec2 uDir; out vec2 u; flat out vec3 f;
+void main(){ vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1); float r=a.w, d=mix(-r,b.x+r,q.y), c=mix(-r,r,q.x); u=vec2(c,d); f=vec3(r,b.x,b.z);
+ gl_Position=uVP*vec4(a.x+uDir.x*d-uDir.y*c, a.y+b.y*clamp(d/max(b.x,.01),0.,1.), a.z+uDir.y*d+uDir.x*c, 1.); }`;
+const FG = `#version 300 es
+precision highp float; in vec2 u; flat in vec3 f; out vec4 o;
+void main(){ float t=clamp(u.y/max(f.y,.01),0.,1.), r=f.x*mix(1.,.62,t), d=length(vec2(u.x,u.y-t*f.y))/r; if(d>1.)discard;
+ o=vec4(mix(vec3(1.),d<.8?vec3(.40,.38,.56):vec3(.66,.64,.78),f.z*(1.-.35*t)),1.); }`;
 
 const M4 = {
   persp(f, a, n, r) { const t = 1 / Math.tan(f / 2); return [t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (r + n) / (n - r), -1, 0, 0, 2 * r * n / (n - r), 0]; },
@@ -88,10 +99,18 @@ class Lot { // tampon d'instances par forme
 function creerGL(cv) {
   const gl = cv.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' }); if (!gl) return null;
   const prog = (v, f) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(o)); gl.attachShader(p, o); } gl.linkProgram(p); const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0; for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i).name; u[a] = gl.getUniformLocation(p, a); } return { p, u }; };
-  const P = { inst: prog(VS, FS), sol: prog(VT, FS), oi: prog(VS, FO), os: prog(VT, FO), fin: prog(VQ, FQ) }, F = formes().map((d) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); return { b, n: d.length / 6 }; });
+  const P = { inst: prog(VS, FS), sol: prog(VT, FS), oi: prog(VS, FO), os: prog(VT, FO), fin: prog(VQ, FQ), taches: prog(VG, FG) }, F = formes().map((d) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); return { b, n: d.length / 6 }; });
   const vaoInst = (geo, ib) => { const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, geo); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12); gl.bindBuffer(gl.ARRAY_BUFFER, ib); for (let i = 0; i < 4; i++) { gl.enableVertexAttribArray(2 + i); gl.vertexAttribPointer(2 + i, 4, gl.FLOAT, false, 64, i * 16); gl.vertexAttribDivisor(2 + i, 1); } gl.bindVertexArray(null); return v; };
   const groupe = () => F.map((f) => { const b = gl.createBuffer(); return { b, v: vaoInst(f.b, b), n: 0, geo: f.n }; });
   const envoyer = (G, lot, mode) => G.forEach((g, i) => { const d = lot.d[i]; g.n = d.n; if (d.n) { gl.bindBuffer(gl.ARRAY_BUFFER, g.b); gl.bufferData(gl.ARRAY_BUFFER, d.a.subarray(0, d.n * 16), mode); } });
+  const tb = gl.createBuffer(), tv = gl.createVertexArray(); gl.bindVertexArray(tv); gl.bindBuffer(gl.ARRAY_BUFFER, tb); for (const i of [0, 1]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 32, i * 16); gl.vertexAttribDivisor(i, 1); } gl.bindVertexArray(null);
+  const taches = (d, vp, s) => {
+    const { p, u } = P.taches, l = Math.hypot(s[0], s[2]); gl.useProgram(p); gl.bindVertexArray(tv); gl.bindBuffer(gl.ARRAY_BUFFER, tb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STREAM_DRAW);
+    gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform2f(u.uDir, -s[0] / l, -s[2] / l);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ZERO, gl.SRC_COLOR); gl.depthMask(false); gl.colorMask(true, true, true, false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-2, -4);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, d.length / 8);
+    gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true); gl.depthMask(true); gl.disable(gl.BLEND);
+  };
   const ext=gl.getExtension('WEBGL_debug_renderer_info');
   const soft=!!ext&&/swiftshader|llvmpipe/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
   let revision=0;
@@ -250,7 +269,7 @@ function creerGL(cv) {
       envoyer(mobile, o.lot, gl.DYNAMIC_DRAW); const A = o.amb, s = nor(A.sol), c = [0,0], d = o.decor===false?4:26, tex = d * 2 / TO, cx = Math.round(c[0] / tex / 4) * tex * 4, cz = Math.round(c[1] / tex / 4) * tex * 4;
       const LV = M4.mul(M4.ortho(d, d, 1, 90), M4.vue([cx + s[0] * 45, s[1] * 45, cz + s[2] * 45], [cx, 0, cz])); const scene = o.decor !== false;
       let G, first=0,count=0,indexed=false;
-      const dessiner = (pi, ps, reg) => { if (count && terrain) { gl.useProgram(ps.p); reg(ps.u, 1); gl.bindVertexArray(terrain.v); if(indexed)gl.drawElements(gl.TRIANGLES,indexCount,gl.UNSIGNED_INT,0);else gl.drawArrays(gl.TRIANGLES, first, count); } gl.useProgram(pi.p); reg(pi.u, 0); for (const g of G) for (const x of g) if (x.n) { gl.bindVertexArray(x.v); gl.drawArraysInstanced(gl.TRIANGLES, 0, x.geo, x.n); } };
+      const dessiner = (pi, ps, reg) => { if (count && terrain) { gl.useProgram(ps.p); reg(ps.u, 1); gl.bindVertexArray(terrain.v); if(indexed)gl.drawElements(gl.TRIANGLES,indexCount,gl.UNSIGNED_INT,0);else gl.drawArrays(gl.TRIANGLES, first, count); } gl.useProgram(pi.p); reg(pi.u, 0); for (const g of G) { if (pi.u.uFig) gl.uniform1f(pi.u.uFig, scene && g === mobile ? 1 : 0); for (const x of g) if (x.n) { gl.bindVertexArray(x.v); gl.drawArraysInstanced(gl.TRIANGLES, 0, x.geo, x.n); } } };
       gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
       if(!ombrePrete||!scene){
         G=scene?[fixe]:[mobile];count=scene?premiereEau:0;
@@ -279,7 +298,7 @@ function creerGL(cv) {
         if(scene){filtrer(o.vp);indexed=true}
         G=scene?[visibles,mobile]:[mobile];count=scene?terrain.n:0
       }
-      dessine();if(!o.fixe||!fond.ok)shrines(o);
+      dessine();if(!o.fixe||!fond.ok)shrines(o);if(o.ombres?.length)taches(o.ombres,o.vp,s);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); gl.disable(gl.DEPTH_TEST); gl.useProgram(P.fin.p); gl.bindVertexArray(vide); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tc); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, td); const u = P.fin.u; gl.uniform1i(u.uC, 0); gl.uniform1i(u.uD, 1); gl.uniform2f(u.uPx, 1 / o.w, 1 / o.h); gl.uniform2f(u.uNF, o.near, o.far); gl.uniform1f(u.uTension, o.tension || 0); gl.uniform1f(u.uContour, 1);gl.uniform1i(u.uRayons,soft?4:o.rapide?6:12);gl.uniform2fv(u.uChoc,o.choc||[0,0]); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null); gl.activeTexture(gl.TEXTURE0);
     },
   };

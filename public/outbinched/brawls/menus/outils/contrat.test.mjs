@@ -82,3 +82,9 @@ test('le retour de défaite ne cite que l’état réel de la bataille',()=>{
  const a=dire([[4,1]]);assert.match(a.t,/Voies percées : Crête et Racines\./);assert.match(a.t,/Aucune de tes figurines/);assert.match(a.t,/10 mana, de quoi poser une de ces cartes : kevin, bramm, gorlok, fizzwick/);assert.doesNotMatch(a.t,/Ranulf/);assert.match(a.t,/Crête à 13\ss et 46\ss ; Racines à 23\ss et 46\ss/);assert.match(a.t,/aucun dégât/);
  const b=dire([[0,1]]);assert.match(b.t,/Ranulf, jamais posé/);assert.match(b.t,new RegExp(Math.round(260-b.s.hp[1])+' PV retirés sur 260'))
 });
+test('les signes de combat ne montrent que des faits du moteur, et le rendu ne les écrit jamais',()=>{
+ const lire=f=>readFileSync(new URL('../../'+f,import.meta.url),'utf8'),jeu=lire('play.html'),moteur=jeu.slice(jeu.indexOf('const data='),jeu.indexOf('const make=(w,h)=>')),vue=lire('m1/sentier.js'),habits=lire('m1/interface.js');
+ const signes=new Set([...vue.matchAll(/signe\((?:[^()]*\? )?'([a-z]+)'/g)].map(m=>m[1]));for(const n of signes)assert.match(habits,new RegExp('\\b'+n+": \\['"),n);
+ for(const fait of['hit','heal','wind','GARDE','PARADE','DÉFI','seal','base'])assert.ok(moteur.includes("fx('"+fait+"'"),fait);
+ assert.doesNotMatch(vue,/\b(?:u|v|o|s|run|E\.s)\.(?:hp|guardHP|taunt|wind|pos|target|stamina|mana|captured|guardianSeal)(?:\[\w+\])?\s*(?:=(?!=)|[-+*/]=|\+\+|--)/);
+ assert.doesNotMatch(vue+habits,/setItem|removeItem/)});
