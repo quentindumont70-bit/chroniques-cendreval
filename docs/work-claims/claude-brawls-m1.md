@@ -1,3 +1,12 @@
+# Claude — Brawls M1, figurines sculptées (1er janvier 2027)
+
+Base : 98a027cc (main, #634). Branche : `claude/project-thread-en7qgr`. Aucun push sur main.
+Périmètre : `public/outbinched/brawls/m1/{sculptures.js (nouveau),figurines.js,moteur3d.js,sentier.js,LISEZ-MOI.md}` et, dans `play.html`, la seule balise qui charge `sculptures.js`.
+Non modifiés : moteur, gestes et instants de contact, hitbox, portées, chiffres, économie, sauvegarde, récit, sons, terrain, sprites 2D, menus, M2 à M4, cockpit. Sans rapport avec la PR #620.
+Statut : PR brouillon ouverte, vérification et publication par l'intégrateur.
+
+---
+
 # Claude — Brawls M1, le Sentier en scène d'art (1er janvier 2027)
 
 Base : 466189ff (main, #633). Branche : `claude/project-thread-en7qgr`. Aucun push sur main.

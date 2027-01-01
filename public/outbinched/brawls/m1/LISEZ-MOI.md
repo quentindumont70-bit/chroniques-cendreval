@@ -5,7 +5,8 @@
 | Fichier | Rôle |
 |---|---|
 | `moteur3d.js` | rendu WebGL2 (formes instanciées, ombres, eau, contours) |
-| `figurines.js` | silhouettes et gestes des figurines du roster public |
+| `sculptures.js` | les onze miniatures sculptées du M1 : un maillage par personnage, en géométrie originale |
+| `figurines.js` | gestes et ossature ; anciennes silhouettes pour les héros pas encore sculptés |
 | `sentier.js` | carte, caméras, animations, impacts, télégraphes, repères à l'écran |
 | `interface.js`, `m1.css` | objectifs en direct, cartes, bilan étoilé (M1, commun au relief et au repli 2D), retour de défaite `echec()` tiré du seul état final de la bataille |
 | `son.js` | sons et musique synthétisés, muets si le son du jeu est coupé |
@@ -38,6 +39,17 @@
 
 - **Effets légers** : `M1_UI.leger` lit le confort du cockpit (`outbinched-cockpit-confort-v1`, jamais écrit) ou les mouvements réduits du système. L'image ne tremble plus, trois fois moins d'étincelles, éclats et pulsations adoucis. Plus d'embruns animés au pied des chutes.
 - **Effets légers, repli 2D du M1** (relu chaque seconde) : 3 particules au lieu de 9 pour `hit`, `base` et `death`, 3 traits au lieu de 8 pour `deploy` et `spawn`, ni flash blanc ni sursaut de figurine, ni éclair sur un Totem touché, ni secousse. Restent entiers : chiffres, barres, socles, traits d'attaque, cercles de garde et d'esquive, et tous les signes (garde, parade, soin, sceau, provocation, étoiles).
+
+## Les figurines
+Vue seulement : gestes, instants de contact, tailles et vitesses viennent toujours du moteur.
+
+- **Sculptées** : Ranulf, Gorlok, Bramm, Kevin, Fizzwick, Cinderpocket, Maribel, Willow, Marrow, Maraudeur et Brute. Costumes et accessoires suivent les fiches visuelles déjà écrites du projet. Les autres héros à débloquer gardent l'ancienne silhouette en blocs, portrait compris.
+- **Un personnage = un maillage**, 18 os, un seul tracé par passe. Les coudes, genoux, capes et pagnes se plient (`lisse`) ; les pièces dures restent rigides. Matières : peau, tissu, métal à facettes, étoffe de camp, liseré.
+- **Mêmes gestes** : `ossature()` reprend `poseGeste`. L'arme a la même direction que sur l'ancienne figurine à chaque instant.
+- **Deux finesses** : `modele(id, D, loin)`. De près et en portrait, 2 900 à 4 600 triangles. En vue tactique, environ moitié moins, petits détails retirés, tête et arme grossies de 20 %, couleurs un peu relevées.
+- **Portraits des cartes** : même maillage que la bataille, sans étoffe de camp.
+- **Repli 2D** : sprites inchangés. `sprite()` sert aussi à M2, M3, M4 et à l'écran-titre, le modifier aurait débordé du M1.
+- **Pièges** : dans `tour`, `q` est l'arrondi de la section et `e` la lumière émise. Les faces arrière ne sont pas dessinées : garder l'ordre des sommets, ou passer par les fabriques d'`Argile`.
 
 ## Le décor
 Vue seulement : tracés, distances, relais et passages viennent toujours du moteur, et rien ici ne bloque une figurine.

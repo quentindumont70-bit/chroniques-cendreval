@@ -60,6 +60,39 @@ void main(){
  if(uDecor>.5){ float lis=smoothstep(0.,8.,max(abs(vW.x)-18.5,abs(vW.z)-10.2)); L*=mix(vec3(.93,1.01,1.07),vec3(1.11,.95,.86),smoothstep(-9.,14.,vW.x)); L*=mix(vec3(1.),vec3(.50,.56,.72),lis); }
  float dist=length(vW-uOeil); L=mix(L,uBrumeC,clamp((dist-uBrume.x)/(uBrume.y-uBrume.x),0.,.92)*(1.-e*.5));
  L=mix(L,L*vec3(1.1,.93,.88),uTension*.6); o=vec4(L,e*.9); }`;
+// Figurines sculptées : un seul tracé par personnage. Chaque sommet suit un ou deux os, d'où des coudes, des genoux et des étoffes souples.
+const VF = `#version 300 es
+layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec4 k; layout(location=3) in vec4 m;
+uniform mat4 uVP, uOmbre; uniform vec4 uOs[54]; out vec3 vN, vW, vP; out vec4 vK, vO; flat out float vM;
+void main(){ int i=int(m.x)*3, j=int(m.y)*3; vec4 a=mix(uOs[i],uOs[j],m.z), b=mix(uOs[i+1],uOs[j+1],m.z), c=mix(uOs[i+2],uOs[j+2],m.z), q=vec4(p,1.);
+ vec3 w=vec3(dot(a,q),dot(b,q),dot(c,q)); vN=vec3(dot(a.xyz,n),dot(b.xyz,n),dot(c.xyz,n)); vW=w; vP=p; vK=k; vM=m.w; vO=uOmbre*vec4(w,1.); gl_Position=uVP*vec4(w,1.); }`;
+const FF = `#version 300 es
+precision highp float; precision highp sampler2DShadow;
+in vec3 vN, vW, vP; in vec4 vK, vO; flat in float vM; layout(location=0) out vec4 o;
+uniform vec3 uSol, uSolC, uCielC, uBrumeC, uOeil, uDrap, uLisere; uniform vec2 uBrume, uEtat; uniform float uTension, uFig, uLoin; uniform sampler2DShadow uCarte;
+float h2(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
+void main(){
+ vec3 N=normalize(vN), V=normalize(uOeil-vW), c=vK.rgb; float e=vK.a;
+ if(vM>4.5)c*=uLisere; else if(vM>3.5)c*=uDrap;
+ // Coups de pinceau : un grain par touche, fixé au modèle, donc immobile quand la figurine bouge.
+ vec3 g=floor(vP*26.); float grain=h2(g.xy+g.z*7.3); c*=vM>.5&&vM<1.5?1.:.93+.14*grain;
+ float nl=dot(N,uSol); vec3 q=vO.xyz/vO.w*.5+.5; float s=1.;
+ if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.&&q.z<1.)s=texture(uCarte,vec3(q.xy,q.z-.003-.002*(1.-max(nl,0.))));
+ float d=h2(gl_FragCoord.xy)*.07, x=nl*(.35+.65*s);
+ float l=smoothstep(-.1,.08,x)*.42+smoothstep(.26,.36,x+d)*.34+smoothstep(.66,.76,x+d)*.24;
+ vec3 amb=mix(uBrumeC*.5+vec3(.06,.05,.09),uCielC,N.y*.5+.5); float face=max(dot(N,V),0.);
+ float plein=uFig*face*(1.-l); // en bataille, la caméra voit surtout les dos : lumière d'appoint
+ vec3 L=c*(amb*(.70+uFig*.5)+uSolC*l*(s*.5+.5)+plein*vec3(.62,.64,.70))+plein*.035;
+ if(vM>.5&&vM<1.5){ // métal : horizon sombre, ciel clair, éclat net
+  vec3 F=normalize(floor(N*3.5+.5)+N*1.2), R=reflect(-V,F); float ciel=smoothstep(-.15,.35,R.y), fil=pow(max(dot(R,uSol),0.),7.);
+  L=c*(mix(vec3(.20,.19,.26),uCielC*1.15+.16,ciel)*(.62+.5*l+uFig*.45)+uSolC*l*.34+plein*.35)+uSolC*(c*.6+.12)*smoothstep(.3,.75,fil)*.62*(s*.7+.3);
+ }else if(vM>2.5&&vM<3.5)L+=c*vec3(.34,.10,.05)*smoothstep(-.35,.1,nl)*(1.-smoothstep(.1,.5,nl)); // peau : lisière chaude entre jour et ombre
+ else if(vM<2.5&&vM>1.5||vM>3.5)L+=c*uSolC*pow(1.-face,2.5)*.22;
+ float rim=pow(1.-face,3.2); L+=(uSolC*c*.3*s+uFig*vec3(.12,.14,.19))*rim;
+ L*=.84; if(uLoin>.5){ L=max(mix(vec3(dot(L,vec3(.3,.59,.11))),L,1.22),0.)*1.34; } float hi=max(L.r,max(L.g,L.b)); if(hi>.6){ float k=.6+.4*(1.-exp(-(hi-.6)/.5)); L=mix(L*(k/hi),vec3(k),.16*smoothstep(.7,1.6,hi)); } // épaule douce : les clairs gardent leur teinte
+ L=mix(L,vec3(1.35),uEtat.x); e=max(e,max(uEtat.x*.8,uEtat.y)); L=mix(L,c*1.35,clamp(e,0.,1.));
+ float dist=length(vW-uOeil); L=mix(L,uBrumeC,clamp((dist-uBrume.x)/(uBrume.y-uBrume.x),0.,.92)*(1.-e*.5));
+ L=mix(L,L*vec3(1.1,.93,.88),uTension*.6); o=vec4(L,e*.9); }`;
 const FO = `#version 300 es
 precision highp float; void main(){}`;
 const VQ = `#version 300 es
@@ -112,14 +145,16 @@ const BOULE = 3;
 const ANNEAU = 4;
 
 class Lot { // tampon d'instances par forme
-  constructor() { this.d = [0, 1, 2, 3, 4].map(() => ({ a: new Float32Array(16 * 256), n: 0 })); }
-  vider() { this.d.forEach((x) => { x.n = 0; }); }
+  constructor() { this.d = [0, 1, 2, 3, 4].map(() => ({ a: new Float32Array(16 * 256), n: 0 })); this.f = []; this.nf = 0; }
+  vider() { this.d.forEach((x) => { x.n = 0; }); this.nf = 0; }
+  /** Une figurine sculptée : volume, matrices d'os à remplir, teintes de camp, éclat et transparence lumineuse. */
+  figurine(modele, drap, lisere, flash, fantome) { const x = this.f[this.nf] ||= { os: new Float32Array(216) }; this.nf++; x.modele = modele; x.drap = drap; x.lisere = lisere; x.flash = flash; x.fantome = fantome; return x.os; }
   add(f, m, r, g, b, e) { const x = this.d[f]; if ((x.n + 1) * 16 > x.a.length) { const q = new Float32Array(x.a.length * 2); q.set(x.a); x.a = q; } const i = x.n * 16; x.a.set(m, i); x.a[i + 12] = r; x.a[i + 13] = g; x.a[i + 14] = b; x.a[i + 15] = e; x.n++; }
 }
 function creerGL(cv) {
   const gl = cv.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' }); if (!gl) return null;
   const prog = (v, f) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(o)); gl.attachShader(p, o); } gl.linkProgram(p); const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0; for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i).name; u[a] = gl.getUniformLocation(p, a); } return { p, u }; };
-  const P = { inst: prog(VS, FS), sol: prog(VT, FS), oi: prog(VS, FO), os: prog(VT, FO), fin: prog(VQ, FQ), taches: prog(VG, FG) }, F = formes().map((d) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); return { b, n: d.length / 6 }; });
+  const P = { inst: prog(VS, FS), sol: prog(VT, FS), oi: prog(VS, FO), os: prog(VT, FO), fin: prog(VQ, FQ), taches: prog(VG, FG), fig: prog(VF, FF), ofig: prog(VF, FO) }, F = formes().map((d) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); return { b, n: d.length / 6 }; });
   const vaoInst = (geo, ib) => { const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, geo); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12); gl.bindBuffer(gl.ARRAY_BUFFER, ib); for (let i = 0; i < 4; i++) { gl.enableVertexAttribArray(2 + i); gl.vertexAttribPointer(2 + i, 4, gl.FLOAT, false, 64, i * 16); gl.vertexAttribDivisor(2 + i, 1); } gl.bindVertexArray(null); return v; };
   const groupe = () => F.map((f) => { const b = gl.createBuffer(); return { b, v: vaoInst(f.b, b), n: 0, geo: f.n }; });
   const envoyer = (G, lot, mode) => G.forEach((g, i) => { const d = lot.d[i]; g.n = d.n; if (d.n) { gl.bindBuffer(gl.ARRAY_BUFFER, g.b); gl.bufferData(gl.ARRAY_BUFFER, d.a.subarray(0, d.n * 16), mode); } });
@@ -131,6 +166,9 @@ function creerGL(cv) {
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, d.length / 8);
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true); gl.depthMask(true); gl.disable(gl.BLEND);
   };
+  const volumes = new Map();
+  const volume = (M) => { let q = volumes.get(M); if (q) return q; const v = gl.createVertexArray(), b = gl.createBuffer(), i = gl.createBuffer(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, M.v, gl.STATIC_DRAW); [[3, 0], [3, 12], [4, 24], [4, 40]].forEach(([n, o], k) => { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, n, gl.FLOAT, false, 56, o); }); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, M.i, gl.STATIC_DRAW); gl.bindVertexArray(null); volumes.set(M, q = { v, n: M.n }); return q; };
+  const figurines = (lot, pass, reg) => { if (!lot.nf) return; const { p, u } = pass; gl.useProgram(p); reg(u, 0); gl.enable(gl.CULL_FACE); if (u.uFig) gl.uniform1f(u.uFig, pass.scene ? 1 : 0); for (let k = 0; k < lot.nf; k++) { const x = lot.f[k], q = volume(x.modele); gl.uniform4fv(u['uOs[0]'], x.os); if (u.uDrap) { gl.uniform3fv(u.uDrap, x.drap); gl.uniform3fv(u.uLisere, x.lisere); gl.uniform2f(u.uEtat, x.flash, x.fantome); gl.uniform1f(u.uLoin, x.modele.loin); } gl.bindVertexArray(q.v); gl.drawElements(gl.TRIANGLES, q.n, gl.UNSIGNED_SHORT, 0); } gl.disable(gl.CULL_FACE); };
   const ext=gl.getExtension('WEBGL_debug_renderer_info');
   const soft=!!ext&&/swiftshader|llvmpipe/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
   let revision=0;
@@ -292,18 +330,18 @@ function creerGL(cv) {
       const LV = M4.mul(M4.ortho(d, d, 1, 90), M4.vue([cx + s[0] * 45, s[1] * 45, cz + s[2] * 45], [cx, 0, cz])); const scene = o.decor !== false;
       let G, first=0,count=0,indexed=false;
       // Les formes d'abord : le sol, plus coûteux, n'est jamais peint sous elles.
-      const dessiner = (pi, ps, reg) => { gl.useProgram(pi.p); reg(pi.u, 0); for (const g of G) { if (pi.u.uFig) { gl.uniform1f(pi.u.uFig, scene && g === mobile ? 1 : 0); gl.uniform1f(pi.u.uDecor, g === mobile ? 0 : 1); } for (const x of g) if (x.n) { gl.bindVertexArray(x.v); gl.drawArraysInstanced(gl.TRIANGLES, 0, x.geo, x.n); } } if (count && terrain) { gl.useProgram(ps.p); reg(ps.u, 1); if (ps.u.uDecor) gl.uniform1f(ps.u.uDecor, 1); gl.bindVertexArray(terrain.v); if(indexed)gl.drawElements(gl.TRIANGLES,indexCount,gl.UNSIGNED_INT,0);else gl.drawArrays(gl.TRIANGLES, first, count); } };
+      const dessiner = (pi, ps, reg, pf) => { if (pf && G.includes(mobile)) { pf.scene = scene; figurines(o.lot, pf, reg); } gl.useProgram(pi.p); reg(pi.u, 0); for (const g of G) { if (pi.u.uFig) { gl.uniform1f(pi.u.uFig, scene && g === mobile ? 1 : 0); gl.uniform1f(pi.u.uDecor, g === mobile ? 0 : 1); } for (const x of g) if (x.n) { gl.bindVertexArray(x.v); gl.drawArraysInstanced(gl.TRIANGLES, 0, x.geo, x.n); } } if (count && terrain) { gl.useProgram(ps.p); reg(ps.u, 1); if (ps.u.uDecor) gl.uniform1f(ps.u.uDecor, 1); gl.bindVertexArray(terrain.v); if(indexed)gl.drawElements(gl.TRIANGLES,indexCount,gl.UNSIGNED_INT,0);else gl.drawArrays(gl.TRIANGLES, first, count); } };
       gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
       if(!ombrePrete||!scene){
         G=scene?[fixe]:[mobile];count=scene?premiereEau:0;
-        gl.bindFramebuffer(gl.FRAMEBUFFER, fo); gl.viewport(0, 0, TO, TO); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); dessiner(P.oi, P.os, (u) => { gl.uniformMatrix4fv(u.uVP, false, LV); if (u.uT) gl.uniform1f(u.uT, o.t); }); gl.disable(gl.POLYGON_OFFSET_FILL);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fo); gl.viewport(0, 0, TO, TO); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); dessiner(P.oi, P.os, (u) => { gl.uniformMatrix4fv(u.uVP, false, LV); if (u.uT) gl.uniform1f(u.uT, o.t); }, P.ofig); gl.disable(gl.POLYGON_OFFSET_FILL);
         ombrePrete=scene
       }
       cadre(o.w,o.h);
       gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,to);
       gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,foret);
       gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,roche);gl.activeTexture(gl.TEXTURE0);
-      const dessine=()=>dessiner(P.inst, P.sol, (u, sol) => { gl.uniformMatrix4fv(u.uVP, false, o.vp); gl.uniformMatrix4fv(u.uOmbre, false, LV); gl.uniform3fv(u.uSol, s); gl.uniform3fv(u.uSolC, A.solC); gl.uniform3fv(u.uCielC, A.ciel); gl.uniform3fv(u.uBrumeC, A.brume); gl.uniform3fv(u.uOeil, o.oeil); gl.uniform2fv(u.uBrume, o.brumeDist); gl.uniform1f(u.uT, o.t); gl.uniform1f(u.uSolTex, sol); gl.uniform1f(u.uTension, o.tension || 0); gl.uniform1i(u.uCarte, 0);gl.uniform1f(u.uLibre,o.libre||0);gl.uniform1i(u.uForet,2);gl.uniform1i(u.uRoche,3); });
+      const dessine=()=>dessiner(P.inst, P.sol, (u, sol) => { gl.uniformMatrix4fv(u.uVP, false, o.vp); gl.uniformMatrix4fv(u.uOmbre, false, LV); gl.uniform3fv(u.uSol, s); gl.uniform3fv(u.uSolC, A.solC); gl.uniform3fv(u.uCielC, A.ciel); gl.uniform3fv(u.uBrumeC, A.brume); gl.uniform3fv(u.uOeil, o.oeil); gl.uniform2fv(u.uBrume, o.brumeDist); gl.uniform1f(u.uT, o.t); gl.uniform1f(u.uSolTex, sol); gl.uniform1f(u.uTension, o.tension || 0); gl.uniform1i(u.uCarte, 0);gl.uniform1f(u.uLibre,o.libre||0);gl.uniform1i(u.uForet,2);gl.uniform1i(u.uRoche,3); }, P.fig);
       const clear=()=>{gl.viewport(0,0,o.w,o.h);gl.clearColor(...(scene?[.13,.21,.25]:A.brume),0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)};
       if(o.fixe)cadrage(o.w,o.h);
       if(o.fixe&&fond.ok){
