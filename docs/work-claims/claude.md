@@ -118,6 +118,14 @@ demander à l'utilisateur de les transmettre si besoin.
 
 ---
 
+# Big Cthu Néo, prototype isolé (30 décembre 2026)
+
+- Branche : `claude/project-thread-b09b2w`. Périmètre réservé : `prototypes/big-cthu-neo/` et `docs/BIG-CTHU-NEO-AUDIT.md`.
+- Aucun fichier de `big-cthu-beta/`, `package.json` ou du service worker n'est touché. V404 (PR #559) reste à Codex.
+- Prototype non déployé, données fictives, préfixe `cthu-neo-essai:`. Passation : `prototypes/big-cthu-neo/LISEZMOI.md`.
+
+---
+
 # Claude — Tournée à deux et planning (30 décembre 2026)
 
 Branche : `claude/project-thread-2nc4ir`. Périmètre : `big-cthu-beta/tournee-partage*`, `tournee-planning.js`,
