@@ -327,3 +327,48 @@ test('M1, vue 2D • croix et chiffre suivent l’allié dessiné, jamais l’en
  const dx=Math.abs(croix[0][1]-brut);assert.ok(dx>35,'la figurine est dessinée à l’écart, la croix aussi : '+dx);
  v.fxAdd('heal',allie,3,soigneur);dessiner();assert.equal(textes.filter(t=>t[0]==='+7').length,1,'deux soins du même instant s’additionnent');assert.ok(!textes.some(t=>t[0]==='+4'))
 });
+
+test('M1 • un buste allié par modèle, sprite immédiat et repli sans nouvelle requête',()=>{
+ const images=[],cartes=[],liste=JSON.parse(readFileSync(new URL('../portraits/PROVENANCE.json',import.meta.url),'utf8')).modeles;
+ const contexte={
+  location:{protocol:'file:'},window:{BRAWLS_PORTRAITS:liste},document:{querySelectorAll:()=>cartes,addEventListener(){}},
+  Image:class{constructor(){images.push(this)}},units:M.units,imgs:{},sprite:id=>({toDataURL:()=>'pixel-'+id}),
+  view:{trois:true,img:id=>'relief-'+id}
+ };
+ const code=M.html.slice(M.html.indexOf('const pic=id=>'),M.html.indexOf('const vrai=(id,buste)'));
+ const image=vm.runInNewContext(code+';busteM1',contexte);
+ for(const id of [CHEF.id,...UNITES.map(u=>u.id)]){
+  if(!Object.hasOwn(liste,id)){
+   assert.match(image(id),/src="relief-/);
+   contexte.view.trois=false;assert.match(image(id),/src="pixel-/);contexte.view.trois=true;
+   continue
+  }
+  assert.ok(image(id).includes('pixel-'+id));
+  const i=images.at(-1);assert.equal(i.src,'menus/portraits/'+id+'-buste.webp?v='+liste[id]);
+  assert.ok(image(id).includes('pixel-'+id));
+  Object.assign(i,{naturalWidth:168,naturalHeight:180});i.onload();
+  assert.ok(image(id).includes(i.src))
+ }
+ assert.equal(images.length,11);
+ const absent=vm.runInNewContext(code+';busteM1',{...contexte,window:{}});
+ assert.match(absent('kevin'),/relief-kevin/);
+ const erreur=vm.runInNewContext(code+';busteM1',{...contexte});
+ erreur('kevin');cartes.push({dataset:{buste:'bramm'},src:'bramm'});images.at(-1).onerror();
+ assert.equal(cartes[0].src,'bramm');assert.equal(cartes[0].outerHTML,undefined);
+ for(let i=0;i<3;i++)assert.match(erreur('kevin'),/relief-kevin/);
+ assert.equal(images.length,12)
+});
+
+test('M1 • seuls les alliés utilisent la miniature de collection, y compris sur la fiche',()=>{
+ const el={dataset:{},classList:{toggle(){}}},w={};
+ vm.runInNewContext(readFileSync(new URL('../../m1/interface.js',import.meta.url),'utf8'),{window:w,document:{querySelector:()=>el}});
+ const v={vu:{uid:7},buste:id=>'buste-'+id,img:id=>'relief-'+id,portrait:(id,camp)=>({url:'camp-'+camp+'-'+id})};
+ const u={id:'kevin',uid:7,hp:1,max:2},run={leader:CHEF.id,active:M.units};
+ const fiche=()=>w.M1_UI.fiche({troops:[u]},null,run,{},{},id=>id,v);
+ fiche();assert.match(el.innerHTML,/buste-kevin/);
+ Object.assign(u,{red:true,id:'raider'});fiche();
+ assert.match(el.innerHTML,/camp-1-raider/);assert.doesNotMatch(el.innerHTML,/buste-/);
+ const carte=()=>w.M1_UI.carte('kevin',0,M.units.kevin,v,{nom:'Kevin'});
+ assert.match(carte(),/buste-kevin/);
+ delete v.buste;assert.match(carte(),/relief-kevin/)
+});

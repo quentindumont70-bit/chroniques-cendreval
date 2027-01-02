@@ -175,3 +175,13 @@
   .m1gains p>i{grid-area:3/2/4/3}
   .m1gains u{grid-area:3/3/4/4}
 }
+
+/* Bustes détourés de la collection. Le cadre et la surface tactile restent fixes. */
+#fight img.sculpte{image-rendering:auto;object-fit:cover;object-position:50% 28%;background:radial-gradient(ellipse at 50% 45%,var(--fond,#263858),#10192e)}
+#fight img.sculpte.chef{--fond:#9b4822}
+#fight img.sculpte.tank{--fond:#24588a}
+#fight img.sculpte.dps_physical{--fond:#82452c}
+#fight img.sculpte.dps_magical{--fond:#553283}
+#fight img.sculpte.healer{--fond:#236949}
+#fight img.sculpte.support{--fond:#726020}
+#fight:not(.trois) .deck img[data-buste]{aspect-ratio:1;border-radius:6px}
