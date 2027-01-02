@@ -120,3 +120,12 @@ test('les Totems sculptés ne s’installent que si le moteur et les sculptures 
  assert.equal(charge((f,w)=>{if(f==='moteur3d.js')delete w.M1_3D.totems}),false,'moteur plus ancien');
  assert.equal(charge((f,w)=>{if(f==='sculptures.js')delete w.M1_SCULPT.Argile}),false,'sculptures plus anciennes');
 });
+test('un Totem brisé retombe sur le sol, puis ne bouge plus avant le bilan, au même endroit en effets légers',()=>{
+ const window={},c=vm.createContext({window});for(const f of['moteur3d.js','sculptures.js','totems.js'])vm.runInContext(readFileSync(new URL('../../m1/'+f,import.meta.url),'utf8'),c);
+ const T=window.M1_TOTEM,sol=()=>.12,N=126;
+ for(const camp of[0,1]){const V=T.tailler(camp),R=T.preparer(camp,false,sol),L=T.preparer(camp,true,sol),os=new Set();for(let v=10;v<V.modele.v.length;v+=14)os.add(V.modele.v[v]);
+  assert.ok(Math.max(...os)<18);assert.ok(V.modele.v.length/14<65536);assert.equal(Object.keys(R).length,17,'chaque morceau a son trajet');
+  for(const k in R){const A=R[k].K,B=L[k].K;for(let t=0;t<8;t++){assert.ok(Math.abs(A[(N-1)*8+t]-B[(N-1)*8+t])<.02,`repos commun ${camp}/${k}`);assert.ok(Math.abs(A[(N-1)*8+t]-A[(N-7)*8+t])<.02,`immobile ${camp}/${k}`)}
+   for(let i=1;i<N;i++)for(let t=0;t<3;t++)for(const K of[A,B])assert.ok(Math.abs(K[i*8+t]-K[i*8-8+t])<.3,`sans saut ${camp}/${k}`);
+   const[x,y,z,w]=A.subarray((N-1)*8+3,(N-1)*8+7),bas=Math.min(...V.pieces[k].pts.map(p=>A[(N-1)*8+1]+2*(x*y+z*w)*p[0]+(1-2*(x*x+z*z))*p[1]+2*(y*z-x*w)*p[2]));assert.ok(bas>.1&&bas<.55,`posé ${camp}/${k} ${bas}`)}}
+});
