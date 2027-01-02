@@ -6,6 +6,7 @@
 |---|---|
 | `moteur3d.js` | rendu WebGL2 (formes instanciées, ombres, eau, contours) |
 | `sculptures.js` | les onze miniatures sculptées du M1 : un maillage par personnage, en géométrie originale |
+| `totems.js` | les deux Totems sculptés, trois états chacun ; absent, ou si `moteur3d.js` (capacité `M1_3D.totems`) ou `sculptures.js` (`Argile`) datent d'avant, les anciens Totems en blocs et leur ellipse reviennent |
 | `figurines.js` | gestes et ossature ; anciennes silhouettes pour les héros pas encore sculptés |
 | `sentier.js` | carte, caméras, animations, impacts, télégraphes, repères à l'écran |
 | `interface.js`, `m1.css` | objectifs en direct, cartes, bilan étoilé (M1, commun au relief et au repli 2D), retour de défaite `echec()` tiré du seul état final de la bataille |
@@ -43,8 +44,16 @@
 ## Le volume du cockpit
 Dans le cockpit, `play.html` envoie `outbinched:pret` et reçoit `contexte.volume` (0 si la cabine est muette). Ce nombre multiplie la sortie du M1 : un gain après le compresseur de `son.js` (`cabine`), et un gain après chaque note du repli 2D. 100 % = le niveau d'origine, 70 % (réglage de départ de la cabine) = 0,7 fois ce niveau. En accès direct, 1. Le bouton son de Brawls garde la priorité. Les notes, la musique, M2 à M4 et les clics hors bataille ne changent pas.
 
+## Les Totems
+Vue seulement : place, rayon au sol (2 unités), hauteur, repère des barres (`6.6`), seuils (66 %, 33 %), tremblement, chute et rythme de la lumière sont ceux des anciens Totems.
+
+- **Chez nous** : pierres taillées à facettes, gardien de pierre, aigle à bec d'or, ailes et queue peintes en bleu, heaume, cristal clair. **Chez eux** : pieux cerclés de fer, gueule à crocs, masque rapiécé, peaux rouges, crâne à cornes, braise. Ces motifs prolongent les anciens Totems et les parvis ; les entailles lumineuses sont abstraites, sans sens caché.
+- **Trois volumes par camp**, un par état : entier ; étage du haut tombé, une aile ou un pieu brisé, fissures ; premier bloc seul, penché et fendu. Les débris restent sur le socle.
+- **Même tracé que les figurines** : un maillage, quelques os (socle, corps, deux ailes, cœur, trois éclats). Matière 6 = pierre et bois taillés. `uTotem` porte l'éclat du cœur, et vaut 0 pour toute figurine.
+- **Effets légers** : lumière fixe, ailes immobiles, cœur sans va-et-vient, orbite lente.
+
 ## Le Totem en possession
-La caméra ne bouge pas. Quand Ranulf est possédé, les pièces d'un Totem placées devant lui, dans une ellipse qui le suit à l'écran, ne sont pas peintes (`fenetre` dans `sentier.js`, `uVoile` dans `moteur3d.js`). Socle, ombre, volume, PV et règles restent. Seules les formes du Totem portent la marque (`lot.marque = 4`, ajouté au rouge puis retiré par le shader) : signes, étincelles, arcs de frappe et figurines ne sont jamais coupés.
+La caméra ne bouge pas. Quand un Totem passe entre la caméra et Ranulf (`efface` dans `sentier.js`, `uEfface` dans `moteur3d.js`), tout son corps se retire en gros pixels, en un quart de seconde, et son socle s'aligne au ras de la voie. Il revient dès que Ranulf s'éloigne. Plus de morceau coupé qui flotte. Ombre, PV et règles restent ; signes, étincelles, arcs de frappe et figurines ne sont jamais coupés. Sans `M1_TOTEM` (fichier absent, ou cache mélangé), l'ancienne fenêtre en ellipse (`fenetre`, `uVoile`, `lot.marque = 4`) s'applique toujours aux anciens Totems.
 
 ## Les figurines
 Vue seulement : gestes, instants de contact, tailles et vitesses viennent toujours du moteur.

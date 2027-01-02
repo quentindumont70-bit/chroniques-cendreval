@@ -113,3 +113,10 @@ test('le signe de provocation suit le vrai choix du moteur, comparé à la même
  for(const [poses,defi,attendu] of cas){const a=jouer(poses,defi,true),b=jouer(poses,defi,false);assert.equal(a.signe,attendu,JSON.stringify(poses));assert.equal(a.signe!==null,a.cible!==b.cible,JSON.stringify(poses));if(a.signe)assert.equal(a.signe,a.cible)}
 });
 test('le mélange émissif du relief n’est pas avalé par un commentaire',()=>{const t=readFileSync(new URL('../../m1/moteur3d.js',import.meta.url),'utf8').replace(/\/\/.*$/gm,'');assert.match(t,/L=mix\(L,c\*1\.35,clamp\(e,0\.,1\.\)\);/)});
+test('les Totems sculptés ne s’installent que si le moteur et les sculptures savent les dessiner',()=>{
+ const lire=f=>readFileSync(new URL('../../m1/'+f,import.meta.url),'utf8');
+ const charge=retouche=>{const window={},c=vm.createContext({window});for(const f of['moteur3d.js','sculptures.js','totems.js']){vm.runInContext(lire(f),c);retouche?.(f,window)}return!!window.M1_TOTEM};
+ assert.equal(charge(),true);
+ assert.equal(charge((f,w)=>{if(f==='moteur3d.js')delete w.M1_3D.totems}),false,'moteur plus ancien');
+ assert.equal(charge((f,w)=>{if(f==='sculptures.js')delete w.M1_SCULPT.Argile}),false,'sculptures plus anciennes');
+});
