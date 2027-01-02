@@ -1,3 +1,12 @@
+# Claude — Brawls M1, présence du duel en possession (2 janvier 2027)
+
+Base : e743c052 (main, #646). Branche : `claude/project-thread-6tl3zp`. Aucun push sur main.
+Périmètre : `public/outbinched/brawls/m1/{figurines.js,sentier.js,LISEZ-MOI.md}` et un test dans `menus/outils/contrat.test.mjs`.
+Non modifiés : sculptures, portraits, `moteur3d.js`, `totems.js`, `play.html`, jauges, caméra, commandes, moteur, chiffres, fenêtre de parade, économie, sauvegarde, sons, menus, combat 2D, M2 à M4, cockpit.
+Statut : PR brouillon, vérification et publication par l'intégrateur.
+
+---
+
 # Claude — Brawls M1, continuité des dégâts des Totems (2 janvier 2027)
 
 Base : 6105a0b3 (main, #644). Branche : `claude/project-thread-b10cgt`. Aucun push sur main.

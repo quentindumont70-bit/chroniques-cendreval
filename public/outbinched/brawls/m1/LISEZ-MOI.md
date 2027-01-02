@@ -69,11 +69,31 @@ Vue seulement : gestes, instants de contact, tailles et vitesses viennent toujou
 
 - **Sculptées** : Ranulf, Gorlok, Bramm, Kevin, Fizzwick, Cinderpocket, Maribel, Willow, Marrow, Maraudeur et Brute, puis les deux premières recrues, MC Ossuar et Fenwick. Costumes et accessoires suivent les fiches visuelles déjà écrites du projet. Les autres héros à débloquer gardent l'ancienne silhouette en blocs, portrait compris.
 - **Un personnage = un maillage**, 18 os, un seul tracé par passe. Les coudes, genoux, capes et pagnes se plient (`lisse`) ; les pièces dures restent rigides. Matières : peau, tissu, métal à facettes, étoffe de camp, liseré.
-- **Mêmes gestes** : `ossature()` reprend `poseGeste`. L'arme a la même direction que sur l'ancienne figurine à chaque instant. Seule exception, voulue : sur `cri`, Fenwick porte son cor aux lèvres (`sonner`), au même instant de contact ; l'ancien pavillon finissait contre son visage.
+- **Mêmes gestes** (hors duel en possession) : `ossature()` reprend `poseGeste`. L'arme a la même direction que sur l'ancienne figurine à chaque instant. Seule exception, voulue : sur `cri`, Fenwick porte son cor aux lèvres (`sonner`), au même instant de contact ; l'ancien pavillon finissait contre son visage.
 - **Deux finesses** : `modele(id, D, loin)`. De près et en portrait, 2 900 à 4 600 triangles (environ 5 700 pour Ossuar et Fenwick). En vue tactique, environ moitié moins, petits détails retirés, tête et arme grossies de 20 %, couleurs un peu relevées. L'os d'Ossuar y est au contraire assombri : clair, il se perdait sur la Chaussée.
 - **Portraits des cartes** : même maillage que la bataille, sans étoffe de camp.
 - **Repli 2D** : sprites inchangés. `sprite()` sert aussi à M2, M3, M4 et à l'écran-titre, le modifier aurait débordé du M1.
 - **Pièges** : dans `tour`, `q` est l'arrondi de la section et `e` la lumière émise. Les faces arrière ne sont pas dessinées : garder l'ordre des sommets, ou passer par les fabriques d'`Argile`.
+
+## Le duel en possession
+Vue seulement. Quand Ranulf est contrôlé, lui et l'ennemi qui le vise quittent les gestes communs pour des poses choisies d'après l'état du moteur (`poseVoulue` dans `sentier.js`, `DUEL` dans `figurines.js`). Hors contrôle, rien ne change.
+
+| État ou fait du moteur | Ce qu'on voit |
+|---|---|
+| `wind` d'un ennemi qui vise Ranulf | l'arme monte, est au plus haut quand la parade s'ouvre (0,24 s), puis tombe et touche à `wind = 0` |
+| coup porté ou esquivé | l'ennemi finit son geste : hache emportée (0,5 s), massue au sol puis relevée (0,75 s) |
+| `block` | écu dressé devant, épée basse en arrière, appuis ouverts |
+| `GARDE` | l'écu rentre, le corps recule et plie ; éclair blanc réduit au quart |
+| `PARADE` | l'écu balaie vers le dehors ; l'ennemi est ouvert, bras jetés, puis s'affaisse jusqu'à la fin de `stun` |
+| `riposte` prête | épée armée à l'épaule |
+| `swing` avec `intent.dmg` de riposte | fente et estoc, pointe tendue à 0,14 s |
+| coup encaissé sans garde | buste rejeté, bras ouverts ; s'efface dès que le joueur garde ou frappe |
+
+- **Un vecteur par pose**, des pistes datées (`PISTES`, `ARMER`), un fondu de 0,03 à 0,12 s entre deux états. L'armement n'a pas d'horloge : il lit `wind / total`.
+- **Image figée** : `gel` arrête les pistes pendant le temps d'arrêt d'une parade, comme le moteur.
+- **Parade** : l'éclat naît entre l'écu et l'arme, plus court, 16 étincelles au lieu de 28.
+- **Cache** : sans `M1_FIG.duel` (ancien `figurines.js`), gestes et éclat d'origine. L'ancien `sentier.js` ignore les nouvelles poses.
+- **Retoucher une pose** : garder les instants, puis `contrat.test.mjs`. L'esquive n'a pas été touchée.
 
 ## Le décor
 Vue seulement : tracés, distances, relais et passages viennent toujours du moteur, et rien ici ne bloque une figurine.

@@ -21,6 +21,36 @@ function poseGeste(g, f, i) {
   if (f < pre) a = doux(f / pre); else if (f < i) { b = b01((f - pre) / (i - pre)) ** 2; a = 1 - b; } else { const q = (f - i) / (1 - i); b = q < 0.3 ? 1 : 1 - doux((q - 0.3) / 0.7); }
   const m = (k, d) => (G[0][k] ?? d) * a + (G[1][k] ?? d) * b; const w = POIGNET[g] || [0, 0]; return { a, b, w: w[0] * a + w[1] * b, p: a + b, r: m('r', 0), x: m('p', 0), d: m('d', 0), g: m('g', 0), z: m('z', 0), y: m('y', 0), tour: g === 'tourne' ? doux(b01((f - pre) / (1 - pre) * 1.35)) * -6.283 : 0 };
 }
+// Duel en possession. Une pose = un vecteur, une piste = des poses datées ; sentier.js choisit la piste d'après l'état du moteur et fournit l'instant.
+// p poids, r torsion, x inclinaison, d/g bras, z/zg écarts, y hauteur, w poignet, e/eg coudes, f fente (pied gauche devant), av pas, cg tour de l'écu vers l'avant, wg poignet gauche (écu droit : g - 0,35 + wg proche de 0).
+// Direction de l'arme par rapport au buste : d - 0,35 + w (0 devant, -1,57 vers le haut, 1,57 vers le bas).
+const CANAUX = ['p', 'r', 'x', 'd', 'g', 'z', 'zg', 'y', 'w', 'e', 'eg', 'f', 'av', 'cg', 'wg'], V0 = new Array(CANAUX.length).fill(0);
+const K = (o, de) => CANAUX.map((c, i) => o[c] ?? (de ? de[i] : c === 'p' ? 1 : 0));
+const GARDE = K({ r: 0.1, x: 0.14, d: 0.3, z: 0.5, w: 2.1, e: 0.7, g: -1.3, zg: 0.75, eg: 0.55, cg: 0.85, wg: 1.45, f: 0.42 });
+const PRETE = K({ r: 0.4, x: -0.06, d: -1.9, z: 0.75, w: 0.1, e: 0.9, g: -0.75, zg: 0.5, eg: 0.6, f: 0.45 });
+const COUPE = K({ r: -0.85, x: 0.42, d: -1, z: -0.35, w: 1.45, e: 0.1, g: 0.3, zg: 0.35, eg: 0.5, f: 0.6, av: 0.14 });
+const ABAT = K({ x: 0.6, d: -0.9, g: -0.85, z: -0.1, zg: -0.1, w: 1.4, e: 0.1, eg: 0.15, y: -0.12, f: 0.55, av: 0.12 });
+const PISTES = { // [instant en secondes, pose, puissance de l'élan vers cette pose]
+  garde: [[0, GARDE]], prete: [[0, PRETE]],
+  choc: [[0, GARDE], [0.05, K({ x: -0.14, g: -1, eg: 1.3, wg: 1, y: -0.1, av: -0.16, f: 0.55 }, GARDE)], [0.12, K({ x: -0.1, g: -1.05, eg: 1.2, wg: 1.1, y: -0.08, av: -0.14, f: 0.55 }, GARDE)], [0.32, GARDE]],
+  parade: [[0, GARDE], [0.09, K({ r: -0.55, x: -0.04, d: 0.5, z: 0.6, w: 2, e: 0.5, g: -1.45, zg: 1.05, eg: 0.15, cg: 0.6, wg: 1.5, f: 0.6, av: 0.14 })], [0.17, K({ r: -0.6, x: -0.06, d: 0.35, z: 0.7, w: 1.8, e: 0.6, g: -1.4, zg: 1.15, eg: 0.15, cg: 0.6, wg: 1.5, f: 0.6, av: 0.14 })], [0.36, PRETE]],
+  riposte: [[0, PRETE], [0.05, K({ r: 0.7, d: -2.1, x: -0.14, f: 0.35, av: -0.06 }, PRETE)], [0.14, K({ r: -0.75, x: 0.36, d: -1.6, z: -0.05, w: 1.6, g: 0.5, zg: 0.6, eg: 0.5, f: 0.8, av: 0.2 }), 2], [0.25, K({ r: -0.8, x: 0.38, d: -1.6, z: -0.05, w: 1.6, g: 0.5, zg: 0.6, eg: 0.5, f: 0.8, av: 0.2 })], [0.44, V0]],
+  coup: [[0, V0], [0.05, K({ r: -0.5, x: -0.34, d: -0.1, z: 0.85, w: 1.2, e: 0.7, g: 0.25, zg: 0.8, eg: 0.5, y: -0.05, f: -0.25, av: -0.14 })], [0.14, K({ r: -0.4, x: -0.24, d: -0.1, z: 0.7, w: 1.2, e: 0.7, g: 0.2, zg: 0.7, eg: 0.5, y: -0.08, f: -0.25, av: -0.14 })], [0.4, V0]],
+  brise: [[0, V0], [0.08, K({ r: 0.65, x: -0.5, d: -2.5, z: 1.1, w: 0.4, e: 0.2, g: -0.7, zg: 1.2, eg: 0.3, f: -0.35, av: -0.16 })], [0.3, K({ r: 0.55, x: -0.42, d: -2.2, z: 1.1, w: 0.5, e: 0.3, g: -0.5, zg: 1.1, eg: 0.3, f: -0.35, av: -0.18 })], [0.55, K({ r: -0.15, x: 0.42, d: -0.15, z: 0.45, w: 1.5, e: 0.2, g: -0.1, zg: 0.4, eg: 0.3, y: -0.13, f: 0.35 })], [1.2, K({ r: -0.1, x: 0.36, d: -0.15, z: 0.4, w: 1.5, e: 0.2, g: -0.1, zg: 0.35, eg: 0.3, y: -0.12, f: 0.35 })], [1.5, V0]],
+};
+/** Armement : avancement lu sur le minuteur du moteur. L'arme est au plus haut quand la parade s'ouvre (0,24 s), puis elle tombe pour toucher à zéro. */
+const ARMER = {
+  raider: [K({ r: 0.75, x: -0.16, d: -2.45, z: 0.8, w: 0.9, e: 0.5, g: -0.8, zg: 0.45, eg: 0.6, f: 0.35, av: -0.06 }), COUPE, [[0, COUPE], [0.14, K({ r: -1.05, x: 0.46, d: -0.55, z: -0.45, w: 1.5 }, COUPE)], [0.5, V0]]],
+  brute: [K({ r: 0.7, x: -0.2, d: -2.3, g: -1.3, z: 0.95, zg: 0.15, w: 0.9, e: 0.45, eg: 0.3, y: 0.04, f: 0.35, av: -0.1 }), ABAT, [[0, ABAT], [0.1, K({ x: 0.72, d: -0.6, g: -0.55, y: -0.16 }, ABAT)], [0.34, K({ x: 0.7, d: -0.6, g: -0.55, y: -0.16 }, ABAT)], [0.75, V0]]],
+};
+const entre = (A, B, k) => A.map((v, i) => v + (B[i] - v) * k);
+function suivre(P, t) { let i = 1; while (i < P.length && P[i][0] < t) i++; if (i >= P.length) return P[P.length - 1][1]; const [t0, A] = P[i - 1], [t1, B, e] = P[i], k = b01((t - t0) / (t1 - t0)); return entre(A, B, e ? k ** e : doux(k)); }
+const DUEL = { zero: V0, entre, duree: (n) => PISTES[n][PISTES[n].length - 1][0], piste: (n, t) => suivre(PISTES[n], t), connait: (id) => !!ARMER[id],
+  armer(id, reste, total) { const [A, B] = ARMER[id], o = 0.24; return reste > o ? entre(V0, A, doux(b01((total - reste) / (total - o)))) : entre(A, B, b01(1 - reste / o) ** 2.2); },
+  apres: (id, t) => suivre(ARMER[id][2], t), finApres: (id) => ARMER[id][2].at(-1)[0],
+  /** Un geste ordinaire, avec en plus la fente et le pas que le duel rapproché laisse voir. */
+  geste(g, f, i) { const Q = poseGeste(g, f, i); if (!Q) return V0; const c = Q.a * 0.75 + Q.b * 0.1, l = ['cri', 'tourne', 'leve', 'saut'].includes(g); return K({ p: Q.p, r: Q.r, x: Q.x, d: Q.d, g: Q.g, z: Q.z, zg: l ? Q.z : 0, y: Q.y, w: Q.w, e: c, eg: c, f: l ? 0 : 0.15 * Q.a + 0.55 * Q.b, av: l ? 0 : 0.14 * Q.b - 0.06 * Q.a }); } };
+const poseDuel = (v) => { const Q = { a: 0, b: 0, tour: 0, duel: 1 }; CANAUX.forEach((c, i) => { Q[c] = v[i]; }); return Q; };
 // Figurines procédurales : chaque unité a sa silhouette, son arme, son accessoire. Aucune image importée.
 const rgb = (h) => [1, 3, 5].map((i) => (parseInt(h.slice(i, i + 2), 16) / 255) ** 1.25);
 const mel = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), fonce = (a, k) => a.map((v) => v * k);
@@ -126,9 +156,10 @@ function ossature(m, S, D, L, p, o, Q, { t, va, ph, c, jb, bas }) {
   const gros = o.loin ? 1.2 : 1; // vue tactique : tête et arme forcées, comme sur une vraie figurine de plateau
   const sortie = m.lot.figurine(S, DRAP_S[c], CAMP[c], m.flash, m.fantome);
   const os = (k, x = 0, y = 0, z = 0) => { const a = m.m, i = k * 12; for (let r = 0; r < 12; r += 4) { sortie[i + r] = a[r]; sortie[i + r + 1] = a[r + 1]; sortie[i + r + 2] = a[r + 2]; sortie[i + r + 3] = a[r + 3] - a[r] * x - a[r + 1] * y - a[r + 2] * z; } };
+  const F = Q?.f || 0; if (F) m.t(0, -j * (1 - (Math.cos(1.4 * F) + Math.cos(0.2 * F)) / 2), 0); // fente : le bassin descend, les pieds restent au sol
   os(OS.bassin); const flechi = Math.acos(Math.max(0.55, 1 - tasse / j)), assise = p.garde ? 0.16 : 0.07;
   for (const s of [1, -1]) { // cuisse, genou : la jambe se plie quand elle avance ou quand le corps se tasse
-    const [a, b] = s > 0 ? [OS.cuisseD, OS.tibiaD] : [OS.cuisseG, OS.tibiaG], pli = va * 1.05 * Math.max(0, -Math.cos(ph) * s) + flechi * 2; m.push().t(s * D.tw * 0.26, j, 0).rz(s * (assise + flechi * 0.2)).ry(s * 0.18).rx(jb * s * 0.92 - flechi - (pli - flechi * 2) * 0.35 - s * assise * 0.6); os(a, s * D.tw * 0.26, j, 0); m.t(0, -j * 0.5, 0).rx(pli); os(b, s * D.tw * 0.26, j * 0.5, 0); m.pop();
+    const [a, b] = s > 0 ? [OS.cuisseD, OS.tibiaD] : [OS.cuisseG, OS.tibiaG], devant = F * s < 0, cran = Math.abs(F), pli = va * 1.05 * Math.max(0, -Math.cos(ph) * s) + flechi * 2, plie = pli + cran * (devant ? 1.2 : 0.45); m.push().t(s * D.tw * 0.26, j, 0).rz(s * (assise + flechi * 0.2)).ry(s * 0.18).rx(jb * s * 0.92 - flechi - (pli - flechi * 2) * 0.35 - s * assise * 0.6 + cran * (devant ? -1.4 : 0.7)); os(a, s * D.tw * 0.26, j, 0); m.t(0, -j * 0.5, 0).rx(plie); os(b, s * D.tw * 0.26, j * 0.5, 0); m.pop();
   }
   m.push().t(0, j * 1.1, 0).rx(va * 0.1).rz(Math.sin(ph) * 0.06 * va); os(OS.robe, 0, j * 1.1, 0); m.pop();
   m.t(0, j, 0).rx(0.06 * va + (Q ? Q.x : 0)).ry((Q ? Q.r : 0) - Math.sin(ph) * 0.12 * va); const souffle = Math.sin(t * 2.4 + (o.g || 0)); os(OS.torse, 0, j, 0);
@@ -137,12 +168,12 @@ function ossature(m, S, D, L, p, o, Q, { t, va, ph, c, jb, bas }) {
   if (o.drap || L.h) { m.push().t(0, D.th * 0.97, -D.td * 0.6).rx(0.1 + va * 0.34 + Math.sin(t * 4.2) * 0.035 * (0.5 + va)); os(OS.dos, 0, j + D.th * 0.97, -D.td * 0.6); m.t(0, -D.th * 0.5, 0).rx(va * 0.3 + Math.sin(t * 4.2 - 1.1) * 0.07 * (0.5 + va)).rz(Math.sin(t * 2.7) * 0.03); os(OS.dosBas, 0, j + D.th * 0.47, -D.td * 0.6); m.pop(); } else { sortie.set(NUL, OS.dos * 12); sortie.set(NUL, OS.dosBas * 12); }
   if (o.drap || L.h) { m.push().t(0, D.th * 0.02, D.td * 0.5).rx(-va * 0.25 - Math.abs(jb) * 0.35 - flechi * 0.5 - (Q ? Q.x * 0.8 : 0)); os(OS.pagne, 0, j + D.th * 0.02, D.td * 0.5); m.pop(); } else sortie.set(NUL, OS.pagne * 12);
   const dist = ['baton', 'batonSoleil', 'batonFeuille', 'cor'].includes(L.a), aD = p.garde ? -1.35 : dist ? -0.75 - jb * 0.12 : -0.35 + jb * 0.5, aG = p.garde ? -1.45 : L.g ? -0.55 - jb * 0.4 : -0.15 - jb * 0.6, mix = (v, q) => (Q ? v * (1 - Q.p) + q : v);
-  const membre = (s, a, z) => { const [A, B, C] = s > 0 ? [OS.brasD, OS.avantD, OS.armeD] : [OS.brasG, OS.avantG, OS.armeG], f = (p.garde ? 0.75 : L.g || s > 0 ? 0.62 : 0.42) * (Q ? 1 - Q.p : 1) + (Q ? Q.a * 0.75 + Q.b * 0.1 : 0);
-    m.push().t(s * ax, by, 0).rz(s * z).rx(a + f * 0.45); os(A, s * ax, j + by, 0); m.t(0, -D.br * 0.46, 0).rx(-f); os(B, s * ax, j + by - D.br * 0.46, 0); m.t(0, -D.br * 0.42, 0.02).rx(-0.35 + (Q && s > 0 ? Q.w : 0) + f * 0.55).s(gros); os(C); m.pop(); };
+  const membre = (s, a, z) => { const [A, B, C] = s > 0 ? [OS.brasD, OS.avantD, OS.armeD] : [OS.brasG, OS.avantG, OS.armeG], f = (p.garde ? 0.75 : L.g || s > 0 ? 0.62 : 0.42) * (Q ? 1 - Q.p : 1) + (!Q ? 0 : Q.duel ? (s > 0 ? Q.e : Q.eg) : Q.a * 0.75 + Q.b * 0.1);
+    m.push().t(s * ax, by, 0).rz(s * z).rx(a + f * 0.45); os(A, s * ax, j + by, 0); m.t(0, -D.br * 0.46, 0).rx(-f); os(B, s * ax, j + by - D.br * 0.46, 0); m.t(0, -D.br * 0.42, 0.02).rx(-0.35 + (Q && s > 0 ? Q.w : 0) + f * 0.55); if (Q?.duel && s < 0) m.rx(Q.wg).ry(Q.cg); m.s(gros); os(C); m.pop(); };
   const sonner = (a, z) => { // le cor monte aux lèvres et tient la note à l'instant exact du contact ; avant et après, le bras suit la pose commune
     const k = Q.b, f0 = 0.62 * (1 - Q.p) + Q.a * 0.75 + Q.b * 0.1, L1 = D.br * 0.46, L2 = D.br * 0.42, x = -ax + 0.05, y = D.th + D.hd * 0.1 - by, zz = D.hd * 0.5 + 0.3 * gros, d = Math.min((L1 + L2) * 0.99, Math.hypot(x, y, zz)), th = Math.acos(-y / Math.hypot(x, y, zz)), psi = Math.atan2(x, zz) * k, pli = Math.PI - Math.acos((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2)), al = Math.asin(L2 * Math.sin(pli) / d), v = (p0, p1) => p0 + (p1 - p0) * k, h = v(a + f0 * 0.45, -th + al), f = v(f0, pli);
     m.push().t(ax, by, 0).ry(psi).rz(z * (1 - k)).rx(h); os(OS.brasD, ax, j + by, 0); m.t(0, -L1, 0).rx(-f); os(OS.avantD, ax, j + by - L1, 0); m.t(0, -L2, 0.02).rx(v(-0.35 + Q.w + f0 * 0.55, th - al + pli + 0.15)).ry(-psi).s(gros); os(OS.armeD); m.pop(); };
-  if (L.a === 'cor' && p.q?.g === 'cri') { sonner(mix(aD, Q.d), 0.1 + Q.z); membre(-1, mix(aG, Q.g), 0.12 + Q.z); } else if (L.d === 'mortier' && !Q) { membre(1, -0.5 + jb * 0.4, 0.16); membre(-1, -0.5 - jb * 0.4, 0.16); } else { membre(1, mix(aD, Q?.d), 0.1 + (p.garde ? -0.4 : 0) + (Q ? Q.z : 0)); membre(-1, mix(aG, Q?.g), 0.12 + (p.garde ? -0.45 : 0) + (Q && ['cri', 'tourne', 'leve', 'saut'].includes(p.q.g) ? Q.z : 0)); }
+  if (L.a === 'cor' && p.q?.g === 'cri') { sonner(mix(aD, Q.d), 0.1 + Q.z); membre(-1, mix(aG, Q.g), 0.12 + Q.z); } else if (L.d === 'mortier' && !Q) { membre(1, -0.5 + jb * 0.4, 0.16); membre(-1, -0.5 - jb * 0.4, 0.16); } else { membre(1, mix(aD, Q?.d), 0.1 + (p.garde ? -0.4 : 0) + (Q ? Q.z : 0)); membre(-1, mix(aG, Q?.g), 0.12 + (p.garde ? -0.45 : 0) + (Q ? Q.duel ? Q.zg : ['cri', 'tourne', 'leve', 'saut'].includes(p.q.g) ? Q.z : 0 : 0)); }
 }
 /** Pose : p = { t, marche (phase), va (0-1), arme (0-1), coup (0-1), garde, sonne, roule (0-1), geste, chute (0-1) } */
 function dessinerFigurine(m, id, p, o = {}) {
@@ -151,13 +182,13 @@ function dessinerFigurine(m, id, p, o = {}) {
   if (o.socle !== false) { // socle peint aux couleurs du camp, comme une vraie figurine de plateau
     const l = L.h ? 1.3 : 1.06; if (!o.plat) m.c(0, 0.07, 0, l, 0.14, l, SOCLE[c]).c(0, 0.15, 0, l * 0.84, 0.02, l * 0.84, DESSUS[c]);
     m.push().t(0, 0.15, 0).f(ANNEAU, l * 1.1, 1, l * 1.1, CAMP[c], 0.75).pop(); m.t(0, 0.15, 0); }
-  m.s(e); const Q = p.q ? poseGeste(p.q.g, p.q.f, p.q.i) : null;
+  m.s(e); const Q = p.q ? p.q.v ? poseDuel(p.q.v) : poseGeste(p.q.g, p.q.f, p.q.i) : null;
   if (p.choc) { const c = p.choc; m.rx(c.z * c.f).rz(-c.x * c.f).s(1 + 0.12 * Math.abs(c.f), 1 - 0.2 * Math.abs(c.f), 1 + 0.12 * Math.abs(c.f)); } // le corps accuse le coup, les pieds restent ancrés
   if (p.lx || p.lz) m.rx((p.lz || 0) * 0.12).rz(-(p.lx || 0) * 0.14); if (p.dort) m.rz(0.16 + Math.sin(t * 1.6) * 0.05).s(1, 0.86, 1);
   if (p.chute) { m.rx(-1.5 * Math.min(1, p.chute * 1.6)); m.s(1, 1 - p.chute * 0.3, 1); }
   const va = p.va, ph = p.marche, saut = Math.abs(Math.sin(ph)) * 0.09 * va + Math.sin(t * 2.4 + (o.g || 0)) * 0.012, bas = p.garde ? 0.1 : 0; m.t(0, saut - bas, 0);
   if (p.roule) { const k = p.roule * p.roule * (3 - 2 * p.roule) * 6.283; m.t(0, 0.55, 0); if (Math.abs(p.rl || 0) > Math.abs(p.ra ?? 1)) m.rz(-Math.sign(p.rl) * k); else m.rx(((p.ra ?? 1) < 0 ? -1 : 1) * k); m.t(0, -0.55, 0).s(1, 0.8, 1); }
-  if (p.pas) { const k = Math.sin(p.pas * Math.PI); m.t(0, -0.16 * k, 0).rz(-(p.rl || 0) * 0.5 * k).rx((p.ra || 0) * 0.45 * k); } if (Q) m.t(0, Q.y * 1.2, 0).ry(Q.tour); if (p.sonne) m.rz(Math.sin(t * 9) * 0.1);
+  if (p.pas) { const k = Math.sin(p.pas * Math.PI); m.t(0, -0.16 * k, 0).rz(-(p.rl || 0) * 0.5 * k).rx((p.ra || 0) * 0.45 * k); } if (Q) m.t(0, Q.y * 1.2, Q.av || 0).ry(Q.tour); if (p.sonne) m.rz(Math.sin(t * 9) * 0.1);
   const jb = Math.sin(ph) * 0.75 * va, hanche = D.j;
   const S = o.ancien ? null : window.M1_SCULPT?.modele(id, D, o.loin); if (S) { ossature(m, S, D, L, p, o, Q, { t, va, ph, c, jb, bas }); m.pop(); return; }
   if (L.r) { m.push().t(0, hanche * 0.52, 0).rx(va * 0.08).f(CYL, D.tw * 1.25, hanche * 1.02, D.td * 1.9, T2).pop(); m.k(0, hanche * 0.82, 0, D.tw * 1.6, hanche * 1.15, D.td * 2.3, T); }
@@ -224,5 +255,5 @@ function dessinerFigurine(m, id, p, o = {}) {
 const hauteurFigurine = (id) => { const d = FICHES[id], D = RACE[d.race], L = ALLURE[id]; return (D.j + D.th + D.hd * 1.1) * (L.e || 1) * (L.h ? 1.12 : 1) + 0.1; };
 const couleurAccent = (id) => rgb(ALLURE[id]?.x || '#ffffff');
 
-window.M1_FIG = { Pile, rgb, dessinerFigurine, hauteurFigurine, couleurAccent, fiches: (f) => { FICHES = f; } };
+window.M1_FIG = { Pile, rgb, dessinerFigurine, hauteurFigurine, couleurAccent, duel: DUEL, fiches: (f) => { FICHES = f; } };
 })();
