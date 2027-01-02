@@ -15,7 +15,7 @@ const BO = [teinte('#7a4a30'), teinte('#66392a'), teinte('#8a5836')], BF = teint
 const hasard = (g) => () => { g = (g * 16807) % 2147483647; return g / 2147483647; };
 /** Bloc taillé à facettes franches. R = anneaux [y, demi-largeur, demi-profondeur, x, z, éclat] ; o.ch chanfrein, o.j usure, o.pts contour libre. */
 function bloc(a, R, c, o = {}) {
-  const al = o.al || hasard(7), ch = o.ch ?? 0.14, j = o.j ?? 0.02, e = { mat: PIERRE, ...o };
+  a.groupe?.(); const al = o.al || hasard(7), ch = o.ch ?? 0.14, j = o.j ?? 0.02, e = { mat: PIERRE, ...o };
   const forme = (w, d) => (o.pts ? o.pts.map(([x, z]) => [x * w, z * d]) : [[w, -d + ch], [w, d - ch], [w - ch, d], [-w + ch, d], [-w, d - ch], [-w, -d + ch], [-w + ch, -d], [w - ch, -d]]);
   const A = R.map(([y, w, d, x = 0, z = 0]) => forme(w, d).map(([p, q]) => [p + x + (al() - 0.5) * j * 2, y + (al() - 0.5) * j * (o.jy ?? 1), q + z + (al() - 0.5) * j * 2])), n = A[0].length;
   const tout = A.flat(), g = [0, 1, 2].map((t) => tout.reduce((s, q) => s + q[t], 0) / tout.length), nu = (k) => { const q = Array.isArray(c[0]) ? c[(al() * c.length) | 0] : c, v = (0.93 + al() * 0.14) * k; return q.map((w) => w * v); };
@@ -169,8 +169,128 @@ const faits = {};
 /** camp 0 ou 1, etat 0 (plus de 66 %), 1 (plus de 33 %), 2 (critique) ; loin : moins de facettes pour la vue tactique. */
 function volume(camp, etat, loin) { const k = camp + '' + etat + (loin ? '-' : '+'); if (!faits[k]) { const a = new Argile(false); (camp ? maraudeur : allie)(a, etat, loin); faits[k] = { id: 'totem' + k, ...a.rendu(), loin: camp && loin ? 1 : 0 }; } return faits[k]; }
 
+// ---------- la fin : le Totem se brise en morceaux pris dans ses propres sculptures ----------
+// Le corps critique est découpé là où il est, sans rien retailler. Les pièces déjà perdues plus tôt (heaume, ailes ; masque, crâne, pieux) ressortent de l'intérieur du corps.
+// Le trajet de chaque morceau est calculé une fois, toujours le même : chute, rebonds, puis repos sur le sol réel. Aucun hasard, aucune règle du jeu.
+const NB = 18, IMAGES = 126, PAS_T = 1 / 60, GR = 15, fautPas = (q) => q * q * (3 - 2 * q), born = (q) => Math.min(1, Math.max(0, q));
+/** Sculpture d'un état, avec la liste de ses éléments : sommets, os d'origine et boîte. */
+function brut(camp, etat) {
+  const a = new Argile(false), L = []; let id = 0, dans = 0; a.groupe = () => { id++; };
+  for (const k of ['lame', 'tour', 'boule', 'boudin']) { const f = a[k]; a[k] = (...x) => { if (!dans) id++; dans++; f.apply(a, x); dans--; if (!dans) id++; return a; }; }
+  const g = a.grille; a.grille = (...x) => { const v = a.v.length / 14, i = a.i.length, os = a.a; g.apply(a, x); L.push({ id, os, v0: v, v1: a.v.length / 14, i0: i, i1: a.i.length }); return a; };
+  (camp ? maraudeur : allie)(a, etat, false);
+  const boite = (v0, v1, b = [9, 9, 9, -9, -9, -9]) => { for (let q = v0; q < v1; q++) for (let t = 0; t < 3; t++) { const w = a.v[q * 14 + t]; b[t] = Math.min(b[t], w); b[t + 3] = Math.max(b[t + 3], w); } return b; }, G = {};
+  for (const q of L) { q.b = boite(q.v0, q.v1); G[q.id] = boite(q.v0, q.v1, G[q.id]); }
+  const c = (b) => [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2];
+  for (const q of L) { const B = G[q.id], gros = B[3] - B[0] > 0.95 && B[5] - B[2] > 0.9 && B[4] - B[1] > 0.5; q.c = c(gros ? q.b : B); } // un grand bloc se partage par faces, le reste part entier
+  return { a, L };
+}
+/* Morceaux : haut = direction du modèle tournée vers le ciel au repos ; cap ; au = place au sol [x, z] ; v = élan vertical ; d = départ ; T = durée du trajet ; sort = caché dans le corps au départ. */
+const SCENES = [[
+  { k: 1, haut: [0, 0.15, 1], cap: 0.5, au: [-1.55, 2.35], v: 1.6, d: 0.08, T: 1.05 }, // visage du gardien
+  { k: 2, haut: [0.3, 0.2, -1], cap: 0.4, au: [-1.5, -2.3], v: 2.2, d: 0.1, T: 1.1 },
+  { k: 3, haut: [1, 0.1, 0.2], cap: 1.1, au: [2.45, -2.3], v: 2.4, d: 0.1, T: 1.2 },
+  { k: 4, haut: [-1, 0.25, 0], cap: -0.6, au: [-2.65, 0.1], v: 2, d: 0.12, T: 1.1 },
+  { k: 5, haut: [0.25, 1, 0.3], cap: 0.6, au: [0.15, -0.25], v: 2.6, d: 0.06, T: 0.8 }, // couronne brisée, sur le socle
+  { k: 6, haut: [-0.35, 1, -0.45], cap: 0.55, au: [1.15, 2.95], v: 4.6, d: 0.1, T: 1.35, sort: 0.3 }, // heaume
+  { k: 7, haut: [0, 0, 1], cap: 0.45, au: [3.05, 0.5], v: 4.9, d: 0.12, T: 1.45, sort: 0.25 }, // aile entière
+  { k: 8, haut: [0, 0.2, 1], cap: 0.9, au: [3.45, -1.15], v: 4.2, d: 0.14, T: 1.4, sort: 0.3 }, // aile brisée
+  { k: 9, haut: [1, 0.35, 0.3], cap: 0.5, au: [2.1, 1.75], v: 1.2, d: 0.02, T: 1.3 }, // cristal
+  { k: 10, haut: [1, 0, 0], cap: 0.2, au: [3.0, 1.75], v: 1.5, d: 0.04, T: 1.2 }, { k: 11, haut: [1, 0, 0.4], cap: 1.9, au: [2.55, 2.45], v: 1.8, d: 0.06, T: 1.3 }, { k: 12, haut: [0.4, 0, 1], cap: 2.9, au: [-0.55, 0.95], v: 1.3, d: 0.05, T: 1 },
+  { k: 13, haut: [0, 1, 0.4], cap: 0.9, au: [-0.35, 2.75], v: 3.2, d: 0.13, T: 1.25, sort: 0.3 }, // bec doré
+  { k: 14, haut: [0, 1, 0], cap: 0.4, au: [2.55, 3.1], v: 3, d: 0.1, T: 1.3, sort: 0.5 }, { k: 15, haut: [1, 0, 0], cap: 1, au: [-1.0, -1.0], v: 2, d: 0.1, T: 0.9, sort: 0.5 }, { k: 16, haut: [0, 1, 1], cap: 2, au: [3.75, 2.0], v: 3.4, d: 0.11, T: 1.4, sort: 0.5 }, { k: 17, haut: [1, 1, 0], cap: 3, au: [-0.55, 3.75], v: 2.6, d: 0.12, T: 1.3, sort: 0.5 },
+], [
+  { k: 1, haut: [0, 0.1, 1], cap: -0.5, au: [-1.0, 3.1], v: 1.6, d: 0.08, T: 1.1 }, // gueule
+  { k: 2, haut: [0.1, 0.1, -1], cap: 0.3, au: [0.55, -2.55], v: 2.2, d: 0.1, T: 1.15 },
+  { k: 3, haut: [1, 0.1, 0.1], cap: 0.9, au: [2.5, -1.35], v: 2.3, d: 0.1, T: 1.2 },
+  { k: 4, haut: [-1, 0.2, 0.1], cap: 0.2, au: [-2.1, -2.3], v: 2.2, d: 0.11, T: 1.15 },
+  { k: 5, haut: [-0.3, 1, 0.2], cap: 0.3, au: [1.0, 2.75], v: 2.8, d: 0.06, T: 1.15 }, // pointes brisées
+  { k: 6, haut: [0, 1, 0], cap: 0, au: [0, 0], v: 0.6, d: 0.14, T: 0.5 }, { k: 7, haut: [0.5, 1, 0.35], cap: 0.4, au: [3.05, 2.75], v: 3.6, d: 0.1, T: 1.4 }, // cercles de fer
+  { k: 8, haut: [0, 0.25, 1], cap: 0.35, au: [2.05, 1.35], v: 4.4, d: 0.1, T: 1.35, sort: 0.3 }, // masque
+  { k: 9, haut: [0.12, 1, -0.2], cap: -0.2, au: [0.15, 0.1], v: 5.2, d: 0.1, T: 1.15, sort: 0.35 }, // crâne, sur le socle
+  { k: 10, haut: [0, 0, 1], cap: 0.8, au: [1.75, 3.6], v: 4, d: 0.13, T: 1.4, sort: 0.35 }, { k: 11, haut: [0, 0, 1], cap: -1, au: [3.45, 0.55], v: 3.8, d: 0.12, T: 1.35, sort: 0.35 }, // cornes
+  { k: 12, haut: [0, 0.1, 1], cap: -0.15, au: [3.35, -3.0], v: 4.2, d: 0.13, T: 1.4, sort: 0.25 }, // pieu et sa peau
+  { k: 13, haut: [0.5, 1, 0.6], cap: 0.3, au: [1.05, -0.95], v: 1.2, d: 0.02, T: 1 }, // braise
+  { k: 14, haut: [1, 0, 0], cap: 0.2, au: [1.55, 0.3], v: 1.5, d: 0.04, T: 1.1 }, { k: 15, haut: [1, 0, 0.4], cap: 1.9, au: [-0.75, 1.4], v: 1.4, d: 0.05, T: 1 }, { k: 16, haut: [0.4, 0, 1], cap: 2.9, au: [-1.0, 0.3], v: 1.6, d: 0.06, T: 1.1 },
+  { k: 17, haut: [0, 0, 1], cap: 1.3, au: [-0.45, 4.3], v: 3.4, d: 0.12, T: 1.35, sort: 0.4 }, // pieu brisé
+]];
+/** À quel morceau va un élément du corps critique (c : son centre). Zéro : il reste avec le socle. */
+const coupeCorps = (camp) => (q) => {
+  const [x, y, z] = q.c; if (q.os === OS.socle) return 0; if (q.os === OS.coeur) return camp ? 13 : 9; if (q.os >= OS.orbite) return q.os - OS.orbite + (camp ? 14 : 10);
+  if (camp) { const r = Math.hypot((q.b[0] + q.b[3]) / 2, (q.b[2] + q.b[5]) / 2), large = q.b[3] - q.b[0] > 1.3; for (const [h, k] of [[0.66, 6], [1.84, 7]]) if (large && Math.abs(y - h) < 0.1 && q.b[4] - q.b[1] < 0.01) return -1; /* un cercle est creux */ else if (Math.abs(y - h) < 0.1 && (large || (r > 0.7 && q.b[3] - q.b[0] < 0.13))) return k; }
+  if (y < 0.5 && Math.abs(x) < 0.15 && Math.abs(z) < 0.15) return -1; // dessous du bloc : chaque morceau a déjà le sien
+  if (y > (camp ? 1.96 : 1.84)) return 5; if (Math.abs(x) > 0.5 && Math.abs(z) > 0.42) return x > 0 ? 3 : 4; if (z > 0.42) return 1; if (z < -0.42 || Math.abs(x) < 0.2) return 2; return x > 0 ? 3 : 4; };
+const brise = (q) => q.c[0] < -0.6 && Math.abs(q.c[2]) < 0.3 && q.c[1] > 2.1 && q.b[3] - q.b[0] > 0.09;
+const coupeReste = [
+  [[0, (q) => { const [x, y, z] = q.c; return q.os === OS.socle || q.os >= OS.coeur ? 0 : q.os === OS.aileD && x > 0.6 && y < 3.4 ? 7 : y > 3.55 || (y > 3.16 && Math.abs(x) < 0.62) ? 6 : z > 0.84 && y > 2.45 ? 13 : 0; }], [1, (q) => (q.os === OS.aileG && brise(q) ? 8 : 0)]],
+  [[0, (q) => { const [x, y, z] = q.c; return q.os === OS.socle || q.os >= OS.coeur ? 0 : q.os === OS.aileD ? 12 : y > 3.3 ? (Math.abs(x) > 0.55 ? (x > 0 ? 10 : 11) : 9) : Math.abs(x) < 0.25 && z > 0.4 && (y > 3.1 || (y > 2.83 && z < 0.74 && q.b[3] - q.b[0] < 0.16)) ? 9 : z > 0.62 && y > 2.04 ? 8 : 0; }], [1, (q) => (q.os === OS.aileG && brise(q) ? 17 : 0)]],
+];
+/** Cœur des morceaux : sans lui, une coque ouverte montrerait le vide. */
+function entrailles(a, camp) {
+  const al = hasard(camp ? 61 : 41), c = camp ? [BF, BO[1], BF] : [PI[2], PF, PI[1]], o = { al, j: 0.07, ch: 0.12, mat: camp ? 0 : PIERRE }, w = camp ? 0.5 : 0.55, haut = camp ? 1.9 : 1.82;
+  a.os(1); bloc(a, [[0.5, w, 0.16, 0, 0.4], [1.0, w * 0.86, 0.2, 0.04, 0.36], [1.4, w * 0.94, 0.15, -0.04, 0.4], [haut, w, 0.17, 0, 0.39]], c, o);
+  a.os(2); bloc(a, [[0.5, w, 0.16, 0, -0.4], [1.2, w * 0.84, 0.2, 0.05, -0.36], [haut, w, 0.16, 0, -0.4]], c, o);
+  for (const s of [1, -1]) { a.os(s > 0 ? 3 : 4); bloc(a, [[0.5, 0.15, w * 0.9, s * 0.42, 0], [1.1, 0.2, w * 0.74, s * 0.36, 0.04], [haut, 0.15, w * 0.9, s * 0.42, 0]], c, o); }
+  a.os(5); bloc(a, [[haut, w * 0.98, w * 0.96], [haut + 0.12, w * 1.02, w], [haut + 0.24, w * 0.7, w * 0.7]], c, o);
+  if (camp) { for (const [y, k] of [[0.66, 6], [1.84, 7]]) { a.os(k); for (const e of [-0.055, 0.055]) a.anneau(0, y + e, 0, 0.725, 0.05, FERS, { mat: METAL, pas: 16 }); }
+    a.os(8); a.push().t(-0.02, 2.62, 0.6); bloc(a, [[-0.4, 0.4, 0.07], [0.1, 0.6, 0.08], [0.36, 0.5, 0.06]], [FERS, BF], { ...o, j: 0.03, mat: METAL }); a.pop(); return; }
+  for (let i = 0; i < 4; i++) { const s = 0.3 - i * 0.045; a.os(14 + i).push().t(0, 1.2, 0); bloc(a, [[-s * 0.7, s * 0.8, s * 0.6], [0, s, s * 0.8], [s * 0.6, s * 0.55, s * 0.6]], PI, { al, ch: s * 0.3, j: s * 0.14 }); a.pop(); }
+}
+const qMul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+const qAxe = (x, y, z, r) => { const s = Math.sin(r / 2) / (Math.hypot(x, y, z) || 1); return [x * s, y * s, z * s, Math.cos(r / 2)]; };
+const qMat = ([x, y, z, w]) => [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)];
+const qVers = (q, u) => { const w = Math.min(1, Math.abs(q[3])), s = q[3] < 0 ? -1 : 1, r = 2 * Math.acos(w); return r < 1e-4 ? [0, 0, 0, 1] : qAxe(q[0] * s, q[1] * s, q[2] * s, r * u); };
+const tourne3 = (M, p) => [M[0] * p[0] + M[1] * p[1] + M[2] * p[2], M[3] * p[0] + M[4] * p[1] + M[5] * p[2], M[6] * p[0] + M[7] * p[1] + M[8] * p[2]];
+/** Orientation du corps critique : la même que dans totem(). */
+const FACE = [1.5708 - 0.42, -1.5708 + 0.42], corpsQ = (c) => qMul(qAxe(0, 1, 0, FACE[c]), qAxe(0, 0, 1, c ? 0.05 : -0.05)), ECH = 1.12, COEUR = 2.92;
+
+/** Volume des morceaux d'un camp, centre et points extrêmes de chacun. Taillé une fois. */
+const taillees = [];
+function tailler(camp) {
+  if (taillees[camp]) return taillees[camp];
+  const A = new Argile(false); entrailles(A, camp);
+  for (const [etat, choix] of [[2, coupeCorps(camp)], ...coupeReste[camp]]) { const B = brut(camp, etat);
+    for (const q of B.L) { const k = choix(q); if (k < 0 || !k && (etat < 2 || q.os !== OS.socle)) continue; const d = A.v.length / 14 - q.v0; for (let v = q.v0 * 14; v < q.v1 * 14; v += 14) { for (let t = 0; t < 14; t++) A.v.push(t === 10 || t === 11 ? k : t === 12 ? 0 : B.a.v[v + t]); } for (let i = q.i0; i < q.i1; i++) A.i.push(B.a.i[i] + d); } }
+  const P = Array.from({ length: NB }, () => []); for (let v = 0; v < A.v.length; v += 14) P[A.v[v + 10]].push([A.v[v], A.v[v + 1], A.v[v + 2]]);
+  const DIR = []; for (let i = 0; i < 60; i++) { const y = 1 - 2 * (i + 0.5) / 60, r = Math.sqrt(1 - y * y), q = i * 2.39996; DIR.push([Math.cos(q) * r, y, Math.sin(q) * r]); }
+  const pieces = P.map((L) => { if (!L.length) return null; const b = [9, 9, 9, -9, -9, -9]; for (const p of L) for (let t = 0; t < 3; t++) { b[t] = Math.min(b[t], p[t]); b[t + 3] = Math.max(b[t + 3], p[t]); } const c = [0, 1, 2].map((t) => (b[t] + b[t + 3]) / 2), S = new Set();
+    for (const d of DIR) { let m = -1e9, e = null; for (const p of L) { const w = p[0] * d[0] + p[1] * d[1] + p[2] * d[2]; if (w > m) { m = w; e = p; } } S.add(e); } return { c, pts: [...S].map((p) => p.map((w, t) => (w - c[t]) * ECH)) }; });
+  return (taillees[camp] = { modele: { id: 'ruine' + camp, ...A.rendu(), loin: 0 }, pieces });
+}
+/** Sol autour du Totem : marches du socle, puis le terrain fourni par la scène. Repère du Totem. */
+const solDe = (sol) => (x, z) => { const r = Math.hypot(x, z); return r < 1.3 ? 0.5 : r < 1.88 ? 0.21 : sol(x, z); };
+const trajets = {};
+/** Trajets des morceaux, image par image. calme : effets légers, sans élan ni rebond, même repos. */
+function trajet(camp, calme, sol) {
+  const cle = camp + (calme ? 'c' : ''); if (trajets[cle]) return trajets[cle]; const T = tailler(camp), S = solDe(sol), B = corpsQ(camp), R = {};
+  for (const e of SCENES[camp]) { const p = T.pieces[e.k]; if (!p) continue;
+    const appui = (Q, x, z) => { const M = qMat(Q); let y = -9; for (const q of p.pts) { const w = tourne3(M, q); y = Math.max(y, S(x + w[0], z + w[2]) - w[1]); } return y; };
+    // repos : tourner la face voulue vers le ciel, puis laisser la pièce trouver son assise la plus basse
+    const l = Math.hypot(...e.haut), h = e.haut.map((w) => w / l), ax = [-h[2], 0, h[0]], an = Math.acos(Math.max(-1, Math.min(1, h[1]))); let F = qMul(qAxe(0, 1, 0, e.cap), Math.hypot(...ax) < 1e-4 ? [0, 0, 0, h[1] > 0 ? 0 : 1].map((w, i) => (i === 3 && h[1] > 0 ? 1 : w)) : qAxe(...ax, an)), yr = appui(F, ...e.au);
+    for (const pas of [0.16, 0.08, 0.04, 0.02, 0.01]) for (let n = 0; n < 12; n++) { let mieux = null; for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = qMul(qAxe(x, 0, z, pas), F), y = appui(q, ...e.au); if (y < yr - 1e-4) { yr = y; mieux = q; } } if (!mieux) break; F = mieux; }
+    const coeur = e.k === (camp ? 13 : 9), orb = e.k - (camp ? 14 : 10), orbite = orb >= 0 && orb < 3, D0 = coeur || orbite ? qMul(B, qAxe(0, 1, 0, orbite ? orb * 2.0944 : 0)) : B, loc = coeur ? [0, COEUR, 0] : orbite ? [Math.sin(orb * 2.0944) * 0.72, COEUR, Math.cos(orb * 2.0944) * 0.72] : e.sort ? [0, 1.25, 0] : p.c;
+    const c0 = tourne3(qMat(B), loc).map((w) => w * ECH), dQ = qMul(F, [-D0[0], -D0[1], -D0[2], D0[3]]), K = new Float32Array(IMAGES * 8), d = calme ? e.d * 0.5 : e.d + 0.16 /* le temps que la caméra arrive */, duree = calme ? 1.15 : e.T, g = calme ? 7 : GR; let y = c0[1], vy = calme ? 0 : e.v, chocs = [];
+    for (let i = 0; i < IMAGES; i++) { const t = i * PAS_T - d, u = born(t / duree), q = calme ? fautPas(u) : 1 - (1 - u) ** 1.5, x = c0[0] + (e.au[0] - c0[0]) * q, z = c0[2] + (e.au[1] - c0[2]) * q, Q = qMul(qVers(dQ, q), D0);
+      if (t > 0) { vy -= g * PAS_T; y += vy * PAS_T; const s = appui(Q, x, z); if (y <= s && (!e.sort || t > 0.1)) { const libre = t > 0.16 && vy < -2.2; if (libre && !calme) chocs.push([i * PAS_T, x, z, Math.min(1, -vy / 7)]); y = calme ? s : Math.min(s, y + 0.12 + Math.max(0, -vy) * PAS_T); vy = calme || !libre ? Math.max(0, vy) * 0.2 : -vy * (chocs.length > 1 ? 0.24 : 0.34); } }
+      if (i >= IMAGES - 12) y += (yr - y) * ((i - IMAGES + 13) / 12); const gr = e.sort ? e.sort + (1 - e.sort) * fautPas(born(t / 0.3)) : 1; K.set([x, y, z, ...Q, gr], i * 8); }
+    R[e.k] = { K, c: coeur || orbite ? [0, 0, 0] : p.c, chocs, coeur, orbite: orbite ? orb : -1, repos: [e.au[0], yr, e.au[1], ...F] }; }
+  return (trajets[cle] = R);
+}
+/** Dessine les morceaux à l'instant fin (s). Le cœur part d'où il flottait. */
+function ruine(m, camp, t, fin, o) {
+  const T = tailler(camp), R = trajet(camp, !!o.leger, o.sol), os = m.lot.figurine(T.modele, BL, OR, 0, 0), a = m.m, ox = a[3], oy = a[7], oz = a[11]; os.fill(0);
+  const poser = (k, M, e, x, y, z, c) => { const i = k * 12; for (let r = 0; r < 3; r++) { const l = i + r * 4; for (let q = 0; q < 3; q++) os[l + q] = M[r * 3 + q] * e; os[l + 3] = [ox + x, oy + y, oz + z][r] - (os[l] * c[0] + os[l + 1] * c[1] + os[l + 2] * c[2]); } };
+  poser(0, qMat(qAxe(0, 1, 0, FACE[camp])), 1, 0, -0.38 * (o.retrait || 0), 0, [0, 0, 0]);
+  const i = Math.min(IMAGES - 1.001, Math.max(0, fin / PAS_T)), n = i | 0, f = i - n, t0 = t - fin, suite = 1 - fautPas(born(fin / 0.55));
+  for (const k in R) { const { K, c, coeur, orbite } = R[k], A = K.subarray(n * 8, n * 8 + 8), B = K.subarray(n * 8 + 8, n * 8 + 16), V = [...A].map((w, q) => w + (B[q] - w) * f), l = Math.hypot(V[3], V[4], V[5], V[6]); let Q = [V[3] / l, V[4] / l, V[5] / l, V[6] / l], x = V[0], y = V[1], z = V[2];
+    if (suite > 0 && (coeur || orbite >= 0)) { y += (o.leger ? 0 : Math.sin(t0 * 1.8) * 0.1 * ECH) * suite; let q = t0 % 6.28318; if (orbite >= 0) { q = (t0 * (o.leger ? 0.5 : 1.6) + t0) % 6.28318; if (q > Math.PI) q -= 6.28318; const w = orbite * 2.0944 + FACE[camp], r = 0.72 * ECH; x += (Math.sin(w + q * suite) - Math.sin(w)) * r; z += (Math.cos(w + q * suite) - Math.cos(w)) * r; if (!o.leger) y += Math.sin(t0 * 2 + orbite) * 0.15 * ECH * suite; } Q = qMul(Q, qAxe(0, 1, 0, q * suite)); }
+    poser(+k, qMat(Q), ECH * V[7], x, y, z, c); }
+  m.lot.f[m.lot.nf - 1].totem = o.leger ? 0.9 - 0.35 * fautPas(born(fin / 1.2)) : 1 - 0.45 * fautPas(born((fin - 0.2) / 1.2)); // la lumière baisse sans clignoter
+}
+
 /** Pose du Totem : mêmes tremblement, chute, hauteurs et rythme de lumière que l'ancien. f = fraction de PV. */
 function totem(m, camp, f, t, choc, chute, o = {}) {
+  if (o.fin >= 0 && o.sol) return ruine(m, camp, t, o.fin, o);
   const etat = f > 0.66 ? 0 : f > 0.33 ? 1 : 2, os = m.lot.figurine(volume(camp, etat, o.loin), BL, OR, 0, 0); os.fill(0);
   const poser = (k, px = 0, py = 0, pz = 0) => { const a = m.m, i = k * 12; for (let r = 0; r < 12; r += 4) { os[i + r] = a[r]; os[i + r + 1] = a[r + 1]; os[i + r + 2] = a[r + 2]; os[i + r + 3] = a[r + 3] - a[r] * px - a[r + 1] * py - a[r + 2] * pz; } };
   m.lot.f[m.lot.nf - 1].totem = o.leger ? 0.9 : 0.72 + 0.28 * Math.sin(t * (f < 0.34 ? 8 : 2.4));
@@ -181,5 +301,7 @@ function totem(m, camp, f, t, choc, chute, o = {}) {
   if (!chute) { const y = (etat < 1 ? 4.82 : etat < 2 ? 4.02 : 2.92) + (o.leger ? 0 : Math.sin(t * 1.8) * 0.1); m.push().t(0, y, 0); m.push().ry(t); poser(OS.coeur); m.pop(); for (let i = 0; i < 3; i++) { m.push().ry(t * (o.leger ? 0.5 : 1.6) + i * 2.0944).t(0, o.leger ? 0 : Math.sin(t * 2 + i) * 0.15, 0.72); poser(OS.orbite + i); m.pop(); } m.pop(); }
   m.pop();
 }
-window.M1_TOTEM = { totem, volume, OS };
+/** Taille les morceaux et calcule leurs trajets d'avance : aucun à-coup à la fin. */
+const preparer = (camp, calme, sol) => trajet(camp, calme, sol);
+window.M1_TOTEM = { totem, volume, OS, preparer, tailler };
 })();

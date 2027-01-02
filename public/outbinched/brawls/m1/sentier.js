@@ -169,6 +169,9 @@ function banniere(m, x, y, z, c, t, haut = 2.7) { m.push().t(x, y, z).b(0, haut 
 
 function creer(champ, options) {
   const cv = document.createElement('canvas'), sur = document.createElement('canvas'); cv.id = 'battle'; sur.className = 'surcouche'; const G = creerGL(cv); if (!G) return null; const cx = sur.getContext('2d'), M = construire(champ,G.soft), lot = new Lot(), m = new Pile(lot); G.terrain(M.terrain); G.decor(M.decor); if (window.M1_TOTEM) for (const c of [0, 1]) for (const e of [0, 1, 2]) window.M1_TOTEM.volume(c, e, true); // taillés d'avance : aucun à-coup quand un Totem change d'état
+  // Sol autour d'un Totem, dalles du parvis comprises, pour poser ses débris. Vu depuis son socle.
+  const solTotem = [-16.4, 16.4].map((X) => (x, z) => { const y = M.h(X + x, z); return (Math.hypot(x, z) < 3.42 ? Math.max(y, 0.56) + 0.07 : y) - 0.5; });
+  for (const c of [0, 1]) for (const calme of [false, true]) window.M1_TOTEM?.preparer?.(c, calme, solTotem[c]);
   let W = 1, Hh = 1, ratio = 1, iw = 1, ih = 1, qualite = G.soft?370:700, vp = null, oeil = [0, 9, 9], lent = 0, rapide = 0, cam = null, melange = 0, cale = '', tactique = null, portraits = {};
   const V = { trois: true, zoom: 1, pan: 0, ips: 60, anim: new Map(), fx: [], txt: [], morts: [], traits: [], choc: [0, 0], cumul: [0, 0], secousse: 0, t: 0, finale: null, signes: [], ombres: [], leger: false, scelle: false, etat: null, efface: [0, 0], cache: [false, false], marge: { h: 50, b: 130 }, perdu: false };
   cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); V.perdu = true; R = null; pertes++; });
@@ -298,7 +301,7 @@ function creer(champ, options) {
         for(let i=0;i<6;i++)m.push().t(16.4,y,0).ry(i*Math.PI/3+t*.6).t(2.5,0,0).rz(Math.PI/4).f(BOITE,.36,.36,.36,ward,.95).pop()
       }
     }
-    for (const i of [0, 1]) { const f = s.hp[i] / (i ? run.enemyTotemHp : 260), ch = V.finale?.camp === i ? doux(V.finale.t / 1.1) : 0; m.push().t(i ? 16.4 : -16.4, 0.5, 0); if (window.M1_TOTEM) M1_TOTEM.totem(m, i, f, t, V.choc[i], ch, { leger: V.leger, loin: melange < 0.3 && !V.finale, retrait: V.efface[i] }); else { lot.marque = 4; totem(m, i, f, t, V.choc[i], ch); lot.marque = 0; } m.pop(); if (f < 0.5 && Math.random() < 0.09 && !V.cache[i]) fumee((i ? 16.4 : -16.4), 2.4, 0, rgb('#4a4048'), 1, 0.7); }
+    for (const i of [0, 1]) { const f = s.hp[i] / (i ? run.enemyTotemHp : 260), ch = V.finale?.camp === i ? doux(V.finale.t / 1.1) : 0; m.push().t(i ? 16.4 : -16.4, 0.5, 0); if (window.M1_TOTEM) M1_TOTEM.totem(m, i, f, t, V.choc[i], ch, { leger: V.leger, loin: melange < 0.3 && !V.finale, retrait: V.efface[i], sol: solTotem[i], fin: V.finale?.camp === i ? V.finale.t : undefined }); else { lot.marque = 4; totem(m, i, f, t, V.choc[i], ch); lot.marque = 0; } m.pop(); if (f < 0.5 && Math.random() < 0.09 && !V.cache[i] && !(V.finale?.camp === i && window.M1_TOTEM?.preparer)) fumee((i ? 16.4 : -16.4), 2.4, 0, rgb('#4a4048'), 1, 0.7); }
     for (const b of M.bannieres) banniere(m, b.x, b.y, b.z, CAMPS[b.camp], t);
     for(const k of [0,1,2]){
       const r=M.relais[k],p=s.posts?.[k],progress=p?.progress||0,held=s.captured[k],enemy=p?.owner===-1;
@@ -603,7 +606,11 @@ function creer(champ, options) {
   /** Unité sous le doigt ou la souris, pour sa fiche. Renvoie vrai si une figurine est visée. */
   V.examiner = (s, x, y, duree) => { let r = null, bd = petit() ? 30 : 36; if (vp) for (const u of s.troops) { const a = u.hp > 0 && V.anim.get(u.uid); if (!a) continue; const q = ecran(a.x, a.y + 1.2, a.z); if (!q) continue; const d = Math.hypot(q[0] - x, q[1] - y); if (d < bd) { bd = d; r = u; } } if (r) V.vu = { uid: r.uid, t: V.t + duree }; return !!r; };
   V.draw = (s, run, now, dt, choix, vise) => { if (V.perdu) return; if (!cv.clientWidth) return; image(s, run, Math.min(dt, 0.1), choix, vise); };
-  V.fin = (camp) => { if (!V.finale) { cv.closest('#fight')?.classList.add('fini'); V.finale = { camp, t: 0 }; V.choc[camp] = 1; V.secousse = 1; const x = camp ? 16.4 : -16.4; for (let i = 0; i < 4; i++) plus(i * 0.16 + 0.01, () => { onde(x, 0.9, 0, 5 + i * 4, CAMPS[camp], 0.8); etinc(x, 2.6, 0, i % 2 ? OR : CAMPS[camp], 34, 11, 1, 0.3, 0.9); fumee(x, 1.4, 0, rgb('#6a5a58'), 10, 1.1); V.secousse = 0.75; }); } return V.finale.t; };
+  V.fin = (camp) => { if (!V.finale) { cv.closest('#fight')?.classList.add('fini'); V.finale = { camp, t: 0 }; V.choc[camp] = 1; V.secousse = 1; const x = camp ? 16.4 : -16.4, R = window.M1_TOTEM?.preparer?.(camp, V.leger, solTotem[camp]);
+    if (R) { // destruction sculptée : une gerbe au départ, puis un peu de poussière là où tombent les gros morceaux. Effets légers : une seule bouffée.
+      if (V.leger) plus(0.05, () => fumee(x, 0.9, 0, rgb('#6a5a58'), 3, 0.5));
+      else { plus(0.22, () => { onde(x, 0.9, 0, 6, CAMPS[camp], 0.7); etinc(x, 2.2, 0, OR, 14, 8, 1, 0.2, 0.7); etinc(x, 2.2, 0, CAMPS[camp], 20, 9, 1, 0.22, 0.8); fumee(x, 1, 0, rgb('#6a5a58'), 5, 0.6); }); for (const k in R) if (k < 9) for (const [t, a, b, force] of R[k].chocs.slice(0, 1)) plus(t, () => { const y = solTotem[camp](a, b) + 0.6; fumee(x + a, y, b, rgb('#8a7a6c'), 2, 0.22 + force * 0.16); }); }
+    } else for (let i = 0; i < 4; i++) plus(i * 0.16 + 0.01, () => { onde(x, 0.9, 0, 5 + i * 4, CAMPS[camp], 0.8); etinc(x, 2.6, 0, i % 2 ? OR : CAMPS[camp], 34, 11, 1, 0.3, 0.9); fumee(x, 1.4, 0, rgb('#6a5a58'), 10, 1.1); V.secousse = 0.75; }); } return V.finale.t; };
   V.neuf = () => { V.duel=0; V.signes = []; V.scelle = false; V.releve = 0; V.anim.clear(); V.fx = []; V.txt = []; V.morts = []; V.traits = []; V.finale = null; V.attente = null; V.zoom = 1; V.pan = 0; V.hisse = [0, 0, 0]; V.tt = null; V.cumul = [0, 0]; melange = 0; cale = ''; };
   // ---------- son : les impacts sonnent au contact, le reste à l'ordre du moteur ----------
   const SONS = { deploy: 'deploie', heal: 'soin', wind: 'elan', win: 'gagne', lose: 'perdu', click: 'choisir', attente: 'refuser', PARADE: 'parade', GARDE: 'garde', ESQUIVE: 'roulade', death: 'mort', rope: 'capacite', 'DÉFI': 'capacite', LIEN: 'capacite', PASSAGE: 'capacite', 'SAUVÉ': 'sursaut', 'RELAIS +': 'capture', 'RELAIS −': 'perdu' };

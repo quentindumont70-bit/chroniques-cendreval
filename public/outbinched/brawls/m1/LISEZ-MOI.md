@@ -58,7 +58,10 @@ La caméra ne bouge pas. Quand un Totem passe entre la caméra et Ranulf (`effac
 ## Jauges des Totems et fin de partie
 - **Jauge** : posée au-dessus du cristal. Si la place manque (portrait, zoom, objectifs en haut à gauche), elle passe à côté du Totem, reliée par un trait de sa couleur. Totem hors champ : pas de jauge collée au bord, le bandeau du haut donne déjà les deux. Les barres d'unités et les noms de voie s'en écartent.
 - **Fin** : plan haut et fixe sur le Totem tombé (`viser`), direct en effets légers, bilan à 2,1 s au lieu de 1,75. Les figurines à moins de 7,5 du Totem sont peintes en trame (`uEtat.y` négatif) sans bouger. Un `moteur3d.js` plus ancien ignore cette valeur : figurines pleines, rien ne casse.
-- **Limite** : l'animation de chute (inchangée) enfonce le Totem dans son socle en 1,1 s ; la dernière image est le socle brisé.
+- **Destruction** (`totems.js`, « la fin ») : le corps critique est découpé là où il est, en 17 morceaux au plus, sans retoucher les sculptures. Chez nous : visage, couronne, heaume, ailes, bec, cristal. Chez eux : gueule, masque, crâne, cornes, pieux, cercles de fer, braise. Les pièces déjà perdues aux paliers précédents ressortent de l'intérieur du corps, où elles grandissent cachées pendant 0,3 s.
+- **Trajets** : calculés une fois au chargement, toujours les mêmes (gravité, un ou deux rebonds, assise la plus basse sur le socle ou le sol réel), immobiles avant le bilan. Changer une place : `SCENES`, puis `contrat.test.mjs`. Les morceaux ne se heurtent pas entre eux : leurs places sont choisies pour ne pas se recouvrir.
+- **Effets légers** : ni élan, ni rebond, ni étincelles, une seule bouffée de poussière, et exactement les mêmes places à la fin.
+- **Cache** : `sentier.js` plus ancien : ancienne chute. `totems.js` plus ancien ou absent : ancienne chute et anciennes gerbes.
 
 ## Les figurines
 Vue seulement : gestes, instants de contact, tailles et vitesses viennent toujours du moteur.
