@@ -125,7 +125,22 @@ test('un Totem brisé retombe sur le sol, puis ne bouge plus avant le bilan, au 
  const T=window.M1_TOTEM,sol=()=>.12,N=126;
  for(const camp of[0,1]){const V=T.tailler(camp),R=T.preparer(camp,false,sol),L=T.preparer(camp,true,sol),os=new Set();for(let v=10;v<V.modele.v.length;v+=14)os.add(V.modele.v[v]);
   assert.ok(Math.max(...os)<18);assert.ok(V.modele.v.length/14<65536);assert.equal(Object.keys(R).length,17,'chaque morceau a son trajet');
-  for(const k in R){const A=R[k].K,B=L[k].K;for(let t=0;t<8;t++){assert.ok(Math.abs(A[(N-1)*8+t]-B[(N-1)*8+t])<.02,`repos commun ${camp}/${k}`);assert.ok(Math.abs(A[(N-1)*8+t]-A[(N-7)*8+t])<.02,`immobile ${camp}/${k}`)}
-   for(let i=1;i<N;i++)for(let t=0;t<3;t++)for(const K of[A,B])assert.ok(Math.abs(K[i*8+t]-K[i*8-8+t])<.3,`sans saut ${camp}/${k}`);
-   const[x,y,z,w]=A.subarray((N-1)*8+3,(N-1)*8+7),bas=Math.min(...V.pieces[k].pts.map(p=>A[(N-1)*8+1]+2*(x*y+z*w)*p[0]+(1-2*(x*x+z*z))*p[1]+2*(y*z-x*w)*p[2]));assert.ok(bas>.1&&bas<.55,`posé ${camp}/${k} ${bas}`)}}
+  for(const k in R){const A=R[k].K,B=L[k].K;for(let t=0;t<7;t++){assert.ok(Math.abs(A[(N-1)*7+t]-B[(N-1)*7+t])<.02,`repos commun ${camp}/${k}`);assert.ok(Math.abs(A[(N-1)*7+t]-A[(N-7)*7+t])<.02,`immobile ${camp}/${k}`)}
+   for(let i=1;i<N;i++)for(let t=0;t<3;t++)for(const K of[A,B])assert.ok(Math.abs(K[i*7+t]-K[i*7-7+t])<.3,`sans saut ${camp}/${k}`);
+   const[x,y,z,w]=A.subarray((N-1)*7+3,(N-1)*7+7),bas=Math.min(...V.pieces[k].pts.map(p=>A[(N-1)*7+1]+2*(x*y+z*w)*p[0]+(1-2*(x*x+z*z))*p[1]+2*(y*z-x*w)*p[2]));assert.ok(bas>.1&&bas<.55,`posé ${camp}/${k} ${bas}`)}}
+});
+test('une pièce perdue tombe au palier, gît au pied du Totem, et la fin la reprend exactement là',()=>{
+ const window={},c=vm.createContext({window});for(const f of['moteur3d.js','sculptures.js','totems.js'])vm.runInContext(readFileSync(new URL('../../m1/'+f,import.meta.url),'utf8'),c);
+ const T=window.M1_TOTEM,sol=()=>.12;
+ // Faux lot : on ne garde que les os envoyés au moteur.
+ const dessin=(camp,f,t,o={})=>{const os=new Float32Array(216),lot={f:[{}],nf:1,figurine:()=>os},p=[];let M=[1,0,0,0,0,1,0,0,0,0,1,0];const m={lot,get m(){return M},push(){p.push(M);return m},pop(){M=p.pop();return m},t(x,y,z){M=M.map((v,i)=>i%4===3?v+M[i-3]*x+M[i-2]*y+M[i-1]*z:v);return m},s(k){M=M.map((v,i)=>i%4===3?v:v*k);return m},tourne(a,b,r){const C=Math.cos(r),S=Math.sin(r),n=[...M];for(let i=0;i<12;i+=4){n[i+a]=M[i+a]*C+M[i+b]*S;n[i+b]=M[i+b]*C-M[i+a]*S}M=n;return m},rx(r){return m.tourne(1,2,r)},ry(r){return m.tourne(2,0,r)},rz(r){return m.tourne(0,1,r)}};T.totem(m,camp,f,t,0,0,o);return os};
+ const point=(os,k,q)=>[0,1,2].map(r=>{const i=k*12+r*4;return os[i]*q[0]+os[i+1]*q[1]+os[i+2]*q[2]+os[i+3]}),loin=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
+ for(const camp of[0,1]){const V=T.tailler(camp);assert.equal(V.lots.flat().length,camp?6:4);
+  const haut=dessin(camp,1,10);assert.equal(haut[8*12],0,'rien à terre quand le Totem est entier');
+  // pièces visibles au stade critique : présentes dans le volume, et à portée du socle
+  const os=new Set(),W=T.volume(camp,2,true).v;for(let v=10;v<W.length;v+=14)os.add(W[v]);for(let i=0;i<4;i++)assert.ok(os.has(8+i),`pièce ${camp}/${i}`);
+  for(const leger of[false,true]){dessin(camp,1,20,{leger});dessin(camp,.5,21,{leger});dessin(camp,.5,22,{leger});const debut=dessin(camp,.2,23,{leger}),fin=dessin(camp,.2,24,{leger}),ruine=dessin(camp,0,24.01,{leger,fin:0,sol});
+   V.lots.forEach((L,i)=>{for(const k of L){const P=V.pieces[k].c,a=point(fin,8+i,P),b=point(ruine,k,P);assert.ok(loin(a,b)<.01,`sans saut ${camp}/${k} ${loin(a,b)}`);assert.ok(Math.hypot(a[0],a[2])<2.4,`près du socle ${camp}/${k}`);if(!i)assert.ok(loin(point(debut,8,P),a)<1e-4,`déjà à terre ${camp}/${k}`);if(i&&!leger)assert.ok(loin(point(debut,8+i,P),a)>1,`tombe de haut ${camp}/${k}`);if(leger)assert.ok(loin(point(debut,8+i,P),a)<1e-4,`posée d’emblée ${camp}/${k}`)}})}
+  // coup fatal depuis le palier intermédiaire : les pièces encore en place partent d’en haut, sans surgir au sol
+  dessin(camp,1,30);dessin(camp,.5,31);dessin(camp,.5,32);const avant=dessin(camp,.5,33),coup=dessin(camp,0,33.01,{fin:0,sol}),k=V.lots[1][0];assert.ok(point(coup,k,V.pieces[k].c)[1]>2,'part de sa place d’origine');assert.ok(loin(point(avant,8,V.pieces[V.lots[0][0]].c),point(coup,V.lots[0][0],V.pieces[V.lots[0][0]].c))<.01)}
 });
