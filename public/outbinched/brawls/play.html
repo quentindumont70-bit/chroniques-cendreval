@@ -1908,11 +1908,25 @@ function persist(){
 let cabine=1,sortie2d;
 if(parent!==window){addEventListener('message',e=>{if(e.source!==parent||e.data?.type!=='outbinched:bienvenue')return;const v=e.data.contexte?.volume;if(typeof v==='number'&&v>=0&&v<=1){cabine=v;view?.son?.cabine(v);if(sortie2d)sortie2d.gain.value=v}});parent.postMessage({type:'outbinched:pret'},'*')}
 function versSortie(){if((s?s.mission:mode==='end'&&p.latest?.mission)!=='m1')return ac.destination;if(!sortie2d){sortie2d=ac.createGain();sortie2d.gain.value=cabine;sortie2d.connect(ac.destination)}return sortie2d}
+// M1 sans WebGL : une note par fait, [fréquence, onde, glissement]. null : rien n'a touché, ou le fait a déjà sonné. Même niveau que les autres notes.
+const notesM1={hit:[236,'triangle',.45],base:[190,'triangle',.45],death:[165,'triangle',.45],recu:[150,'sawtooth',.4],riposte:[620,'triangle',.45],GARDE:[430,'triangle',.8],ESQUIVE:[300,'sine',1.5],'RELAIS +':[523,'sine',1.65],'RELAIS −':[392,'triangle',.5],'DÉFI':[175,'sawtooth',1.4],miss:null,MISS:null,NEUTRE:null,garde:null};
+// Ranulf possédé, M1 : coup encaissé, coup gardé et riposte ne sonnent pas comme un coup ordinaire.
+let garde=false,riposteDe=false;
+function faitSonore(type,u,v){
+ if(s?.mission!=='m1')return type;
+ if(type==='GARDE')garde=true;
+ else if(type==='swing')riposteDe=u.intent?.dmg>u.atk*2;
+ else if(type==='miss'&&u.hero)riposteDe=false;
+ else if(type==='hit'&&u.hero&&s.control){const g=garde;garde=false;return g?'garde':'recu'} // le moteur annonce GARDE juste avant le coup amorti
+ else if((type==='hit'||type==='base')&&v?.hero&&riposteDe){riposteDe=false;return 'riposte'}
+ return type
+}
 function sound(type){
  if(relief()){view.muet=!save.sound;view.sonne(type);return}
  if(!save.sound||!ac)return;
- const osc=ac.createOscillator(),gain=ac.createGain(),t=ac.currentTime,f={hit:118,base:83,heal:510,wind:195,deploy:440,win:710,lose:100,click:324,PARADE:940,death:88,rope:300}[type]||260;
- osc.type=['hit','base','death'].includes(type)?'triangle':'sine';osc.frequency.setValueAtTime(f,t);osc.frequency.exponentialRampToValueAtTime(type==='deploy'||type==='win'?f*1.65:f*.45,t+.13);gain.gain.setValueAtTime(.075,t);gain.gain.exponentialRampToValueAtTime(.001,t+.19);osc.connect(gain);gain.connect(versSortie());osc.start(t);osc.stop(t+.2)
+ const m=s?.mission==='m1'?notesM1[type]:undefined;if(m===null)return;
+ const osc=ac.createOscillator(),gain=ac.createGain(),t=ac.currentTime,f=m?m[0]:{hit:118,base:83,heal:510,wind:195,deploy:440,win:710,lose:100,click:324,PARADE:940,death:88,rope:300}[type]||260;
+ osc.type=m?m[1]:['hit','base','death'].includes(type)?'triangle':'sine';osc.frequency.setValueAtTime(f,t);osc.frequency.exponentialRampToValueAtTime(m?f*m[2]:type==='deploy'||type==='win'?f*1.65:f*.45,t+.13);gain.gain.setValueAtTime(.075,t);gain.gain.exponentialRampToValueAtTime(.001,t+.19);osc.connect(gain);gain.connect(versSortie());osc.start(t);osc.stop(t+.2)
 }
 // M1 en relief : la vue 3D remplace seulement le dessin. Sans WebGL2 ou sans ses fichiers, la vue 2D reste.
 const relief=()=>!!view?.trois&&(mode==='fight'||mode==='end');
@@ -1923,7 +1937,7 @@ function event(type,u,n,v){
  if(type==='seal'){say('Totem scellé · élimine les gardiens');if(view.trois)view.fxAdd(type,u);else if(s?.mission==='m1'&&window.M1_UI?.signe)view.fxAdd(type,{k:1,pos:fieldFor(s).distances[1]});return}
  if(type==='PARADE'||type==='hit'&&(v?.hero||u.hero))hitStop=type==='PARADE'?.082:s?.mission==='m1'&&s.control&&v?.hero?.06:.043;
  else if(type==='rope'&&s?.mission==='m1')hitStop=.043;
- view.fxAdd(type,u,n,v);if(type!=='swing')sound(type)}
+ view.fxAdd(type,u,n,v);const bruit=faitSonore(type,u,v);if(type!=='swing')sound(bruit)}
 function say(t){flashText=t;until=performance.now()+1600}
 const short=id=>id===ranulf.stats.id?ranulf.name:({marrow:'Marrow',maribel:'Maribel',cinderpocket:'Cinder',willow:'Willow',ossuar:'Ossuar'})[id]||units[id]?.name.split(/,| le | l’/)[0];
 const imgs={};
