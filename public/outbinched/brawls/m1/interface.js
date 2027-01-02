@@ -113,8 +113,13 @@ window.M1_UI = (() => { 'use strict';
     releve(d, view) {
       const part = (x, a, b) => Math.max(3, Math.min(100, b ? (x - a) / (b - a) * 100 : 100)).toFixed(0), aller = (h, t) => d.lien ? `<a href="./#${h}">${t} ›</a>` : t;
       const but = (nom, a, cout, unite, h) => `<li class="${a >= cout ? 'pret' : ''}"><span>${nom}</span><b>${a >= cout ? aller(h, 'À ta portée') : 'encore ' + nb(cout - a) + ' ' + unite}</b></li>`;
+      // Un ancien play.html fournit le nom court et le prix, sans identifiant.
+      const r = d.recrue;
+      const recrue = !r ? '' : d.lien && r.id && d.eclats >= r.cost
+        ? `<li class="pret"><span>Recrue ${r.nom} · ${nb(r.cost)} ◆</span><b><a href="./#collection/${encodeURIComponent(r.id)}" aria-label="Voir la fiche de ${r.nom} · ${nb(r.cost)} éclats">Voir la fiche ›</a></b></li>`
+        : but('Recrue ' + r.nom, d.eclats, r.cost, '◆', 'collection');
       return `<div class="m1gains">${d.lignes.sort((x, y) => (x.haut - x.xp) - (y.haut - y.xp)).map((l) => `<div class="${l.monte ? 'monte' : ''}">${miniature(l.id, view)}<p><b>${l.nom}</b><em>+${l.gain} XP</em><small>${this.role(l.role)} · ${l.monte ? '↑ Niv. ' + l.niv : 'Niv. ' + l.niv}</small><i style="--p:${part(l.xp, l.bas, l.haut)}%"></i><u>encore ${l.haut - l.xp}</u></p></div>`).join('')}</div>
-      <ul class="m1objectifs">${d.primes ? `<li class="pret"><span>${d.primes > 1 ? d.primes + ' primes de rang' : 'Prime de rang'}</span><b>${aller('progression', 'À réclamer')}</b></li>` : ''}${d.rang.haut ? `<li><span>Rang ${d.rang.nom}</span><b>encore ${d.rang.haut - d.rang.xp} XP</b></li>` : ''}${d.sceau ? but(d.sceau.name, d.or, d.sceau.cost, 'Or', 'forge') : ''}${d.recrue ? but('Recrue ' + d.recrue.nom, d.eclats, d.recrue.cost, '◆', 'collection') : ''}</ul>`;
+      <ul class="m1objectifs">${d.primes ? `<li class="pret"><span>${d.primes > 1 ? d.primes + ' primes de rang' : 'Prime de rang'}</span><b>${aller('progression', 'À réclamer')}</b></li>` : ''}${d.rang.haut ? `<li><span>Rang ${d.rang.nom}</span><b>encore ${d.rang.haut - d.rang.xp} XP</b></li>` : ''}${d.sceau ? but(d.sceau.name, d.or, d.sceau.cost, 'Or', 'forge') : ''}${recrue}</ul>`;
     },
     /** Bilan : trois étoiles gagnées dans CETTE partie, puis le prochain but concret. */
     bilan(won, sec, vie, mission, a, acquis) {

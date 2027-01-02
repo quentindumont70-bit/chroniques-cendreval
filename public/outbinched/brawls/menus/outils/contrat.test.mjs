@@ -484,3 +484,25 @@ test('M1 · la pause distingue la file temporaire de la possession sauvegardée'
  s.control=false;assert.equal(message(true,s,{}),normal);
  s.mission='m2';assert.equal(message(true,s,vue),normal);
 });
+
+test('M1 · le bilan ouvre la bonne fiche au prix du moteur, sans achat implicite',()=>{
+ const w={};
+ vm.runInNewContext(readFileSync(new URL('../../m1/interface.js',import.meta.url),'utf8'),{window:w});
+ const p=M.create(),jeu=readFileSync(new URL('../../play.html',import.meta.url),'utf8');
+ const choix=jeu.match(/^ recrue:(.+),$/m)[1];
+ const prochaine=()=>vm.runInNewContext(choix,{p,units:M.units,owns:(p,k)=>Object.hasOwn(p.training,k),
+  short:k=>k.toUpperCase(),price:k=>M.units[k].unlockCost});
+ const lire=(recrue,eclats,lien=true)=>w.M1_UI.releve({recrue,eclats,lien,rang:{},lignes:[]},{});
+ const r=prochaine(),avant=JSON.stringify(p);
+ assert.equal(r.id,'ossuar');assert.equal(r.cost,70);
+ assert.match(lire(r,70),/href="\.\/#collection\/ossuar" aria-label="Voir la fiche de OSSUAR · 70 éclats"/);
+ assert.match(lire(r,55),/encore 15 ◆/);
+ assert.doesNotMatch(lire(r,69)+lire(r,80,false)+lire(undefined,80),/<a /);
+ assert.match(lire({nom:r.nom,cost:r.cost},80),/href="\.\/#collection"/);
+ assert.equal(JSON.stringify(p),avant);
+ p.shards=80;
+ const achete=M.transact(p,{type:'recruit',id:r.id});
+ assert.equal(achete.shards,10);assert.deepEqual(net(achete.army),net(p.army));
+ p.training=achete.training;
+ assert.match(lire(prochaine(),80),/href="\.\/#collection\/fenwick"/);
+});
