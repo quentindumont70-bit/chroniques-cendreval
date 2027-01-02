@@ -176,6 +176,9 @@ export class Cockpit {
     $('position').textContent = String(numero).padStart(2, '0') + ' / ' + liste.length;
     $('examiner').hidden = !this.branche(m);
     $('fiche').classList.toggle('observation', !this.branche(m));
+    // Une nouvelle fiche commence en haut, sans déplacer la lecture lors d’un réglage.
+    const lecture = $('lecture-globe');
+    if (lecture.dataset.id !== m.id) { lecture.dataset.id = m.id; lecture.scrollTop = 0; }
     $('genre').textContent = m.genre; $('nom').textContent = m.nom; $('accroche').textContent = m.accroche;
     const res = s.resultats[m.id], v = s.visites[m.id] ?? 0;
     $('souvenir').textContent = res ? ['Dernière fois : ' + (res.titre ?? 'terminé'), res.score !== undefined ? res.score.toLocaleString('fr-FR') + ' points' : '', res.texte].filter(Boolean).join(', ') : v > 1 ? v + ' plongées' : '';

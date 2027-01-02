@@ -1,5 +1,5 @@
 // Parcours réel sur la page publiée : vrais clics, vrai clavier, vrai tactile, vrais modes. Le cockpit ne sait pas qu'il est testé.
-// node outils/parcours.cjs [commandes|pc|reprise|carte|ensemble|rotation|chargement|confort|panneaux|atelier|telephone|paysage|pouce|horloge|sans3d]   (sans argument : tout, en parallèle)
+// node outils/parcours.cjs [commandes|pc|reprise|carte|ensemble|rotation|chargement|confort|panneaux|atelier|telephone|paysage|pouce|court|horloge|sans3d]   (sans argument : tout, en parallèle)
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert'), { spawn } = require('child_process');
 const PUBLIC = path.resolve(__dirname, '../../../public'), CLE = 'outbinched-cockpit-v1', TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 const TEMOINS = { 'cendreval-temoin': 'intact', 'outbinched-expedition3d-v1': '{"temoin":1}', 'outbinched-cockpit-render-v1': '[50,180]', 'outbinched-cockpit-volume-v1': '40' };
@@ -181,6 +181,30 @@ S.pouce = async ({ page, lieu, nom, temoins }) => {
     for (let i = 0; i < 9; i++) await p.tap('#apres'); await p.tap('#v-modes'); await p.waitForSelector('#repertoire[open]');
     const c = await p.locator('#repertoire button[aria-current=true]').evaluate((b) => { const r = b.getBoundingClientRect(), d = b.closest('dialog').getBoundingClientRect(); return r.top >= d.top && r.bottom <= d.bottom; }); assert.ok(c, 'globe choisi visible dans le catalogue');
   }));
+};
+S.court = async ({ page, lieu, nom, temoins }) => {
+  const p = await page({ viewport: {width:568,height:320}, hasTouch:true, isMobile:true, reducedMotion:'reduce' }, ETAT, '#cabine');
+  await lieu(p, 'cabine');
+  const visible = (q) => p.locator(q).evaluate(el => {
+    const r = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(r.x + r.width/2, r.y + r.height/2));
+  });
+  await p.tap('#pastilles [data-id="accalmie"]');
+  await nom(p, 'L’Accalmie');
+  assert.ok(await visible('#examiner'));
+  await p.tap('#examiner');
+  await p.keyboard.press('Escape');
+  assert.equal(await p.evaluate(() => document.activeElement.id), 'plonger');
+  assert.ok(await visible('#plonger'), 'le retour clavier doit rester visible');
+  await p.focus('#lecture-globe');
+  await p.keyboard.press('PageDown');
+  await p.waitForFunction(() => document.querySelector('#lecture-globe').scrollTop > 0);
+  assert.ok(await visible('#plonger'));
+  await p.tap('#pastilles [data-id="brawls"]');
+  await nom(p, 'Brawls');
+  assert.equal(await p.evaluate(() => document.querySelector('#lecture-globe').scrollTop), 0);
+  assert.ok(await visible('#examiner'));
+  await temoins(p);
 };
 S.horloge = async ({ b }) => {
   // À cinq images par seconde, une remontée dure le temps prévu, pas quatre fois plus.
