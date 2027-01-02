@@ -1,3 +1,12 @@
+# Claude — Brawls M1, silhouette de Ranulf à l'entrée en possession (2 janvier 2027)
+
+Base : 2cfb83e8 (main, #648). Branche : `claude/project-thread-dypx5i`. Aucun push sur main.
+Périmètre : `public/outbinched/brawls/m1/{moteur3d.js,LISEZ-MOI.md}` (une ligne de shader : l'effacement du Totem) et un test dans `menus/outils/contrat.test.mjs`.
+Non modifiés : sculptures, portraits, `sentier.js`, `totems.js`, `figurines.js`, `play.html`, caméra, commandes, moteur, chiffres, économie, sauvegarde, sons, menus, combat 2D, M2 à M4, cockpit.
+Statut : PR brouillon, vérification et publication par l'intégrateur.
+
+---
+
 # Claude — Brawls M1, présence du duel en possession (2 janvier 2027)
 
 Base : e743c052 (main, #646). Branche : `claude/project-thread-6tl3zp`. Aucun push sur main.

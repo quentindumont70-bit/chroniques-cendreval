@@ -224,3 +224,12 @@ test('M1 • l’aide suit les seuils du moteur sans lancer de pouvoir',()=>{
  h.stamina=24;assert.equal(technique(s,'dodge'),true);
  assert.equal(etatPouvoir(s,h,'dodge'),'Esquive')
 });
+test('M1 : devant Ranulf possédé, le Totem se retire d’une coupe nette, jamais en éclats',()=>{
+ const ligne=readFileSync(new URL('../../m1/moteur3d.js',import.meta.url),'utf8').split('\n').find(l=>/uEfface\.z/.test(l));
+ assert.ok(ligne,'effacement du Totem absent du shader');
+ const regle=ligne.slice(0,ligne.indexOf('if(uEtat.y'));
+ assert.doesNotMatch(regle,/h2\(|gl_FragCoord/,'un tirage par morceau morcelle la silhouette');
+ // entier à 0, tout le corps au-dessus du socle à 1 : les états stables restent ceux d'avant
+ const [,haut]=regle.match(/r>0\.&&vW\.y>mix\(([\d.]+),uEfface\.z,r\)/);
+ assert.ok(+haut>=7.5,'la coupe doit partir au-dessus du cristal')
+});
