@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>École Massage · Big Cthu</title>
+<link rel="stylesheet" href="./cockpit-palette.css">
+<link rel="stylesheet" href="./massage.css">
+<script src="./cockpit-themes.js"></script>
+<script src="./mobile-boot.js" defer></script>
+<script defer src="./massage-figures.js"></script>
+<script defer src="./massage.js"></script>
+</head>
+<body data-cthu-palette="module">
+<main>
+<header><a href="./index.html#haut">← Cockpit</a><button id="cthuThemeToggle" type="button">Apparence</button></header>
+<div class="mast">
+<svg viewBox="0 0 160 140" aria-hidden="true">
+<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+<circle cx="80" cy="67" r="61" stroke-dasharray="1 5"/><circle cx="80" cy="67" r="52" opacity=".35"/>
+<path d="M80 108Q41 73 80 20Q119 73 80 108ZM80 108Q32 101 28 48Q71 56 80 108ZM80 108Q128 101 132 48Q89 56 80 108Z"/>
+<path d="M80 108Q36 120 9 79Q48 73 80 108Q112 73 151 79Q124 120 80 108M39 117Q80 126 121 117M61 130H99"/>
+<circle cx="80" cy="64" r="6" fill="currentColor"/></g></svg>
+<p class="kicker">Big Cthu · Bien-être</p>
+<h1>École Massage</h1>
+<p>Du premier geste au toucher conscient.</p>
+</div>
+<nav aria-label="Dans l’école"><a href="#seance">Pratiquer</a><a href="#cours">12 leçons</a><a href="#cadre">Précautions</a></nav>
+<noscript>Active JavaScript pour consulter les leçons et la minuterie.</noscript>
+<section id="seance" class="surface">
+<div class="section-head"><h2>Séance guidée</h2><span class="badge">4 étapes</span></div>
+<div id="lengths" role="group" aria-label="Durée et parcours">
+<button data-plan="0" aria-pressed="true">10 min<small>Mains</small></button><button data-plan="1" aria-pressed="false">20 min<small>Dos</small></button><button data-plan="2" aria-pressed="false">30 min<small>Tantrique</small></button>
+</div>
+<h3 id="planTitle" aria-live="polite">Mains et avant-bras</h3>
+<p id="planIntro"></p>
+<p class="rule">Entre adultes sobres et volontaires. Demande un oui clair à chaque changement. Au moindre doute, silence, inconfort ou « stop », lève les mains et arrête.</p>
+<button class="primary" id="start" type="button">Commencer · 10 min</button>
+<p class="hint">Le minuteur attend ton accord entre les étapes. Tu peux t’arrêter plus tôt.</p>
+<div id="preview"></div>
+</section>
+<section id="cadre" class="surface">
+<p class="kicker">Avant tout contact</p>
+<h2>Les limites du geste</h2>
+<p>Gardez vos vêtements. Convenez des zones permises et exclues, du mot « stop » et d’un signal de la main. Chacun peut refuser ou changer d’avis sans se justifier. Aucune insistance. Pas de séance si l’un de vous est sous l’effet d’alcool ou de drogues, somnolent ou sous pression. <a href="https://rainn.org/share-the-facts/consent-101-respect-boundaries-and-building-trust/">RAINN · consentement</a></p>
+<p id="limits">Reste en surface. Évite la colonne, le cou, les articulations, les reliefs osseux, les zones intimes, les varices, les plaies, les blessures et toute zone inflammée ou douloureuse. Arrête en cas de douleur, fourmillements, engourdissement ou malaise. En cas de problème de santé ou de doute, reporte et demande conseil à un professionnel de santé. <a href="https://www.nccih.nih.gov/health/massage-therapy-what-you-need-to-know">NCCIH · risques et précautions</a></p>
+<p id="urgent">Si une thrombose est suspectée, notamment devant une jambe soudainement douloureuse et gonflée, ne masse pas. Demande un avis médical urgent. Si une douleur thoracique ou un essoufflement s’y ajoute, appelle les secours. <a href="https://www.nhs.uk/conditions/deep-vein-thrombosis-dvt/">NHS · thrombose</a></p>
+</section>
+<section id="cours" class="surface">
+<p class="kicker">Carnet de pratique</p><h2>Trois niveaux, douze gestes</h2>
+<p>Après chaque essai, évalue le geste décrit. Coche seulement ce que tu sais refaire sans aide. Tu peux décocher pour retravailler un point.</p>
+<div class="section-head"><progress id="progress" aria-label="Gestes maîtrisés" max="12" value="0"></progress><strong id="score" aria-live="polite"></strong></div>
+<p id="storage" role="status"></p>
+<div id="lessons"></div>
+<p class="hint">Seuls les numéros des gestes cochés sont conservés dans ce navigateur. Aucune note sur les personnes.</p>
+<button id="reset" type="button">Réinitialiser ma progression</button>
+</section>
+<footer class="surface">
+<h2>Continuer à apprendre</h2>
+<p>Le parcours tantrique proposé ici explore l’attention, la respiration libre et le toucher non intime, avec ou sans contact. Ces exercices de bien-être ne sont ni un soin ni une certification. Pour exercer, apprends avec une personne qualifiée qui pourra observer ta posture, corriger tes gestes et t’encadrer en pratique.</p>
+<p><a href="https://ffmbe.fr/referentiel-metier/">FFMBE · compétences du praticien</a><br><a href="https://www.betterhealth.vic.gov.au/health/conditionsandtreatments/massage">Better Health Channel · formes de massage</a></p>
+<a class="return" href="./index.html#haut">← Retour au cockpit</a>
+</footer>
+</main>
+<dialog id="guide" aria-labelledby="phase">
+<div class="controls"><button id="stop">Arrêter</button><time id="clock" role="timer"></time><button id="pause">Pause</button></div>
+<div class="inside">
+<p class="kicker" id="phaseCount"></p>
+<h2 id="phase" tabindex="-1"></h2>
+<div id="instruction"></div>
+<p id="notice" role="status"></p>
+<button class="primary" id="next">Étape suivante</button>
+</div>
+</dialog>
+</body></html>
