@@ -75,7 +75,7 @@ uniform vec3 uSol, uSolC, uCielC, uBrumeC, uOeil, uDrap, uLisere; uniform vec2 u
 float h2(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
 void main(){
  // Totem : uTotem vaut 0 pour une figurine, sinon l'éclat du cœur. Devant Ranulf, le corps se retire en gros pixels et le socle reste.
- if(uTotem>0.&&vW.y>uEfface.z&&h2(floor(vP.xy*9.+vP.z*5.))<(vW.x<0.?uEfface.x:uEfface.y))discard;
+ if(uTotem>0.&&vW.y>uEfface.z&&h2(floor(vP.xy*9.+vP.z*5.))<(vW.x<0.?uEfface.x:uEfface.y))discard; if(uEtat.y<0.&&mod(floor(gl_FragCoord.x)+2.*floor(gl_FragCoord.y),4.)/4.<-uEtat.y-.01)discard;
  vec3 N=normalize(vN), V=normalize(uOeil-vW), c=vK.rgb; float e=uTotem>0.?vK.a*uTotem:vK.a;
  if(vM>5.5)c*=.84+.2*h2(floor(vP.xy*7.)+floor(vP.z*7.)*3.1); else if(vM>4.5)c*=uLisere; else if(vM>3.5)c*=uDrap;
  // Coups de pinceau : un grain par touche, fixé au modèle, donc immobile quand la figurine bouge.

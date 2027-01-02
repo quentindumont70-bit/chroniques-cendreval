@@ -2119,7 +2119,7 @@ function loop(now){
  }
  if(view.perdu){start();return}
  if(view.trois)queued();
- if(s.end&&(!view.trois||view.fin(s.end==='won'?1:0)>1.75)){finish();return}
+ if(s.end&&(!view.trois||view.fin(s.end==='won'?1:0)>2.1)){finish();return}
  if(s.time-lastSave>2){lastSave=s.time;persist()}
  if(now-lastHud>65||s.mission==='m1'&&s.control&&s.troops.some(u=>u.red&&u.wind>0)){hud();lastHud=now}
  view.draw(s,p.run,now/1000,dt,sel,hover)
