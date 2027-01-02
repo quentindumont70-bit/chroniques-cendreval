@@ -630,6 +630,37 @@ body.tournee-locked #tour-save-strip{display:none}
 .tq-share-tx-form textarea{min-height:94px;width:100%;margin:0}
 .tq-share-tx-card p{overflow-wrap:anywhere;white-space:pre-wrap}
 .tq-share-tx-review button,.tq-share-tx-form button,.tq-share-tx-card button{min-height:44px}
+/* Dossier clinique : panneau dans la fiche, mêmes couleurs et même taille de texte. */
+#sheet .history-open{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:56px;padding:12px 14px;margin:0 0 12px;border:1px solid var(--acc);border-radius:14px;background:var(--soft);color:var(--ink);text-align:left;font:inherit;font-weight:750}
+.history-open small{display:block;margin-top:2px;font-size:13px;font-weight:500}
+.history-open strong{font-size:24px;color:var(--acc)}
+#sheet .history{max-width:760px;margin:auto;padding:12px clamp(10px,3vw,18px) 52px;overflow-wrap:anywhere;font-size:16px;line-height:1.48}
+#sheet .history-card{min-width:0;margin:0 0 12px;border:1px solid var(--line);border-radius:16px;background:var(--card);padding:15px}
+#sheet .history h3{color:var(--ink);margin:0 0 10px;font-size:18px;font-weight:750;line-height:1.25}
+#sheet .history .history-title{font-size:23px;letter-spacing:-.02em;margin:4px 0 12px}
+.history .history-kicker{color:var(--acc);font-weight:800;letter-spacing:.09em;font-size:12px;text-transform:uppercase}
+.history p{margin:5px 0 10px}
+.history .history-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.history .history-missing{font-size:14px;font-style:italic}
+.history .history-row{margin:9px 0;padding-top:10px;border-top:1px solid var(--line)}
+.history .history-row:last-child{margin-bottom:0}
+.history .history-row b{display:block;font-size:14px;margin-bottom:3px}
+.history .history-badge{display:inline-block;max-width:100%;border-radius:9px;padding:5px 9px;background:var(--warn-soft);color:var(--warn);font-weight:750;font-size:14px}
+.history .history-badge.checked{background:var(--soft);color:var(--acc)}
+#sheet .history .history-overview{border-top:4px solid var(--acc)}
+#sheet .history .history-watch{border-left:4px solid var(--warn)}
+.history-grid{display:grid;gap:0 12px;align-items:start}
+@media(min-width:680px){.history-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#sheet .history .btn,#sheet .history-back{min-height:46px;min-width:46px;justify-content:center}
+#sheet .history .btn{width:100%;margin-top:9px;white-space:normal}
+#sheet .history label{display:block;font-weight:700;font-size:15px;margin:12px 0 0}
+#sheet .history :is(input,textarea,select){display:block;min-height:46px;min-width:0;width:100%;max-width:100%;padding:10px;margin-top:5px;border:1px solid var(--mut);border-radius:10px;color:var(--ink);background:var(--bg);font-family:inherit;font-size:16px;font-weight:400;line-height:1.4;scroll-margin-top:120px;box-sizing:border-box}
+#sheet .history textarea{min-height:86px;resize:vertical}
+#sheet .history input[type=date]{appearance:none;-webkit-appearance:none}
+#sheet .history :focus-visible,#sheet .history-open:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+#sheet .history .history-note{font-size:14px}
+#sheet .history [role=alert]{font-weight:700;color:var(--ink);border-left:4px solid var(--warn);padding:8px}
+#sheet .history [role=alert]:empty{display:none}
 </style>
 <link rel="stylesheet" href="./tournee-medical-ops.css">
 <link rel="stylesheet" href="./tournee-v262-mobile.css">
@@ -1566,6 +1597,7 @@ function fiche(id,keep){curF=id;document.getElementById('sheet').classList.remov
  const sh=document.getElementById("sheet");
  sh.innerHTML=`<div class="sh"><div class="t"><button class="hbtn" onclick="closeF()" aria-label="Retour">‹</button><h2 class="tq-patient-title">${esc(p.n)}</h2>${EDIT?`<button class="hbtn" onclick="editP('${p.id}')" aria-label="Modifier">✏️</button>`:""}</div><div class="meta"><button class="hxb" onclick="hxForm('${p.id}')">${hOf(p).replace(" fin"," · fin de tournée")}${hxGet()[p.id]?" (modifié)":""} ✎</button>${p.etage?" · "+p.etage:""}</div></div><div class="sb">${suspBanner(p)}
  <div class="blk tq-contact">${patientContact(p)}</div>
+ ${careEnabled()?'<button type="button" class="history-open" id="history-open" onclick="historyPanel()"><span>Dossier clinique<small>Histoire de la maladie · Antécédents</small></span><strong aria-hidden="true">›</strong></button>':""}
  <div class="blk"><div class="lab">🩺 Soins</div>${p.alerte?`<div><span class="tag">⚠ ${esc(p.alerte)}</span></div>`:""}${sx(p)}</div>${tqCyclePhaseBlock(p)}
  ${naisBlock(p)}${p.acces?`<div class="blk"><div class="lab">🔑 Accès</div>${p.acces}</div>`:""}
  ${careBlock(p)}${p.hab?`<div class="blk"><div class="lab">💬 À savoir</div><div style="white-space:pre-line">${esc(p.hab)}</div></div>`:""}
@@ -2483,7 +2515,7 @@ function edForm(){
  sh.innerHTML=`<div class="sh"><div class="t"><button class="hbtn" onclick="closeF()" aria-label="Fermer">‹</button><h2>${p._new?"Nouveau patient":"Modifier · "+esc(p.n)}</h2></div></div><div class="sb">
  <div class="blk">${f("n","Nom Prénom",p.n,"DUPONT Marie")}${f("h","Horaire",p.h,"7h15, 9h-10h…")}${f("a","Adresse",p.a,"12 rue …, 69002 Lyon")}<label class="fl" for="e_deb">Début de prise en charge<input id="e_deb" type="date" value="${esc(p.deb||"")}" required></label>${f("etage","Étage / porte",p.etage,"3e étage, porte gauche")}<label class="tq-route-first"><input type="checkbox" id="e_first" ${p.routeFirst?"checked":""}><span>🏁 En première position de la tournée les jours de passage</span></label></div>
  <div class="blk">${f("acces","Accès (mets les codes entre crochets : [1234])",toTxt(p.acces),"Code rue [1234], puis…",1)}${f("tel","Téléphones (séparés par des virgules)",(p.tel||[]).join(", "),"0612345678")}${f("telNote","Contact",p.telNote,"Ex. sa fille")}</div>
- <div class="blk">${f("soins","Soins",toTxt(p.soins),"Une ligne par soin",1)}${f("alerte","Alerte (bandeau orange)",p.alerte,"Ex. sonner longtemps")}${f("labo","Laboratoire",p.labo,"Nom du laboratoire")}${f("cot","Cotation habituelle (aide à la facturation)",p.cot,"Ex. AMI 1 + IFD")}</div><div class="blk"><div class="lab">Dossier</div>${f("hab","À savoir (habitudes, relationnel, particularités)",p.hab,"Ex. aime parler, café à 8h, chien gentil",1)}${f("all","Allergies",p.all,"Ex. pénicilline, latex")}${f("atcd","Antécédents / contexte",p.atcd,"Ex. diabète type 2, IC",1)}${f("taches","Rappels (une ligne : hebdo: texte ou mensuel: texte)",(p.taches||[]).map(t=>t.f+": "+t.txt).join("\n"),"hebdo: Préparation des traitements",1)}</div>
+ <div class="blk">${f("soins","Soins",toTxt(p.soins),"Une ligne par soin",1)}${f("alerte","Alerte (bandeau orange)",p.alerte,"Ex. sonner longtemps")}${f("labo","Laboratoire",p.labo,"Nom du laboratoire")}${f("cot","Cotation habituelle (aide à la facturation)",p.cot,"Ex. AMI 1 + IFD")}</div><div class="blk"><div class="lab">Dossier</div>${f("hab","À savoir (habitudes, relationnel, particularités)",p.hab,"Ex. aime parler, café à 8h, chien gentil",1)}${f("all","Allergies",p.all,"Ex. pénicilline, latex")}${f("atcd","Antécédents / contexte",p.atcd,"Ex. diabète type 2, IC",1)}${p.atcd&&historyRead(String(p.atcd)).values.status===historyConfirmed?'<p class="sub">Modifier ce texte remettra la synthèse à vérifier.</p>':""}${f("taches","Rappels (une ligne : hebdo: texte ou mensuel: texte)",(p.taches||[]).map(t=>t.f+": "+t.txt).join("\n"),"hebdo: Préparation des traitements",1)}</div>
  <div class="blk" id="tq-edit-passage-days" tabindex="-1" style="scroll-margin-top:85px"><div class="lab">${rhythm?"Rythme de base (hors consigne datée)":"Jours habituels"}</div>${rhythm?`<p class="sub"><b>${esc(rhythm)}</b> La consigne datée reste prioritaire sur les jours de base. Le calendrier ci-dessous tient aussi compte des exceptions.</p>`:`<p class="sub">Le rythme de base n’a pas de date d’effet : il peut modifier l’affichage du planning passé. Pour changer le rythme à l’avenir uniquement, utilise « Changer le rythme à partir d’une date » sur la fiche.</p>`}${!p.cyc?'<button type="button" class="btn ghost tq-every-day" onclick="edEveryDay()">✓ Tous les jours</button>':""}<div class="wk">${[1,2,3,4,5,6,0].map(d=>`<button class="${jj.includes(d)&&!p.only?"y":""}" onclick="edDay(${d})">${JC[d]}</button>`).join("")}</div>
  <div class="lab" style="margin-top:12px">Exceptions · 2 semaines à partir du ${short(CW[0])} · tape une date pour l'activer ou la retirer</div><div class="cal">${CW.map(s=>`<span class="${onDate(p,s)?"y":""} ${ex.includes(s)?"exd":""}" onclick="edDate('${s}')">${JC[DT(s).getDay()][0]}<b>${DT(s).getDate()}</b></span>`).join("")}</div>
  ${p.cyc?`<div class="sub" style="margin-top:7px">Rythme en cycles (chimio / Granocytes). Toucher un jour le remplace par des jours fixes.</div>`:""}${p.only?`<div class="sub" style="margin-top:7px">Ce patient n'est vu qu'à des dates précises. <button class="lnk" onclick="delete DR.only;edForm()">Revenir aux jours habituels</button></div>`:""}${f("exc","Note sur les exceptions",p.exc,"Ex. pas de passage samedi 7")}</div>
@@ -2492,6 +2524,8 @@ function edForm(){
  <div class="acts" style="margin-bottom:12px"><button class="btn" type="button" style="flex:1;justify-content:center;min-height:44px" onclick="edSave()">Enregistrer</button></div>
  ${p._new?"":`<details class="blk"><summary>Supprimer la fiche</summary><p class="sub">Pour arrêter les passages tout en gardant la fiche, utilise « Fin de prise en charge ».</p><button class="btn ghost" type="button" style="min-height:44px" onclick="edDel(this)">Supprimer la fiche patient…</button></details>`}
  <div class="warnbox">Les modifications s'appliquent tout de suite chez les remplaçants qui utilisent le lien. Pense à me les signaler pour mettre à jour la sauvegarde.</div></div>`;
+ // Rétablir le premier saut de ligne que le navigateur retire aux zones de texte.
+ if(typeof p.atcd==="string")document.getElementById("e_atcd").value=p.atcd;
  sh.classList.add("on","ed");sh.scrollTop=sh.scrollTop}
 function edGrab(){
  if(document.getElementById("tq-providers"))careGrab();
@@ -2499,7 +2533,17 @@ function edGrab(){
  if(begin){const value=begin.value.trim();if(value)DR.deb=value;else delete DR.deb}
  const priority=document.getElementById("e_first");
  if(priority){if(priority.checked)DR.routeFirst=true;else delete DR.routeFirst}
- ["n","h","a","etage","telNote","alerte","labo","exc","cot","med","all","atcd","hab"].forEach(k=>{const v=document.getElementById("e_"+k).value.trim();if(v)DR[k]=v;else delete DR[k]});
+ ["n","h","a","etage","telNote","alerte","labo","exc","cot","med","all","atcd","hab"].forEach(k=>{const input=document.getElementById("e_"+k);
+  if(k==="atcd"&&typeof DR.atcd==="string"&&input.value===DR.atcd.replace(/\r\n?/g,"\n"))return;
+  let v=k==="atcd"?input.value:input.value.trim();
+  if(k==="atcd"&&v){
+   const note=historyRead(v);
+   if(note.values.status===historyConfirmed){
+    note.values.status=historyPending;
+    v=historyText(note.original,note.values);
+   }
+  }
+  if(v)DR[k]=v;else delete DR[k]});
  DR.acces=toHtml(document.getElementById("e_acces").value);if(!DR.acces)delete DR.acces;DR.soins=toHtml(document.getElementById("e_soins").value);
  const mt=document.getElementById("e_medtel").value.trim();if(mt)DR.medtel=mt;else delete DR.medtel;const tl=document.getElementById("e_tel").value.split(/[,;]/).map(x=>x.trim()).filter(Boolean);if(tl.length)DR.tel=tl;else delete DR.tel;
  const old=DR.taches||[],tk=document.getElementById("e_taches").value.split("\n").map(l=>l.trim()).filter(Boolean).map((l,i)=>{const m=l.match(/^(hebdo|mensuel)\s*:\s*(.+)$/i);const f=m?m[1].toLowerCase():"hebdo",txt=m?m[2]:l;const o=old.find(x=>x.txt===txt);return{k:o?o.k:"t"+i+Date.now().toString(36),txt,f}});if(tk.length)DR.taches=tk;else delete DR.taches;const et=document.getElementById("e_trt");if(et){const T=trtParse(et.value);if(T.length)DR.trt=T;else delete DR.trt;const pl=document.getElementById("e_pil").value.trim();if(pl)DR.pil=pl;else delete DR.pil;const H=hospParse(document.getElementById("e_hosp").value);if(H.length)DR.hosp=H;else delete DR.hosp}const fi=document.getElementById("e_fin");if(fi){if(fi.value)DR.fin=fi.value;else delete DR.fin}
@@ -2520,12 +2564,15 @@ function carePrepare(){
  };
 }
 async function edSave(){
- const prepare=edGrab();
+ // La synthèse modifie uniquement atcd. Ne pas réinterpréter les traitements ni les séjours.
+ const historyOnly=arguments[0]==="atcd";
+ if(historyOnly&&(!EDIT||!document.getElementById("history-edit")||historyPatient()?.id!==DR.id))return;
+ const prepare=historyOnly?null:edGrab();
  let care;
  try{care=prepare?.()}catch(e){toast(e.message||"Équipe non enregistrée.");return}
  if(!DR.n||!DR.a){toast("Il faut au moins un nom et une adresse");return}
  if(DR._new&&!DR.deb){toast("Indique la date du premier passage. Aucun enregistrement.");return}
- if(DR.deb&&!(/^\d{4}-\d{2}-\d{2}$/.test(DR.deb)&&!Number.isNaN(Date.parse(DR.deb+"T12:00:00Z")))){toast("Date de début invalide. Aucun enregistrement.");return}const isNew=DR._new;delete DR._new;if(!DR.h)DR.h="—";const i=P.findIndex(x=>x.id===DR.id);const prev=P.slice();const before=i>=0?P[i]:null;if(i<0)P=P.concat(DR);else{P=P.slice();P[i]=DR}care?.save();
+ if(DR.deb&&!(/^\d{4}-\d{2}-\d{2}$/.test(DR.deb)&&!Number.isNaN(Date.parse(DR.deb+"T12:00:00Z")))){toast("Date de début invalide. Aucun enregistrement.");return}const isNew=DR._new;delete DR._new;if(!DR.h&&!historyOnly)DR.h="—";const i=P.findIndex(x=>x.id===DR.id);const prev=P.slice();const before=i>=0?P[i]:null;if(i<0)P=P.concat(DR);else{P=P.slice();P[i]=DR}care?.save();
  if(await cfgSave(isNew?"Patient ajouté":"Fiche mise à jour")){const id=DR.id;try{fhLog(before,DR)}catch(e){}document.getElementById("sheet").classList.remove("ed");fiche(id,true)}else{P=prev;care?.rollback()}}
 async function edDel(b){
  if(b.disabled)return;
@@ -3675,6 +3722,168 @@ function stkAdd(){const i=document.getElementById("stkin"),v=i.value.trim();if(!
 function stkDel(k){st.set("stock",stk().filter(x=>x.k!==k));render()}
 function stockBlock(){const S=stk(),low=S.filter(x=>x.low).length;return `<details class="blk hst" ${low?"open":""}><summary>🎒 Stock du sac de soins${low?` · <span style="color:var(--warn)">${low} à racheter</span>`:""}</summary><div class="stk">${S.map(x=>`<span class="sk ${x.low?"low":""}"><button onclick="stkTog('${x.k}')">${x.low?"⚠ ":""}${esc(x.n)}</button><button class="x" onclick="stkDel('${x.k}')" aria-label="Retirer">×</button></span>`).join("")}</div><div class="pbadd" style="margin-top:10px"><input type="search" id="stkin" placeholder="Ajouter un article" onkeydown="if(event.key==='Enter')stkAdd()"><button class="btn ghost" onclick="stkAdd()">＋</button></div><div class="sub" style="margin-top:6px">Tape un article quand il manque : il passe en orange et « Racheter » s'ajoute au pense-bête.</div></details>`}
 /* ===== 3. Dossier médical court ===== */
+// Texte lisible dans atcd. Le texte libre reste intact avant la synthèse.
+// Une fin de texte incomplète ou retouchée reste du texte libre, sans interprétation.
+const historyFields=[
+ ["date","Date de la synthèse"],["source","Source"],["status","Statut"],
+ ["story","Histoire de la maladie et contexte"],["medical","Antécédents médicaux"],
+ ["surgery","Antécédents chirurgicaux"],["help","Autonomie et aides"],["prevention","Prévention et points de vigilance"]
+];
+const historyHeading="── Synthèse clinique ──",historyEnd="── Fin de synthèse ──";
+const historyPending="À vérifier",historyConfirmed="Validé par le soignant";
+function historyText(original,values){
+ const body=historyFields.map(([key,label])=>label+" : "+values[key].replace(/\n/g,"\n  ")).join("\n");
+ return (original?original+"\n\n":"")+historyHeading+"\n"+body+"\n"+historyEnd;
+}
+function historyRead(raw){
+ const fallback={original:raw,values:{status:historyPending}};
+ const start=raw.lastIndexOf(historyHeading+"\n");
+ if(start<0||!raw.endsWith("\n"+historyEnd))return fallback;
+ const lines=raw.slice(start+historyHeading.length+1,-historyEnd.length-1).split(/\n(?!  )/);
+ if(lines.length!==historyFields.length)return fallback;
+ const values={};
+ for(const [i,[key,label]] of historyFields.entries()){
+  const prefix=label+" : ";
+  if(!lines[i].startsWith(prefix))return fallback;
+  values[key]=lines[i].slice(prefix.length).replace(/\n  /g,"\n");
+ }
+ const original=start?raw.slice(0,start-2):"";
+ if(historyText(original,values)!==raw||![historyConfirmed,historyPending].includes(values.status))return fallback;
+ if(values.date&&!historyDate(values.date))return fallback;
+ if(values.status===historyConfirmed&&(!values.date||!values.source.trim()))return fallback;
+ return {original,values};
+}
+function historyDate(s){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(s)||s.startsWith("0000"))return "";
+ const date=new Date(s+"T00:00:00Z");
+ if(!Number.isFinite(+date)||date.toISOString().slice(0,10)!==s)return "";
+ return s.split("-").reverse().join("/");
+}
+function historyValue(value){
+ return value&&String(value).trim()?'<div class="history-text">'+esc(value)+'</div>':'<div class="history-missing">Non renseigné</div>';
+}
+function historyRow(label,value){
+ return '<div class="history-row"><b>'+esc(label)+'</b>'+historyValue(value)+'</div>';
+}
+function historyReferences(p){
+ const latest=(p.hosp||[]).filter(h=>historyDate(h.a)).sort((a,b)=>b.a.localeCompare(a.a))[0];
+ const stay=latest?[historyDate(latest.a)+(latest.z&&latest.z!==latest.a&&historyDate(latest.z)?" au "+historyDate(latest.z):""),latest.lieu,latest.motif,latest.res].filter(Boolean).join("\n"):
+  (p.hosp||[]).length?"Date non exploitable. Consulter les hospitalisations de la fiche.":"";
+ const treatments=(p.trt||[]).map(t=>[t.n,(t.q||[]).join(" / "),t.r].filter(Boolean).join(" · ")).join("\n");
+ return `<section class="history-card"><h3>Éléments de la fiche</h3><p class="history-note">Lecture seule · informations distinctes de la synthèse.</p>
+ ${historyRow("Dernière hospitalisation datée",stay)}
+ ${historyRow("Traitements · matin / midi / soir / coucher",treatments)}
+ ${historyRow("Pilulier",p.pil)}</section>`;
+}
+function historyPatient(){
+ if(!careEnabled()||!secureBooted||!secureKey||secureConflictDetected)return null;
+ const matches=P.filter(p=>p.id===curF);
+ return matches.length===1?matches[0]:null;
+}
+function historyBack(){
+ if(!historyPatient())return;
+ const sheet=document.getElementById("sheet");
+ sheet.classList.remove("ed");
+ fiche(curF,true);
+ const link=document.getElementById("history-open");
+ link?.focus({preventScroll:true});
+ link?.scrollIntoView({block:"center"});
+}
+function historyPanel(edit=false){
+ const p=historyPatient();
+ if(!p||edit&&!EDIT)return;
+ const before=p.atcd??"";
+ const {original,values:v}=historyRead(String(before));
+ const sheet=document.getElementById("sheet");
+ const legacy=`<section class="history-card"><h3>Texte historique</h3>${historyValue(original)}</section>`;
+ const header=`<div class="sh"><div class="t"><button type="button" class="hbtn history-back" aria-label="${edit?"Annuler":"Retour à la fiche"}">‹</button><h2 class="tq-patient-title">${esc(p.n)}</h2></div></div>`;
+ const editLink=EDIT?'<button type="button" class="btn" id="history-modify">Modifier la synthèse</button>':'<p class="history-note">Lecture seule · pour compléter, utilise le mode édition de la tournée.</p>';
+ const summary=`<section class="history-card history-overview">
+ <div class="history-kicker">Dossier clinique</div>
+ <h3 class="history-title" tabindex="-1">Histoire de la maladie</h3>
+ <span class="history-badge ${v.status===historyConfirmed?"checked":""}">${esc(v.status)}</span>
+ <p class="history-note">Synthèse · ${historyDate(v.date)||"Date non renseignée"}<br>Source · ${esc(v.source?.trim()||"Non renseignée")}</p>
+ ${historyValue(v.story)}${editLink}</section>
+ ${legacy}
+ <section class="history-card history-watch"><h3>Allergies et prévention</h3>${historyRow("Allergies · fiche en lecture seule",p.all)}${historyRow("Prévention et points de vigilance",v.prevention)}</section>
+ <div class="history-grid"><section class="history-card"><h3>Antécédents</h3>${historyRow("Médicaux",v.medical)}${historyRow("Chirurgicaux",v.surgery)}</section>
+ <section class="history-card"><h3>Vie quotidienne</h3>${historyRow("Autonomie et aides",v.help)}${historyRow("À savoir · fiche en lecture seule",p.hab)}</section></div>
+ ${historyReferences(p)}<button class="btn ghost" type="button" id="history-return">Retour à la fiche</button>`;
+ sheet.classList.toggle("ed",edit);
+ sheet.innerHTML=header+'<div class="history">'+(edit?historyEditor(legacy):summary)+'</div>';
+ sheet.scrollTop=0;
+ sheet.querySelector(".history-title").focus({preventScroll:true});
+ sheet.querySelector(".history-back").onclick=edit?()=>historyPanel():historyBack;
+ if(!edit){
+  const button=sheet.querySelector("#history-modify");
+  if(button)button.onclick=()=>historyPanel(true);
+  sheet.querySelector("#history-return").onclick=historyBack;
+  return;
+ }
+ const form=sheet.querySelector("#history-edit");
+ const status=form.elements.status;
+ const message=sheet.querySelector("#history-message");
+ for(const [key] of historyFields)form.elements[key].value=v[key]||"";
+ form.oninput=e=>{
+  if(e.target!==status)status.value=historyPending;
+  message.textContent="";
+ };
+ sheet.querySelector("#history-cancel").onclick=()=>historyPanel();
+ form.onsubmit=async event=>{
+  event.preventDefault();
+  const latest=historyPatient();
+  if(!EDIT||!latest||latest.id!==p.id||(latest.atcd??"")!==before){
+   message.textContent="La fiche a changé ou n’est plus disponible. Annule puis relis la fiche.";
+   return;
+  }
+  const next=Object.fromEntries(historyFields.map(([key])=>[key,form.elements[key].value]));
+  if(!next.source.trim())next.source="";
+  if(!historyFields.slice(3).some(([key])=>next[key].trim())){
+   message.textContent="Renseigne au moins une rubrique de la synthèse.";
+   return;
+  }
+  if(next.status===historyConfirmed&&(!historyDate(next.date)||!next.source.trim())){
+   message.textContent="Indique la date et la source avant de valider.";
+   return;
+  }
+  const text=historyText(original,next);
+  if(text===before){historyPanel();return}
+  if(text.length>6000){
+   message.textContent="Le texte complet dépasse 6 000 caractères. Aucun texte n’a été coupé. Raccourcis la synthèse.";
+   return;
+  }
+  if(historyRead(text).original!==original){
+   message.textContent="Un titre réservé figure dans le texte. Reformule-le avant d’enregistrer.";
+   return;
+  }
+  const submit=sheet.querySelector("#history-save");
+  if(submit.disabled)return;
+  submit.disabled=true;
+  DR={...latest,atcd:text};
+  try{
+   await edSave("atcd");
+   if(curF===p.id&&historyPatient()?.atcd===text&&sheet.querySelector("#history-open"))historyPanel();
+  }finally{submit.disabled=false}
+ };
+}
+function historyEditor(legacy){
+ return `<form id="history-edit" autocomplete="off" onsubmit="return false">
+ <section class="history-card history-overview"><div class="history-kicker">Dossier clinique</div>
+ <h3 class="history-title" tabindex="-1">Modifier la synthèse</h3>
+ <p class="history-note">Enregistrement dans « Antécédents / contexte ». Le texte historique reste intact. Les règles de partage de la fiche restent les mêmes.</p>
+ <label>Date de la synthèse<input type="date" name="date"></label>
+ <label>Source<input type="text" name="source" placeholder="Origine de l’information"></label>
+ <label>Histoire de la maladie et contexte<textarea name="story" placeholder="Un événement daté par ligne"></textarea></label></section>
+ <section class="history-card"><h3>Antécédents et quotidien</h3>
+ ${historyFields.slice(4).map(([key,label])=>`<label>${label}<textarea name="${key}"></textarea></label>`).join("")}</section>
+ ${legacy}
+ <section class="history-card"><label>Statut de cette synthèse<select name="status"><option>${historyPending}</option><option>${historyConfirmed}</option></select></label>
+ <p class="history-note">La validation est déclarative. Toute nouvelle saisie remet la synthèse à vérifier. La date et la source sont nécessaires pour valider.</p>
+ <p id="history-message" role="alert"></p>
+ <button class="btn" type="submit" id="history-save">Enregistrer la synthèse</button>
+ <button class="btn ghost" type="button" id="history-cancel">Annuler</button></section></form>`;
+}
+
 function dossierBlock(p){if(!p.all&&!p.atcd&&!EDIT)return"";return `<div class="blk"><div class="lab">🗂️ Dossier</div>${p.all?`<div class="alg">⚠ Allergies : ${esc(p.all)}</div>`:""}${p.atcd?`<div class="sub" style="margin-top:6px"><b>Antécédents / contexte</b><br><span style="white-space:pre-line">${esc(p.atcd)}</span></div>`:""}${!p.all&&!p.atcd?`<div class="sub">Pas encore renseigné · ✏️ pour compléter (allergies, antécédents).</div>`:""}</div>`}
 /* ===== 4. Synthèse pour le médecin ===== */
 function synthText(p){const d0=addD(day,-7),R=around(day,7,0);let t="Patient : "+p.n+"\nSynthèse IDE du "+short(d0)+" au "+short(day)+" – Cabinet EXEMPLE\n"+dossText(p);
