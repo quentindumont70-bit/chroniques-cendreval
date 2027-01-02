@@ -73,6 +73,7 @@ Vue seulement : gestes, instants de contact, tailles et vitesses viennent toujou
 - **Mêmes gestes** (hors duel en possession) : `ossature()` reprend `poseGeste`. L'arme a la même direction que sur l'ancienne figurine à chaque instant. Seule exception, voulue : sur `cri`, Fenwick porte son cor aux lèvres (`sonner`), au même instant de contact ; l'ancien pavillon finissait contre son visage.
 - **Deux finesses** : `modele(id, D, loin)`. De près et en portrait, 2 900 à 4 600 triangles (environ 5 700 pour Ossuar et Fenwick). En vue tactique, environ moitié moins, petits détails retirés, tête et arme grossies de 20 %, couleurs un peu relevées. L'os d'Ossuar y est au contraire assombri : clair, il se perdait sur la Chaussée.
 - **Portraits des cartes** : même maillage que la bataille, sans étoffe de camp.
+- **Bandeau du repli 2D** (`#fight.plat`, M1 seulement, styles dans `play.html`) : `M1_UI.front` et `M1_UI.maj` servent aussi sans relief (voies, prochaine arrivée à 10 s ou moins, coût, manque). Rangée sous le terrain en portrait, à côté des cartes dès 700 px de large ou en paysage. Chiffres en Alegreya Sans : la police pixel confond 2, 3, 5 et 8. La fiche détaillée et les objectifs ★ restent réservés au relief sur téléphone.
 - **Repli 2D** : sprites inchangés. `sprite()` sert aussi à M2, M3, M4 et à l'écran-titre, le modifier aurait débordé du M1.
 - **Pièges** : dans `tour`, `q` est l'arrondi de la section et `e` la lumière émise. Les faces arrière ne sont pas dessinées : garder l'ordre des sommets, ou passer par les fabriques d'`Argile`.
 

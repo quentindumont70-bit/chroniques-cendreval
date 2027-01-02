@@ -1,3 +1,12 @@
+# Claude : Brawls M1, bandeau lisible de la vue 2D (2 janvier 2027)
+
+Base : `d61c6bd5`, branche `claude/project-thread-iv0yss`.
+Périmètre : `play.html` (affichage du M1 sans WebGL : styles `#fight.plat`, `hud`, police des libellés), un test dans `contrat.test.mjs`, `m1/LISEZ-MOI.md`. Aucun module `m1/*.js` ni `m1.css` modifié.
+Non modifiés : règles, équilibrage, économie, sauvegardes, vue en relief, M2 à M4, menus, cockpit.
+Statut : PR brouillon, vérification et publication par l'intégrateur.
+
+---
+
 # Claude — Brawls M1, soutiens lisibles en combat (2 janvier 2027)
 
 Base : 72d003b9 (main, #650). Branche : `claude/project-thread-qxdjxp`. Aucun push sur main.
