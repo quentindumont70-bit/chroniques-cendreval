@@ -630,6 +630,33 @@ body.tournee-locked #tour-save-strip{display:none}
 .tq-share-tx-form textarea{min-height:94px;width:100%;margin:0}
 .tq-share-tx-card p{overflow-wrap:anywhere;white-space:pre-wrap}
 .tq-share-tx-review button,.tq-share-tx-form button,.tq-share-tx-card button{min-height:44px}
+/* Dossier clinique : panneau dans la fiche, mêmes couleurs et même taille de texte. */
+#sheet .history-open{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:56px;padding:12px 14px;margin:0 0 12px;border:1px solid var(--acc);border-radius:14px;background:var(--soft);color:var(--ink);text-align:left;font:inherit;font-weight:750}
+.history-open small{display:block;margin-top:2px;font-size:13px;font-weight:500}
+.history-open strong{font-size:24px;color:var(--acc)}
+#sheet .history{max-width:760px;margin:auto;padding:12px clamp(10px,3vw,18px) 52px;overflow-wrap:anywhere;font-size:16px;line-height:1.48}
+#sheet .history-card{min-width:0;margin:0 0 12px;border:1px solid var(--line);border-radius:16px;background:var(--card);padding:15px}
+#sheet .history h3{color:var(--ink);margin:0 0 10px;font-size:18px;font-weight:750;line-height:1.25}
+#sheet .history .history-title{font-size:23px;letter-spacing:-.02em;margin:4px 0 12px}
+.history .history-kicker{color:var(--acc);font-weight:800;letter-spacing:.09em;font-size:12px;text-transform:uppercase}
+.history p{margin:5px 0 10px}
+.history .history-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.history .history-missing{font-size:14px;font-style:italic}
+.history .history-row{margin:9px 0;padding-top:10px;border-top:1px solid var(--line)}
+.history .history-row:last-child{margin-bottom:0}
+.history .history-row b{display:block;font-size:14px;margin-bottom:3px}
+.history .history-badge{display:inline-block;max-width:100%;border-radius:9px;padding:5px 9px;background:var(--warn-soft);color:var(--warn);font-weight:750;font-size:14px}
+#sheet .history summary{cursor:pointer;min-height:46px;padding:10px 0;font-weight:750;color:var(--acc)}
+#sheet .history ol{padding-left:22px;margin:6px 0}
+#sheet .history li+li{margin-top:8px}
+#sheet .history .history-overview{border-top:4px solid var(--acc)}
+#sheet .history .history-watch{border-left:4px solid var(--warn)}
+.history-grid{display:grid;gap:0 12px;align-items:start}
+@media(min-width:680px){.history-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#sheet .history .btn,#sheet .history-back{min-height:46px;min-width:46px;justify-content:center}
+#sheet .history .btn{width:100%;margin-top:9px;white-space:normal}
+#sheet .history :focus-visible,#sheet .history-open:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+#sheet .history .history-note{font-size:14px}
 </style>
 <link rel="stylesheet" href="./tournee-medical-ops.css">
 <link rel="stylesheet" href="./tournee-v262-mobile.css">
@@ -1566,6 +1593,7 @@ function fiche(id,keep){curF=id;document.getElementById('sheet').classList.remov
  const sh=document.getElementById("sheet");
  sh.innerHTML=`<div class="sh"><div class="t"><button class="hbtn" onclick="closeF()" aria-label="Retour">‹</button><h2 class="tq-patient-title">${esc(p.n)}</h2>${EDIT?`<button class="hbtn" onclick="editP('${p.id}')" aria-label="Modifier">✏️</button>`:""}</div><div class="meta"><button class="hxb" onclick="hxForm('${p.id}')">${hOf(p).replace(" fin"," · fin de tournée")}${hxGet()[p.id]?" (modifié)":""} ✎</button>${p.etage?" · "+p.etage:""}</div></div><div class="sb">${suspBanner(p)}
  <div class="blk tq-contact">${patientContact(p)}</div>
+ ${careEnabled()?'<button type="button" class="history-open" id="history-open" onclick="historyPanel()"><span>Dossier clinique<small>Histoire de la maladie · Antécédents</small></span><strong aria-hidden="true">›</strong></button>':""}
  <div class="blk"><div class="lab">🩺 Soins</div>${p.alerte?`<div><span class="tag">⚠ ${esc(p.alerte)}</span></div>`:""}${sx(p)}</div>${tqCyclePhaseBlock(p)}
  ${naisBlock(p)}${p.acces?`<div class="blk"><div class="lab">🔑 Accès</div>${p.acces}</div>`:""}
  ${careBlock(p)}${p.hab?`<div class="blk"><div class="lab">💬 À savoir</div><div style="white-space:pre-line">${esc(p.hab)}</div></div>`:""}
@@ -3675,6 +3703,78 @@ function stkAdd(){const i=document.getElementById("stkin"),v=i.value.trim();if(!
 function stkDel(k){st.set("stock",stk().filter(x=>x.k!==k));render()}
 function stockBlock(){const S=stk(),low=S.filter(x=>x.low).length;return `<details class="blk hst" ${low?"open":""}><summary>🎒 Stock du sac de soins${low?` · <span style="color:var(--warn)">${low} à racheter</span>`:""}</summary><div class="stk">${S.map(x=>`<span class="sk ${x.low?"low":""}"><button onclick="stkTog('${x.k}')">${x.low?"⚠ ":""}${esc(x.n)}</button><button class="x" onclick="stkDel('${x.k}')" aria-label="Retirer">×</button></span>`).join("")}</div><div class="pbadd" style="margin-top:10px"><input type="search" id="stkin" placeholder="Ajouter un article" onkeydown="if(event.key==='Enter')stkAdd()"><button class="btn ghost" onclick="stkAdd()">＋</button></div><div class="sub" style="margin-top:6px">Tape un article quand il manque : il passe en orange et « Racheter » s'ajoute au pense-bête.</div></details>`}
 /* ===== 3. Dossier médical court ===== */
+function historyDate(s){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(s)||s.startsWith("0000"))return "";
+ const date=new Date(s+"T00:00:00Z");
+ if(!Number.isFinite(+date)||date.toISOString().slice(0,10)!==s)return "";
+ return s.split("-").reverse().join("/");
+}
+function historyValue(value){
+ return value&&String(value).trim()?'<div class="history-text">'+esc(value)+'</div>':'<div class="history-missing">Non renseigné</div>';
+}
+function historyRow(label,value){
+ return '<div class="history-row"><b>'+esc(label)+'</b>'+historyValue(value)+'</div>';
+}
+function historyReferences(p){
+ const latest=(p.hosp||[]).filter(h=>historyDate(h.a)).sort((a,b)=>b.a.localeCompare(a.a))[0];
+ const stay=latest?[historyDate(latest.a)+(latest.z&&latest.z!==latest.a&&historyDate(latest.z)?" au "+historyDate(latest.z):""),latest.lieu,latest.motif,latest.res].filter(Boolean).join("\n"):
+  (p.hosp||[]).length?"Date non exploitable. Consulter les hospitalisations de la fiche.":"";
+ const treatments=(p.trt||[]).map(t=>[t.n,(t.q||[]).join(" / "),t.r].filter(Boolean).join(" · ")).join("\n");
+ return `<section class="history-card"><h3>Hospitalisation et traitements</h3><p class="history-note">Données de la fiche · aucune validation ici.</p>
+ ${historyRow("Dernière hospitalisation datée",stay)}
+ ${historyRow("Traitements · matin / midi / soir / coucher",treatments)}
+ ${historyRow("Pilulier",p.pil)}</section>`;
+}
+function historyPatient(){
+ if(!careEnabled()||!secureBooted||!secureKey||secureConflictDetected)return null;
+ const matches=P.filter(p=>p.id===curF);
+ return matches.length===1?matches[0]:null;
+}
+function historyBack(){
+ if(!historyPatient())return;
+ const sheet=document.getElementById("sheet");
+ sheet.classList.remove("ed");
+ fiche(curF,true);
+ const link=document.getElementById("history-open");
+ link?.focus({preventScroll:true});
+ link?.scrollIntoView({block:"center"});
+}
+
+function historyPanel(){
+ const p=historyPatient();
+ if(!p)return;
+ const sheet=document.getElementById("sheet");
+ const present=typeof p.atcd==="string"&&p.atcd.trim();
+ sheet.innerHTML=`<div class="sh"><div class="t"><button type="button" class="hbtn history-back" aria-label="Retour à la fiche">‹</button><h2 class="tq-patient-title">${esc(p.n)}</h2></div></div>
+ <div class="history">
+ <section class="history-card history-overview">
+ <div class="history-kicker">Dossier clinique · Lecture seule</div>
+ <h3 class="history-title" tabindex="-1">Histoire de la maladie</h3>
+ <span class="history-badge">${present?"Texte présent · à relire":"Antécédents non renseignés"}</span>
+ <p class="history-note">Source · Antécédents / contexte de la fiche<br>Date et statut de validation · à vérifier dans le texte</p>
+ ${historyValue(p.atcd)}
+ </section>
+ <div class="history-grid"><section class="history-card history-watch"><h3>Allergies et prévention</h3>
+ ${historyRow("Allergies",p.all)}${historyRow("Alerte de la fiche",p.alerte)}</section>
+ <section class="history-card"><h3>Vie quotidienne</h3>${historyRow("À savoir · habitudes et aides",p.hab)}</section></div>
+ ${historyReferences(p)}
+ <details class="history-card"><summary>Trame vierge de synthèse</summary>
+ <p class="history-note">Guide de relecture uniquement. Aucune saisie, validation ou transmission depuis ce panneau.</p>
+ <ol>
+ <li>Origine de l’information, date et points à vérifier</li>
+ <li>Contexte, début de la maladie et évolution datée</li>
+ <li>Antécédents médicaux et chirurgicaux</li>
+ <li>Autonomie, aides et entourage</li>
+ <li>Allergies et mesures de prévention</li>
+ <li>Dernier séjour et traitements à relire séparément</li>
+ </ol></details>
+ <button class="btn ghost" type="button" id="history-return">Retour à la fiche</button></div>`;
+ sheet.scrollTop=0;
+ sheet.querySelector(".history-title").focus({preventScroll:true});
+ sheet.querySelector(".history-back").onclick=historyBack;
+ sheet.querySelector("#history-return").onclick=historyBack;
+}
+
 function dossierBlock(p){if(!p.all&&!p.atcd&&!EDIT)return"";return `<div class="blk"><div class="lab">🗂️ Dossier</div>${p.all?`<div class="alg">⚠ Allergies : ${esc(p.all)}</div>`:""}${p.atcd?`<div class="sub" style="margin-top:6px"><b>Antécédents / contexte</b><br><span style="white-space:pre-line">${esc(p.atcd)}</span></div>`:""}${!p.all&&!p.atcd?`<div class="sub">Pas encore renseigné · ✏️ pour compléter (allergies, antécédents).</div>`:""}</div>`}
 /* ===== 4. Synthèse pour le médecin ===== */
 function synthText(p){const d0=addD(day,-7),R=around(day,7,0);let t="Patient : "+p.n+"\nSynthèse IDE du "+short(d0)+" au "+short(day)+" – Cabinet EXEMPLE\n"+dossText(p);
