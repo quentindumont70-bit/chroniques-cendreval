@@ -438,3 +438,30 @@ test('M1, vue 2D • état des voies, coût et manque viennent du moteur, sans r
  const css=M.html.slice(M.html.indexOf('/* M1 sans relief'),M.html.indexOf('</style>\n<div id="app">'));assert.ok(css.length>1000);
  for(const regle of css.replace(/\/\*[\s\S]*?\*\//g,'').matchAll(/([^{}]+)\{/g))if(!regle[1].trim().startsWith('@'))for(const x of regle[1].split(/,(?![^(]*\))/))assert.match(x.trim(),/^#fight\.plat /,x)
 });
+
+test('M1 · la pause 2D lit la figurine active et les seuils stricts, sans modifier la partie',()=>{
+ const p=C.launch(C.create(),'m1','2027-01-01'),s=C.begin(p.run),view={trois:false};
+ const element=()=>({dataset:{},classList:{toggle(){},remove(){}},querySelectorAll:()=>[]});
+ const fiche=element(),buts=element(),w={};
+ const document={querySelector:q=>q==='.m1fiche'?fiche:q==='.m1buts'?buts:null,querySelectorAll:()=>[],getElementById:()=>null};
+ vm.runInNewContext(readFileSync(new URL('../../m1/interface.js',import.meta.url),'utf8'),{window:w,document});
+ const ctx={s,p,view,missions:M.missions,window:w,M1_UI:w.M1_UI,sel:s.deck.indexOf('gorlok'),seals:{},short:id=>id,busteM1:id=>'portrait-'+id};
+ const code=M.html.slice(M.html.indexOf('function pauseTactique('),M.html.indexOf('function fermerPause('));
+ const {pauseTactique,lireTactique}=vm.runInNewContext(code+';({pauseTactique,lireTactique})',ctx);
+ assert.ok(pauseTactique());
+ p.feats=['m1.fast'];
+ for(const [vie,temps,manques] of [[209,39.99,0],[208,39.99,1],[209,40,1],[208,40,2]]){
+  s.hp[0]=vie;s.time=temps;
+  const avant=JSON.stringify({s,p,view});
+  lireTactique(document);
+  assert.equal(JSON.stringify({s,p,view}),avant);
+  assert.match(fiche.innerHTML,/portrait-gorlok/);
+  assert.ok(fiche.innerHTML.includes('<dd>'+p.run.active.gorlok.hp+'</dd>'));
+  assert.equal((buts.innerHTML.match(/class="rate"/g)||[]).length,manques);
+  assert.match(buts.innerHTML,/Moins de 40 s ✓/);
+ }
+ ctx.sel=4;lireTactique(document);assert.ok(fiche.innerHTML.includes('portrait-'+p.run.leader));
+ view.trois=true;assert.ok(!pauseTactique());
+ view.trois=false;s.control=true;assert.ok(!pauseTactique());
+ s.control=false;s.mission='m2';assert.ok(!pauseTactique());
+});

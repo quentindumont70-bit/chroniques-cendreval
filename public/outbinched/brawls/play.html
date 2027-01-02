@@ -404,6 +404,21 @@ button,select,.coin,.bar{background:#0a1638ec;border:2px solid var(--bord);color
  #fight.trois .deck .unit.lead.guide span{position:absolute;bottom:17px;left:0;right:0;font-size:12px;padding:1px 0}
  #fight.trois .deck .unit.lead.guide em{font-size:12px;padding:2px 0}
 }
+/* Lecture à la demande dans la pause de commandement. */
+#fight.plat #cover .tactique{width:min(460px,100%);gap:6px}
+.tactique .m1fiche,.tactique .m1buts{position:static;width:100%;text-align:left;z-index:auto}
+.tactique .m1fiche{align-items:center}
+.tactique .m1fiche dl{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;text-align:center}
+.tactique .m1fiche dl div{border:0;padding:3px 0}
+.tactique .m1fiche dt{font-size:13px}
+.tactique .m1fiche dd{font-size:16px}
+.tactique .m1fiche p{font-size:15px}
+.tactique .m1buts{gap:3px;font-size:16px}
+.tactique .m1buts div{padding:3px 7px}
+.tactique .m1buts .rate{color:#bec8d8;text-decoration:none}
+.tactique .m1buts .rate i{color:#ff9875}
+.tactique button{min-height:44px}
+.tactique .but{font-weight:700;color:#ffe08a}
 /* M1 sans relief (#fight.plat) : chiffres sans ambiguïté, état des voies, coût réel. M2 à M4 et la vue 3D ne portent pas cette classe. */
 #fight.plat :is(.hud,#tray) *{font-variant-numeric:lining-nums}#fight.plat .hud #clock{font-variant-numeric:lining-nums tabular-nums}
 #fight.plat .hp,#fight.plat .hp small,#fight.plat #clock,#fight.plat #manaLine,#fight.plat .deck .unit b,#fight.plat .deck .unit span,#fight.plat .skill{font-family:'Alegreya Sans',system-ui,sans-serif;font-weight:700}
@@ -2139,9 +2154,11 @@ function hud(){
  [...s.deck.slice(0,4),p.army.leader].map((id,i)=>view.trois?M1_UI.carte(id,i,i<4?units[id]:null,view,{sel:sel===i,nom:short(id),mort:i===4&&s.heroUsed&&!h,texte:i===4&&s.heroUsed?h?'Posséder':'Tombé':''}):`<button data-index="${i}" class="unit ${i===4?'lead':''} ${sel===i?'sel':''}" ${i===4&&s.heroUsed&&!h?'disabled':''}>${s.mission==='m1'?busteM1(id):pic(id)}<b>${i===4?'♛':units[id].cost}</b><span>${i===4&&s.heroUsed?h?'Posséder':'Tombé':short(id)}</span>${s.mission==='m1'&&window.M1_UI?'<em class="'+(units[id]?.role||'chef')+'">'+M1_UI.role(units[id]?.role)+'</em>':''}</button>`).join('')
  if(s.mission==='m1'){
   const aide=$('[data-a="pause"]');
-  aide.classList.toggle('aide',!!controlled);
-  aide.innerHTML=controlled?'Ⅱ<span>Aide</span>':'Ⅱ';
-  aide.setAttribute('aria-label',controlled?'Pause et aide des pouvoirs de Ranulf':'Pause')
+  const lecture=pauseTactique(),fiche=lecture&&sel!==null&&!!window.M1_UI.fiche;
+  const titre=controlled?'Aide':fiche?'Fiche':lecture?'Buts':'';
+  aide.classList.toggle('aide',!!titre);
+  aide.innerHTML=titre?'Ⅱ<span>'+titre+'</span>':'Ⅱ';
+  aide.setAttribute('aria-label',controlled?'Pause et aide des pouvoirs de Ranulf':fiche?'Pause, fiche de '+short(sel===4?p.run.leader:s.deck[sel])+' et objectifs':lecture?'Pause et buts de la mission':'Pause')
  }
  if(controlled&&s.mission==='m1'){
   const sortie=$('[data-skill="leave"]');
@@ -2316,6 +2333,19 @@ function finish(abandon=false){
  ${riche?'</div><div class="m1actions">'+suite+'</div>':ok?(r.mission==='m1'?rejouerSentier(p):button('play','Rejouer · '+(p.wins[mission]?'+8':'+25')+' XP si victoire','primary'))+destinations()+'<div class="row">'+button('team','Collection')+button('home','Accueil')+'</div>'+portal():button('retrySave','Réessayer la sauvegarde')}</article>`;
  if(riche)$('#cover .primary')?.focus({preventScroll:true})
 }
+function pauseTactique(){
+ return s.mission==='m1'&&!view.trois&&!s.control&&!s.end&&!!window.M1_UI?.maj
+}
+function lireTactique(cover){
+ // Le relief alterne fiche et objectifs. Dans la pause, les deux restent lisibles.
+ const buts=cover.querySelector('.m1buts');
+ M1_UI.maj(s,p.run,missions.m1,p.feats,view);
+ if(sel!==null)M1_UI.fiche?.(s,sel,p.run,p.equipped,seals,short,{
+  buste:busteM1,img:id=>imgs[id]??=sprite(id).toDataURL()
+ });
+ buts.classList.remove('cache','court');
+ for(const etoile of buts.querySelectorAll('.rate i'))etoile.textContent='Hors seuil ·'
+}
 function fermerPause(){
  const aide=$('#cover .manuel');
  paused=false;$('#cover').innerHTML='';
@@ -2328,9 +2358,15 @@ function pause(){
  if(!s||mode!=='fight'||s.end&&view.trois)return;
  view.son?.musique(false);paused=true;holding=null;input.axis=0;if(heroOf(s)){heroOf(s).block=false;if(s.mission==='m1')heroOf(s).parry=0}
  const ok=persist();
- if(s.mission==='m1'&&s.control&&heroOf(s)){
+ const lecture=pauseTactique();
+ if(lecture||s.mission==='m1'&&s.control&&heroOf(s)){
   const cover=$('#cover');
-  cover.innerHTML=`<article class="dialog panel manuel" aria-label="Aide de Ranulf"><header><strong>Pause · Ranulf</strong>${button('resume','Continuer','primary')}</header><small>${ok?'Bataille enregistrée':'La reprise n’est pas garantie'}</small>${manuelRanulf(heroOf(s))}${ok?button('home','Accueil · garder la bataille'):''}${ok?portal():''}${button('give','Abandonner la mission')}</article>`;
+  const contenu=lecture?`<aside class="m1fiche" hidden></aside>
+   <p class="but">Détruis le Totem ennemi</p><p>Étoiles en cas de victoire</p><div class="m1buts"></div>
+   ${missions.m1.feats.some(f=>p.feats.includes('m1.'+f.id))?'<small>✓ Prime déjà gagnée</small>':''}
+   ${sel===null&&M1_UI.fiche?'<p>Choisis une carte puis touche « Fiche » pour voir ses caractéristiques.</p>':''}`:manuelRanulf(heroOf(s));
+  cover.innerHTML=`<article class="dialog panel manuel${lecture?' tactique':''}" aria-label="${lecture?'Objectifs et figurine':'Aide de Ranulf'}"><header><strong>Pause · ${lecture?'Objectifs':'Ranulf'}</strong>${button('resume','Continuer','primary')}</header><small>${ok?'Bataille enregistrée':'La reprise n’est pas garantie'}</small>${contenu}${ok?button('home','Accueil · garder la bataille'):''}${ok?portal():''}${button('give','Abandonner la mission')}</article>`;
+  if(lecture)lireTactique(cover);
   for(const el of document.querySelectorAll('#fight > :not(#cover)'))el.inert=true;
   cover.scrollTop=0;
   cover.querySelector('[data-a=resume]').focus({preventScroll:true});

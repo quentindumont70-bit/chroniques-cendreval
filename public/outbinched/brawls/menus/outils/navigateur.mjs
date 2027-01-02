@@ -262,12 +262,41 @@ for(const [width,height] of [[320,568],[393,660],[393,852],[667,375],[852,393],[
     const {x,y,width,height}=document.querySelector(q).getBoundingClientRect();
     return [x,y,width,height].map(Math.round);
    }));
-   await carte('Gorlok');await voie(0);await carte('Bramm');await voie(2);await carte('Maribel');
+   const consulter=async(nom)=>{
+    const pause=p.locator('[data-a=pause]'),avant=await cadre();
+    assert.ok((await pause.boundingBox()).height>=44);
+    assert.match(await pause.innerText(),nom?/Fiche/:/Buts/);
+    await pause.tap();
+    const panneau=p.locator('#cover .tactique'),fiche=panneau.locator('.m1fiche');
+    assert.equal(await fiche.isVisible(),!!nom);
+    if(nom){
+     assert.equal(await fiche.locator('b').innerText(),nom);
+     assert.equal(await fiche.locator('dd').count(),4);
+    }
+    const buts=await panneau.locator('.m1buts').innerText();
+    assert.match(buts,/Totem > 80 %/);assert.match(buts,/Moins de 40 s/);
+    assert.ok(await panneau.evaluate(el=>el.scrollWidth<=el.clientWidth&&el.contains(document.activeElement)));
+    const etat=await p.evaluate(k=>localStorage.getItem(k),K);
+    await panneau.locator('[data-a=resume]').tap();
+    assert.equal(await p.evaluate(k=>localStorage.getItem(k),K),etat);
+    assert.deepEqual(await cadre(),avant);
+    return JSON.parse(etat).s.played;
+   };
+   await consulter();
+   await carte('Gorlok');
+   assert.deepEqual(await consulter('Gorlok'),{});
+   await voie(0);await carte('Bramm');await voie(2);await carte('Maribel');
    const avant=await cadre();
    await voie(1);
    for(const action of ['Mettre en file','Annuler']){
     assert.deepEqual(await cadre(),avant);
     const bouton=p.locator('#fileMana button');
+    if(action==='Annuler'){
+     await carte('Willow');
+     assert.deepEqual(await consulter('Willow'),{gorlok:1,bramm:1});
+     assert.match(await p.locator('.deck .sel').innerText(),/Willow/);
+     assert.match(await p.locator('#fileMana').innerText(),/Maribel/);
+    }
     assert.equal(await bouton.innerText(),action);
     assert.ok(await bouton.evaluate(b=>{
      const r=b.getBoundingClientRect(),zone=b.parentElement.getBoundingClientRect();
