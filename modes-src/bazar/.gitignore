@@ -1,0 +1,6 @@
+node_modules
+dist
+dist-public
+shots
+# textes des chapitres 3 et 4 : le dépôt est public
+src/data/scenes-arc.js
