@@ -372,3 +372,46 @@ test('M1 • seuls les alliés utilisent la miniature de collection, y compris s
  assert.match(carte(),/buste-kevin/);
  delete v.buste;assert.match(carte(),/relief-kevin/)
 });
+
+test('M1 · une seule pose automatique, annulable avant le seuil sans toucher à la sélection',()=>{
+ const extrait=(a,b)=>M.html.slice(M.html.indexOf('function '+a+'('),M.html.indexOf('function '+b+'('));
+ const code=extrait('etatFile','afficherFile')+extrait('drop','ability')+';({drop,queued,agirFile,etatFile})';
+ for(const trois of [true,false])for(const annuler of [true,false]){
+  const p=C.launch(C.create(),'m1','2027-01-01'),s=C.begin(p.run),view={trois};
+  let ecritures=0,message='';
+  const ctx={p,s,view,mode:'fight',paused:false,sel:2,deploy:C.deploy,fieldFor:()=>C.sentier,
+   short:id=>id,hud(){},event(){},sound(){},persist(){ecritures++},say:t=>{message=t}};
+  const {drop,queued,agirFile,etatFile}=vm.runInNewContext(code,ctx);
+  for(const id of ['gorlok','bramm'])assert.ok(C.deploy(s,p.run,s.deck.indexOf(id),1));
+  ctx.sel=s.deck.indexOf('maribel');drop(1);
+  if(!trois){
+   queued();assert.ok(!view.attente);assert.equal(view.proposition.id,'maribel');
+   agirFile(view.proposition);
+  }
+  const ancienne=view.attente;
+  assert.equal(ancienne.id,'maribel');
+  ctx.sel=s.deck.indexOf('fizzwick');drop(0);
+  assert.match(message,/maribel.*fizzwick/);
+  agirFile(ancienne);
+  const ordre=view.attente;
+  assert.deepEqual(net(etatFile(s,p.run,view)),{ordre:{id:'fizzwick',k:0},cout:2,manque:2,enFile:true});
+  ctx.sel=s.deck.indexOf('willow');
+  ctx.paused=true;agirFile(ordre);ctx.paused=false;
+  const pas=()=>{C.tick(s,p.run,1/60);queued()};
+  while(s.mana+0.61/60<2&&!s.end)pas();
+  assert.equal(etatFile(s,p.run,view).manque,1);
+  const avant=JSON.stringify({p,s}),mana=s.mana,selection=ctx.sel;
+  if(annuler)agirFile(ordre);
+  assert.equal(JSON.stringify({p,s}),avant);assert.equal(ecritures,0);
+  pas();
+  assert.ok(!view.attente);assert.equal(ctx.sel,selection);
+  assert.equal(ecritures,annuler?0:1);
+  assert.ok(Math.abs(s.mana-mana-0.61/60+(annuler?0:2))<1e-9);
+  assert.deepEqual(net(s.played),{gorlok:1,bramm:1,...(annuler?{}:{fizzwick:1})});
+  message='';agirFile(ordre);assert.equal(message,'');
+  while(!s.end)C.tick(s,p.run,1/60);
+  const profil=C.closeRun(p,s);
+  assert.equal(profil.training.fizzwick||0,annuler?0:1);
+  assert.ok(!profil.training.maribel);
+ }
+});
