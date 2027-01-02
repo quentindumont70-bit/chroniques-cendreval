@@ -839,7 +839,7 @@ function tick(s,run,dt,input={},fx=()=>{}){
  }
  if(def?.heal){
  const ally=nearby(s,u,u.reach,true).find(a=>a.hp<a.max-1);
- if(ally){if(!u.cd){ally.hp=Math.min(ally.max,ally.hp+def.heal);u.cd=1/u.rate;fx('heal',ally,def.heal,u)}continue}
+ if(ally){if(!u.cd){const avant=ally.hp;ally.hp=Math.min(ally.max,ally.hp+def.heal);u.cd=1/u.rate;fx('heal',ally,s.mission==='m1'?ally.hp-avant:def.heal,u)}continue} // M1 : on annonce les PV rendus, pas le maximum possible
  }
  if(!u.red&&towerInRange&&!target&&protectedTotem(s))continue;
  if(target||towerInRange){
@@ -1484,14 +1484,16 @@ function scene(canvas,state){
  if(!temples){temples=[towerArt(false),towerArt(true)]}
  const at=u=>point(u.k,u.pos);
  // M1 : mêmes signes que la vue en relief, tirés des seuls événements du moteur. M2 à M4 gardent leur dessin.
- const signe=state.mission==='m1'?window.M1_UI?.signe:null,dejaVu=new Map();let crit=null;
+ const signe=state.mission==='m1'?window.M1_UI?.signe:null,dejaVu=new Map(),places=new Map();let crit=null;
  view.fxAdd=(type,u,n,v)=>{
  const [a,b]=at(u);const [c,d]=v?at(v):[a,b];
  if(signe&&type==='CRIT')crit={u,t:state.time}; // le moteur annonce CRIT juste avant ses coups
  const f={type,n,a,b,c,d,life:0,red:u.red,fort:n>=28||!!crit&&!!v&&crit.u===v&&crit.t===state.time};view.fx.push(f);
  // La provocation se montre seulement si elle détourne vraiment le coup d'une autre cible.
  if(signe&&type==='wind'){const x=view.etat,q=x&&M1_UI.detourne?.(x.s,x.run,u);
- if(q){[f.a,f.b]=at(q);f.defi=1}}
+ if(q){[f.a,f.b]=at(q);f.defi=1;f.qui=q.uid}}
+ // Soin : le chiffre suit la jauge de l'allié. Deux soins du même instant s'additionnent, un soin plus récent remplace l'ancien.
+ if(signe&&type==='heal'){f.qui=u.uid;f.par=v?.uid;for(const q of view.fx)if(q!==f&&q.type==='heal'&&q.qui===u.uid&&q.n){if(q.life<.1)f.n+=q.n;q.n=0}}
  if((type==='base'||type==='PARADE')&&!(signe&&M1_UI.leger()))view.shake=.11
  };
  function label(str,a,b,size=10,c='#fff3c4'){
@@ -1654,11 +1656,11 @@ function scene(canvas,state){
  g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.lineWidth=imminent?7:4;g.strokeStyle=imminent?'#fff088':'#ff4a42';g.stroke();
  ellipse(c,d,19,10,'#ed3b2c44',g.strokeStyle,2)
  }
- const occ=[];
+ const occ=[];places.clear();
  for(const u of [...s.troops].sort((a,b)=>at(a)[1]-at(b)[1])){
  let [a,b]=at(u);let j=0;
  while(occ.some(([c,d])=>Math.abs(c-a)<18&&Math.abs(d-b)<23)&&j<4){a+=j%2?-(j+1)*15:(j+1)*15;j++}
- occ.push([a,b]);const size=u.hero?53:u.id==='brute'?54:u.red?42:40;
+ occ.push([a,b]);if(signe)places.set(u.uid,[a,b,u.hero?53:u.id==='brute'?54:u.red?42:40]);const size=u.hero?53:u.id==='brute'?54:u.red?42:40;
  if(u.flash&&!doux)b-=Math.sin(u.flash/.15*Math.PI)*4;
  if(u.swing)b+=(u.red?1:-1)*Math.sin(Math.min(1,u.swing/.32)*Math.PI)*5;
  const tint=u.red?'#ff5046':u.hero?'#ffdf59':'#54faff';
@@ -1693,11 +1695,23 @@ function scene(canvas,state){
  for(const f of view.fx){
  const {a,b,c,d,type,n}=f;const p=f.life/.58;g.globalAlpha=Math.min(1,(1-p)*2);
  if(type==='swing'||type==='wind'&&!f.defi){f.life+=dt;continue}
+ if(signe&&(type==='heal'||f.defi)){
+ // Soutien : signe et chiffre contre la jauge de la figurine dessinée, même écartée de la mêlée ; trait depuis qui a soigné.
+ const q=places.get(f.qui),o=places.get(f.par);if(q)f.la=q;if(o)f.de=o;
+ const [h,i,taille]=f.la||[a,b,40],y=i-taille+2;
+ if(f.defi)signe(g,'defi',h-taille*.37-9,y,1.5);
+ else{
+ const [k,l]=f.de||[c,d];
+ if(p<.6&&f.par){g.beginPath();g.moveTo(k,l-20);g.quadraticCurveTo((k+h)/2,Math.min(l,i)-34,h,i-15);g.lineWidth=5;g.strokeStyle='#12382acc';g.stroke();g.lineWidth=2.5;g.strokeStyle='#6dffa0';g.stroke()}
+ if(n){const cote=h>335?-1:1,x=h+cote*(taille*.37+9);signe(g,'soin',x,y,1.5);label('+'+Math.round(n),x+cote*17,y+5,13,'#75ffaa')}
+ }
+ f.life+=dt;continue
+ }
  if(signe){
- const nom=type==='hit'||type==='base'?f.fort?'fort':'frappe':{heal:'soin',GARDE:'garde',bris:'bris',PARADE:'parade','DÉFI':'defi',wind:'defi',seal:'sceau'}[type];
- const haut=type==='base'?24:type==='heal'||type==='hit'?17:type==='seal'?30:type==='PARADE'?64:52;
+ const nom=type==='hit'||type==='base'?f.fort?'fort':'frappe':{GARDE:'garde',bris:'bris',PARADE:'parade','DÉFI':'defi',seal:'sceau'}[type];
+ const haut=type==='base'?24:type==='hit'?17:type==='seal'?30:type==='PARADE'?64:52;
  if(nom&&p<(nom==='frappe'||nom==='fort'?.34:.9))signe(g,nom,a,b-haut-(nom==='frappe'?0:p*6),nom==='frappe'?2:1.6);
- if(type==='GARDE'||type==='bris'||type==='wind'||type==='seal'){f.life+=dt;continue}
+ if(type==='GARDE'||type==='bris'||type==='seal'){f.life+=dt;continue}
  }
  if(type==='deploy'||type==='spawn'){
  const hue=type==='deploy'?'#70ffff':'#ff6849';ellipse(a,b,9+p*30,6+p*13,hue+'22',hue,2);
@@ -1708,7 +1722,7 @@ function scene(canvas,state){
  g.beginPath();g.moveTo(c,d-15);g.lineTo(a,b-13);g.strokeStyle=type==='heal'?'#87ffaf':'#ffea96';g.lineWidth=type==='rope'?3:2;g.stroke()
  }
  if(type==='hit'||type==='base'||type==='death'||type==='heal'){
- if(!signe||type!=='heal')for(let i=0;i<(doux?3:9);i++){const ang=i*2.4;g.fillStyle=type==='heal'?'#afff9a':i%2?'#ffd74f':'#fff8ce';g.fillRect(a+Math.sin(ang)*p*29,b-15+Math.cos(ang)*p*26+p*p*12,3*(1-p)+1,3)}
+ for(let i=0;i<(doux?3:9);i++){const ang=i*2.4;g.fillStyle=type==='heal'?'#afff9a':i%2?'#ffd74f':'#fff8ce';g.fillRect(a+Math.sin(ang)*p*29,b-15+Math.cos(ang)*p*26+p*p*12,3*(1-p)+1,3)}
  if(n)label((type==='heal'?'+':'−')+Math.round(n),a+13,b-24-p*25,13,type==='heal'?'#75ffaa':signe&&type==='hit'&&!f.red?'#ff9a8a':'#fff79f')
  }else if(type!=='spawn'&&type!=='wind'&&type!=='rope')label(type==='miss'?'HORS PORTÉE':type==='MISS'?'ÉVITÉ':type,a,b-40-p*25,13,'#fff688');
  f.life+=dt

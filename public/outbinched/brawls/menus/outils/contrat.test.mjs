@@ -278,3 +278,52 @@ test('M1 • les étoiles du combat ne réattribuent jamais les primes déjà ob
   assert.equal(JSON.stringify(p),avant)
  }
 });
+
+// Soutiens : le combat de main, avec l'ancien montant transmis, sert de témoin.
+const SOIN="fx('heal',ally,s.mission==='m1'?ally.hp-avant:def.heal,u)";
+const TEMOIN=(()=>{const h=M.html;assert.ok(h.includes(SOIN));return vm.runInNewContext(h.slice(h.indexOf('const data='),h.indexOf('const make=(w,h)=>')).replace(SOIN,"fx('heal',ally,def.heal,u)")+';({create,launch,begin,deploy,tick,closeRun})',{structuredClone,Date})})();
+function suivre(X,poses,mission='m1',p0=X.create()){
+ const p=X.launch(p0,mission,'2027-01-02'),s=X.begin(p.run),faits=[],etats=[],reste=[...poses];
+ for(let i=0;i<60*130&&!s.end;i++){
+  while(reste.length&&reste[0][0]<=s.time){const [,id,k]=reste[0],ix=id===CHEF.id?4:s.deck.indexOf(id);if(ix<0||ix>4||!X.deploy(s,p.run,ix,k))break;reste.shift()}
+  const pv=new Map(s.troops.map(u=>[u.uid,u.hp])); // PV relus à chaque événement : l'écart au moment du soin est le soin reçu
+  X.tick(s,p.run,1/60,{},(type,u,n,v)=>{
+   if(type==='heal')faits.push({n,recu:u.hp-pv.get(u.uid),max:p.run.active[v.id].heal,par:v.uid,allies:u.red===v.red&&u.k===v.k&&u!==v});
+   for(const x of s.troops)pv.set(x.uid,x.hp)
+  });
+  if(i%30===0)etats.push(JSON.stringify(s))
+ }
+ etats.push(JSON.stringify(s));return{p:X.closeRun(p,s,!s.end),s,faits,etats}
+}
+const GROUPE=[[0,'kevin',1],[1.65,'gorlok',1],[4.52,'maribel',1],[5.77,'fizzwick',1],[10.07,'marrow',0],[11.65,'kevin',0],[11.67,CHEF.id,1],[15.23,'bramm',0],[18.2,'maribel',1],[21.98,'willow',1],[26.23,'gorlok',1],[33.73,'kevin',2],[35.42,'fizzwick',1],[39.08,'maribel',2],[41.68,'willow',1],[45.62,'gorlok',1],[47.12,'bramm',1],[50.88,'marrow',1],[52.7,'kevin',1],[57.68,'fizzwick',1],[59.32,'maribel',1]];
+test('M1 • le soin annoncé est celui reçu, et la bataille reste identique à l’octet près',()=>{
+ const perdu=[[0,'gorlok',1],[0,'maribel',1],[2,CHEF.id,1],[8,'willow',1],[13,'bramm',1]];
+ for(const [poses,fin] of [[GROUPE,'won'],[perdu,'lost']]){
+  let pa,pb;
+  for(let manche=0;manche<2;manche++){ // première partie, puis rejeu
+   const a=suivre(C,poses,'m1',pa),b=suivre(TEMOIN,poses,'m1',pb);pa=a.p;pb=b.p;
+   assert.equal(a.s.end,fin);assert.deepEqual(a.etats,b.etats);assert.equal(JSON.stringify(net(pa)),JSON.stringify(net(pb)));
+   assert.equal(a.faits.length,b.faits.length);assert.ok(a.faits.length);
+   for(const f of a.faits){assert.ok(f.allies&&f.n>0&&f.n<=f.max);assert.ok(Math.abs(f.n-f.recu)<1e-9)}
+   assert.ok(a.faits.some(f=>f.n<f.max-1),'un soin plafonné');assert.ok(b.faits.every(f=>f.n===f.max))
+  }
+ }
+ const g=suivre(C,GROUPE).faits;assert.ok(g.some(f=>Math.abs(f.n-f.max)<1e-9),'un soin entier');assert.equal(new Set(g.map(f=>f.par)).size,3);
+ assert.equal(suivre(C,[[0,'kevin',1],[0,CHEF.id,0]]).faits.length,0,'sans soigneur, aucun soin annoncé')
+});
+test('M2 à M4 • le soin annoncé ne change pas',()=>{for(const m of ['m2','m3','m4']){const f=suivre(C,[[0,'gorlok',1],[0,'maribel',1],[4,'kevin',1],[9,'bramm',1]],m).faits;assert.ok(f.length,m);assert.ok(f.every(x=>x.n===x.max),m)}});
+test('M1, vue 2D • croix et chiffre suivent l’allié dessiné, jamais l’ennemi au contact',()=>{
+ const textes=[],signes=[],faux=()=>new Proxy({},{get:(o,k)=>k in o?o[k]:k==='fillText'?(t,x,y)=>textes.push([t,x,y]):/^(create|getImageData)/.test(k)?()=>({addColorStop(){},data:[]}):k==='measureText'?()=>({width:9}):()=>{},set:(o,k,v)=>(o[k]=v,true)});
+ const toile=()=>{const g=faux();return{width:400,height:510,clientWidth:400,clientHeight:510,getContext:()=>g}};
+ const w={M1_UI:{signe:(g,nom,x,y)=>signes.push([nom,x,y]),leger:()=>true,detourne:()=>null}};
+ const X=vm.runInNewContext(M.html.slice(M.html.indexOf('const data='),M.html.indexOf('const $=q=>'))+';({create,launch,begin,deploy,scene,sentier})',{structuredClone,Date,window:w,M1_UI:w.M1_UI,document:{createElement:toile},Image:class{},matchMedia:()=>({matches:false}),devicePixelRatio:1,innerWidth:400});
+ const p=X.launch(X.create(),'m1','2027-01-02'),s=X.begin(p.run),v=X.scene(toile(),s);
+ const u=(uid,id,pos,red=false)=>({uid,id,k:2,pos,red,hp:40,max:80,guardHP:0,reach:30,cd:1,wind:0,swing:0,flash:0,stun:0,walk:0});
+ const D=X.sentier.distances[2],allie=u(1,'kevin',D-40),ennemi=u(2,'raider',D-22,true),soigneur=u(3,'maribel',D-130);s.troops=[allie,ennemi,soigneur];
+ const dessiner=()=>{textes.length=signes.length=0;v.draw(s,p.run,1,1/60,null,-1)};
+ dessiner();assert.equal(signes.filter(x=>x[0]==='soin').length,0,'rien sans événement');
+ v.fxAdd('heal',allie,4,soigneur);dessiner();
+ const [brut]=X.sentier.point(2,allie.pos),croix=signes.filter(x=>x[0]==='soin');assert.equal(croix.length,1);assert.equal(textes.filter(t=>t[0]==='+4').length,1);
+ const dx=Math.abs(croix[0][1]-brut);assert.ok(dx>35,'la figurine est dessinée à l’écart, la croix aussi : '+dx);
+ v.fxAdd('heal',allie,3,soigneur);dessiner();assert.equal(textes.filter(t=>t[0]==='+7').length,1,'deux soins du même instant s’additionnent');assert.ok(!textes.some(t=>t[0]==='+4'))
+});
