@@ -372,4 +372,38 @@ for(const [width,height] of [[667,311],[852,329]]){
   }finally{await p.context().close()}
  });
 }
+await parcours('M1 · intégrer puis permuter entre Main 4 et Réserve 1 à 320 px',async()=>{
+ const p=await ouvrir({...formats.telephone,viewport:{width:320,height:568}},plein);
+ await p.goto(base+'play.html#equipe');
+ await p.tap('[data-a=team]');await p.tap('[data-info=ossuar]');
+ const lire=()=>p.evaluate(k=>localStorage.getItem(k),K);
+ const choisir=async i=>{
+  const avant=await lire();
+  await p.selectOption('#slot',String(i));
+  assert.equal(await lire(),avant);
+  for(const s of ['#slot','[data-a=place]']){
+   const b=await p.locator(s).boundingBox();
+   assert.ok(b.height>=44&&b.x>=0&&b.x+b.width<=320);
+  }
+ };
+ const ordre=async()=>{
+  const ids=JSON.parse(await lire()).p.army.ids;
+  const groupes=await p.locator('.formationM1 [role=group]').evaluateAll(gs=>gs.map(g=>[...g.children].map(b=>b.dataset.info)));
+  assert.deepEqual(groupes,[ids.slice(0,4),ids.slice(4)]);
+  return ids;
+ };
+ assert.deepEqual((await p.locator('#slot option').allTextContents()).map(t=>t.split(' · ')[0]),
+  ['Main 1','Main 2','Main 3','Main 4','Réserve 1','Réserve 2','Réserve 3','Réserve 4']);
+ const ids=await ordre();await choisir(3);
+ assert.match(await p.innerText('#actuel'),/Hors formation/);
+ assert.match(await p.innerText('#effetPlace'),/remplacera Yuna/);
+ await p.tap('[data-a=place]');ids[3]='ossuar';assert.deepEqual(await ordre(),ids);
+ assert.match(await p.innerText('#actuel'),/Main 4/);
+ assert.match(await p.innerText('#effetPlace'),/Déjà/);
+ await choisir(4);assert.match(await p.innerText('#effetPlace'),/Bramm passera en Main 4/);
+ await p.tap('[data-a=place]');[ids[3],ids[4]]=[ids[4],ids[3]];
+ assert.deepEqual(await ordre(),ids);assert.match(await p.innerText('#actuel'),/Réserve 1/);
+ await p.tap('[data-a=play]');await p.waitForSelector('.deck [data-index="0"]');
+ assert.deepEqual(JSON.parse(await lire()).s.deck,ids);
+});
 await nav.close();srv.close();await ok('aucune erreur de page',()=>assert.deepEqual(faute,[]));console.log(etapes.join('\n'))
