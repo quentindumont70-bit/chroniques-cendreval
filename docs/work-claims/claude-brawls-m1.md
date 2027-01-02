@@ -1,3 +1,12 @@
+# Claude : Brawls M1, présence des ennemis (2 janvier 2027)
+
+Base : `177d4d23`, branche `claude/project-thread-hl2vg7`.
+Périmètre : le Maraudeur, la Brute et sa massue dans `m1/sculptures.js`, `m1/LISEZ-MOI.md`.
+Non modifiés : alliés, Totems, portraits, gestes, caméra, HUD, vue 2D, règles, économie, sauvegardes, M2 à M4, cockpit.
+Statut : PR brouillon, vérification et publication par l'intégrateur.
+
+---
+
 # Claude : Brawls M1, bandeau lisible de la vue 2D (2 janvier 2027)
 
 Base : `d61c6bd5`, branche `claude/project-thread-iv0yss`.
