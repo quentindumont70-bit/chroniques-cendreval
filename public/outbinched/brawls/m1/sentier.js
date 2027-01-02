@@ -247,12 +247,46 @@ function creer(champ, options) {
   const suivant = (a) => { const L = DISTANCE[a.id] ? [DISTANCE[a.id]] : MELEE[a.id] || ['taille', 'revers']; return L[a.n++ % L.length]; };
   const lieu = (o) => { if (o.uid) { const a = V.anim.get(o.uid) || A(o); return a; } const p = M.pt(o.k ?? 1, o.pos ?? 0); return p; };
   const trait = (de, vers, c, d, arrivee, gros = 0.24, arc = 0.6) => V.traits.push({ de: [de.x, de.y + 1.7, de.z], vers, c, t: 0, d, arrivee, gros, arc });
+  // ---------- duel en possession ----------
+  /** Poses du duel (figurines.js). Absentes d'un fichier plus ancien en cache : les gestes d'origine restent, ils tournent toujours dessous. */
+  const DUEL = window.M1_FIG.duel;
+  const jouer = (a, n) => { a.piste = { n, t: 0 }; }, enDuel = (s) => DUEL && s.control && !V.finale;
+  /** Pose voulue maintenant, lue sur l'état du moteur : [clef, vecteur, fondu en secondes]. */
+  function poseVoulue(a, u, s) {
+    const P = a.piste;
+    if (u.red) {
+      if (u.stun > 0) return P?.n === 'brise' ? ['brise', DUEL.piste('brise', P.t), 0.03] : (a.piste = null);
+      if (u.wind > 0) { const moi = enDuel(s) && DUEL.connait(u.id) && s.troops.some((h) => h.hero && h.uid === u.target); if (!moi) return (a.piste = null); a.piste = { n: 'arme', t: 0 }; return ['arme', DUEL.armer(u.id, u.wind, u.total), 0.05]; }
+      if (P?.n === 'arme') { P.n = 'apres'; P.t = 0; } // le minuteur vient de tomber à zéro : c'est l'instant du contact
+      if (P?.n === 'apres' && P.t < DUEL.finApres(u.id)) return ['apres', DUEL.apres(u.id, P.t), 0.03];
+      return (a.piste = null);
+    }
+    if (!enDuel(s)) return (a.piste = null);
+    if (a.esq) return (a.piste = null);
+    if (P && (P.t >= DUEL.duree(P.n) || (P.n === 'choc' && !u.block) || (P.n === 'coup' && (u.block || u.intent)) || (P.n === 'parade' && u.intent))) a.piste = null;
+    if (a.piste) return [P.n, DUEL.piste(P.n, P.t), 0.03];
+    if (a.q) return ['geste' + a.n, DUEL.geste(a.q.g, a.q.t / a.q.d, a.q.i), 0.05];
+    if (u.block) return ['garde', DUEL.piste('garde', 0), 0.06];
+    return u.riposte > 0 ? ['prete', DUEL.piste('prete', 0), 0.12] : null;
+  }
+  /** Fond une pose dans la suivante. Le temps des pistes s'arrête avec l'image figée de l'impact, comme le moteur. */
+  function duel(a, u, s, dt) {
+    if (!DUEL || !(u.hero || u.red)) return null;
+    if (a.piste && !a.gel) a.piste.t += dt;
+    const q = poseVoulue(a, u, s), clef = q ? q[0] : ''; if (!q && !a.vec) return null;
+    if (clef !== a.clef) { a.clef = clef; a.de = a.vec || DUEL.zero; a.fondu = 0; } a.fondu += dt;
+    const k = Math.min(1, a.fondu / (q ? q[2] : 0.12)); a.vec = DUEL.entre(a.de, q ? q[1] : DUEL.zero, k);
+    if (!q && k === 1) { a.vec = null; return null; } return { g: 'duel', v: a.vec };
+  }
+  /** L'ennemi que la parade vient d'arrêter : le moteur l'a sonné dans le même instant. */
+  const arrete = (u) => V.etat?.s.troops.filter((o) => o.red && o.hp > 0 && o.stun >= 1.5 && o.target === u.uid && o.k === u.k).map((o) => V.anim.get(o.uid)).find(Boolean);
+
   /** Un coup vient de porter dans le moteur : on montre l'arme arriver, puis l'impact. */
   function impact(v, n, u, coup) {
     const loin = u && DISTANCE[u.id] && u.id, b = u?.uid && V.anim.get(u.uid); if (b && !(b.q && b.q.t < b.q.d * b.q.i + 0.12)) geste(b, suivant(b), 0.46, 0.16);
     const dx = v.x - (u ? lieu(u).x : v.x), dz = v.z - (u ? lieu(u).z : v.z), l = Math.hypot(dx, dz) || 1, haut = v.uid ? corps(v) : v.y + 2.2;
     const crit = b?.crit === V.t, fort = crit || n >= 28; // CRIT et ses coups arrivent dans la même image : on le retient avant le trajet du projectile
-    const porte = () => { coup(crit); signe(fort ? 'fort' : 'frappe', v.x - dx / l * 0.7, haut, v.z - dz / l * 0.7, v.uid || -1, 0.17, fort ? 1 : 0); V.bruit(FEU.includes(loin) ? 'eclat' : n > 18 ? 'fort' : loin ? 'tir' : 'coup'); etinc(v.x - dx / l * 0.4, haut, v.z - dz / l * 0.4, loin ? couleurAccent(u.id) : rgb('#fff0c8'), n > 18 ? 12 : 7, n > 18 ? 6 : 4.2); if (FEU.includes(loin)) { onde(v.x, v.y + 0.1, v.z, 3.1, rgb('#ff9a3a'), 0.38); etinc(v.x, v.y + 0.6, v.z, rgb('#ff8a30'), 16, 6, 1, 0.24); fumee(v.x, v.y + 0.5, v.z, rgb('#5a4a4a'), 4, 0.6); V.secousse = Math.max(V.secousse, 0.2); } if (v.uid && b) { const c = Math.cos(v.dir), s = Math.sin(v.dir); v.choc = { x: (dx * c - dz * s) / l, z: (dx * s + dz * c) / l, f: Math.min(0.6, 0.2 + n * 0.012), t: 0 }; v.flash = V.leger ? 0.4 : 1; v.gel = 0.05; v.rx = dx / l * 0.28; v.rz = dz / l * 0.28; } };
+    const porte = () => { coup(crit); signe(fort ? 'fort' : 'frappe', v.x - dx / l * 0.7, haut, v.z - dz / l * 0.7, v.uid || -1, 0.17, fort ? 1 : 0); V.bruit(FEU.includes(loin) ? 'eclat' : n > 18 ? 'fort' : loin ? 'tir' : 'coup'); etinc(v.x - dx / l * 0.4, haut, v.z - dz / l * 0.4, loin ? couleurAccent(u.id) : rgb('#fff0c8'), n > 18 ? 12 : 7, n > 18 ? 6 : 4.2); if (FEU.includes(loin)) { onde(v.x, v.y + 0.1, v.z, 3.1, rgb('#ff9a3a'), 0.38); etinc(v.x, v.y + 0.6, v.z, rgb('#ff8a30'), 16, 6, 1, 0.24); fumee(v.x, v.y + 0.5, v.z, rgb('#5a4a4a'), 4, 0.6); V.secousse = Math.max(V.secousse, 0.2); } if (v.uid && b) { const c = Math.cos(v.dir), s = Math.sin(v.dir); v.choc = { x: (dx * c - dz * s) / l, z: (dx * s + dz * c) / l, f: Math.min(0.6, 0.2 + n * 0.012), t: 0 }; const E = V.etat?.s, bloque = v.hero && v.bloc === V.t; if (v.hero && E && enDuel(E)) jouer(v, bloque ? 'choc' : 'coup'); v.flash = V.leger ? 0.4 : 1; if (bloque && DUEL) v.flash = 0.25; v.gel = 0.05; v.rx = dx / l * 0.28; v.rz = dz / l * 0.28; } };
     if (loin && b) { const d = Math.min(0.24, 0.07 + l * 0.016); trait(b, [v.x, haut - 0.2, v.z], couleurAccent(loin), d, porte, FEU.includes(loin) ? 0.36 : 0.22, FEU.includes(loin) ? 1.6 : 0.35); } else { if (b) { b.gel = Math.max(b.gel, 0.045); V.fx.push({ k: 'arc', a: b, r: b.hero ? 2.5 : 2.1, c: b.red ? rgb('#ff9a6a') : b.hero ? OR : couleurAccent(b.id), t: 0, d: 0.24, s: b.n % 2 ? 1 : -1 }); } porte(); }
   }
   V.fxAdd = (type, u, n, w) => {
@@ -271,12 +305,14 @@ function creer(champ, options) {
       case 'wind': { // la provocation ne se montre que si elle détourne vraiment le coup d'une autre cible
         const E = V.etat, v = E && window.M1_UI?.detourne?.(E.s, E.run, u), b = v && V.anim.get(v.uid); if (b) signe('defi', b.x, tete(b) + 0.9, b.z, v.uid, 0.6);
         geste(a, a.id === 'brute' ? 'ecrase' : DISTANCE[a.id] || 'taille', u.total / 0.6, 0.6); break; }
-      case 'swing': geste(a, suivant(a), 0.42, 0.33); plus(0.14, () => V.fx.push({ k: 'arc', a, r: 2.6, c: OR, t: 0, d: 0.2, s: a.n % 2 ? 1 : -1 })); break;
+      case 'swing': geste(a, suivant(a), 0.42, 0.33); if (V.etat && enDuel(V.etat.s)) a.piste = null, u.intent?.dmg > u.atk * 2 && jouer(a, 'riposte'); plus(0.14, () => V.fx.push({ k: 'arc', a, r: 2.6, c: OR, t: 0, d: 0.2, s: a.n % 2 ? 1 : -1 })); break;
       case 'miss': texte(p.x, p.y + 2.7, p.z, 'dans le vide', '#cfd8e6', 0.8); break;
       case 'CRIT': a.crit = V.t; V.secousse = Math.max(V.secousse, 0.2); break;
       case 'death': { V.morts.push({ a: { ...a }, t: 0, vx: (u.red ? 1 : -1) * 2.6, vz: (Math.random() - 0.5) * 2 }); V.anim.delete(u.uid); onde(p.x, p.y + 0.1, p.z, 2.8, u.red ? OR : BLEU, 0.4); etinc(p.x, p.y + 1, p.z, CAMPS[u.red ? 1 : 0], 14, 6); if (u.id === 'brute' || u.hero) V.secousse = Math.max(V.secousse, 0.42); break; }
-      case 'PARADE': signe('parade', p.x, corps(a) + 0.3, p.z, u.uid, 0.55, 1); texte(p.x, p.y + 0.3, p.z, 'PARADE', '#ffd45a', 1.6); V.fx.push({ k: 'eclair', x: p.x, y: p.y + 1.4, z: p.z, t: 0, d: 0.3 }); etinc(p.x, p.y + 1.4, p.z, OR, 28, 9); V.secousse = Math.max(V.secousse, 0.5); break;
-      case 'GARDE': signe('garde', p.x, corps(a), p.z, u.uid, 0.5, 1); onde(p.x, p.y + 1, p.z, 2, rgb('#9ad4ff'), 0.25); etinc(p.x, p.y + 1.2, p.z, BLANC, 6, 3); break; case 'MISS': texte(p.x, p.y + 3, p.z, 'ÉVITÉ', '#bfe9ff', 1.3); break;
+      case 'PARADE': signe('parade', p.x, corps(a) + 0.3, p.z, u.uid, 0.55, 1); texte(p.x, p.y + 0.3, p.z, 'PARADE', '#ffd45a', 1.6); { const b = DUEL && arrete(u), E = b ? { x: lerp(p.x, b.x, 0.45), y: p.y + 1.7, z: lerp(p.z, b.z, 0.45) } : { x: p.x, y: p.y + 1.4, z: p.z }; // l'éclat naît où l'arme rencontre l'écu, sans couvrir Ranulf
+          if (b) { const l = Math.hypot(b.x - p.x, b.z - p.z) || 1; jouer(a, 'parade'); jouer(b, 'brise'); a.gel = b.gel = 0.08; b.rx = (b.x - p.x) / l * 0.5; b.rz = (b.z - p.z) / l * 0.5; }
+          V.fx.push({ k: 'eclair', ...E, t: 0, d: 0.3, l: b ? 0.55 : 1 }); etinc(E.x, E.y, E.z, OR, b ? 16 : 28, b ? 7 : 9); } V.secousse = Math.max(V.secousse, 0.5); break;
+      case 'GARDE': a.bloc = V.t; signe('garde', p.x, corps(a), p.z, u.uid, 0.5, 1); onde(p.x, p.y + 1, p.z, 2, rgb('#9ad4ff'), 0.25); etinc(p.x, p.y + 1.2, p.z, BLANC, 6, 3); break; case 'MISS': texte(p.x, p.y + 3, p.z, 'ÉVITÉ', '#bfe9ff', 1.3); break;
       case 'ESQUIVE': a.esq = { t: 0, d: 0.5, x: a.x, y: a.y, z: a.z }; fumee(p.x, p.y + 0.2, p.z, rgb('#cfc0a0'), 6, 0.4); break; case 'DÉFI': texte(p.x, p.y + (pris3() ? 0.3 : 3.2), p.z, 'DÉFI', '#ff9a4a', 1.3); signe('defi', p.x, tete(a) + 0.5, p.z, u.uid, 0.7, 1); geste(a, 'cri', 0.7, 0.35); onde(p.x, p.y + 0.2, p.z, lerp(7, 4.2, melange), rgb('#ff7a3a'), 0.4); break;
       case 'LIEN': texte(p.x, p.y + 3.2, p.z, 'LIÉ', '#ffd45a', 1.3); onde(p.x, p.y + 0.2, p.z, 2.6, OR, 0.5); break; case 'SAUVÉ': texte(p.x, p.y + 3.4, p.z, 'SAUVÉ', '#ffd45a', 1.6); etinc(p.x, p.y + 1, p.z, OR, 24, 6); break;
       case 'rope': if (w) { const b = lieu(w); geste(a, 'lance', 0.5, 0.2); V.fx.push({ k: 'corde', a, b, t: 0, d: 0.34 }); } break;
@@ -363,8 +399,8 @@ function creer(champ, options) {
       if (!u.red && !a.q && u.cd > 0 && u.cd < 0.17 && (ennemi || bout) && !(run.active[u.id]?.heal) && !(u.hero && pris)) geste(a, suivant(a), 0.5, 0.34); // l'élan part avant le coup pour tomber juste
       if (a.q && !a.gel) { a.q.t += dt; if (a.q.t >= a.q.d) a.q = null; } if (u.stun > 0) a.q = null; if (a.choc) { a.choc.t += dt * 5; if (a.choc.t >= 1) a.choc = null; } if (a.esq) { a.esq.t += dt; if (a.esq.t > a.esq.d) a.esq = null; } if (a.nait && a.nait < 1) a.nait = Math.min(1, a.nait + dt * 3.6); a.rx = (a.rx || 0) * Math.max(0, 1 - dt * 14); a.rz = (a.rz || 0) * Math.max(0, 1 - dt * 14); etats(a, u); a.pv = u.hp / u.max; a.trace = Math.max(a.pv, a.trace - dt * 0.6);
       const n = a.nait || 1, chute = (1 - Math.min(1, n * 1.35)) ** 2 * 6, tasse = n < 1 && n > 0.74 ? 1 - Math.sin((n - 0.74) / 0.26 * Math.PI) * 0.28 : 1, e = lerp(fig(), 1.12, melange); m.push().t(a.x + a.rx, a.y + chute, a.z + a.rz).ry(a.dir).s(e * (2 - tasse), e * tasse, e * (2 - tasse)); m.flash = a.flash * 0.75;
-      const part = trameFin(a); if (part === 1) { m.pop(); continue; } if (part < 0.5) ombre(a, u, e, chute);
-      m.fantome = -part; dessinerFigurine(m, u.id, { t: t + u.uid, marche: a.ph, va: a.va, q: a.q ? { g: a.q.g, f: a.q.t / a.q.d, i: a.q.i } : null, choc: a.choc ? { x: a.choc.x, z: a.choc.z, f: a.choc.f * Math.sin(Math.min(1, a.choc.t * 1.5) * Math.PI) } : null, garde: !!u.block, sonne: u.stun > 0, roule: a.esq ? a.esq.t / a.esq.d : 0, ra: -1 }, { camp: u.red ? 1 : 0, g: u.uid, socle: part < 0.5, drap: true, loin: melange < 0.3 || (!u.hero && (a.x - oeil[0]) ** 2 + (a.z - oeil[2]) ** 2 > 130) }); m.fantome = 0; m.flash = 0; const H = hauteurFigurine(u.id);
+      const D = duel(a, u, s, dt), part = trameFin(a); if (part === 1) { m.pop(); continue; } if (part < 0.5) ombre(a, u, e, chute);
+      m.fantome = -part; dessinerFigurine(m, u.id, { t: t + u.uid, marche: a.ph, va: a.va, q: D || (a.q ? { g: a.q.g, f: a.q.t / a.q.d, i: a.q.i } : null), choc: a.choc ? { x: a.choc.x, z: a.choc.z, f: a.choc.f * Math.sin(Math.min(1, a.choc.t * 1.5) * Math.PI) } : null, garde: !!u.block && !D, sonne: u.stun > 0, roule: a.esq ? a.esq.t / a.esq.d : 0, ra: -1 }, { camp: u.red ? 1 : 0, g: u.uid, socle: part < 0.5, drap: true, loin: melange < 0.3 || (!u.hero && (a.x - oeil[0]) ** 2 + (a.z - oeil[2]) ** 2 > 130) }); m.fantome = 0; m.flash = 0; const H = hauteurFigurine(u.id);
       if (u.stun > 0) for (let i = 0; i < 3; i++) m.push().t(0, H + 0.25, 0).ry(t * 5 + i * 2.09).t(0, 0, 0.45).f(BOITE, 0.15, 0.15, 0.15, OR, 1).pop(); if (u.venom > 0 && Math.random() < 0.14) etinc(a.x, a.y + 1, a.z, rgb('#8ae04a'), 1, 1.2); if (u.slow > 0) m.push().t(0, 0.14, 0).f(ANNEAU, 1.7, 1, 1.7, rgb('#8fd0ff'), 1).pop();
       if (u.taunt > 0) m.push().t(0, 0.2, 0).f(ANNEAU, 1.9 + bat(5) * 0.08, 1, 1.9, rgb('#ff7a3a'), 1).pop(); if (u.tether > 0) for (let i = 0; i < 4; i++) m.push().ry(t * 1.6 + i * 1.571).t(0, H * 0.5, 0.85).f(BOITE, 0.3, 0.42, 0.05, OR, 0.8).pop(); if (u.hero && u.riposte > 0) for (let i = 0; i < 5; i++) m.push().ry(-t * 5 + i * 1.256).t(0, 0.4 + i * 0.22, 0.7).f(BOITE, 0.12, 0.3, 0.12, OR, 1).pop(); m.pop();
       if (u.hero && part < 0.5) m.push().t(a.x, a.y + 0.14, a.z).ry(t * 0.7).f(ANNEAU, lerp(3.7, 2.1, melange), 1, lerp(3.7, 2.1, melange), OR, lerp(0.9, 0.5, melange)).pop();
@@ -378,7 +414,7 @@ function creer(champ, options) {
       if (q.k === 'p') { q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.vy -= q.g * dt; if (q.g > 0) { const y = M.h(q.x, q.z); if (q.y < y + 0.05) { q.y = y + 0.05; q.vy *= -0.4; q.vx *= 0.7; q.vz *= 0.7; } } const s = q.s * (q.b ? 0.5 + f * 0.9 : 1 - f) * (q.b && f > 0.6 ? (1 - f) / 0.4 : 1); m.push().t(q.x, q.y, q.z).ry(q.t * 8).f(q.b ? BOULE : BOITE, s, s, s, q.c, q.e).pop(); }
       else if (q.k === 'o') { const r = q.r * (0.25 + 0.75 * (1 - (1 - f) ** 3)); for (let i = 0; i < 3; i++) m.push().t(q.x, q.y + i * 0.04, q.z).f(ANNEAU, r * (1 - i * 0.1), 1, r * (1 - i * 0.1), q.c.map((v) => v * (1 - f * 0.6)), 1).pop(); }
       else if (q.k === 'arc') { const g = lerp(1.3, 1, melange); m.push().t(q.a.x, q.a.y + lerp(1.9, 1.15, melange), q.a.z).ry(q.a.dir).s(g); for (let i = 0; i < 12; i++) { const k = i / 11; if (k > f * 2.4 || k < f * 2.4 - 1.4) continue; const l = (1 - f) * (0.4 + 0.6 * k); m.push().ry(q.s * (1.15 - 2.3 * k)).t(0, 0, q.r * 0.85).f(BOITE, 0.46, 0.1, 0.74 * l, q.c, 1).t(0, 0.06, 0.2 * l).f(BOITE, 0.46, 0.06, 0.26 * l, BLANC, 1).pop(); } m.pop(); }
-      else if (q.k === 'eclair') for (let i = 0; i < 6; i++) m.push().t(q.x, q.y, q.z).ry(i * 1.3).rz(i * 1.05 + 0.3).f(BOITE, 0.1 * (1 - f), 5 * (0.3 + f), 0.1 * (1 - f), OR, 1).pop();
+      else if (q.k === 'eclair') for (let i = 0; i < 6; i++) m.push().t(q.x, q.y, q.z).ry(i * 1.3).rz(i * 1.05 + 0.3).f(BOITE, 0.1 * (1 - f), 5 * (q.l || 1) * (0.3 + f), 0.1 * (1 - f), OR, 1).pop();
       else if (q.k === 'corde') { const { a, b } = q, dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz); m.push().t(a.x + dx / 2, a.y + 1.3, a.z + dz / 2).ry(Math.atan2(dx, dz)).f(BOITE, 0.08, 0.08, l, rgb('#f0d08a'), 0.7).pop(); } return true;
     });
     const a0 = pris ? V.anim.get(h.uid) : null, C = viser(s, a0, dt), q = melange, pc = pris && a0 ? [a0.x, 0, a0.z] : [0, 0, 0];

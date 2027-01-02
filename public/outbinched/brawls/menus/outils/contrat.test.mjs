@@ -145,6 +145,31 @@ test('une pièce perdue tombe au palier, gît au pied du Totem, et la fin la rep
   dessin(camp,1,30);dessin(camp,.5,31);dessin(camp,.5,32);const avant=dessin(camp,.5,33),coup=dessin(camp,0,33.01,{fin:0,sol}),k=V.lots[1][0];assert.ok(point(coup,k,V.pieces[k].c)[1]>2,'part de sa place d’origine');assert.ok(loin(point(avant,8,V.pieces[V.lots[0][0]].c),point(coup,V.lots[0][0],V.pieces[V.lots[0][0]].c))<.01)}
 });
 
+test('les poses du duel tombent sur les instants du moteur et se raccordent sans saut',()=>{
+ const lire=f=>readFileSync(new URL('../../'+f,import.meta.url),'utf8'),jeu=lire('play.html'),vue=lire('m1/sentier.js'),window={},c=vm.createContext({window});
+ for(const f of['m1/moteur3d.js','m1/sculptures.js','m1/figurines.js'])vm.runInContext(lire(f),c);
+ const D=window.M1_FIG.duel,ecart=(a,b)=>Math.max(...a.map((v,i)=>Math.abs(v-b[i])));
+ // Les durées lues dans le moteur : si l'une change, les poses sont à recaler.
+ for(const r of['u.parry=.24',"u.id==='brute'?.88:.57",'u.stun=1.5','left:.14','v.riposte=1.5','u.riposte>0?2.5:1'])assert.ok(jeu.includes(r),r);
+ for(const [id,total]of[['raider',.57],['brute',.88]]){
+  assert.ok(ecart(D.armer(id,total,total),D.zero)<1e-9,id+' part du repos');
+  const haut=D.armer(id,.24,total),contact=D.armer(id,0,total);
+  // Bras droit (canal 3) : il monte sans revenir jusqu'à l'ouverture de la parade, puis ne fait que tomber.
+  let avant=0;for(let r=total;r>=.24;r-=.01){const d=D.armer(id,r,total)[3];assert.ok(d<=avant+1e-9,id+' monte');avant=d}
+  avant=haut[3];for(let r=.24;r>=0;r-=.01){const d=D.armer(id,r,total)[3];assert.ok(d>=avant-1e-9,id+' tombe');avant=d}
+  assert.ok(contact[3]-haut[3]>1,id+' : élan et contact bien distincts');
+  assert.ok(ecart(contact,D.apres(id,0))<1e-9,id+' : la suite part du contact');assert.ok(ecart(D.apres(id,D.finApres(id)),D.zero)<1e-9);assert.ok(D.finApres(id)<1);
+ }
+ const P=D.piste;assert.equal(D.duree('brise'),1.5);assert.ok(ecart(P('brise',1.5),D.zero)<1e-9);assert.ok(ecart(P('riposte',0),P('prete',0))<1e-9);assert.ok(ecart(P('parade',D.duree('parade')),P('prete',0))<1e-9);
+ for(const t of[0,D.duree('choc')])assert.ok(ecart(P('choc',t),P('garde',0))<1e-9);assert.ok(ecart(P('coup',D.duree('coup')),D.zero)<1e-9);
+ // Garde tenue, garde qui encaisse, parade et coup reçu : quatre silhouettes différentes.
+ const S=[P('garde',0),P('choc',.06),P('parade',.12),P('coup',.06)];for(let i=0;i<4;i++)for(let j=0;j<i;j++)assert.ok(ecart(S[i],S[j])>.25,i+'/'+j);
+ // À l'instant du contact de la riposte (0,14 s), l'épée est tendue devant.
+ const e=P('riposte',.14);assert.ok(Math.abs(e[3]-.35+e[8])<.5);
+ for(const n of['garde','prete','choc','parade','riposte','coup','brise'])for(let t=0;t<2;t+=.05)assert.ok(P(n,t).every(Number.isFinite),n);
+ // Fichiers mélangés en cache : sans ces poses, la vue garde les gestes d'origine.
+ assert.match(vue,/const DUEL = window\.M1_FIG\.duel;/);assert.match(vue,/if \(!DUEL \|\|/);assert.match(vue,/enDuel = \(s\) => DUEL && s\.control/);
+});
 test('M1 • la cinquième carte suit le déploiement, le verrou et la chute du chef',()=>{
  const source=M.html.slice(M.html.indexOf('function guideChef('),M.html.indexOf('function afficherGuideChef('));
  const guide=vm.runInNewContext(source+';guideChef');
