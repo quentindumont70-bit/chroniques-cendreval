@@ -102,7 +102,12 @@ function preparer(){
  if(!p){vue.innerHTML=titre('Le Sentier')+illisible();return}
  const m=MISSIONS[0],r=REGLES[0],v=victoires(p,1),s=stats(p,CHEF.id),f=faits(p,1);
  const reste=(v?0:r.prime)+f.reduce((total,x)=>total+(x.acquis?0:x.reward),0);
- const ligne=id=>`<button class="carte-main" data-unite="${id}">${socle(id)}<b>${ech(court(id))}</b><small class="role">${ROLES[unites[id].role]}</small><small>${unites[id].cost} mana</small></button>`;
+ const carte=(id,i)=>{
+  const u=unites[id],role=ROLES[u.role],place=i<4?'Main':'Réserve';
+  return `<button class="carte-main" data-unite="${id}" aria-label="${ech(nomDe(id))} · ${place} ${i+1} · ${role} · ${u.cost} mana">
+   ${i<4?socle(id):buste(id)}<b>${ech(court(id))}</b><small class="role">${role}</small><small>${u.cost} mana</small></button>`;
+ };
+ const cartes=p.army.ids.map(carte);
  vue.innerHTML=`<div class="titre"><div><h3>${v?'Entraînement':'Campagne'} · Mission 01</h3><h1>${ech(m.titre)}</h1></div><a class="bouton" href="#campagne/1">‹ Carte</a></div>
  ${avisProfil()}<section class="preparation">
  <article class="cadre briefing">
@@ -125,8 +130,8 @@ function preparer(){
  <article class="cadre briefing">
  <h3>Chef de mission</h3>
  <button class="capitaine" data-unite="${CHEF.id}">${socle(CHEF.id)}<span><b>Ranulf</b> · Niv. ${s.level}<small>${nb(s.hp)} PV · ${nb(s.atk,1)} dégâts</small><small>+8 % de PV aux Humains</small></span><strong>›</strong></button>
- <h3>Main de départ</h3><div class="main-depart">${p.army.ids.slice(0,4).map(ligne).join('')}</div>
- <div class="reserve"><span>Réserve</span>${p.army.ids.slice(4).map(id=>`<button aria-label="${ech(nomDe(id))}" data-unite="${id}">${buste(id)}</button>`).join('')}</div>
+ <h3>Main de départ</h3><div class="main-depart">${cartes.slice(0,4).join('')}</div>
+ <h3>Réserve</h3><div class="reserve"><div class="rangee">${cartes.slice(4).join('')}</div></div>
  <div class="liens"><a href="#armees">Armées</a><a href="#chefs">Chefs</a><a href="#forge">Forge</a></div>
  
  </article></section>`;
