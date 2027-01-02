@@ -50,8 +50,6 @@ with sync_playwright() as pw:
             return page.evaluate('P')
         def fits():
             assert page.eval_on_selector('#sheet','s=>s.scrollWidth<=s.clientWidth+1')
-        def field(k):
-            return page.locator('#history-edit [name='+k+']')
         def click(k):
             page.locator('#history-'+k).click()
         page.goto(url+'tournee-complete.html')
@@ -66,101 +64,61 @@ with sync_playwright() as pw:
         ready()
         open_file('palpha')
         shot('fiche')
+        # Pure in-memory comparison. No copy, model call, file, link or download.
+        def projections():
+            return page.evaluate("""async()=>{
+              const p=P[0], {pickPatient}=await import('./tournee-passation-scope-v4.js');
+              const link=await import('./tournee-passation-link.js');
+              const {makePassationPdf}=await import('./tournee-passation-pdf.mjs');
+              const scoped=pickPatient(p), d='2026-12-30', now=Date.parse(d+'T08:00:00Z');
+              const packet={version:3,days:[d],exp:now+3600000,on:{[d]:[p.id]},
+                state:{tidel_Pl:JSON.stringify([scoped])},photos:{}};
+              const pdf=makePassationPdf(packet,{now}).bytes;
+              return [P,allData().P,scoped,link.pickPatient(p),dossText(p),urgText(p),
+                synthText(p),askCtx(p),Array.from(pdf)];
+            }""")
+        before=projections()
+        assert before[2]['atcd']==before[3]['atcd']==original
+        assert all(original in v for v in before[4:8])
         click('open')
         area=page.locator('.history')
         expect(area).to_contain_text('Séjour fictif récent')
         expect(area).not_to_contain_text('Séjour fictif ancien')
         expect(area).to_contain_text('Traitement fictif A')
         expect(area).to_contain_text('Contexte A & B <repère>')
-        expect(area).to_contain_text('À vérifier')
-        shot('historique')
-        assert read()==patients
-        click('modify')
-        fits()
-        if w==393:
-            field('story').fill('A'*6001)
-            click('save')
-            expect(page.locator('#history-message')).to_contain_text('6 000')
-            assert read()==patients
-        field('story').fill('Brouillon à annuler')
-        click('cancel')
-        assert read()==patients
-        click('modify')
-        field('story').fill('03/01/2026 · Début du suivi fictif.\n14/02/2026 · Point de situation.')
-        field('medical').fill('Repère médical fictif A')
-        field('surgery').fill('Repère chirurgical fictif B')
-        field('help').fill('Accompagnement fictif')
-        field('prevention').fill('Vigilance de démonstration')
-        field('status').select_option(label='Validé par le soignant')
-        click('save')
-        expect(page.locator('#history-message')).to_contain_text('date')
-        assert read()==patients
-        field('source').fill('Document fictif')
-        field('date').fill('2026-02-14')
-        expect(field('status')).to_have_value('À vérifier')
-        field('status').select_option(label='Validé par le soignant')
-        field('date').evaluate('e=>e.closest(".history").parentElement.scrollTop=0')
-        shot('saisie')
-        click('save')
-        expect(page.locator('.history-badge')).to_have_text('Validé par le soignant')
-        expect(area).to_contain_text('Document fictif')
-        first,second=read()
-        assert first['atcd'].startswith(original+'\n\n')
-        assert {**first,'atcd':original}==patients[0] and second==patients[1]
+        expect(area).to_contain_text('Texte présent · à relire')
+        expect(area.locator('input,textarea,select,form,[contenteditable],a')).to_have_count(0)
         fits()
         shot('dossier')
-        if w==393:
-            page.locator('.history-card').last.scroll_into_view_if_needed()
-            shot('lecture')
-            click('return')
-            page.locator('#sheet [aria-label=Modifier]').first.click()
-            expect(page.locator('#e_atcd')).to_have_value(first['atcd'].replace('\r\n','\n'))
-            page.evaluate('edGrab()')
-            assert page.evaluate('DR.atcd')==first['atcd']
-            page.locator('#e_atcd').fill(first['atcd'].replace('Point de situation','Changement fictif'))
-            page.evaluate('edGrab()')
-            assert page.evaluate('historyRead(DR.atcd).values.status')=='À vérifier'
-            page.locator('#sheet [aria-label=Fermer]').first.click()
-            open_file('palpha')
-            click('open')
-            assert read()[0]==first
-        click('modify')
-        field('story').fill('Deuxième version fictive')
-        expect(field('status')).to_have_value('À vérifier')
-        click('save')
-        expect(area).to_contain_text('Deuxième version fictive')
-        expect(page.locator('.history-badge')).to_have_text('À vérifier')
-        saved=read()
-        assert saved[0]['atcd'].count('── Synthèse clinique ──')==1
-        assert saved[0]['atcd'].startswith(original)
+        area.locator('summary').click()
+        expect(area.locator('ol')).to_be_visible()
+        area.locator('details').evaluate('e=>{e.scrollIntoView();document.getElementById("sheet").scrollTop-=78}')
+        fits()
+        shot('trame')
+        # The template has no input. Place a synthetic marker in rendered text only.
+        area.locator('li').first.evaluate("e=>e.textContent='DEMO_ONLY_655'")
+        assert projections()==before
         click('return')
+        assert projections()==before
         page.locator('#sheet [aria-label="Retour"]').first.click()
         open_file('pbeta')
         click('open')
-        expect(area).not_to_contain_text('Document fictif')
+        expect(area).to_contain_text('Antécédents non renseignés')
         expect(area).to_contain_text('Non renseigné')
+        expect(area).not_to_contain_text('Contexte A')
+        expect(area).not_to_contain_text('DEMO_ONLY_655')
+        fits()
         shot('vide')
-        click('modify')
-        field('story').fill('Contexte de B')
-        click('save')
-        expect(area).to_contain_text('Contexte de B')
-        assert read()[0]==saved[0]
-        assert {k:v for k,v in read()[1].items() if k!='atcd'}==patients[1]
-        reread=read()
-        page.evaluate('ensureVaultSaved()')
+        page.locator('.history-back').click()
+        assert read()==patients
         page.reload()
         ready()
+        page.evaluate('editTog(0)')
         open_file('palpha')
         click('open')
-        expect(area).to_contain_text('Deuxième version fictive')
-        assert read()==reread
-        click('return')
-        page.locator('#sheet [aria-label="Retour"]').first.click()
-        page.evaluate('editTog(0)')
-        open_file('pbeta')
-        click('open')
-        expect(area).to_contain_text('Contexte de B')
-        expect(page.locator('#history-modify')).to_have_count(0)
+        expect(area).to_contain_text('Contexte A & B <repère>')
+        expect(area).not_to_contain_text('DEMO_ONLY_655')
+        assert read()==patients
         assert not errors,errors
         print('PASS',w,h,flush=True)
         ctx.close()
