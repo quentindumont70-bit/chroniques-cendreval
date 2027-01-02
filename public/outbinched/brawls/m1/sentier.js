@@ -195,7 +195,8 @@ function creer(champ, options) {
     const z=V.zoomV=approche(V.zoomV||1,V.zoom>1?.64:1,7);
     const pa=V.panV=approche(V.panV||0,V.pan,12);
     const k = (1 - z) / 0.36, c = T.c.map((v, i) => v + (paysage() ? T.dr[i] : T.f[i]) * pa * port * k), D = T.D * z; let but = { e: c.map((v, i) => v - T.dir[i] * D), c, fov: T.fov };
-    if (V.finale) { const g = V.finale.camp, x = g ? 16.4 : -16.4, a = V.finale.t * 0.16 + (g ? 0.35 : -0.35), q = doux(V.finale.t / 0.9), e = [x - Math.sin(a) * 9 * (g ? 1 : -1), 6.4, 12.5], f = [x, 2.2, 0]; but = { e: but.e.map((v, i) => lerp(v, e[i], q)), c: but.c.map((v, i) => lerp(v, f[i], q)), fov: lerp(but.fov, 0.66, q) }; }
+    // Fin : cadrage haut et fixe sur le Totem tombé (il bascule vers +x), sans orbite. Effets légers : plan direct.
+    if (V.finale) { const X = V.finale.camp ? 16.4 : -16.4, fov = 0.6, D = borne(3.4 / (Math.tan(fov / 2) * W / Hh), 14, 25), lacet = V.finale.camp ? -0.28 : 0.28, haut = 0.72, f = [X + 1.4, 2.2, 0], e = [f[0] + Math.sin(lacet) * Math.cos(haut) * D, f[1] + Math.sin(haut) * D, f[2] + Math.cos(lacet) * Math.cos(haut) * D], q = V.leger ? 1 : doux(V.finale.t / 0.5); but = { e: but.e.map((v, i) => lerp(v, e[i], q)), c: but.c.map((v, i) => lerp(v, f[i], q)), fov: lerp(but.fov, fov, q) }; }
     melange = lerp(melange, heros ? 1 : 0, Math.min(1, dt * 5)); if (!heros && melange < 0.004) melange = 0;
     if (melange > 0) { if (heros) { const a = heros, chef=s.troops.find(u=>u.hero&&u.hp>0);
       // Move over the shoulder before melee. Ease back as the lane clears.
@@ -337,7 +338,7 @@ function creer(champ, options) {
     const g = u.guardHP || 0; if (a.bouclier > g + 0.01) signe(g > 0 ? 'garde' : 'bris', a.x, corps(a), a.z, u.uid, 0.45); a.bouclier = g; a.reserve = Math.max(a.reserve || 0, g);
   }
   function image(s, run, dt, choix, vise) {
-    taille(); V.t += dt; const t = V.t; V.etat = { s, run }; V.ombres.length = 0; if (!(V.releve > t)) { V.releve = t + 1; V.leger = !!window.M1_UI?.leger?.(); } const bat = (v) => V.leger ? 0 : Math.sin(t * v); lot.vider(); m.flash = m.fantome = 0; V.secousse = Math.max(0, V.secousse - dt * 1.7); V.choc = V.choc.map((x) => Math.max(0, x - dt * 5)); if (V.finale) V.finale.t += dt;
+    taille(); V.t += dt; const t = V.t; V.etat = { s, run }; V.ombres.length = 0; if (!(V.releve > t)) { V.releve = t + 1; V.leger = !!window.M1_UI?.leger?.(); V.buts = rectButs(); } const bat = (v) => V.leger ? 0 : Math.sin(t * v); lot.vider(); m.flash = m.fantome = 0; V.secousse = Math.max(0, V.secousse - dt * 1.7); V.choc = V.choc.map((x) => Math.max(0, x - dt * 5)); if (V.finale) V.finale.t += dt;
     const h = s.troops.find((u) => u.hero && u.hp > 0), pris = s.control && h && !V.finale; decorVivant(s, t, run);
     // voies : aperçu du déploiement, menaces annoncées, passages
     const cible = (k) => { const d = choix === 4 ? 14 : s.captured[k] ? champ.behind(k) : 22; return d; }, cout = choix != null && choix < 4 ? run.active[s.deck[choix]].cost : 0, pret = s.mana >= cout;
@@ -356,7 +357,7 @@ function creer(champ, options) {
       if (a.q && !a.gel) { a.q.t += dt; if (a.q.t >= a.q.d) a.q = null; } if (u.stun > 0) a.q = null; if (a.choc) { a.choc.t += dt * 5; if (a.choc.t >= 1) a.choc = null; } if (a.esq) { a.esq.t += dt; if (a.esq.t > a.esq.d) a.esq = null; } if (a.nait && a.nait < 1) a.nait = Math.min(1, a.nait + dt * 3.6); a.rx = (a.rx || 0) * Math.max(0, 1 - dt * 14); a.rz = (a.rz || 0) * Math.max(0, 1 - dt * 14); etats(a, u); a.pv = u.hp / u.max; a.trace = Math.max(a.pv, a.trace - dt * 0.6);
       const n = a.nait || 1, chute = (1 - Math.min(1, n * 1.35)) ** 2 * 6, tasse = n < 1 && n > 0.74 ? 1 - Math.sin((n - 0.74) / 0.26 * Math.PI) * 0.28 : 1, e = lerp(fig(), 1.12, melange); m.push().t(a.x + a.rx, a.y + chute, a.z + a.rz).ry(a.dir).s(e * (2 - tasse), e * tasse, e * (2 - tasse)); m.flash = a.flash * 0.75;
       ombre(a, u, e, chute);
-      dessinerFigurine(m, u.id, { t: t + u.uid, marche: a.ph, va: a.va, q: a.q ? { g: a.q.g, f: a.q.t / a.q.d, i: a.q.i } : null, choc: a.choc ? { x: a.choc.x, z: a.choc.z, f: a.choc.f * Math.sin(Math.min(1, a.choc.t * 1.5) * Math.PI) } : null, garde: !!u.block, sonne: u.stun > 0, roule: a.esq ? a.esq.t / a.esq.d : 0, ra: -1 }, { camp: u.red ? 1 : 0, g: u.uid, drap: true, loin: melange < 0.3 || (!u.hero && (a.x - oeil[0]) ** 2 + (a.z - oeil[2]) ** 2 > 130) }); m.flash = 0; const H = hauteurFigurine(u.id);
+      m.fantome = trameFin(a.x, a.z); dessinerFigurine(m, u.id, { t: t + u.uid, marche: a.ph, va: a.va, q: a.q ? { g: a.q.g, f: a.q.t / a.q.d, i: a.q.i } : null, choc: a.choc ? { x: a.choc.x, z: a.choc.z, f: a.choc.f * Math.sin(Math.min(1, a.choc.t * 1.5) * Math.PI) } : null, garde: !!u.block, sonne: u.stun > 0, roule: a.esq ? a.esq.t / a.esq.d : 0, ra: -1 }, { camp: u.red ? 1 : 0, g: u.uid, drap: true, loin: melange < 0.3 || (!u.hero && (a.x - oeil[0]) ** 2 + (a.z - oeil[2]) ** 2 > 130) }); m.fantome = 0; m.flash = 0; const H = hauteurFigurine(u.id);
       if (u.stun > 0) for (let i = 0; i < 3; i++) m.push().t(0, H + 0.25, 0).ry(t * 5 + i * 2.09).t(0, 0, 0.45).f(BOITE, 0.15, 0.15, 0.15, OR, 1).pop(); if (u.venom > 0 && Math.random() < 0.14) etinc(a.x, a.y + 1, a.z, rgb('#8ae04a'), 1, 1.2); if (u.slow > 0) m.push().t(0, 0.14, 0).f(ANNEAU, 1.7, 1, 1.7, rgb('#8fd0ff'), 1).pop();
       if (u.taunt > 0) m.push().t(0, 0.2, 0).f(ANNEAU, 1.9 + bat(5) * 0.08, 1, 1.9, rgb('#ff7a3a'), 1).pop(); if (u.tether > 0) for (let i = 0; i < 4; i++) m.push().ry(t * 1.6 + i * 1.571).t(0, H * 0.5, 0.85).f(BOITE, 0.3, 0.42, 0.05, OR, 0.8).pop(); if (u.hero && u.riposte > 0) for (let i = 0; i < 5; i++) m.push().ry(-t * 5 + i * 1.256).t(0, 0.4 + i * 0.22, 0.7).f(BOITE, 0.12, 0.3, 0.12, OR, 1).pop(); m.pop();
       if (u.hero) m.push().t(a.x, a.y + 0.14, a.z).ry(t * 0.7).f(ANNEAU, lerp(3.7, 2.1, melange), 1, lerp(3.7, 2.1, melange), OR, lerp(0.9, 0.5, melange)).pop();
@@ -387,6 +388,16 @@ function creer(champ, options) {
 
   // ---------- surcouche : vies, chiffres, repères ----------
   function mot(s, x, y, g, c, fond) { cx.font = `800 ${g}px "Alegreya Sans",system-ui`; if (fond) { const w = cx.measureText(s).width + g * 0.9; cx.fillStyle = fond; cx.fillRect(Math.round(x - w / 2), Math.round(y - g * 0.92), Math.round(w), Math.round(g * 1.3)); } else { cx.lineWidth = Math.max(3, g * 0.24); cx.strokeStyle = '#160f1cee'; cx.strokeText(s, x, y); } cx.fillStyle = c; cx.fillText(s, x, y); }
+  /** Rectangle écran d'un Totem debout, du socle au cristal. */
+  function empriseTotem(i) { const X = i ? 16.4 : -16.4, c = ecran(X, 3.5, 0); if (!c) return null; const k = ecran(X, 6.5, -0.5); if (!k) return null;
+    const r = { cx: c[0], cime: k[1], g: 1e9, d: -1e9, t: 1e9, b: -1e9 };
+    for (const dx of [-1.5, 1.5]) for (const dz of [-0.8, 0.8]) for (const y of [0.5, 6.5]) { const p = ecran(X + dx, y, dz); if (!p) return null; r.g = Math.min(r.g, p[0]); r.d = Math.max(r.d, p[0]); r.t = Math.min(r.t, p[1]); r.b = Math.max(r.b, p[1]); } return r; }
+  /** Pendant la fin, part d'une figurine proche du Totem tombé qui n'est plus peinte. Valeur négative : un moteur3d plus ancien l'ignore. */
+  const trameFin = (x, z) => V.finale && Math.hypot(x - (V.finale.camp ? 16.4 : -16.4), z) < 7.5 ? -0.75 * doux(V.finale.t / 0.6) : 0;
+  /** Un nom de voie qui tomberait sur une jauge de Totem passe juste dessous. */
+  const sousJauges = (x, y, posees) => { for (const o of posees) if (Math.abs(o.x - x) < o.w / 2 + 40 && y + 8 > o.y - o.h && y - 20 < o.y) return o.y + 22; return y; };
+  /** Place des objectifs affichés en haut à gauche (page HTML), en pixels de la scène : une jauge ne doit pas passer dessous. */
+  const rectButs = () => { const el = cv.closest('#fight')?.querySelector('.m1buts'); if (!el || !el.offsetHeight) return null; const a = el.getBoundingClientRect(), o = cv.getBoundingClientRect(); return { l: a.left - o.left, r: a.right - o.left, t: a.top - o.top, b: a.bottom - o.top }; };
   function jauge(x, y, w, h, f, tr, c, crans) { x = Math.round(x - w / 2); y = Math.round(y); cx.fillStyle = '#120d18e6'; cx.fillRect(x - 2, y - 2, w + 4, h + 4); cx.fillStyle = '#c9a05a'; cx.fillRect(x, y, w * borne(tr), h); cx.fillStyle = c; cx.fillRect(x, y, w * borne(f), h); cx.fillStyle = '#ffffff40'; cx.fillRect(x, y, w * borne(f), Math.max(1, h * 0.35)); if (crans) { cx.fillStyle = '#120d18cc'; for (let i = 1; i < crans; i++) cx.fillRect(x + Math.round(w * i / crans), y, 1.5, h); } }
   // Keep capture information beside the fight. Reserve the projected bodies
   // and health bars first. The lane panel remains available at extreme zoom.
@@ -448,9 +459,19 @@ function creer(champ, options) {
   }
   function surcouche(s, run, dt, choix, vise, pris) {
     cx.setTransform(ratio, 0, 0, ratio, 0, 0); cx.clearRect(0, 0, W, Hh); cx.textAlign = 'center'; cx.lineJoin = 'round'; if (V.finale) return; const mini = petit(), g0 = mini ? 13 : 17, e = lerp(fig(), 1.12, melange);
-    if (!pris || melange < 0.5) for (const i of [0, 1]) { const mx = i ? run.enemyTotemHp : 260, p = ecran(i ? 16.4 : -16.4, 6.6, 0); if (!p) continue; const f = s.hp[i] / mx; V.tt ||= [1, 1]; V.tt[i] = Math.max(f, V.tt[i] - dt * 0.35); const w = mini ? 66 : 104, x = borne(p[0], w / 2 + 6, W - w / 2 - 6), y = Math.max(V.marge.h + 8, p[1]); jauge(x, y, w, mini ? 7 : 10, f, V.tt[i], i ? '#ff5a48' : '#4fd0ff', 3); if (V.cumul[i] > 0.5) { V.cumulT = (V.cumulT || [0, 0]); V.cumulT[i] += dt; if (V.cumulT[i] > 0.3) { texte(i ? 15.6 : -15.6, 5.2, 1, '-' + Math.round(V.cumul[i]), i ? '#ffd45a' : '#ff7a6a', V.cumul[i] > 24 ? 1.7 : 1.3); V.cumul[i] = 0; V.cumulT[i] = 0; } } }
+    const posees = []; // place prise par les jauges des Totems : les barres des unités s'en écartent
+    if (!pris || melange < 0.5) for (const i of [0, 1]) { const mx = i ? run.enemyTotemHp : 260, r = empriseTotem(i); const f = s.hp[i] / mx; V.tt ||= [1, 1]; V.tt[i] = Math.max(f, V.tt[i] - dt * 0.35); const w = mini ? 66 : 104, h = mini ? 7 : 10, teinte = i ? '#ff5a48' : '#4fd0ff';
+      // Totem hors champ : pas de jauge collée au bord, celles du bandeau suffisent.
+      if (r && r.cx >= 0 && r.cx <= W && r.b > V.marge.h + 4 && r.t < Hh - V.marge.b) {
+        let x = borne(r.cx, w / 2 + 6, W - w / 2 - 6), y = r.cime - h - 5;
+        const B = V.buts, libre = (x, y) => !B || x - w / 2 > B.r + 3 || x + w / 2 < B.l - 3 || y > B.b + 3 || y + h < B.t - 3;
+        if (y < V.marge.h + 8 || !libre(x, y)) { // pas de place au-dessus du cristal : à côté du Totem, reliée par un trait de sa couleur
+          const droite = r.d + 9 + w <= W - 6; x = droite ? r.d + 9 + w / 2 : r.g - 9 - w / 2; y = Math.max(V.marge.h + 8, r.t + (r.b - r.t) * 0.3); if (!libre(x, y)) y = B.b + 5;
+          cx.fillStyle = teinte; cx.fillRect(droite ? r.d : r.g - 9, Math.round(y + h / 2) - 1, 9, 2); }
+        y = Math.min(y, Hh - V.marge.b - h - 6); jauge(x, y, w, h, f, V.tt[i], teinte, 3); posees.push({ x, y: y + h + 2, w, h: h + 4 }); }
+      if (V.cumul[i] > 0.5) { V.cumulT = (V.cumulT || [0, 0]); V.cumulT[i] += dt; if (V.cumulT[i] > 0.3) { texte(i ? 15.6 : -15.6, 5.2, 1, '-' + Math.round(V.cumul[i]), i ? '#ffd45a' : '#ff7a6a', V.cumul[i] > 24 ? 1.7 : 1.3); V.cumul[i] = 0; V.cumulT[i] = 0; } }}
     const occupied=!pris&&choix==null&&s.active&&s.posts?.some(p=>p.side&&p.side!==p.owner)?[]:null;
-    const barres = []; // les barres de deux adversaires au contact s'écartent au lieu de se recouvrir
+    const barres = posees.slice(); // les barres de deux adversaires au contact s'écartent au lieu de se recouvrir
     const rang = s.troops.map((u) => { const a = V.anim.get(u.uid); return a && !(pris && u.hero) && { u, a, p: ecran(a.x, a.y + (hauteurFigurine(u.id) + 0.35) * e, a.z) }; }).filter((q) => q && q.p).sort((x, y) => y.p[1] - x.p[1]);
     for (const { u, a, p } of rang) { const w = (u.hero ? 40 : u.id === 'brute' ? 44 : 30) * (mini ? 0.85 : 1), haut = u.hero || u.wind > 0 ? g0 + 9 : 9;
       p[1] = Math.max(V.marge.h + 4, p[1]); for (let n = 0; n < 3; n++) { const o = barres.find((b) => Math.abs(b.x - p[0]) < (b.w + w) / 2 + 5 && p[1] + 8 > b.y - b.h && p[1] - haut < b.y + 8); if (!o || p[1] - (o.y - o.h - 8) > 34) break; p[1] = o.y - o.h - 8; } barres.push({ x: p[0], y: p[1], w, h: haut - 9 });
@@ -531,14 +552,14 @@ function creer(champ, options) {
               const at=M.pt(k,Math.max(80,d+def.range+24)),pos=ecran(at.x,at.y+.5,at.z);
               const key=options.clavier&&paysage()?['↑ ','→ ','↓ '][k]:'';
               if(pos&&pos[1]>V.marge.h+18&&pos[1]<Hh-V.marge.b-4)
-                mot(key+champ.names[k],borne(pos[0],44,W-44),pos[1],mini?12:15,tint,'#09172bea')
+                mot(key+champ.names[k],borne(pos[0],44,W-44),sousJauges(pos[0],pos[1],posees),mini?12:15,tint,'#09172bea')
             }
           }
         }
       }
       if(!s.active&&choix==null)for(let k=0;k<3;k++){
         const p=M.pt(k,83),q=ecran(p.x,p.y+.4,p.z);
-        if(q)mot(champ.names[k],borne(q[0],44,W-44),q[1],g0+1,'#fff1cf','#1a1426d9')
+        if(q)mot(champ.names[k],borne(q[0],44,W-44),sousJauges(q[0],q[1],posees),g0+1,'#fff1cf','#1a1426d9')
       }
       for (const w of prochaines(s, run)) { if (!s.active || w.dans > 7) continue; const p = M.pt(w.lane, champ.distances[w.lane] - 74), q = ecran(p.x, p.y + 1.2, p.z), r = mini ? 17 : 24; if (!q) continue; const f = borne(1 - w.dans / 7), vif = w.dans < 3; cx.beginPath(); cx.arc(q[0], q[1], r + (vif ? Math.sin(V.t * 10) * 1.5 : 0), 0, 7); cx.fillStyle = '#2a0f18ee'; cx.fill(); const I = V.images?.[w.type]; if (I) { cx.save(); cx.clip(); cx.imageSmoothingEnabled = false; cx.drawImage(I, q[0] - r, q[1] - r, r * 2, r * 2); cx.restore(); } cx.beginPath(); cx.arc(q[0], q[1], r, -1.571, -1.571 + 6.283 * f); cx.lineWidth = mini ? 3 : 4; cx.strokeStyle = vif ? '#ffd45a' : '#ff5a48'; cx.stroke(); mot(Math.ceil(w.dans) + ' s', q[0], q[1] + r + g0, g0, vif ? '#ffd45a' : '#ffb0a0'); }
       for(const k of [0,1,2]){

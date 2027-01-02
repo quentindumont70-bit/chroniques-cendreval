@@ -1,3 +1,12 @@
+# Claude — Brawls M1, jauges des Totems et plan de fin (2 janvier 2027)
+
+Base : 4a5c6ab3 (main, #640). Branche : `claude/project-thread-en7qgr`. Aucun push sur main.
+Périmètre : `public/outbinched/brawls/m1/{sentier.js,moteur3d.js,LISEZ-MOI.md}` et, dans `play.html`, le seul délai avant le bilan du M1 en relief.
+Non modifiés : modèles (Totems, figurines, portraits), animations, moteur et règles, chiffres, économie, progression, sauvegarde, sons, menus, combat 2D, M2 à M4, cockpit.
+Statut : PR brouillon, vérification et publication par l'intégrateur.
+
+---
+
 # Claude — Brawls M1, les deux Totems sculptés (2 janvier 2027)
 
 Base : 2b19bcb8 (main, #639). Branche : `claude/project-thread-en7qgr`. Aucun push sur main.

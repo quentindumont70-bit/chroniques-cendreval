@@ -55,6 +55,11 @@ Vue seulement : place, rayon au sol (2 unités), hauteur, repère des barres (`6
 ## Le Totem en possession
 La caméra ne bouge pas. Quand un Totem passe entre la caméra et Ranulf (`efface` dans `sentier.js`, `uEfface` dans `moteur3d.js`), tout son corps se retire en gros pixels, en un quart de seconde, et son socle s'aligne au ras de la voie. Il revient dès que Ranulf s'éloigne. Plus de morceau coupé qui flotte. Ombre, PV et règles restent ; signes, étincelles, arcs de frappe et figurines ne sont jamais coupés. Sans `M1_TOTEM` (fichier absent, ou cache mélangé), l'ancienne fenêtre en ellipse (`fenetre`, `uVoile`, `lot.marque = 4`) s'applique toujours aux anciens Totems.
 
+## Jauges des Totems et fin de partie
+- **Jauge** : posée au-dessus du cristal. Si la place manque (portrait, zoom, objectifs en haut à gauche), elle passe à côté du Totem, reliée par un trait de sa couleur. Totem hors champ : pas de jauge collée au bord, le bandeau du haut donne déjà les deux. Les barres d'unités et les noms de voie s'en écartent.
+- **Fin** : plan haut et fixe sur le Totem tombé (`viser`), direct en effets légers, bilan à 2,1 s au lieu de 1,75. Les figurines à moins de 7,5 du Totem sont peintes en trame (`uEtat.y` négatif) sans bouger. Un `moteur3d.js` plus ancien ignore cette valeur : figurines pleines, rien ne casse.
+- **Limite** : l'animation de chute (inchangée) enfonce le Totem dans son socle en 1,1 s ; la dernière image est le socle brisé.
+
 ## Les figurines
 Vue seulement : gestes, instants de contact, tailles et vitesses viennent toujours du moteur.
 
