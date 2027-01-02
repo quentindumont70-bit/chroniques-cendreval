@@ -369,5 +369,6 @@ function creerGL(cv) {
   };
 }
 
-window.M1_3D = { creerGL, Lot, M4, nor, sub, cro, BOITE, CYL, CONE, BOULE, ANNEAU };
+// totems : le shader des figurines sait effacer un Totem sculpté (uTotem, uEfface) et peindre la matière 6. totems.js l'exige.
+window.M1_3D = { totems: 1, creerGL, Lot, M4, nor, sub, cro, BOITE, CYL, CONE, BOULE, ANNEAU };
 })();

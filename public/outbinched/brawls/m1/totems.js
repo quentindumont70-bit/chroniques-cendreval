@@ -2,7 +2,7 @@
 // Vue seulement. Repère : centre du socle en y = 0, face vers +z. Même rayon au sol et mêmes hauteurs que les Totems d'origine.
 // Chaque camp a trois volumes, un par état de PV (plus de 66 %, plus de 33 %, critique). Les seuils viennent de sentier.js.
 (() => { 'use strict';
-const S = window.M1_SCULPT; if (!S?.Argile) return;
+const S = window.M1_SCULPT; if (!S?.Argile || !(window.M1_3D?.totems >= 1)) return; // moteur ou sculptures plus anciens (cache) : anciens Totems et leur ellipse
 const { Argile, teinte, mel } = S;
 const METAL = 1, TISSU = 2, PIERRE = 6;
 /** Pièces mobiles : le socle reste au sol, le reste suit le corps, qui tremble et tombe. */

@@ -6,7 +6,7 @@
 |---|---|
 | `moteur3d.js` | rendu WebGL2 (formes instanciées, ombres, eau, contours) |
 | `sculptures.js` | les onze miniatures sculptées du M1 : un maillage par personnage, en géométrie originale |
-| `totems.js` | les deux Totems sculptés, trois états chacun ; absent, les anciens Totems en blocs reviennent |
+| `totems.js` | les deux Totems sculptés, trois états chacun ; absent, ou si `moteur3d.js` (capacité `M1_3D.totems`) ou `sculptures.js` (`Argile`) datent d'avant, les anciens Totems en blocs et leur ellipse reviennent |
 | `figurines.js` | gestes et ossature ; anciennes silhouettes pour les héros pas encore sculptés |
 | `sentier.js` | carte, caméras, animations, impacts, télégraphes, repères à l'écran |
 | `interface.js`, `m1.css` | objectifs en direct, cartes, bilan étoilé (M1, commun au relief et au repli 2D), retour de défaite `echec()` tiré du seul état final de la bataille |
@@ -53,7 +53,7 @@ Vue seulement : place, rayon au sol (2 unités), hauteur, repère des barres (`6
 - **Effets légers** : lumière fixe, ailes immobiles, cœur sans va-et-vient, orbite lente.
 
 ## Le Totem en possession
-La caméra ne bouge pas. Quand un Totem passe entre la caméra et Ranulf (`efface` dans `sentier.js`, `uEfface` dans `moteur3d.js`), tout son corps se retire en gros pixels, en un quart de seconde, et son socle s'aligne au ras de la voie. Il revient dès que Ranulf s'éloigne. Plus de morceau coupé qui flotte. Ombre, PV et règles restent ; signes, étincelles, arcs de frappe et figurines ne sont jamais coupés. Sans `totems.js`, l'ancienne fenêtre en ellipse (`fenetre`, `uVoile`, `lot.marque = 4`) s'applique toujours aux anciens Totems.
+La caméra ne bouge pas. Quand un Totem passe entre la caméra et Ranulf (`efface` dans `sentier.js`, `uEfface` dans `moteur3d.js`), tout son corps se retire en gros pixels, en un quart de seconde, et son socle s'aligne au ras de la voie. Il revient dès que Ranulf s'éloigne. Plus de morceau coupé qui flotte. Ombre, PV et règles restent ; signes, étincelles, arcs de frappe et figurines ne sont jamais coupés. Sans `M1_TOTEM` (fichier absent, ou cache mélangé), l'ancienne fenêtre en ellipse (`fenetre`, `uVoile`, `lot.marque = 4`) s'applique toujours aux anciens Totems.
 
 ## Les figurines
 Vue seulement : gestes, instants de contact, tailles et vitesses viennent toujours du moteur.
