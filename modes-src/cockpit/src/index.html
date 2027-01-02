@@ -33,11 +33,14 @@
   <div id="lieux" role="group" aria-label="Mondes sur la carte"></div>
   <button type="button" id="vue-mer" aria-pressed="false" hidden></button>
   <section id="fiche" aria-live="polite">
-    <div class="repere"><p id="statut"></p><span id="position"></span></div><p id="genre"></p>
-    <h1 id="nom"></h1>
-    <p id="accroche"></p>
-    <div id="options"></div>
-    <p id="souvenir"></p>
+    <div class="repere"><p id="statut"></p><span id="position"></span></div>
+    <div id="lecture-globe" tabindex="0" role="group" aria-labelledby="nom">
+      <p id="genre"></p>
+      <h1 id="nom"></h1>
+      <p id="accroche"></p>
+      <div id="options"></div>
+      <p id="souvenir"></p>
+    </div>
     <div id="actions-globe"><button type="button" id="plonger">Jouer</button><button type="button" id="examiner">Examiner</button></div>
   </section>
   <nav id="reglette" aria-label="Modes">

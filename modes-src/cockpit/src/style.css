@@ -553,3 +553,19 @@ body.ensemble #lieux button{font-size:15px}
 /* Le globe choisi dans le catalogue porte le même laiton que dans la réglette. */
 .grille>div:has([aria-current=true]){border-color:var(--ambre);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 30%,#0b152d),#14234a)}
 .grille>div:has([aria-current=true]) .vignette{box-shadow:0 0 0 2px #0a1230,0 0 0 4px var(--ambre)}
+
+/* En paysage court, seules les informations du globe défilent.
+   Le statut et les actions restent accessibles au toucher et au clavier. */
+#lecture-globe{display:contents}
+@media(max-height:550px) and (orientation:landscape){
+ #fiche{display:flex;flex-direction:column;overflow:hidden;max-height:calc(100dvh - 134px - var(--b))}
+ #fiche .repere,#fiche #actions-globe{flex:none}
+ #fiche .repere{gap:6px;white-space:nowrap}
+ #lecture-globe{display:block;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--cuivre) var(--profondeur)}
+ #lecture-globe:focus-visible{outline-offset:1px}
+ #lecture-globe #options{margin:6px 0;padding:4px}
+ #lecture-globe .choix button{min-height:44px}
+}
+@media(max-height:400px) and (max-width:700px) and (orientation:landscape){
+ #fiche{width:40vw}
+}
