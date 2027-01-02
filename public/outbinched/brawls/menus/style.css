@@ -132,10 +132,16 @@ dialog{color:inherit;border:0;padding:18px;width:min(430px,calc(100vw - 24px));m
 .capitaine b{font:400 31px "Jacquard 24";color:#ffde92}
 .capitaine small{display:block;color:#c8d9f6;font-size:16px}
 .capitaine .fig{width:84px;height:90px}
-.main-depart{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.carte-main{display:grid;justify-items:center;align-content:end;padding:8px 0;font:600 15px/1.25 var(--pixel);min-width:0}
+.main-depart,.reserve .rangee{display:grid;align-items:stretch;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.carte-main{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;align-content:end;padding:8px 0;font:600 15px/1.25 var(--pixel);min-width:0}
 .carte-main small{color:#bfadff;font-size:14px}
-.carte-main b{overflow:hidden;text-overflow:ellipsis;max-width:100%;white-space:nowrap}
+.carte-main b,.carte-main .role{max-width:100%;overflow-wrap:anywhere}
+.carte-main b{margin-top:5px}
+@supports(grid-template-rows:subgrid){
+ .main-depart,.reserve .rangee{row-gap:0}
+ .main-depart .carte-main,.reserve .carte-main{grid-row:span 4;grid-template-rows:subgrid;align-items:center}
+}
+.reserve .carte-main{border-color:#52688e}
 .carte-main .fig{width:56px;height:60px}
 .carte-main .socle:before{width:54px;height:12px}
 .reserve{font:600 16px var(--pixel);color:var(--doux);justify-content:space-between;gap:0}
@@ -173,7 +179,7 @@ body:has(dialog[open]){overflow:hidden}
  .parade{padding:10px 0 16px}
  .briefing{padding:12px;gap:10px}.panorama{margin:-12px -12px 0}
  .capitaine{padding:7px;gap:7px}.capitaine .fig{width:56px;height:60px}
- .main-depart{gap:4px}.carte-main{font-size:14px}
+ .main-depart,.reserve .rangee{column-gap:4px}.carte-main{font-size:14px}
  .monde{min-width:470px}
  .carte .lieu span{font-size:13px}
  .reperes button{font-size:13px;padding-inline:3px}

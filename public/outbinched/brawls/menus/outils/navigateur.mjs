@@ -30,6 +30,23 @@ await parcours('Aller-retour réel avec le moteur : M1 à M4, bataille reprise',
   await p.evaluate(([k,x])=>{localStorage.clear();localStorage.setItem(k,x)},[K,plein]);await p.reload()}});
 await parcours('Recrutement fait dans le moteur, visible dans les menus',async()=>{const p=await ouvrir(formats.pc,plein);await p.goto(base+'play.html#equipe');await p.click('[data-a=team]');await p.click('[data-info=fenwick]');await p.click('[data-a=buy]');await aller(p,'collection/fenwick');assert.match(await p.innerText('#fiche'),/Niveau 1/);assert.match(await p.innerText('#bourse'),/62,5/)});
 await parcours('Anciennes adresses',async()=>{const p=await ouvrir(formats.pc,plein);await aller(p,'bazar');assert.match(await p.innerText('h1'),/Forge/);await aller(p,'nimporte');assert.match(await p.innerText('h1'),/Brawls/)});
+await ok('Préparation M1 · huit cartes lisibles à 320 px et retour à la réserve',async()=>{
+ const p=await ouvrir({...formats.petit,viewport:{width:320,height:568}},plein);
+ await aller(p,'preparer');await p.evaluate(()=>document.fonts.ready);
+ const cartes=p.locator('.main-depart button,.reserve button');
+ assert.deepEqual(await cartes.evaluateAll(l=>l.map(b=>b.dataset.unite)),JSON.parse(plein).p.army.ids);
+ for(const carte of await cartes.all()){
+  assert.match(await carte.innerText(),/\d+ mana/);
+  assert.ok(await carte.evaluate(b=>{
+   const nom=b.querySelector('b');
+   return nom?.innerText.trim()&&nom.scrollWidth<=nom.clientWidth&&b.scrollWidth<=b.clientWidth&&b.offsetWidth>=44&&b.offsetHeight>=44
+  }),await carte.getAttribute('data-unite'));
+ }
+ const dernier=cartes.last();await dernier.scrollIntoViewIfNeeded();
+ const y=await p.evaluate(()=>scrollY);await dernier.tap();await p.locator('#feuille [data-fermer]').tap();
+ assert.equal(await p.evaluate(()=>scrollY),y);assert.equal(await deborde(p),0);
+ assert.equal(await p.evaluate(()=>ecrits),0);await p.context().close()
+});
 await ok('Sentier · chef, progression, collection et retour',async()=>{
  const p=await ouvrir(formats.telephone,plein);await aller(p,'preparer');
  assert.equal(await p.locator('.main-depart button').count(),4);
