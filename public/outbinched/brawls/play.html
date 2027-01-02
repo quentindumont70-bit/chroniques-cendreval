@@ -384,6 +384,7 @@ button,select,.coin,.bar{background:#0a1638ec;border:2px solid var(--bord);color
 #fight .hud button.aide{padding:2px 4px;min-width:44px;min-height:44px;font:800 15px/1.05 'Alegreya Sans',sans-serif;color:#ffe08a}
 #fight .hud button.aide span{display:block}
 #fight #cover:has(.manuel){padding:6px;touch-action:pan-y;overscroll-behavior:contain}
+#cover .horsSauvegarde{display:inline-block;margin:3px 0;color:#ffe08a;font-size:16px}
 #cover .manuel{width:min(710px,100%);padding:0 10px 12px;gap:8px}
 .manuel header{position:sticky;top:-6px;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:4px;background:#14233f;padding:6px 2px;border-bottom:1px solid #d8a55a}
 .manuel header strong{font:800 18px/1.1 'Alegreya Sans',sans-serif;color:#ffe08a}
@@ -1941,11 +1942,15 @@ const chapterTitles={m1:'Le Sentier',m2:'La Veillée',m3:'Le Serment Brisé',m4:
 function destinations(){
  return '<div class="roads">'+Object.keys(chapterTitles).filter(id=>id!==mission).map(id=>button(id==='m4'?'escort':id==='m3'?'serment':['m3','m4'].includes(mission)&&id==='m2'?'watch':'swap','0'+id[1]+' · '+chapterTitles[id])).join('')+'</div>'
 }
+function controleRepris(s){
+ const h=s?.mission==='m1'&&s.control&&heroOf(s);
+ return h?combatChief(s.mission).name+' · '+fieldFor(s).names[h.k]:''
+}
 function home(){
  mode='home';view=null;paused=false;app.innerHTML=`<section class="home"><canvas id="land"></canvas>
  <div class="between">${portal()}<div class="coin">⚜ ${ranks.rankNames[rank(p)-1]} · ${p.xp} XP</div><div class="row"><div class="coin">◆ ${p.shards}　<span class="gold">● ${p.gold}</span></div>${button('sound',save.sound?'Son ✓':'Son ×','mini')}</div></div>
  <div class="homeMain"><div class="eyebrow">Les chroniques de Cendreval</div><h1><span>Outbinched</span><em>BRAWLS</em></h1>
- <div class="cta">${button('play',(s?'Reprendre':'Jouer')+'<small>'+('0'+mission[1]+'　'+missions[mission].name)+'</small>','primary')}${s?button('tuto','Comment jouer'):destinations()+button('team','Collection & formation　›')}</div></div>
+ <div class="cta">${button('play',(s?controleRepris(s)?'Reprendre avec '+combatChief(s.mission).name:'Reprendre':'Jouer')+'<small>'+('0'+mission[1]+'　'+missions[mission].name)+'</small>','primary')}${s?button('tuto','Comment jouer'):destinations()+button('team','Collection & formation　›')}</div></div>
  <button class="bar" data-a="tuto">${s?'Bataille en cours · '+Math.floor(s.time)+' s':save.defeats||p.wins.m1||p.wins.m2||p.wins.m3||p.wins.m4?'Victoires ' +((p.wins.m1||0)+(p.wins.m2||0)+(p.wins.m3||0)+(p.wins.m4||0))+'　·　Défaites '+save.defeats+'　·　'+Object.keys(p.training).length+' combattants':'Comment jouer　?'}</button><div id="cover"></div></section>`;app.scrollTop=0
 }
 function guide(){
@@ -2354,6 +2359,16 @@ function fermerPause(){
   $('#battle').tabIndex=-1;$('#battle').focus({preventScroll:true})
  }
 }
+// La file appartient à la vue, contrairement à la possession qui suit le combat.
+function messageReprise(ok,s,vue){
+ const statut=ok?'Bataille enregistrée':'La reprise n’est pas garantie';
+ if(s.mission!=='m1')return statut;
+ const controle=controleRepris(s);
+ if(controle)return ok?statut+'<br>Reprise en possession de '+controle:statut;
+ const ordre=vue.attente;
+ if(!ordre)return statut;
+ return statut+'<br><strong class="horsSauvegarde">'+short(ordre.id)+' → '+fieldFor(s).names[ordre.k]+' · File non enregistrée</strong><br>« Continuer » garde la file. Après une sortie ou un rechargement, redonne cet ordre.'
+}
 function pause(){
  if(!s||mode!=='fight'||s.end&&view.trois)return;
  view.son?.musique(false);paused=true;holding=null;input.axis=0;if(heroOf(s)){heroOf(s).block=false;if(s.mission==='m1')heroOf(s).parry=0}
@@ -2365,14 +2380,14 @@ function pause(){
    <p class="but">Détruis le Totem ennemi</p><p>Étoiles en cas de victoire</p><div class="m1buts"></div>
    ${missions.m1.feats.some(f=>p.feats.includes('m1.'+f.id))?'<small>✓ Prime déjà gagnée</small>':''}
    ${sel===null&&M1_UI.fiche?'<p>Choisis une carte puis touche « Fiche » pour voir ses caractéristiques.</p>':''}`:manuelRanulf(heroOf(s));
-  cover.innerHTML=`<article class="dialog panel manuel${lecture?' tactique':''}" aria-label="${lecture?'Objectifs et figurine':'Aide de Ranulf'}"><header><strong>Pause · ${lecture?'Objectifs':'Ranulf'}</strong>${button('resume','Continuer','primary')}</header><small>${ok?'Bataille enregistrée':'La reprise n’est pas garantie'}</small>${contenu}${ok?button('home','Accueil · garder la bataille'):''}${ok?portal():''}${button('give','Abandonner la mission')}</article>`;
+  cover.innerHTML=`<article class="dialog panel manuel${lecture?' tactique':''}" aria-label="${lecture?'Objectifs et figurine':'Aide de Ranulf'}"><header><strong>Pause · ${lecture?'Objectifs':'Ranulf'}</strong>${button('resume','Continuer','primary')}</header><small>${messageReprise(ok,s,view)}</small>${contenu}${ok?button('home','Accueil · garder la bataille'):''}${ok?portal():''}${button('give','Abandonner la mission')}</article>`;
   if(lecture)lireTactique(cover);
   for(const el of document.querySelectorAll('#fight > :not(#cover)'))el.inert=true;
   cover.scrollTop=0;
   cover.querySelector('[data-a=resume]').focus({preventScroll:true});
   return
  }
- $('#cover').innerHTML=`<article class="dialog panel"><h2>Pause</h2><small>${ok?'Bataille enregistrée':'La reprise n’est pas garantie'}</small>${button('resume','Continuer','primary')}${ok?button('home','Accueil · garder la bataille'):''}${ok?portal():''}${button('give','Abandonner la mission')}</article>`
+ $('#cover').innerHTML=`<article class="dialog panel"><h2>Pause</h2><small>${messageReprise(ok,s,view)}</small>${button('resume','Continuer','primary')}${ok?button('home','Accueil · garder la bataille'):''}${ok?portal():''}${button('give','Abandonner la mission')}</article>`
 }
 app.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return;
