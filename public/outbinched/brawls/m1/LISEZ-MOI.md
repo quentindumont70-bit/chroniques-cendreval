@@ -31,7 +31,7 @@
 
 | Signe | Fait du moteur |
 |---|---|
-| étoile, étoile à rayons | `hit`, `base` ; rayons dès 28 dégâts, ou sur tout coup critique (`CRIT`), en relief comme en 2D |
+| étoile, étoile à rayons | `hit`, `base` au corps à corps (en relief, un tir ordinaire a son propre impact, voir « Les tirs ») ; rayons dès 28 dégâts, ou sur tout coup critique (`CRIT`), en relief comme en 2D |
 | croix verte et « +n » contre la jauge de l'allié, trait vert depuis qui soigne | `heal` ; n = PV vraiment rendus |
 | écu bleu, écu brisé | `GARDE`, ou `guardHP` qui baisse ; brisé quand il tombe à zéro |
 | écu doré | `PARADE`, puis tant que `riposte` est prête |
@@ -41,6 +41,16 @@
 - **Soutiens** : en M1, `tick` transmet à `heal` les PV rendus, pas le soin maximal (M2 à M4 gardent l'ancien montant). Croix et chiffre se posent sur la première place libre autour de la jauge du bénéficiaire, après toutes les jauges : ils ne désignent jamais un voisin. Deux soins du même instant s'additionnent, un plus récent remplace l'ancien. Le trait part du bâton et rejoint l'allié (0,5 s), entier et fixe en effets légers. En 2D, tout suit la figurine dessinée (`places`), même écartée d'une mêlée. Ranulf possédé garde la croix et le chiffre sur lui, faute de jauge flottante. L'aura de Fenwick n'a pas d'événement dans le moteur : rien ne l'annonce.
 - **Effets légers** : `M1_UI.leger` lit le confort du cockpit (`outbinched-cockpit-confort-v1`, jamais écrit) ou les mouvements réduits du système. L'image ne tremble plus, trois fois moins d'étincelles, éclats et pulsations adoucis. Plus d'embruns animés au pied des chutes.
 - **Effets légers, repli 2D du M1** (relu chaque seconde) : 3 particules au lieu de 9 pour `hit`, `base` et `death`, 3 traits au lieu de 8 pour `deploy` et `spawn`, ni flash blanc ni sursaut de figurine, ni éclair sur un Totem touché, ni secousse. Restent entiers : chiffres, barres, socles, traits d'attaque, cercles de garde et d'esquive, et tous les signes (garde, parade, soin, sceau, provocation, étoiles).
+
+## Les tirs
+Vue en relief seulement. Le moteur décide du coup à l'instant même ; le trajet (0,07 à 0,24 s) reste une illustration, de durée inchangée, et le contact affiché, le chiffre et le son de la cible tombent au même moment qu'avant.
+
+- **Une forme par arme** (`TIR`, `VOL`, `vol`, `touche` dans `sentier.js`) : Fizzwick, fiole en cloche puis éclaboussure et verre ; Cinderpocket, boulet sombre à culot de braise, fumée au départ, puis éclatement à pointes ; Marrow, losange violet et trois éclats, puis deux cercles ; Willow, trois feuilles vrillées, puis corolle ; Maribel quand elle attaque, rayon d'or, puis croix. Jamais de vert clair ni de croix pleine pour un dégât de Maribel : c'est le langage du soin. Les recrues ont aussi la leur (flèche, lame, onde sonore…). **Aucun archer dans le M1** : la flèche ne sert qu'à Yuna.
+- **Impact** : posé devant la cible, face à la caméra, 0,3 s. Il remplace l'étoile blanche, sauf coup critique ou 28 dégâts et plus, où l'étoile à rayons reste. L'éclair blanc de la figurine touchée par un tir passe de 1 à 0,6, sinon il cachait l'impact.
+- **Zone** : un anneau, seulement si l'unité a `splash` et vise une figurine. Son rayon est celui du moteur (38, converti sur la voie). Rien sur un Totem, qui n'a pas de zone. Une seconde figurine prise dans le même tir reçoit son impact au même instant, sans second projectile.
+- **Épines** (emblème) : un tireur frappé qui renvoie des dégâts ne lance rien ; l'étoile seule s'affiche.
+- **Effets légers** : mêmes formes, sans rotation, moins de gouttes et d'éclats, anneau posé d'emblée à sa taille.
+- **Repli 2D** : inchangé, trait commun.
 
 ## Le volume du cockpit
 Dans le cockpit, `play.html` envoie `outbinched:pret` et reçoit `contexte.volume` (0 si la cabine est muette). Ce nombre multiplie la sortie du M1 : un gain après le compresseur de `son.js` (`cabine`), et un gain après chaque note du repli 2D. 100 % = le niveau d'origine, 70 % (réglage de départ de la cabine) = 0,7 fois ce niveau. En accès direct, 1. Le bouton son de Brawls garde la priorité. Les notes, la musique, M2 à M4 et les clics hors bataille ne changent pas.

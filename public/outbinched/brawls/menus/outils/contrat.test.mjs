@@ -533,3 +533,12 @@ test('M1 sans WebGL : coup encaissé, gardé, riposte et coup dans le vide, lus 
  faitSonore('swing',R);assert.equal(faitSonore('miss',R),'miss');assert.equal(notesM1.miss,null);assert.equal(faitSonore('hit',e,R),'hit');
  faitSonore('swing',R);assert.equal(faitSonore('hit',e,R),'riposte');assert.equal(faitSonore('hit',e,R),'hit');
  s.mission='m3';assert.equal(faitSonore('hit',R,e),'hit')});
+test('M1 : chaque tireur a sa forme de projectile, et un tir de zone n’en lance qu’un',()=>{
+ const vue=readFileSync(new URL('../../m1/sentier.js',import.meta.url),'utf8'),table=n=>vm.runInNewContext('('+vue.match(new RegExp('const '+n+' = (\\{[^}]*\\})'))[1]+')');
+ const D=table('DISTANCE'),T=table('TIR'),H=table('VOL');
+ assert.deepEqual(Object.keys(T).sort(),Object.keys(D).sort());
+ for(const [id,f] of Object.entries(T)){assert.ok(H[f]>0,id);assert.equal(vue.split("n === '"+f+"'").length-1>=2,true,f+' : vol et impact dessinés')}
+ assert.equal(new Set(['fizzwick','cinderpocket','marrow','willow','maribel'].map(id=>T[id])).size,5,'les cinq tireurs de départ se distinguent');
+ assert.match(vue,/if \(meme\) meme\.arrivee\.push\(porte\)/);
+ // Le rayon de l'anneau de zone est celui du moteur.
+ assert.match(M.html,/nearby\(s,v,38,true\)/);assert.match(vue,/p\.pos > 60 \? -38 : 38/)});

@@ -1,3 +1,12 @@
+# Claude — Brawls M1, tirs à distance lisibles (2 janvier 2027)
+
+Base : 44fd08ca (main, #664). Branche : `claude/project-thread-ercxtu`. Aucun push sur main.
+Périmètre : `public/outbinched/brawls/m1/{sentier.js,LISEZ-MOI.md}` (dessin des tirs et de leurs impacts) et un test dans `menus/outils/contrat.test.mjs`.
+Non modifiés : `play.html` (moteur, 2D, sauvegarde), sons, musique, figurines, terrain, caméra, économie, signes de soin et de provocation, M2 à M4.
+Statut : PR brouillon ouverte, vérification et publication par l'intégrateur.
+
+---
+
 # Claude : Brawls M1, bruitages du combat (2 janvier 2027)
 
 Base : `3721889c`, branche `claude/project-thread-1nmizw`.
