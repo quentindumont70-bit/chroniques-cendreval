@@ -415,3 +415,26 @@ test('M1 · une seule pose automatique, annulable avant le seuil sans toucher à
   assert.ok(!profil.training.maribel);
  }
 });
+test('M1, vue 2D • état des voies, coût et manque viennent du moteur, sans rien y écrire ni toucher au relief ou à M2–M4',()=>{
+ const noeud=()=>({dataset:{},style:{setProperty(k,v){this[k]=v}},attrs:{},toggleAttribute(k,v){this.attrs[k]=v},textes:{b:{},small:{},span:{},em:{}},querySelector(q){return this.textes[q]},classList:{on:new Set(),toggle(k,v){v?this.on.add(k):this.on.delete(k)},contains(k){return this.on.has(k)},add(k){this.on.add(k)},remove(k){this.on.delete(k)}}});
+ const rangee={children:[0,1,2].map(noeud),firstElementChild:{localName:'div'}},jauge=noeud(),carte=noeud(),titre={textContent:'Soin'},w={};
+ carte.dataset.index='0';carte.querySelector=()=>titre;
+ const document={querySelector:q=>q==='#lignesM1'?rangee:q==='.deck [data-index].sel'&&carte.classList.contains('sel')?carte:null,querySelectorAll:()=>[carte],getElementById:()=>({parentElement:jauge})};
+ vm.runInNewContext(readFileSync(new URL('../../m1/interface.js',import.meta.url),'utf8'),{window:w,document});
+ const p=C.launch(C.create(),'m1','2027-01-01'),s=C.begin(p.run),B=C.sentier,dit=k=>rangee.children[k].textes.small.textContent;
+ const lire=(sel=null)=>{const avant=JSON.stringify({p,s});w.M1_UI.maj(s,p.run,M.missions.m1,[],{attente:null});w.M1_UI.front(s,sel,B,p.run,C.waveTime);assert.equal(JSON.stringify({p,s}),avant)};
+ assert.ok(C.deploy(s,p.run,0,1));let nue=0,prise=0,arrivee=0;
+ for(let i=0;i<3600&&!s.end;i++){C.tick(s,p.run,1/60);if(i%15||s.end)continue;lire();
+  for(const k of [0,1,2]){const rouges=s.troops.filter(u=>u.k===k&&u.hp>0&&u.red).length,amis=s.troops.filter(u=>u.k===k&&u.hp>0&&!u.red).length,t=dit(k);
+   assert.equal(t==='Sans défense',!!rouges&&!amis);if(t==='Sans défense')nue++;
+   if(/^(Prise|Ennemi) /.test(t)){assert.equal(t,B.postStatus(s.posts[k]));prise++}
+   const m=/ · (\d+) s$/.exec(t);if(m){const v=p.run.waves.slice(s.wave).find(x=>x.lane===k);assert.equal(+m[1],Math.ceil(C.waveTime(v,s)-s.time));arrivee++}}}
+ assert.ok(nue&&prise&&arrivee,[nue,prise,arrivee].join());
+ // Coût et manque de la carte choisie.
+ const q=C.launch(C.create(),'m1','2027-01-01'),r=C.begin(q.run),i=r.deck.slice(0,4).findIndex(id=>q.run.active[id].cost===3);carte.dataset.index=String(i);carte.classList.add('sel');
+ for(const [mana,texte,court] of [[5,'−3 mana',false],[1.2,'Manque 2',true]]){r.mana=mana;w.M1_UI.maj(r,q.run,M.missions.m1,[],{attente:null});assert.equal(titre.textContent,texte);assert.equal(jauge.classList.contains('m1short'),court);assert.equal(jauge.style['--price'],'30%')}
+ // La page n'habille que le M1 sans relief, et accepte un interface.js en cache sans cette rangée.
+ assert.match(M.html,/if\(mission==='m1'&&!view\.trois\)\$\('#fight'\)\.classList\.add\('plat'\)/);assert.match(M.html,/if\(M1_UI\.front\)\{M1_UI\.front\(/);
+ const css=M.html.slice(M.html.indexOf('/* M1 sans relief'),M.html.indexOf('</style>\n<div id="app">'));assert.ok(css.length>1000);
+ for(const regle of css.replace(/\/\*[\s\S]*?\*\//g,'').matchAll(/([^{}]+)\{/g))if(!regle[1].trim().startsWith('@'))for(const x of regle[1].split(/,(?![^(]*\))/))assert.match(x.trim(),/^#fight\.plat /,x)
+});
