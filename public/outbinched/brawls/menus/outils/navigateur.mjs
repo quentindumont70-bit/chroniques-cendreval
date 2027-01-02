@@ -330,4 +330,46 @@ for(const [width,height] of [[320,568],[393,660],[393,852],[667,375],[852,393],[
   }finally{await p.context().close()}
  });
 }
+// Hauteurs utiles du cockpit après retrait de la barre de retour de 64 px.
+for(const [width,height] of [[667,311],[852,329]]){
+ await ok('M1 · accueil et aide accessibles sans défiler à '+width+'×'+height,async()=>{
+  const p=await ouvrir({...formats.paysage,viewport:{width,height}});
+  try{
+   const visible=async bouton=>assert.ok(await bouton.evaluate(el=>{
+    const r=el.getBoundingClientRect();
+    return r.height>=44&&r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth&&
+     el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+   }));
+   const action=a=>p.locator('[data-a='+a+']');
+   const verifier=async()=>{
+    await p.waitForFunction(()=>document.querySelector('#land')?.sky);
+    await p.evaluate(()=>document.fonts.ready);
+    const aide=p.locator('[data-a=tuto]:visible');
+    assert.equal(await aide.count(),1);
+    assert.ok(await p.evaluate(()=>document.querySelector('#app').scrollHeight<=innerHeight));
+    await visible(action('portal'));await visible(action('play'));await visible(aide);
+    const etat=await p.evaluate(k=>localStorage.getItem(k),K);
+    await aide.tap();
+    await visible(action('fermerGuide'));
+    assert.ok(await action('fermerGuide').evaluate(b=>document.activeElement===b));
+    if(width===667)await p.keyboard.press('Escape');else await action('fermerGuide').tap();
+    await p.waitForSelector('dialog',{state:'detached'});
+    assert.ok(await aide.evaluate(b=>document.activeElement===b));
+    assert.equal(await p.evaluate(k=>localStorage.getItem(k),K),etat);
+   };
+   await p.goto(base+'play.html');
+   await verifier();
+   await action('play').tap();
+   await p.locator('.deck .lead').tap();
+   await p.locator('button[data-front]').nth(1).tap();
+   await p.locator('.deck .lead').tap();
+   await action('pause').tap();
+   await action('home').tap();
+   assert.match(await action('play').innerText(),/Reprendre avec Ranulf/);
+   await verifier();
+   await action('play').tap();
+   await p.waitForSelector('[data-skill=leave]');
+  }finally{await p.context().close()}
+ });
+}
 await nav.close();srv.close();await ok('aucune erreur de page',()=>assert.deepEqual(faute,[]));console.log(etapes.join('\n'))
