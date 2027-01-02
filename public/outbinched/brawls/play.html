@@ -1796,6 +1796,46 @@ const pic=id=>'<img draggable="false" alt="" src="'+(imgs[id]??=sprite(id).toDat
 const raretes={common:'Commun',rare:'Rare',epic:'Épique',legendary:'Légendaire'};
 const sculptes=window.BRAWLS_PORTRAITS||{};
 const lienPortrait=(id,buste)=>'menus/portraits/'+id+(buste?'-buste':'')+'.webp?v='+sculptes[id];
+// M1 : bustes alliés au repos. Les cartes restent jouables avec le sprite pendant le chargement.
+const bustesM1=new Map();
+function chargerBuste(id){
+ if(!Object.hasOwn(sculptes,id)||typeof sculptes[id]!=='string'||!/^[a-f0-9]{10}$/.test(sculptes[id]))return;
+ if(bustesM1.has(id))return bustesM1.get(id);
+ const image=new Image();
+ bustesM1.set(id,image);
+ image.onload=image.onerror=()=>{
+  image.onload=image.onerror=null;
+  const valide=image.naturalWidth===168&&image.naturalHeight===180;
+  if(!valide)bustesM1.set(id,null);
+  // Une rotation a pu remplacer la carte pendant le chargement.
+  for(const el of document.querySelectorAll('#fight img[data-buste]')){
+   if(el.dataset.buste!==id)continue;
+   if(!valide)el.outerHTML=busteM1(id);
+   else if(el.src!==image.src){el.classList.add('sculpte');el.src=image.src}
+  }
+ };
+ // Une seule lecture par figurine, même si la main est reconstruite sans cache HTTP.
+ // Les URL locales (11 au maximum) restent valables jusqu’à la fermeture de la page.
+ const url=lienPortrait(id,true);
+ if(location.protocol==='file:')image.src=url;
+ else fetch(url).then(r=>r.ok?r.blob():null).then(blob=>{
+  if(blob)image.src=URL.createObjectURL(blob);
+  else image.onerror()
+ }).catch(()=>image.onerror?.());
+ return image
+}
+function busteM1(id){
+ const image=chargerBuste(id);
+ if(!image)return view?.trois?'<img draggable="false" alt="" src="'+view.img(id)+'">':pic(id);
+ const pret=image.naturalWidth===168&&image.naturalHeight===180;
+ const src=pret?image.src:(imgs[id]??=sprite(id).toDataURL());
+ return `<img draggable="false" alt="" data-buste="${id}" class="${pret?'sculpte ':''}${units[id]?.role||'chef'}" src="${src}">`
+}
+document.addEventListener('error',e=>{
+ const el=e.target,id=el.dataset?.buste;
+ if(!id||!el.closest('#fight')||!el.classList.contains('sculpte'))return;
+ bustesM1.set(id,null);el.outerHTML=busteM1(id)
+},true);
 const vrai=(id,buste)=>Object.hasOwn(sculptes,id)?'<img draggable="false" alt="" class="vrai" data-figure="'+id+'" src="'+lienPortrait(id,buste)+'">':pic(id);
 document.addEventListener('error',e=>{const i=e.target,id=i?.dataset?.figure;if(!id)return;delete i.dataset.figure;i.classList.remove('vrai');i.src=imgs[id]??=sprite(id).toDataURL()},true);
 const button=(a,t,c='')=>`<button data-a="${a}" class="${c}">${t}</button>`;
@@ -1891,8 +1931,10 @@ function start(){
  $('#clock').title='Bonus avant 70 s · le combat continue ensuite'
  }
  view=null;
+ if(mission==='m1')for(const id of [...s.deck.slice(0,4),p.run.leader])chargerBuste(id);
  if(mission==='m1'&&window.M1&&window.M1_UI)view=M1.ouvrir({toile:$('#battle'),champ:fieldFor(s),unites:units,heros:heroes,ennemis:R.enemyTypes,chef:p.army.leader,quand:waveTime,clavier:!input.mobile});
  if(view){M1_UI.monter($('#fight'),view);view.muet=!save.sound;view.son?.cabine(cabine);view.son?.musique(save.sound)}else view=scene($('#battle'),s);
+ if(mission==='m1')view.buste=busteM1;
  hud();view.draw(s,p.run,s.time,0,sel,hover)
 }
 function change(q,t){const el=$(q);if(el&&el.textContent!==t)el.textContent=t}
@@ -1966,10 +2008,11 @@ function hud(){
  const hash=s.deck.join()+':'+sel+':'+s.heroUsed+':'+!!h+':'+!!controlled;
  if(hash!==prev){
  prev=hash;
+ if(s.mission==='m1'&&sel!==null&&sel<4)chargerBuste(s.deck[4]);
  const {name,skills}=combatChief(s.mission);
  $('#tips').innerHTML=controlled?`<h3>${name}</h3><p>↑ ↓ ou Z / S　Avancer, reculer</p><p>J / clic droit　Frapper<br>F　Garde et parade<br>Espace　Esquive</p><p>Q　${skills.q.hint}<br>E　${skills.e.hint}<br>R　${skills.r.hint}</p><p>X　Passage doré<br>H　Quitter</p>`:`<h3>Commandement</h3><p>Choisis une figurine ou appuie sur <strong>1 à 4</strong>.</p><p>Touche une voie ou utilise <strong>← ↑ →</strong>.</p><p><strong>H</strong>　Déployer ou contrôler ${name}.</p><small>Glisser-déposer fonctionne aussi.</small>`;
  $('.deck').innerHTML=controlled?[['block','Garde'],[input.mobile?'dodge':'attack',input.mobile?'Pas':'Frappe'],['q',skills.q.label],['e',skills.e.label],['r',skills.r.label],['gate','Pont'],['leave','Sortir']].map(([a,t])=>`<button class="skill" data-skill="${a}"><i>${({block:'⬟',attack:'⚔',dodge:'»',q:'↜',e:'✹',r:'✚',gate:'⇄',leave:'↩'})[a]}</i>${t}<small></small></button>`).join(''):
- [...s.deck.slice(0,4),p.army.leader].map((id,i)=>view.trois?M1_UI.carte(id,i,i<4?units[id]:null,view,{sel:sel===i,nom:short(id),mort:i===4&&s.heroUsed&&!h,texte:i===4&&s.heroUsed?h?'Posséder':'Tombé':''}):`<button data-index="${i}" class="unit ${i===4?'lead':''} ${sel===i?'sel':''}" ${i===4&&s.heroUsed&&!h?'disabled':''}>${pic(id)}<b>${i===4?'♛':units[id].cost}</b><span>${i===4&&s.heroUsed?h?'Posséder':'Tombé':short(id)}</span>${s.mission==='m1'&&window.M1_UI?'<em>'+M1_UI.role(units[id]?.role)+'</em>':''}</button>`).join('')
+ [...s.deck.slice(0,4),p.army.leader].map((id,i)=>view.trois?M1_UI.carte(id,i,i<4?units[id]:null,view,{sel:sel===i,nom:short(id),mort:i===4&&s.heroUsed&&!h,texte:i===4&&s.heroUsed?h?'Posséder':'Tombé':''}):`<button data-index="${i}" class="unit ${i===4?'lead':''} ${sel===i?'sel':''}" ${i===4&&s.heroUsed&&!h?'disabled':''}>${s.mission==='m1'?busteM1(id):pic(id)}<b>${i===4?'♛':units[id].cost}</b><span>${i===4&&s.heroUsed?h?'Posséder':'Tombé':short(id)}</span>${s.mission==='m1'&&window.M1_UI?'<em>'+M1_UI.role(units[id]?.role)+'</em>':''}</button>`).join('')
  if(s.mission==='m1'){
   const aide=$('[data-a="pause"]');
   aide.classList.toggle('aide',!!controlled);
@@ -2090,7 +2133,7 @@ function finish(abandon=false){
  if(!won&&!abandon)save.defeats++;
  s=null;mode='end';const ok=persist();sound(won?'win':'lose');const a=p.latest;
  // Le Sentier a le même bilan en relief et en 2D. Sans les fichiers m1/, l'ancien bilan reste.
- const riche=r.mission==='m1'&&!abandon&&!!window.M1_UI,portraits=view.trois?view:{img:id=>(imgs[id]??=sprite(id).toDataURL())};
+ const riche=r.mission==='m1'&&!abandon&&!!window.M1_UI,portraits=view.trois?view:{buste:busteM1,img:id=>(imgs[id]??=sprite(id).toDataURL())};
  const m=missions[r.mission],stars=riche?M1_UI.bilan(won,chrono,vie,missions.m1,a,{victoire:!!p.wins.m1,faits:p.feats,mult:tiers[r.difficulty].shardMult})+(won?'':M1_UI.echec(fin,r,sentier.names,waveTime,short)):'';
  const changes=Object.entries(a.training).map(([k,n])=>{
  const v=p.training[k],lv=level(v);return '<span>'+short(k)+' +'+n+' XP · '+(level(v-n)<lv?'↑ ':'')+'Niv. '+lv+'</span>'}).join('');
