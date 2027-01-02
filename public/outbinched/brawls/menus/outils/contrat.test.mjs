@@ -144,3 +144,20 @@ test('une pièce perdue tombe au palier, gît au pied du Totem, et la fin la rep
   // coup fatal depuis le palier intermédiaire : les pièces encore en place partent d’en haut, sans surgir au sol
   dessin(camp,1,30);dessin(camp,.5,31);dessin(camp,.5,32);const avant=dessin(camp,.5,33),coup=dessin(camp,0,33.01,{fin:0,sol}),k=V.lots[1][0];assert.ok(point(coup,k,V.pieces[k].c)[1]>2,'part de sa place d’origine');assert.ok(loin(point(avant,8,V.pieces[V.lots[0][0]].c),point(coup,V.lots[0][0],V.pieces[V.lots[0][0]].c))<.01)}
 });
+
+test('M1 • la cinquième carte suit le déploiement, le verrou et la chute du chef',()=>{
+ const source=M.html.slice(M.html.indexOf('function guideChef('),M.html.indexOf('function afficherGuideChef('));
+ const guide=vm.runInNewContext(source+';guideChef');
+ const p=C.launch(C.create(),'m1','2027-01-01'),s=C.begin(p.run);
+ const lire=sel=>guide(s,s.troops.find(u=>u.hero&&u.hp>0),sel,'Ranulf').join(' ');
+ assert.equal(lire(null),'Déployer Ranulf');
+ assert.equal(lire(0),'Déployer Ranulf');
+ assert.equal(lire(4),'Choisis sa voie');
+ assert.ok(C.deploy(s,p.run,4,1));
+ assert.equal(lire(null),'Posséder Ranulf');
+ s.lock=5;assert.equal(lire(null),'Retour dans 5 s');
+ s.lock=0.01;assert.equal(lire(null),'Retour dans 1 s');
+ s.lock=0;assert.equal(lire(null),'Posséder Ranulf');
+ s.troops.find(u=>u.hero).hp=0;
+ assert.equal(lire(null),'Ranulf Tombé')
+});
