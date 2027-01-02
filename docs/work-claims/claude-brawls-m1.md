@@ -1,3 +1,12 @@
+# Claude — Brawls M1, les deux Totems sculptés (2 janvier 2027)
+
+Base : 2b19bcb8 (main, #639). Branche : `claude/project-thread-en7qgr`. Aucun push sur main.
+Périmètre : `public/outbinched/brawls/m1/{totems.js (nouveau),sentier.js,moteur3d.js,sculptures.js (export seul),LISEZ-MOI.md}` et, dans `play.html`, la seule balise qui charge `totems.js`.
+Non modifiés : emprise, PV et seuils des Totems, caméra, figurines et leurs 22 portraits, relais, moteur, chiffres, économie, progression, sauvegarde, sons, menus, combat 2D, M2 à M4, cockpit.
+Statut : PR brouillon ouverte, vérification et publication par l'intégrateur.
+
+---
+
 # Claude — Brawls, les figurines sculptées dans les menus (2 janvier 2027)
 
 Base : 3d85543e (main, #638). Branche : `claude/project-thread-en7qgr`. Aucun push sur main.

@@ -71,11 +71,13 @@ void main(){ int i=int(m.x)*3, j=int(m.y)*3; vec4 a=mix(uOs[i],uOs[j],m.z), b=mi
 const FF = `#version 300 es
 precision highp float; precision highp sampler2DShadow;
 in vec3 vN, vW, vP; in vec4 vK, vO; flat in float vM; layout(location=0) out vec4 o;
-uniform vec3 uSol, uSolC, uCielC, uBrumeC, uOeil, uDrap, uLisere; uniform vec2 uBrume, uEtat; uniform float uTension, uFig, uLoin; uniform sampler2DShadow uCarte;
+uniform vec3 uSol, uSolC, uCielC, uBrumeC, uOeil, uDrap, uLisere; uniform vec2 uBrume, uEtat; uniform vec3 uEfface; uniform float uTension, uFig, uLoin, uTotem; uniform sampler2DShadow uCarte;
 float h2(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
 void main(){
- vec3 N=normalize(vN), V=normalize(uOeil-vW), c=vK.rgb; float e=vK.a;
- if(vM>4.5)c*=uLisere; else if(vM>3.5)c*=uDrap;
+ // Totem : uTotem vaut 0 pour une figurine, sinon l'éclat du cœur. Devant Ranulf, le corps se retire en gros pixels et le socle reste.
+ if(uTotem>0.&&vW.y>uEfface.z&&h2(floor(vP.xy*9.+vP.z*5.))<(vW.x<0.?uEfface.x:uEfface.y))discard;
+ vec3 N=normalize(vN), V=normalize(uOeil-vW), c=vK.rgb; float e=uTotem>0.?vK.a*uTotem:vK.a;
+ if(vM>5.5)c*=.84+.2*h2(floor(vP.xy*7.)+floor(vP.z*7.)*3.1); else if(vM>4.5)c*=uLisere; else if(vM>3.5)c*=uDrap;
  // Coups de pinceau : un grain par touche, fixé au modèle, donc immobile quand la figurine bouge.
  vec3 g=floor(vP*26.); float grain=h2(g.xy+g.z*7.3); c*=vM>.5&&vM<1.5?1.:.93+.14*grain;
  float nl=dot(N,uSol); vec3 q=vO.xyz/vO.w*.5+.5; float s=1.;
@@ -150,7 +152,7 @@ class Lot { // tampon d'instances par forme
   constructor() { this.d = [0, 1, 2, 3, 4].map(() => ({ a: new Float32Array(16 * 256), n: 0 })); this.f = []; this.nf = 0; this.marque = 0; }
   vider() { this.d.forEach((x) => { x.n = 0; }); this.nf = 0; }
   /** Une figurine sculptée : volume, matrices d'os à remplir, teintes de camp, éclat et transparence lumineuse. */
-  figurine(modele, drap, lisere, flash, fantome) { const x = this.f[this.nf] ||= { os: new Float32Array(216) }; this.nf++; x.modele = modele; x.drap = drap; x.lisere = lisere; x.flash = flash; x.fantome = fantome; return x.os; }
+  figurine(modele, drap, lisere, flash, fantome) { const x = this.f[this.nf] ||= { os: new Float32Array(216) }; this.nf++; x.modele = modele; x.drap = drap; x.lisere = lisere; x.flash = flash; x.fantome = fantome; x.totem = 0; return x.os; }
   add(f, m, r, g, b, e) { const x = this.d[f]; if ((x.n + 1) * 16 > x.a.length) { const q = new Float32Array(x.a.length * 2); q.set(x.a); x.a = q; } const i = x.n * 16; x.a.set(m, i); x.a[i + 12] = r + this.marque; x.a[i + 13] = g; x.a[i + 14] = b; x.a[i + 15] = e; x.n++; }
 }
 function creerGL(cv) {
@@ -170,7 +172,7 @@ function creerGL(cv) {
   };
   const volumes = new Map();
   const volume = (M) => { let q = volumes.get(M); if (q) return q; const v = gl.createVertexArray(), b = gl.createBuffer(), i = gl.createBuffer(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, M.v, gl.STATIC_DRAW); [[3, 0], [3, 12], [4, 24], [4, 40]].forEach(([n, o], k) => { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, n, gl.FLOAT, false, 56, o); }); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, M.i, gl.STATIC_DRAW); gl.bindVertexArray(null); volumes.set(M, q = { v, n: M.n }); return q; };
-  const figurines = (lot, pass, reg) => { if (!lot.nf) return; const { p, u } = pass; gl.useProgram(p); reg(u, 0); gl.enable(gl.CULL_FACE); if (u.uFig) gl.uniform1f(u.uFig, pass.scene ? 1 : 0); for (let k = 0; k < lot.nf; k++) { const x = lot.f[k], q = volume(x.modele); gl.uniform4fv(u['uOs[0]'], x.os); if (u.uDrap) { gl.uniform3fv(u.uDrap, x.drap); gl.uniform3fv(u.uLisere, x.lisere); gl.uniform2f(u.uEtat, x.flash, x.fantome); gl.uniform1f(u.uLoin, x.modele.loin); } gl.bindVertexArray(q.v); gl.drawElements(gl.TRIANGLES, q.n, gl.UNSIGNED_SHORT, 0); } gl.disable(gl.CULL_FACE); };
+  const figurines = (lot, pass, reg) => { if (!lot.nf) return; const { p, u } = pass; gl.useProgram(p); reg(u, 0); gl.enable(gl.CULL_FACE); if (u.uFig) gl.uniform1f(u.uFig, pass.scene ? 1 : 0); for (let k = 0; k < lot.nf; k++) { const x = lot.f[k], q = volume(x.modele); gl.uniform4fv(u['uOs[0]'], x.os); if (u.uDrap) { gl.uniform3fv(u.uDrap, x.drap); gl.uniform3fv(u.uLisere, x.lisere); gl.uniform2f(u.uEtat, x.flash, x.fantome); gl.uniform1f(u.uLoin, x.modele.loin); gl.uniform1f(u.uTotem, x.totem); } gl.bindVertexArray(q.v); gl.drawElements(gl.TRIANGLES, q.n, gl.UNSIGNED_SHORT, 0); } gl.disable(gl.CULL_FACE); };
   const ext=gl.getExtension('WEBGL_debug_renderer_info');
   const soft=!!ext&&/swiftshader|llvmpipe/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
   let revision=0;
@@ -343,7 +345,7 @@ function creerGL(cv) {
       gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,to);
       gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,foret);
       gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,roche);gl.activeTexture(gl.TEXTURE0);
-      const dessine=()=>dessiner(P.inst, P.sol, (u, sol) => { gl.uniformMatrix4fv(u.uVP, false, o.vp); gl.uniformMatrix4fv(u.uOmbre, false, LV); gl.uniform3fv(u.uSol, s); gl.uniform3fv(u.uSolC, A.solC); gl.uniform3fv(u.uCielC, A.ciel); gl.uniform3fv(u.uBrumeC, A.brume); gl.uniform3fv(u.uOeil, o.oeil); gl.uniform2fv(u.uBrume, o.brumeDist); gl.uniform1f(u.uT, o.t); gl.uniform1f(u.uSolTex, sol); gl.uniform1f(u.uTension, o.tension || 0); gl.uniform1i(u.uCarte, 0);gl.uniform1f(u.uLibre,o.libre||0);if(u.uVoile){gl.uniform4fv(u.uVoile,o.voile?o.voile.e:[0,0,0,0]);gl.uniform1f(u.uVoileD,o.voile?o.voile.d:0)}gl.uniform1i(u.uForet,2);gl.uniform1i(u.uRoche,3); }, P.fig);
+      const dessine=()=>dessiner(P.inst, P.sol, (u, sol) => { gl.uniformMatrix4fv(u.uVP, false, o.vp); gl.uniformMatrix4fv(u.uOmbre, false, LV); gl.uniform3fv(u.uSol, s); gl.uniform3fv(u.uSolC, A.solC); gl.uniform3fv(u.uCielC, A.ciel); gl.uniform3fv(u.uBrumeC, A.brume); gl.uniform3fv(u.uOeil, o.oeil); gl.uniform2fv(u.uBrume, o.brumeDist); gl.uniform1f(u.uT, o.t); gl.uniform1f(u.uSolTex, sol); gl.uniform1f(u.uTension, o.tension || 0); gl.uniform1i(u.uCarte, 0);gl.uniform1f(u.uLibre,o.libre||0);if(u.uEfface)gl.uniform3fv(u.uEfface,o.efface||[0,0,9]);if(u.uVoile){gl.uniform4fv(u.uVoile,o.voile?o.voile.e:[0,0,0,0]);gl.uniform1f(u.uVoileD,o.voile?o.voile.d:0)}gl.uniform1i(u.uForet,2);gl.uniform1i(u.uRoche,3); }, P.fig);
       const clear=()=>{gl.viewport(0,0,o.w,o.h);gl.clearColor(...(scene?[.13,.21,.25]:A.brume),0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)};
       if(o.fixe)cadrage(o.w,o.h);
       if(o.fixe&&fond.ok){

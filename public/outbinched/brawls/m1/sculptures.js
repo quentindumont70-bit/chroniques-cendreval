@@ -463,5 +463,5 @@ function tetOrc(a, R, c, o) { // mâchoire lourde, défenses qui remontent
 const faits = {};
 /** loin : mêmes formes, moitié moins de facettes, pour la vue tactique. Renvoie le volume d'un personnage, construit à la première demande, ou null s'il garde sa figurine d'origine. */
 function modele(id, D, loin) { if (!MODELES[id]) return null; const k = id + (loin ? '-' : '+'); if (!faits[k]) { const a = new Argile(loin); MODELES[id](a, reperes(D)); faits[k] = { id, ...a.rendu() }; } return faits[k]; }
-window.M1_SCULPT = { modele, a: (id) => !!MODELES[id], ids: Object.keys(MODELES), OS, NB_OS, PAS, reperes };
+window.M1_SCULPT = { modele, a: (id) => !!MODELES[id], ids: Object.keys(MODELES), OS, NB_OS, PAS, reperes, Argile, teinte, mel };
 })();

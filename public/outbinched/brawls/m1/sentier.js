@@ -168,9 +168,9 @@ function totem(m, camp, f, t, choc, chute) {
 function banniere(m, x, y, z, c, t, haut = 2.7) { m.push().t(x, y, z).b(0, haut / 2, 0, 0.1, haut, 0.1, rgb('#5b3a25')).o(0, haut + 0.05, 0, 0.2, 0.2, 0.2, OR, 0.3); for (let i = 0; i < 4; i++) m.push().t(0.17 + i * 0.27, haut - 0.45 + Math.sin(t * 4 - i * 0.9 + x) * 0.05 * i, Math.sin(t * 4.4 - i * 0.9 + x) * 0.1 * i).f(BOITE, 0.29, 0.8 - i * 0.1, 0.05, c.map((v) => v * (i % 2 ? 0.95 : 0.78)), 0.12).pop(); m.b(0.3, haut - 0.45, 0.05, 0.22, 0.22, 0.04, rgb('#fff1cf'), 0.2); m.pop(); }
 
 function creer(champ, options) {
-  const cv = document.createElement('canvas'), sur = document.createElement('canvas'); cv.id = 'battle'; sur.className = 'surcouche'; const G = creerGL(cv); if (!G) return null; const cx = sur.getContext('2d'), M = construire(champ,G.soft), lot = new Lot(), m = new Pile(lot); G.terrain(M.terrain); G.decor(M.decor);
+  const cv = document.createElement('canvas'), sur = document.createElement('canvas'); cv.id = 'battle'; sur.className = 'surcouche'; const G = creerGL(cv); if (!G) return null; const cx = sur.getContext('2d'), M = construire(champ,G.soft), lot = new Lot(), m = new Pile(lot); G.terrain(M.terrain); G.decor(M.decor); if (window.M1_TOTEM) for (const c of [0, 1]) for (const e of [0, 1, 2]) window.M1_TOTEM.volume(c, e, true); // taillés d'avance : aucun à-coup quand un Totem change d'état
   let W = 1, Hh = 1, ratio = 1, iw = 1, ih = 1, qualite = G.soft?370:700, vp = null, oeil = [0, 9, 9], lent = 0, rapide = 0, cam = null, melange = 0, cale = '', tactique = null, portraits = {};
-  const V = { trois: true, zoom: 1, pan: 0, ips: 60, anim: new Map(), fx: [], txt: [], morts: [], traits: [], choc: [0, 0], cumul: [0, 0], secousse: 0, t: 0, finale: null, signes: [], ombres: [], leger: false, scelle: false, etat: null, marge: { h: 50, b: 130 }, perdu: false };
+  const V = { trois: true, zoom: 1, pan: 0, ips: 60, anim: new Map(), fx: [], txt: [], morts: [], traits: [], choc: [0, 0], cumul: [0, 0], secousse: 0, t: 0, finale: null, signes: [], ombres: [], leger: false, scelle: false, etat: null, efface: [0, 0], cache: [false, false], marge: { h: 50, b: 130 }, perdu: false };
   cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); V.perdu = true; R = null; pertes++; });
   const petit = () => Math.min(W, Hh) < 520, fig = () => paysage() ? (petit() ? 2.15 : 1.85) : 2;
   const paysage = () => W > Hh * 1.05; V.paysage = paysage;
@@ -218,6 +218,15 @@ function creer(champ, options) {
     const c = M4.proj(vp, a.x, y, a.z); if (c[2] <= 0.2) return null;
     const h = Math.abs(haut[1] - bas[1]) * 0.5 * ih * 0.5 * doux(melange); // demi-hauteur de Ranulf à l'écran
     return { e: [(c[0] * 0.5 + 0.5) * iw, (c[1] * 0.5 + 0.5) * ih, h * 1.9, h * 1.65], d: Math.hypot(a.x - oeil[0], y - oeil[1], a.z - oeil[2]) + 0.2 };
+  }
+  /** Corps d'un Totem à retirer quand il passe entre la caméra et Ranulf : 0 entier, 1 socle seul. Fondu d'un quart de seconde, jamais d'état intermédiaire durable. Ombre, socle et PV restent. */
+  function efface(a, dt) {
+    const H = hauteurFigurine(a.id) * lerp(fig(), 1.12, melange), bas = M4.proj(vp, a.x, a.y, a.z), haut = M4.proj(vp, a.x, a.y + H, a.z), u = (haut[1] - bas[1]) / H; // u : une unité du monde à l'écran, à la profondeur de Ranulf
+    return V.efface = [0, 1].map((i) => {
+      const X = i ? 16.4 : -16.4, pied = M4.proj(vp, X, 1, 0), tete = M4.proj(vp, X, 6.2, 0), avant = V.cache[i]; let cache = false;
+      if (bas[2] > 0.2 && pied[2] > 0.2) cache = Math.abs(pied[0] - bas[0]) * iw / ih < (2.1 * bas[2] / pied[2] + (avant ? 1.3 : 0.9)) * u && bas[2] - pied[2] > (avant ? -0.7 : -0.5) && (tete[2] < 0.2 || tete[1] > bas[1]);
+      V.cache[i] = cache && melange > 0.3; return borne(V.efface[i] + (V.cache[i] ? dt : -dt) * 4);
+    });
   }
   const ecran = (x, y, z) => { const p = M4.proj(vp, x, y, z); return p[2] > 0.2 ? [(p[0] * 0.5 + 0.5) * W, (0.5 - p[1] * 0.5) * Hh, p[2]] : null; };
 
@@ -288,7 +297,7 @@ function creer(champ, options) {
         for(let i=0;i<6;i++)m.push().t(16.4,y,0).ry(i*Math.PI/3+t*.6).t(2.5,0,0).rz(Math.PI/4).f(BOITE,.36,.36,.36,ward,.95).pop()
       }
     }
-    for (const i of [0, 1]) { const f = s.hp[i] / (i ? run.enemyTotemHp : 260), ch = V.finale?.camp === i ? doux(V.finale.t / 1.1) : 0; m.push().t(i ? 16.4 : -16.4, 0.5, 0); lot.marque = 4; totem(m, i, f, t, V.choc[i], ch); lot.marque = 0; m.pop(); if (f < 0.5 && Math.random() < 0.09) fumee((i ? 16.4 : -16.4), 2.4, 0, rgb('#4a4048'), 1, 0.7); }
+    for (const i of [0, 1]) { const f = s.hp[i] / (i ? run.enemyTotemHp : 260), ch = V.finale?.camp === i ? doux(V.finale.t / 1.1) : 0; m.push().t(i ? 16.4 : -16.4, 0.5, 0); if (window.M1_TOTEM) M1_TOTEM.totem(m, i, f, t, V.choc[i], ch, { leger: V.leger, loin: melange < 0.3 && !V.finale, retrait: V.efface[i] }); else { lot.marque = 4; totem(m, i, f, t, V.choc[i], ch); lot.marque = 0; } m.pop(); if (f < 0.5 && Math.random() < 0.09 && !V.cache[i]) fumee((i ? 16.4 : -16.4), 2.4, 0, rgb('#4a4048'), 1, 0.7); }
     for (const b of M.bannieres) banniere(m, b.x, b.y, b.z, CAMPS[b.camp], t);
     for(const k of [0,1,2]){
       const r=M.relais[k],p=s.posts?.[k],progress=p?.progress||0,held=s.captured[k],enemy=p?.owner===-1;
@@ -366,7 +375,8 @@ function creer(champ, options) {
     });
     const a0 = pris ? V.anim.get(h.uid) : null, C = viser(s, a0, dt), q = melange, pc = pris && a0 ? [a0.x, 0, a0.z] : [0, 0, 0];
     const voile = a0 && q > 0.02 ? fenetre(a0, C.e) : null; // en possession, le Totem ne cache pas Ranulf
-    G.rendre({ lot, vp, voile, ombres: V.ombres, relais:M.sanctuaires, fixe: !q&&!V.finale, rapide:qualite<600, choc:V.chocEcran, libre: doux(q)* (paysage()?6.1:9.1), oeil: C.e, near: 0.5, far: 200, amb: AMB, w: iw, h: ih, ombre: { centre: [pc[0] * q, pc[2] * q], demi: lerp(24, 13, q) }, t, tension: s.hp[0] < 78 ? 0.6 : 0, brumeDist: q > 0.5 ? [24, 58] : [tactique.D + 12, tactique.D + 46] });
+    const fondu = a0 && q > 0.02 && window.M1_TOTEM ? efface(a0, dt) : (V.cache = [false, false], V.efface = [0, 0]);
+    G.rendre({ lot, vp, voile, efface: [fondu[0], fondu[1], 1.02], ombres: V.ombres, relais:M.sanctuaires, fixe: !q&&!V.finale, rapide:qualite<600, choc:V.chocEcran, libre: doux(q)* (paysage()?6.1:9.1), oeil: C.e, near: 0.5, far: 200, amb: AMB, w: iw, h: ih, ombre: { centre: [pc[0] * q, pc[2] * q], demi: lerp(24, 13, q) }, t, tension: s.hp[0] < 78 ? 0.6 : 0, brumeDist: q > 0.5 ? [24, 58] : [tactique.D + 12, tactique.D + 46] });
     surcouche(s, run, dt, choix, vise, pris);
     // définition adaptative : on mesure, on ne promet pas
     V.ips = 1 / lerp(1/V.ips, Math.max(dt, 0.004), 0.05); if (V.t > 2) { lent = V.ips < 40 ? lent + dt : 0; rapide = V.ips > 57 ? rapide + dt : 0; const plancher=G.soft?288:330;
