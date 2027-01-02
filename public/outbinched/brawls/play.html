@@ -369,6 +369,9 @@ button,select,.coin,.bar{background:#0a1638ec;border:2px solid var(--bord);color
 .hud .bad.warded #ward{color:#edceff}
 #fight.trois #lignesM1>[data-ward]{border-color:#d4a2ff;box-shadow:inset 0 0 15px #884fb355}
 #lignesM1 [data-ward] em{color:#efc9ff}
+#fight .summary .m1rejouer{padding:5px 3px;line-height:1.05}
+#fight .m1rejouer small{display:block;margin-top:3px;font:800 15px/1.08 'Alegreya Sans',sans-serif;color:#fff8df}
+#fight .summary .m1xp{margin:0;color:#a3ebff;font:700 15px/1.15 'Alegreya Sans',sans-serif}
 #fight .hud button.aide{padding:2px 4px;min-width:44px;min-height:44px;font:800 15px/1.05 'Alegreya Sans',sans-serif;color:#ffe08a}
 #fight .hud button.aide span{display:block}
 #fight #cover:has(.manuel){padding:6px;touch-action:pan-y;overscroll-behavior:contain}
@@ -2060,6 +2063,10 @@ function ability(k){
  else if(!technique(s,k,event)&&['q','e','r','gate'].includes(k))say(k==='r'?'Approche un allié':k==='gate'?'Rejoins un losange doré':'Ennemi hors de portée');
  hud()
 }
+function rejouerSentier(p){
+ const xp=p.wins.m1?8:25;
+ return button('play',`Rejouer<small>Victoire · +${xp} XP de campagne</small>`,'primary m1rejouer')
+}
 function finish(abandon=false){
  const r=p.run,fin=s,won=s.end==='won';
  const entrainement=r.mission==='m1'&&p.wins.m1>0;
@@ -2070,7 +2077,7 @@ function finish(abandon=false){
  s=null;mode='end';const ok=persist();sound(won?'win':'lose');const a=p.latest;
  // Le Sentier a le même bilan en relief et en 2D. Sans les fichiers m1/, l'ancien bilan reste.
  const riche=r.mission==='m1'&&!abandon&&!!window.M1_UI,portraits=view.trois?view:{img:id=>(imgs[id]??=sprite(id).toDataURL())};
- const m=missions[r.mission],stars=riche?M1_UI.bilan(won,chrono,vie,missions.m1,a)+(won?'':M1_UI.echec(fin,r,sentier.names,waveTime,short)):'';
+ const m=missions[r.mission],stars=riche?M1_UI.bilan(won,chrono,vie,missions.m1,a,{victoire:!!p.wins.m1,faits:p.feats,mult:tiers[r.difficulty].shardMult})+(won?'':M1_UI.echec(fin,r,sentier.names,waveTime,short)):'';
  const changes=Object.entries(a.training).map(([k,n])=>{
  const v=p.training[k],lv=level(v);return '<span>'+short(k)+' +'+n+' XP · '+(level(v-n)<lv?'↑ ':'')+'Niv. '+lv+'</span>'}).join('');
  const releve=riche?M1_UI.releve({
@@ -2083,18 +2090,19 @@ function finish(abandon=false){
  lien:/^https?:$/.test(location.protocol)
  },portraits):'';
  const plans=riche&&(!won||vie<=.8||chrono>=40)&&/^https?:$/.test(location.protocol)?'<a class="m1plans" href="./#preparer/plans">'+(won?'Voir les plans':'Préparer ma revanche')+'</a>':'';
- const suite=!ok?button('retrySave','Réessayer la sauvegarde'):riche?'<div class="m1choix">'+button('play','Rejouer · '+(p.wins.m1?'+8':'+25')+' XP si victoire','primary')+plans+'</div><div class="m1autres"><div class="row">'+button('team','Collection')+button('home','Accueil')+portal()+'</div>'+destinations()+'</div>':'';
+ const suite=!ok?button('retrySave','Réessayer la sauvegarde'):riche?'<div class="m1choix">'+rejouerSentier(p)+plans+'</div><div class="m1autres"><div class="row">'+button('team','Collection')+button('home','Accueil')+portal()+'</div>'+destinations()+'</div>':'';
  $('#cover').innerHTML=`<article class="dialog panel summary ${releve?'m1bilan':''}">${riche?'<div class="m1corps">':''}<div class="eyebrow">${chapterTitles[r.mission]} · ${a.seconds.toFixed(1)} s</div><h2>${abandon?'Retraite':won?mission==='m4'?'Convoi arrivé !':'Victoire !':mission==='m4'?'Convoi perdu':'Totem tombé'}</h2>${stars}
  ${entrainement?'<small>Entraînement des guildes · la route reste libre.</small>':r.mission==='m1'&&won&&!abandon?'<small>Les marchands reprennent la route. Les guildes rejoueront la bataille à l’entraînement.</small>':''}
- ${abandon?'<p>Aucun gain ni progression de quête.</p>':`${releve&&!a.shards&&!a.gold?'':`<div class="reward">+${a.shards} ◆　+${a.gold} Or</div>`}
- <strong>+${a.xp} XP · ${rank(p)>prevLevel?'↑ ':''}${ranks.rankNames[rank(p)-1]} · ${p.xp} XP</strong>
- <small>${releve&&a.first?'Première victoire':a.first?'Première victoire · +'+m.baseShardReward+' ◆':won?'Rejeu · première prime déjà obtenue':'Entraînement conservé'} · ${a.kills} élim. · ${a.lost} perte(s)</small>
+ ${abandon?(r.mission==='m1'?'<p>Abandon · 0 XP de campagne, 0 XP pour les unités. Aucun gain ni progression de quête.</p><p class="m1xp">Termine la bataille pour garder l’XP des unités, même en défaite.</p>':'<p>Aucun gain ni progression de quête.</p>'):`${releve&&!a.shards&&!a.gold?'':`<div class="reward">+${a.shards} ◆　+${a.gold} Or</div>`}
+ <strong>+${a.xp} XP${r.mission==='m1'?' de campagne':''} · ${rank(p)>prevLevel?'↑ ':''}${ranks.rankNames[rank(p)-1]} · ${p.xp} XP</strong>
+ <small>${releve&&a.first?'Première victoire':a.first?'Première victoire · +'+m.baseShardReward+' ◆':won?'Rejeu · première prime déjà obtenue':r.mission==='m1'?'Défaite':'Entraînement conservé'} · ${a.kills} élim. · ${a.lost} perte(s)</small>
  ${releve?'':m.feats.filter(f=>a.fresh.includes(f.label)).map(f=>'<div>★ '+(f.check==='hpAbove'?'Totem au-dessus de '+Math.round(100*f.val)+' %':f.label)+' · +'+f.reward+' ◆</div>').join('')}
  ${daily(r.iso).filter(q=>a.quests.includes(q.id)).map(q=>'<small>'+q.label+' · +'+q.reward+' Or</small>').join('')}
  ${mission==='m4'?'<small>'+a.posts+'/3 carrefours · '+Math.ceil(a.health)+' PV restants</small>':''}
  ${won&&mission==='m3'?'<small>'+(a.bonus?'✓ Objectif bonus réussi · moins de 70 s':'Objectif bonus dépassé · victoire conservée')+'</small>':''}
+ ${r.mission==='m1'?'<p class="m1xp">Unités · +1 XP par déploiement, même en défaite.<br>Abandon · aucune XP.</p>':''}
  ${releve||'<div class="changes">'+changes+'</div>'}`}
- ${riche?'</div><div class="m1actions">'+suite+'</div>':ok?button('play','Rejouer · '+(p.wins[mission]?'+8':'+25')+' XP si victoire','primary')+destinations()+'<div class="row">'+button('team','Collection')+button('home','Accueil')+'</div>'+portal():button('retrySave','Réessayer la sauvegarde')}</article>`;
+ ${riche?'</div><div class="m1actions">'+suite+'</div>':ok?(r.mission==='m1'?rejouerSentier(p):button('play','Rejouer · '+(p.wins[mission]?'+8':'+25')+' XP si victoire','primary'))+destinations()+'<div class="row">'+button('team','Collection')+button('home','Accueil')+'</div>'+portal():button('retrySave','Réessayer la sauvegarde')}</article>`;
  if(riche)$('#cover .primary')?.focus({preventScroll:true})
 }
 function fermerPause(){

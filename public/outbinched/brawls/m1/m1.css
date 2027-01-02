@@ -162,3 +162,16 @@
   .m1autres .row{flex-wrap:wrap}.m1autres .row button{flex:1 1 45%}.m1autres .roads{display:flex;gap:4px;margin:0}.m1autres .roads button{flex:1;min-height:44px;font-size:12px;padding:2px}
   #fight .m1bilan .m1etoiles b{font-size:24px}#fight .m1bilan h2{font-size:28px;line-height:1}#fight .m1bilan .m1gains{grid-template-columns:repeat(2,1fr)}.m1echec{font-size:15px;padding:6px 8px;gap:4px}
 }
+
+/* Sur une carte étroite, le gain passe sous le portrait pour laisser le nom entier. */
+@media(max-width:380px), (min-width:560px) and (max-width:640px) and (max-height:500px){
+  .m1gains>div{grid-template-columns:34px minmax(0,1fr) auto;gap:2px 4px;padding:4px}
+  .m1gains p{display:contents}
+  .m1gains img{grid-area:1/1/3/2;width:34px;height:34px}
+  .m1gains b{grid-area:1/2/2/4}
+  .m1gains small{grid-area:2/2/3/4;text-wrap:balance}
+  .m1corps>strong{text-wrap:balance}
+  .m1gains em{grid-area:3/1/4/2;white-space:nowrap}
+  .m1gains p>i{grid-area:3/2/4/3}
+  .m1gains u{grid-area:3/3/4/4}
+}

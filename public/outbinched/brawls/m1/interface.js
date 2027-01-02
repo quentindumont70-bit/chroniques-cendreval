@@ -115,11 +115,19 @@ window.M1_UI = (() => { 'use strict';
       <ul class="m1objectifs">${d.primes ? `<li class="pret"><span>${d.primes > 1 ? d.primes + ' primes de rang' : 'Prime de rang'}</span><b>${aller('progression', 'À réclamer')}</b></li>` : ''}${d.rang.haut ? `<li><span>Rang ${d.rang.nom}</span><b>encore ${d.rang.haut - d.rang.xp} XP</b></li>` : ''}${d.sceau ? but(d.sceau.name, d.or, d.sceau.cost, 'Or', 'forge') : ''}${d.recrue ? but('Recrue ' + d.recrue.nom, d.eclats, d.recrue.cost, '◆', 'collection') : ''}</ul>`;
     },
     /** Bilan : trois étoiles gagnées dans CETTE partie, puis le prochain but concret. */
-    bilan(won, sec, vie, mission, a) {
+    bilan(won, sec, vie, mission, a, acquis) {
       const prix = [a?.first && mission.baseShardReward, ...mission.feats.map((f) => a?.fresh.includes(f.label) && f.reward)];
-      const L = [['Victoire', won], ...mission.feats.map((f) => f.check === 'hpAbove' ? ['Totem > ' + Math.round(f.val * 100) + ' %', won && vie > f.val] : ['Moins de ' + f.val + ' s', won && sec < f.val])], t = mission.feats.find((f) => f.check === 'timeUnder')?.val ?? 40;
+      // Les étoiles décrivent cette partie. Les primes, elles, ne se gagnent qu’une fois.
+      const prime = (i, ok) => {
+        if (prix[i]) return `<em>+${prix[i] * (acquis?.mult ?? 1)} ◆</em>`;
+        const fait = mission.feats[i - 1];
+        const obtenu = acquis ? (i ? acquis.faits.includes('m1.' + fait.id) : acquis.victoire) : ok && a;
+        if (obtenu) return '<em class="deja">déjà acquis</em>';
+        return acquis ? `<em>${(i ? fait.reward : mission.baseShardReward) * acquis.mult} ◆ à gagner</em>` : '';
+      };
+      const L = [['Victoire', won], ...mission.feats.map((f) => f.check === 'hpAbove' ? ['Totem > ' + Math.round(f.val * 100) + ' %', won && vie > f.val] : ['Moins de ' + f.val + ' s', won && sec < f.val])], t = mission.feats.find((f) => f.check === 'timeUnder')?.val ?? 40;
       const suite = !won ? '' : !L[1][1] ? `Totem à ${Math.round(vie * 100)} % : arrête les Maraudeurs avant ton camp.` : !L[2][1] ? `${nb(sec)} s : il faut gagner en moins de ${t} s pour la dernière étoile.` : `Trois étoiles en ${nb(sec)} s. Bats ton temps !`;
-      return `<div class="m1etoiles">${L.map(([n, ok], i) => `<div class="${ok ? 'oui' : ''}"><b>★</b>${n}${prix[i] ? `<em>+${prix[i]} ◆</em>` : ok && a ? '<em class="deja">déjà acquis</em>' : ''}</div>`).join('')}</div>${suite ? `<p class="m1suite">${suite}</p>` : ''}`;
+      return `<div class="m1etoiles">${L.map(([n, ok], i) => `<div class="${ok ? 'oui' : ''}"><b>★</b>${n}${prime(i, ok)}</div>`).join('')}</div>${suite ? `<p class="m1suite">${suite}</p>` : ''}`;
     },
     /** Défaite : seulement ce que contient l'état final de la bataille (positions, mana, main, vagues passées). */
     echec(s, run, noms, quand, court) {
