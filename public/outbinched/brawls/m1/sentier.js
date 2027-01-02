@@ -9,6 +9,10 @@ const BLEU = rgb('#3fb6ff'), ROUGE = rgb('#ff4b3a'), OR = rgb('#ffd45a'), CAMPS 
 const AMB = { sol: [0.5, 0.78, 0.5], solC: [1.32, 1.12, 0.82], ciel: [0.56, 0.68, 0.84], brume: rgb('#86b7ae') };
 const DISTANCE = { fizzwick: 'lance', cinderpocket: 'tir', marrow: 'tir', maribel: 'leve', willow: 'tir', widesky: 'lance', lysander: 'leve', tumba: 'tir', brenna: 'leve', fenwick: 'cri', korrin: 'tir', yuna: 'tir', sylve: 'leve', mc_krash: 'tir', brann: 'leve', veranne: 'leve', archer: 'tir', wraith: 'tir' };
 const MELEE = { brute: ['ecrase'], gorlok: ['taille', 'ecu'], bramm: ['ecrase', 'taille'], kevin: ['estoc', 'revers', 'taille'], sevan_leader: ['taille', 'revers', 'estoc'] }, FEU = ['fizzwick', 'cinderpocket'];
+/** Ce que lance chaque figurine à distance, d'après l'arme déjà sculptée. Vue seulement : ni portée, ni dégâts, ni temps de vol. */
+const TIR = { fizzwick: 'fiole', cinderpocket: 'boulet', marrow: 'arcane', korrin: 'arcane', lysander: 'arcane', veranne: 'arcane', wraith: 'arcane', willow: 'feuille', sylve: 'feuille', maribel: 'rayon', brenna: 'rayon', brann: 'rayon', yuna: 'fleche', archer: 'fleche', widesky: 'lame', mc_krash: 'lame', tumba: 'son', fenwick: 'son' };
+/** Courbe du vol, hauteur en unités : la fiole est lancée en cloche, le boulet tendu, les sorts presque droits. */
+const VOL = { fiole: 2.4, boulet: 0.9, arcane: 0.7, feuille: 0.9, rayon: 0.25, fleche: 0.6, lame: 0.8, son: 0.3 };
 const hz = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
 const bruit = (x, z) => { const i = Math.floor(x), j = Math.floor(z), u = doux(x - i), v = doux(z - j), a = hz(i, j), b = hz(i + 1, j), c = hz(i, j + 1), d = hz(i + 1, j + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
 
@@ -246,7 +250,44 @@ function creer(champ, options) {
   const geste = (a, g, d, i) => { a.q = { g, d, i, t: 0 }; };
   const suivant = (a) => { const L = DISTANCE[a.id] ? [DISTANCE[a.id]] : MELEE[a.id] || ['taille', 'revers']; return L[a.n++ % L.length]; };
   const lieu = (o) => { if (o.uid) { const a = V.anim.get(o.uid) || A(o); return a; } const p = M.pt(o.k ?? 1, o.pos ?? 0); return p; };
-  const trait = (de, vers, c, d, arrivee, gros = 0.24, arc = 0.6) => V.traits.push({ de: [de.x, de.y + 1.7, de.z], vers, c, t: 0, d, arrivee, gros, arc });
+  /** Un tir déjà réglé par le moteur : il part de l'arme et s'arrête devant la cible. `nat` vide : rien ne vole, le contact seul est attendu. */
+  const trait = (b, vers, nat, c, d, arrivee) => {
+    const x = vers[0] - b.x, z = vers[2] - b.z, l = Math.hypot(x, z) || 1, k = taille3(), r = Math.min(0.35 * k, l * 0.25), q = { de: [b.x + x / l * r, b.y + hauteurFigurine(b.id) * (nat === 'boulet' ? 0.95 : 0.8) * k, b.z + z / l * r], vers: [vers[0] - x / l * r, vers[1], vers[2] - z / l * r], nat, c, t: 0, d, arrivee: [arrivee], k: k / 2, arc: (VOL[nat] || 0) * borne(l / 5) };
+    V.traits.push(q); if (nat === 'boulet') fumee(...q.de, rgb('#8a7a74'), V.leger ? 1 : 3, 0.45 * q.k); return q;
+  };
+  const TEINTE = { marrow: rgb('#9a3dff'), maribel: rgb('#ffc02e') }, couleurTir = (id) => TEINTE[id] || couleurAccent(id); // plus soutenu que l'accent : en plein vol, lilas et crème viraient au blanc
+  const SOMBRE = rgb('#2a2430'), BRAISE = rgb('#ff7a1e'), VERT = rgb('#2f7a2c');
+  /** Le projectile en vol : une silhouette par arme, et une traînée courte lue sur sa propre courbe. Effets légers : mêmes formes, sans rotation. */
+  function vol(q, f) {
+    const ou = (g) => { const p = q.de.map((v, i) => lerp(v, q.vers[i], g)); p[1] += Math.sin(g * Math.PI) * q.arc; return p; }, n = q.nat, tour = V.leger ? 0 : q.t, p = ou(f), a = ou(Math.max(0, f - 0.06)), b = ou(Math.min(1, f + 0.06)), l = Math.hypot(b[0] - a[0], b[2] - a[2]), c = q.c;
+    const queue = { fiole: ['#fff0a0', 0.2, 3], boulet: ['#ff8a2a', 0.36, 4], arcane: [null, 0.3, 4], feuille: [null, 0.15, 3], rayon: [null, 0, 0], fleche: ['#fff4d8', 0.07, 4], lame: [null, 0.14, 3], son: [null, 0, 0] }[n], cq = queue[0] ? rgb(queue[0]) : c;
+    for (let i = 1; i <= queue[2]; i++) { const g = f - i * 0.085; if (g < 0) break; const e = queue[1] * q.k * (1 - i / (queue[2] + 1)) * 1.3; m.push().t(...ou(g)).f(n === 'arcane' ? BOITE : BOULE, e, e, e, cq, 1).pop(); }
+    m.push().t(...p).ry(Math.atan2(b[0] - a[0], b[2] - a[2])).rx(-Math.atan2(b[1] - a[1], l)).s(q.k);
+    if (n === 'fiole') m.rx(tour * 22 + 0.6).f(BOULE, 0.74, 0.74, 0.74, rgb('#ff9a14'), 0.75).o(0.12, 0.1, 0.2, 0.3, 0.3, 0.3, rgb('#fff2a8'), 1).c(0, 0.44, 0, 0.26, 0.34, 0.26, rgb('#ffe9b8'), 0.5).b(0, 0.66, 0, 0.3, 0.18, 0.3, SOMBRE, 0);
+    else if (n === 'boulet') m.f(BOULE, 0.86, 0.86, 0.86, SOMBRE, 0).o(0, 0, -0.3, 0.56, 0.56, 0.62, BRAISE, 1).o(0, 0.02, 0.2, 0.66, 0.66, 0.62, SOMBRE, 0);
+    else if (n === 'arcane') { m.push().rz(tour * 9).rx(0.78).ry(0.78).f(BOITE, 0.58, 0.58, 0.58, c, 1).pop().o(0, 0, 0, 0.42, 0.42, 0.42, BLANC, 1); for (let i = 0; i < 3; i++) m.push().rz(tour * 14 + i * 2.09).t(0, 0.66, -0.1).rz(0.78).f(BOITE, 0.24, 0.24, 0.24, c, 1).pop(); }
+    else if (n === 'feuille') for (let i = 0; i < 3; i++) m.push().rz(tour * 11 + i * 2.09).t(0, 0.3, -i * 0.3).rx(1.3).f(CONE, 0.5, 1.05, 0.14, i % 2 ? VERT : c, i % 2 ? 0.35 : 0.9).pop();
+    else if (n === 'rayon') m.f(BOITE, 0.17, 0.17, 2.1, c, 1).b(0, 0, 0.5, 0.1, 0.72, 0.1, BLANC, 1).b(0, 0, 0.5, 0.72, 0.1, 0.1, BLANC, 1);
+    else if (n === 'fleche') { m.f(BOITE, 0.1, 0.1, 1.5, rgb('#8a5a30'), 0.35).push().t(0, 0, 0.9).rx(Math.PI / 2).f(CONE, 0.34, 0.5, 0.34, rgb('#f2f4ff'), 0.6).pop(); for (const s of [0, 1.571]) m.push().rz(s).b(0, 0, -0.66, 0.42, 0.05, 0.38, c, 0.8).pop(); }
+    else if (n === 'lame') m.ry(tour * 26).f(BOITE, 1.05, 0.1, 0.26, c, 0.8).f(BOITE, 0.26, 0.1, 1.05, BLANC, 0.8);
+    else if (n === 'son') for (let i = 0; i < 3; i++) m.push().t(0, 0, -i * 0.42).rx(Math.PI / 2).f(ANNEAU, 1.15 - i * 0.28, 1, 1.15 - i * 0.28, c, 1).pop();
+    m.pop();
+  }
+  /** L'impact d'un tir, 0,3 s, tourné vers la caméra et posé devant la cible : on lit ce qui a touché, même en pleine mêlée. */
+  function touche(q, f) {
+    const x = oeil[0] - q.x, y = oeil[1] - q.y, z = oeil[2] - q.z, l = Math.hypot(x, y, z) || 1, o = 1.5 * q.s, g = 1 - (1 - f) ** 3, r = 1 - f, c = q.c, n = q.nat, N = V.leger ? 5 : 8; // g : ouverture, r : ce qui reste
+    m.push().t(q.x + x / l * o, q.y + y / l * o, q.z + z / l * o).ry(Math.atan2(x, z)).rx(-Math.asin(y / l)).s(q.s);
+    const pointes = (nb, d0, d1, w, h, c1, c2, e = 1, a0 = 0) => { for (let i = 0; i < nb; i++) m.push().rz(a0 + i * 6.283 / nb).t(0, lerp(d0, d1, g), 0).f(CONE, w * r, h * (0.4 + r * 0.6), w * r, i % 2 ? c2 : c1, e).pop(); };
+    if (n === 'fiole') { for (let i = 0; i < N; i++) { const e = (i % 2 ? 0.34 : 0.56) * (0.25 + r * 0.75); m.push().rz(i * 6.283 / N + 0.2).t(0, (i % 2 ? 1.75 : 1.25) * g, 0).f(BOULE, e, e * 1.5, e, rgb(i % 2 ? '#ffc42e' : '#f08a10'), 0.9).pop(); } for (let i = 0; i < (V.leger ? 3 : 5); i++) m.push().rz(0.5 + i * 1.257).t(0, 0.4 + g * 1.5, 0.2).rz(i + g * 3).f(BOITE, 0.26 * r, 0.34 * r, 0.06, rgb('#fff3c0'), 0.9).pop(); m.o(0, 0, 0, 1.5 * r, 1.3 * r, 0.3, rgb('#f08a10'), 0.9).o(0, 0, 0.16, 0.8 * r, 0.7 * r, 0.3, rgb('#fff0a0'), 1); }
+    else if (n === 'boulet') { pointes(N, 0.5, 1.45, 0.66, 1.05, BRAISE, rgb('#ffc23a'), 1, 0.3); m.o(0, 0, 0, 1.9 * (0.5 + g * 0.5) * (r + 0.15), 1.9 * (0.5 + g * 0.5) * (r + 0.15), 0.3, SOMBRE, 0).o(0, 0, 0.16, 1.35 * r, 1.35 * r, 0.3, rgb('#ffdf7a'), 1); }
+    else if (n === 'arcane') { for (const [k, w] of [[2.6, 1], [1.7, 0.85]]) m.push().rx(Math.PI / 2).f(ANNEAU, k * (0.35 + 0.65 * g), 1, k * (0.35 + 0.65 * g), c.map((v) => v * lerp(1, 0.6, f) * w), 1).pop(); for (let i = 0; i < 4; i++) m.push().rz(i * 1.571 + (V.leger ? 0 : g * 0.9)).t(0, 0.35 + g * 0.95, 0.1).rz(0.785).f(BOITE, 0.42 * r + 0.06, 0.42 * r + 0.06, 0.1, i % 2 ? BLANC : c, 1).pop(); m.push().rz(0.785).f(BOITE, 0.7 * r, 0.7 * r, 0.12, BLANC, 1).pop(); }
+    else if (n === 'feuille') { const e = 0.45 + r * 0.55; for (let i = 0; i < 6; i++) m.push().rz(i * 1.047 + (V.leger ? 0 : g * 1.1)).t(0, 0.35 + g * 0.75, i * 0.03).rz(-0.7).f(CONE, 0.68 * e, 1.35 * e, 0.14, i % 2 ? VERT : c, i % 2 ? 0.4 : 0.95).pop(); m.o(0, 0, 0, 1.1 * r, 1.1 * r, 0.3, VERT, 0.5).o(0, 0, 0.16, 0.7 * r, 0.7 * r, 0.3, rgb('#e4ffb0'), 1); }
+    else if (n === 'rayon') { for (let i = 0; i < 4; i++) m.push().rz(i * 0.785).f(BOITE, 0.15 * r + 0.02, (i % 2 ? 1.5 : 2.7) * (0.45 + g * 0.55), 0.08, i % 2 ? BLANC : c, 1).pop(); }
+    else if (n === 'fleche') { pointes(5, 0.3, 1.0, 0.2, 0.6, rgb('#f2f4ff'), c, 0.9, 0.3); }
+    else if (n === 'lame') for (const s of [-1, 1]) m.push().rz(s * 0.785).f(BOITE, 0.2 * r, 2.3 * (0.4 + g * 0.6), 0.08, s > 0 ? BLANC : c, 1).pop();
+    else if (n === 'son') for (const k of [1, 0.6]) m.push().rx(Math.PI / 2).f(ANNEAU, 2.3 * k * (0.3 + 0.7 * g), 1, 2.3 * k * (0.3 + 0.7 * g), c.map((v) => v * (1 - f * 0.5)), 1).pop();
+    m.pop();
+  }
   // ---------- duel en possession ----------
   /** Poses du duel (figurines.js). Absentes d'un fichier plus ancien en cache : les gestes d'origine restent, ils tournent toujours dessous. */
   const DUEL = window.M1_FIG.duel;
@@ -284,11 +325,13 @@ function creer(champ, options) {
   /** Un coup vient de porter dans le moteur : on montre l'arme arriver, puis l'impact. */
   function impact(v, n, u, coup) {
     const loin = u && DISTANCE[u.id] && u.id, b = u?.uid && V.anim.get(u.uid); if (b && !(b.q && b.q.t < b.q.d * b.q.i + 0.12)) geste(b, suivant(b), 0.46, 0.16);
-    const dx = v.x - (u ? lieu(u).x : v.x), dz = v.z - (u ? lieu(u).z : v.z), l = Math.hypot(dx, dz) || 1, haut = v.uid ? corps(v) : v.y + 2.2;
+    const nat = loin && b ? TIR[loin] : '', zone = nat && v.uid && !!V.etat?.run.active[loin]?.splash, renvoi = nat && u.thorns > 0 && u.cd > 0; // renvoi : les épines de l'emblème répondent, personne n'a tiré
+    const meme = nat && !renvoi && b.tir?.ne === V.t ? b.tir : null; // même tir, même instant du moteur : une autre figurine prise dans la zone, pas un second projectile
+    const src = meme ? meme.cible : u && lieu(u), dx = v.x - (src ? src.x : v.x), dz = v.z - (src ? src.z : v.z), l = Math.hypot(dx, dz) || 1, haut = v.uid ? corps(v) : v.y + 2.2;
     const crit = b?.crit === V.t, fort = crit || n >= 28; // CRIT et ses coups arrivent dans la même image : on le retient avant le trajet du projectile
     const riposte = !!b?.riposte, recu = v.hero && !!V.etat?.s.control; if (b) b.riposte = false; // un coup gardé a déjà sonné avec GARDE
-    const porte = () => { coup(crit); signe(fort ? 'fort' : 'frappe', v.x - dx / l * 0.7, haut, v.z - dz / l * 0.7, v.uid || -1, 0.17, fort ? 1 : 0); if (!(recu && v.bloc === V.t)) V.bruit(recu ? 'recu' : riposte ? 'riposte' : FEU.includes(loin) ? 'eclat' : n > 18 ? 'fort' : loin ? 'tir' : 'coup'); etinc(v.x - dx / l * 0.4, haut, v.z - dz / l * 0.4, loin ? couleurAccent(u.id) : rgb('#fff0c8'), n > 18 ? 12 : 7, n > 18 ? 6 : 4.2); if (FEU.includes(loin)) { onde(v.x, v.y + 0.1, v.z, 3.1, rgb('#ff9a3a'), 0.38); etinc(v.x, v.y + 0.6, v.z, rgb('#ff8a30'), 16, 6, 1, 0.24); fumee(v.x, v.y + 0.5, v.z, rgb('#5a4a4a'), 4, 0.6); V.secousse = Math.max(V.secousse, 0.2); } if (v.uid && b) { const c = Math.cos(v.dir), s = Math.sin(v.dir); v.choc = { x: (dx * c - dz * s) / l, z: (dx * s + dz * c) / l, f: Math.min(0.6, 0.2 + n * 0.012), t: 0 }; const E = V.etat?.s, bloque = v.hero && v.bloc === V.t; if (v.hero && E && enDuel(E)) jouer(v, bloque ? 'choc' : 'coup'); v.flash = V.leger ? 0.4 : 1; if (bloque && DUEL) v.flash = 0.25; v.gel = 0.05; v.rx = dx / l * 0.28; v.rz = dz / l * 0.28; } };
-    if (loin && b) { const d = Math.min(0.24, 0.07 + l * 0.016); trait(b, [v.x, haut - 0.2, v.z], couleurAccent(loin), d, porte, FEU.includes(loin) ? 0.36 : 0.22, FEU.includes(loin) ? 1.6 : 0.35); } else { if (b) { b.gel = Math.max(b.gel, 0.045); V.fx.push({ k: 'arc', a: b, r: b.hero ? 2.5 : 2.1, c: b.red ? rgb('#ff9a6a') : b.hero ? OR : couleurAccent(b.id), t: 0, d: 0.24, s: b.n % 2 ? 1 : -1 }); } porte(); }
+    const porte = () => { coup(crit); if (!nat || renvoi || fort) signe(fort ? 'fort' : 'frappe', v.x - dx / l * 0.7, haut, v.z - dz / l * 0.7, v.uid || -1, 0.17, fort ? 1 : 0); if (nat && !renvoi) V.fx.push({ k: 'touche', nat, c: couleurTir(loin), x: v.x - dx / l * 0.5, y: haut, z: v.z - dz / l * 0.5, s: taille3() / 2 * (meme ? 0.7 : 1), t: 0, d: 0.3 }); if (!(recu && v.bloc === V.t)) V.bruit(recu ? 'recu' : riposte ? 'riposte' : FEU.includes(loin) ? 'eclat' : n > 18 ? 'fort' : loin ? 'tir' : 'coup'); etinc(v.x - dx / l * 0.4, haut, v.z - dz / l * 0.4, loin ? couleurAccent(u.id) : rgb('#fff0c8'), n > 18 ? 12 : 7, n > 18 ? 6 : 4.2); if (zone && !meme && !renvoi) { const p = V.etat.s.troops.find((o) => o.uid === v.uid); if (p) { const A = M.pt(p.k, p.pos), B = M.pt(p.k, p.pos + (p.pos > 60 ? -38 : 38)); V.fx.push({ k: 'zone', x: v.x, y: v.y + 0.2, z: v.z, r: 2 * Math.hypot(A.x - B.x, A.z - B.z), c: couleurAccent(loin), t: 0, d: 0.32 }); } } if (FEU.includes(loin) && !meme && !renvoi) { etinc(v.x, v.y + 0.6, v.z, rgb('#ff8a30'), 8, 6, 1, 0.24); if (nat === 'boulet') fumee(v.x, v.y + 0.5, v.z, rgb('#5a4a4a'), 4, 0.6); V.secousse = Math.max(V.secousse, 0.2); } if (v.uid && b) { const c = Math.cos(v.dir), s = Math.sin(v.dir); v.choc = { x: (dx * c - dz * s) / l, z: (dx * s + dz * c) / l, f: Math.min(0.6, 0.2 + n * 0.012), t: 0 }; const E = V.etat?.s, bloque = v.hero && v.bloc === V.t; if (v.hero && E && enDuel(E)) jouer(v, bloque ? 'choc' : 'coup'); v.flash = V.leger ? 0.4 : nat ? 0.6 : 1; if (bloque && DUEL) v.flash = 0.25; v.gel = 0.05; v.rx = dx / l * 0.28; v.rz = dz / l * 0.28; } };
+    if (loin && b) { const d = Math.min(0.24, 0.07 + l * 0.016); if (meme) meme.arrivee.push(porte); else { const q = trait(b, [v.x, haut - 0.2, v.z], renvoi ? '' : nat, couleurTir(loin), d, porte); if (!renvoi) { q.ne = V.t; q.cible = { x: v.x, z: v.z }; b.tir = q; } } } else { if (b) { b.gel = Math.max(b.gel, 0.045); V.fx.push({ k: 'arc', a: b, r: b.hero ? 2.5 : 2.1, c: b.red ? rgb('#ff9a6a') : b.hero ? OR : couleurAccent(b.id), t: 0, d: 0.24, s: b.n % 2 ? 1 : -1 }); } porte(); }
   }
   V.fxAdd = (type, u, n, w) => {
     const p = lieu(u), a = u.uid ? p : null;
@@ -409,7 +452,7 @@ function creer(champ, options) {
     }
     for (const k of V.anim.keys()) if (!vus.has(k)) V.anim.delete(k);
     V.morts = V.morts.filter((q) => { q.t += dt * 1.55; if (q.t > 1) { fumee(q.a.x, q.a.y + 0.3, q.a.z, rgb('#cfc4b8'), 5, 0.5); return false; } q.a.x += q.vx * dt * (1 - q.t); q.a.z += q.vz * dt * (1 - q.t); m.push().t(q.a.x, q.a.y + Math.sin(Math.min(1, q.t * 2) * Math.PI) * 0.8 - Math.max(0, q.t - 0.7) * 1.6, q.a.z).ry(q.a.dir).s(lerp(fig(), 1.12, melange)); m.flash = Math.max(0, 0.7 - q.t * 3); dessinerFigurine(m, q.a.id, { t, marche: 0, va: 0, chute: q.t }, { camp: q.a.red ? 1 : 0, socle: false, drap: true, loin: melange < 0.3 }); m.flash = 0; m.pop(); return true; });
-    V.traits = V.traits.filter((q) => { q.t += dt; const f = q.t / q.d; if (f >= 1) { q.arrivee(); return false; } const p = q.de.map((v, i) => lerp(v, q.vers[i], f)); p[1] += Math.sin(f * Math.PI) * q.arc; m.push().t(...p).ry(Math.atan2(q.vers[0] - q.de[0], q.vers[2] - q.de[2])).f(BOULE, q.gros * 1.5, q.gros * 1.5, q.gros * 2.4, q.c, 1).t(0, 0, -q.gros * 2).f(BOULE, q.gros, q.gros, q.gros * 3, q.c, 0.9).pop(); return true; });
+    V.traits = V.traits.filter((q) => { q.t += dt; const f = q.t / q.d; if (f >= 1) { for (const g of q.arrivee) g(); return false; } if (q.nat) vol(q, f); return true; });
     V.fx = V.fx.filter((q) => {
       q.t += dt; const f = q.t / q.d; if (f >= 1) { if (q.k === 'x') q.f(); return false; }
       if (q.k === 'p') { q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.vy -= q.g * dt; if (q.g > 0) { const y = M.h(q.x, q.z); if (q.y < y + 0.05) { q.y = y + 0.05; q.vy *= -0.4; q.vx *= 0.7; q.vz *= 0.7; } } const s = q.s * (q.b ? 0.5 + f * 0.9 : 1 - f) * (q.b && f > 0.6 ? (1 - f) / 0.4 : 1); m.push().t(q.x, q.y, q.z).ry(q.t * 8).f(q.b ? BOULE : BOITE, s, s, s, q.c, q.e).pop(); }
@@ -418,6 +461,8 @@ function creer(champ, options) {
       else if (q.k === 'lien') { // du bâton au bénéficiaire : la tête part de qui soigne, puis la queue la rejoint. Entier et fixe en effets légers
         const N = 8, t0 = V.leger ? 0 : borne((f - 0.5) * 2), t1 = V.leger ? 1 : borne(f * 3.5), h = taille3(), pt = (i) => { const k = lerp(t0, t1, i / N); return [lerp(q.de.x, q.a.x, k), lerp(q.de.y + 2.3 * h, q.a.y + 1.3 * h, k) + Math.sin(k * Math.PI) * 1.1, lerp(q.de.z, q.a.z, k)]; };
         for (let i = 0; i < N; i++) { const A = pt(i), B = pt(i + 1), x = B[0] - A[0], y = B[1] - A[1], z = B[2] - A[2], l = Math.hypot(x, z); m.push().t((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2).ry(Math.atan2(x, z)).rx(-Math.atan2(y, l)).f(BOITE, 0.16, 0.16, Math.hypot(l, y) + 0.06, rgb('#2fe07a'), 0.75).pop(); } }
+      else if (q.k === 'zone') { const r = q.r * (V.leger ? 1 : 0.45 + 0.55 * (1 - (1 - f) ** 3)); m.push().t(q.x, q.y, q.z).f(ANNEAU, r, 1, r, q.c.map((v) => v * (1 - f * 0.45)), 1).pop(); } // la vraie portée de la zone du moteur (38), autour de la figurine visée
+      else if (q.k === 'touche') touche(q, f);
       else if (q.k === 'eclair') for (let i = 0; i < 6; i++) m.push().t(q.x, q.y, q.z).ry(i * 1.3).rz(i * 1.05 + 0.3).f(BOITE, 0.1 * (1 - f), 5 * (q.l || 1) * (0.3 + f), 0.1 * (1 - f), OR, 1).pop();
       else if (q.k === 'corde') { const { a, b } = q, dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz); m.push().t(a.x + dx / 2, a.y + 1.3, a.z + dz / 2).ry(Math.atan2(dx, dz)).f(BOITE, 0.08, 0.08, l, rgb('#f0d08a'), 0.7).pop(); } return true;
     });
