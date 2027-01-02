@@ -465,3 +465,22 @@ test('M1 · la pause 2D lit la figurine active et les seuils stricts, sans modif
  view.trois=false;s.control=true;assert.ok(!pauseTactique());
  s.control=false;s.mission='m2';assert.ok(!pauseTactique());
 });
+
+test('M1 · la pause distingue la file temporaire de la possession sauvegardée',()=>{
+ const p=C.launch(C.create(),'m1','2027-01-01'),s=C.begin(p.run);
+ const extrait=(a,b)=>M.html.slice(M.html.indexOf('function '+a+'('),M.html.indexOf('function '+b+'('));
+ const moteur=M.html.slice(M.html.indexOf('const data='),M.html.indexOf('const make=(w,h)=>'));
+ const message=vm.runInNewContext(moteur+extrait('controleRepris','home')+extrait('messageReprise','pause')+';messageReprise',{structuredClone,Date,short:id=>id});
+ const vue={attente:{id:'bramm',k:1}},normal='Bataille enregistrée';
+ const avant=JSON.stringify({p,s,vue});
+ assert.equal(message(true,s,{}),normal);
+ assert.equal(message(true,s,{proposition:vue.attente}),normal);
+ assert.match(message(true,s,vue),/bramm → Chaussée.*File non enregistrée.*Continuer.*rechargement/);
+ assert.match(message(false,s,vue),/pas garantie.*File non enregistrée/);
+ assert.equal(JSON.stringify({p,s,vue}),avant);
+ assert.ok(C.deploy(s,p.run,4,2));s.control=true;
+ assert.match(message(true,s,{}),/Ranulf · Racines/);
+ assert.equal(message(false,s,{}),'La reprise n’est pas garantie');
+ s.control=false;assert.equal(message(true,s,{}),normal);
+ s.mission='m2';assert.equal(message(true,s,vue),normal);
+});

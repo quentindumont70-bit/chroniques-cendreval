@@ -276,6 +276,7 @@ for(const [width,height] of [[320,568],[393,660],[393,852],[667,375],[852,393],[
     const buts=await panneau.locator('.m1buts').innerText();
     assert.match(buts,/Totem > 80 %/);assert.match(buts,/Moins de 40 s/);
     assert.ok(await panneau.evaluate(el=>el.scrollWidth<=el.clientWidth&&el.contains(document.activeElement)));
+    if(nom==='Willow')assert.match(await panneau.innerText(),/Maribel → Chaussée · File non enregistrée/);
     const etat=await p.evaluate(k=>localStorage.getItem(k),K);
     await panneau.locator('[data-a=resume]').tap();
     assert.equal(await p.evaluate(k=>localStorage.getItem(k),K),etat);
@@ -307,6 +308,25 @@ for(const [width,height] of [[320,568],[393,660],[393,852],[667,375],[852,393],[
    }
    assert.deepEqual(await cadre(),avant);
    assert.ok(await p.locator('#fileMana').isHidden());
+   // Quitter la vue perd l’ordre, mais conserve le combat et la possession.
+   const action=a=>p.locator('[data-a='+a+']').tap();
+   const bataille=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)).s,K);
+   await voie(1);await p.locator('#fileMana button').tap();
+   await action('pause');
+   assert.match(await p.locator('#cover').innerText(),/Willow → Chaussée · File non enregistrée/);
+   const avantSortie=await bataille();
+   await action('home');await action('play');
+   assert.ok(await p.locator('#fileMana').isHidden());
+   assert.deepEqual(await bataille(),avantSortie);
+   await carte('Ranulf');await voie(2);await carte('Ranulf');await action('pause');
+   const possession=await bataille();
+   assert.equal(possession.control,true);
+   assert.match(await p.locator('#cover').innerText(),/Ranulf · Racines/);
+   await action('home');
+   assert.match(await p.locator('[data-a=play]').innerText(),/Reprendre avec Ranulf/);
+   await action('play');await p.reload();
+   await p.waitForSelector('[data-skill=leave]');
+   assert.deepEqual(await bataille(),possession);
   }finally{await p.context().close()}
  });
 }
