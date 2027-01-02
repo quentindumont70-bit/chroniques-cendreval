@@ -186,3 +186,41 @@ test('M1 • la cinquième carte suit le déploiement, le verrou et la chute du 
  s.troops.find(u=>u.hero).hp=0;
  assert.equal(lire(null),'Ranulf Tombé')
 });
+
+test('M1 • l’aide suit les seuils du moteur sans lancer de pouvoir',()=>{
+ const extrait=(a,b)=>M.html.slice(M.html.indexOf(a),M.html.indexOf(b,M.html.indexOf(a)));
+ const {technique,etatPouvoir,pontAccessible}=vm.runInNewContext(
+  extrait('const data=','const make=(w,h)=>')+extrait('function etatPouvoir(','function manuelRanulf(')
+  +';({technique,etatPouvoir,pontAccessible})',{structuredClone,Date});
+ function combat(){
+  const p=C.launch(C.create(),'m1','2027-01-01'),s=C.begin(p.run);
+  C.deploy(s,p.run,4,1);s.control=true;
+  return [s,s.troops.find(u=>u.hero)]
+ }
+ for(const [k,d,duree,allie] of [['q',126,6,false],['e',92,9,false],['r',100,22,true]]){
+  const [s,h]=combat(),v={...h,hero:false,uid:99,red:!allie,pos:h.pos+d,k:0};
+  s.troops.push(v);
+  assert.equal(etatPouvoir(s,h,k),'Hors portée');
+  v.k=h.k;v.pos+=1;
+  assert.equal(etatPouvoir(s,h,k),'Hors portée');
+  assert.equal(technique(s,k),false);
+  v.pos-=1;
+  const avant=JSON.stringify(s);
+  assert.equal(etatPouvoir(s,h,k),allie?'Allié':'Ennemi');
+  assert.equal(JSON.stringify(s),avant);
+  assert.equal(technique(s,k),true);
+  assert.equal(etatPouvoir(s,h,k),duree+' s');
+  assert.equal(technique(s,k),false)
+ }
+ const [s,h]=combat(),[voie,pos]=C.sentier.gates[0][1];
+ h.k=voie;h.pos=pos+39;
+ assert.equal(pontAccessible(C.sentier,h),false);
+ assert.equal(technique(s,'gate'),false);
+ h.pos--;
+ assert.equal(pontAccessible(C.sentier,h),true);
+ assert.equal(technique(s,'gate'),true);
+ h.stamina=23;assert.equal(etatPouvoir(s,h,'dodge'),'Épuisé');
+ assert.equal(technique(s,'dodge'),false);
+ h.stamina=24;assert.equal(technique(s,'dodge'),true);
+ assert.equal(etatPouvoir(s,h,'dodge'),'Esquive')
+});
