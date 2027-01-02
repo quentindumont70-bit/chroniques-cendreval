@@ -1,3 +1,12 @@
+# Claude : Brawls M1, bruitages du combat (2 janvier 2027)
+
+Base : `3721889c`, branche `claude/project-thread-1nmizw`.
+Périmètre : recettes des bruitages dans `m1/son.js`, choix du bruitage d'un fait dans `m1/sentier.js`, notes du M1 sans WebGL dans `play.html`, tests dans `contrat.test.mjs`, `m1/LISEZ-MOI.md`.
+Non modifiés : volume du cockpit (#636), musique, règles, cadence, caméra, économie, sauvegardes, M2 à M4, menus, cockpit.
+Statut : PR brouillon, vérification et publication par l'intégrateur.
+
+---
+
 # Claude : Brawls M1, présence des ennemis (2 janvier 2027)
 
 Base : `177d4d23`, branche `claude/project-thread-hl2vg7`.

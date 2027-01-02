@@ -506,3 +506,30 @@ test('M1 · le bilan ouvre la bonne fiche au prix du moteur, sans achat implicit
  p.training=achete.training;
  assert.match(lire(prochaine(),80),/href="\.\/#collection\/fenwick"/);
 });
+// Bruitages du M1 : recettes de son.js et choix du son, sur un contexte audio qui compte les sources.
+function sonCompte(){
+ let sources=0,t=1;const param=()=>new Proxy({value:0},{get:(o,k)=>k in o?o[k]:()=>{},set:(o,k,v)=>(o[k]=v,true)});
+ const noeud=()=>({gain:param(),frequency:param(),Q:param(),connect(){},start(){sources++},stop(){}});
+ class A{constructor(){this.state='running';this.sampleRate=100;this.destination={}}get currentTime(){return t}createDynamicsCompressor(){return noeud()}createGain(){return noeud()}createOscillator(){return noeud()}createBufferSource(){return noeud()}createBiquadFilter(){return noeud()}createBuffer(){return{getChannelData:()=>new Float32Array(100)}}resume(){}}
+ const w={AudioContext:A};vm.runInNewContext(readFileSync(new URL('../../m1/son.js',import.meta.url),'utf8'),{window:w,setInterval(){},Math});
+ const son=w.M1_SON();return{son,jouer(n,d){t+=1;const a=sources;son.jouer(n,d);return sources-a}}
+}
+test('M1 : chaque bruitage demandé existe, et aucun ne part son coupé ou contexte fermé',()=>{
+ const lu=readFileSync(new URL('../../m1/sentier.js',import.meta.url),'utf8'),carte=vm.runInNewContext('('+lu.match(/const SONS = (\{.*?\});/)[1]+')');
+ const noms=new Set([...Object.values(carte),'recu','riposte','eclat','fort','tir','coup','ruine','debris']),a=sonCompte();
+ for(const n of noms)assert.equal(a.jouer(n,1),0,n+' avant ouverture');a.son.ouvrir();
+ for(const n of noms){assert.ok(a.jouer(n,0)>0,n);assert.ok(a.jouer(n,1)>0,n)}
+ a.son.volume({son:0});for(const n of noms)assert.equal(a.jouer(n,1),0,n+' à zéro')});
+test('M1 sans WebGL : coup encaissé, gardé, riposte et coup dans le vide, lus sur le moteur',()=>{
+ const h=C&&readFileSync(new URL('../../play.html',import.meta.url),'utf8'),code=h.slice(h.indexOf('const notesM1='),h.indexOf('function sound(type){'));
+ const echange=regler=>{const p=C.launch(C.create(),'m1','2027-01-01'),s=C.begin(p.run),{faitSonore,notesM1}=vm.runInNewContext(code+';({faitSonore,notesM1})',{s}),sons=[];
+  assert.ok(C.deploy(s,p.run,4,1));const u=s.troops.find(x=>x.hero);s.control=true;
+  for(let i=0;i<7200&&!s.end&&!sons.length;i++){u.hp=u.max;regler(u);C.tick(s,p.run,1/60,{},(t,a,n,b)=>{const q=faitSonore(t,a,b);if(t==='GARDE'||t==='PARADE'||t==='hit'&&a.hero)sons.push(q)})}
+  return sons.map(x=>x+(notesM1[x]===null?' muet':''))};
+ assert.deepEqual(echange(()=>{}),['recu']);
+ assert.deepEqual(echange(u=>{u.block=true;u.stamina=100}),['GARDE','garde muet']);
+ assert.deepEqual(echange(u=>{u.parry=.2;u.stamina=100}),['PARADE']);
+ const s={mission:'m1',control:true},{faitSonore,notesM1}=vm.runInNewContext(code+';({faitSonore,notesM1})',{s}),R={hero:true,atk:10,intent:{dmg:25}},e={red:true};
+ faitSonore('swing',R);assert.equal(faitSonore('miss',R),'miss');assert.equal(notesM1.miss,null);assert.equal(faitSonore('hit',e,R),'hit');
+ faitSonore('swing',R);assert.equal(faitSonore('hit',e,R),'riposte');assert.equal(faitSonore('hit',e,R),'hit');
+ s.mission='m3';assert.equal(faitSonore('hit',R,e),'hit')});

@@ -45,6 +45,13 @@
 ## Le volume du cockpit
 Dans le cockpit, `play.html` envoie `outbinched:pret` et reçoit `contexte.volume` (0 si la cabine est muette). Ce nombre multiplie la sortie du M1 : un gain après le compresseur de `son.js` (`cabine`), et un gain après chaque note du repli 2D. 100 % = le niveau d'origine, 70 % (réglage de départ de la cabine) = 0,7 fois ce niveau. En accès direct, 1. Le bouton son de Brawls garde la priorité. Les notes, la musique, M2 à M4 et les clics hors bataille ne changent pas.
 
+## Les bruitages
+Un fait du moteur, un son. Aucune musique, aucun niveau de volume ni réglage n'en dépend.
+- **En relief** (`FX` dans `son.js`, choix dans `impact` de `sentier.js`) : `coup` et `tir` portent au-dessus de la musique dans la bande d'un téléphone. Ranulf possédé qui encaisse joue `recu`, sourd et descendant ; un coup gardé joue `garde` seul ; une parade joue `parade` seule. `riposte` ne sonne que si la frappe renforcée touche, jamais dans le vide.
+- **Chute d'un Totem** : `ruine` au premier instant de `V.fin`, puis trois `debris` au plus, aux contacts au sol calculés par `totems.js`. Effets légers : pas de chocs calculés, donc `ruine` seule.
+- **Sans WebGL** (`notesM1` dans `play.html`) : une note par fait, même niveau. Garde, esquive, relais pris, relais perdu, provocation et coup dans le vide partageaient la même note. Une frappe dans le vide est désormais muette, comme en relief.
+- Mesurer avant de retoucher : `coup` est le son le plus fréquent, un pic plus haut fatigue vite.
+
 ## Les Totems
 Vue seulement : place, rayon au sol (2 unités), hauteur, repère des barres (`6.6`), seuils (66 %, 33 %), tremblement, chute et rythme de la lumière sont ceux des anciens Totems.
 
