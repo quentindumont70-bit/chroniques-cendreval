@@ -2357,7 +2357,7 @@ function finish(abandon=false){
  primes:passes(p).filter(t=>t.id.startsWith('s')&&t.open&&!p.claimed.includes(t.id)).length,
  or:p.gold,eclats:p.shards,
  sceau:Object.values(Object.fromEntries(Object.entries(seals).filter(([k])=>!p.forge.includes(k)))).sort((x,y)=>x.cost-y.cost)[0],
- recrue:Object.keys(units).filter(k=>!owns(p,k)).map(k=>({nom:short(k),cost:price(k)})).sort((x,y)=>x.cost-y.cost)[0],
+ recrue:Object.keys(units).filter(k=>!owns(p,k)).map(k=>({id:k,nom:short(k),cost:price(k)})).sort((x,y)=>x.cost-y.cost)[0],
  lien:/^https?:$/.test(location.protocol)
  },portraits):'';
  const plans=riche&&(!won||vie<=.8||chrono>=40)&&/^https?:$/.test(location.protocol)?'<a class="m1plans" href="./#preparer/plans">'+(won?'Voir les plans':'Préparer ma revanche')+'</a>':'';
