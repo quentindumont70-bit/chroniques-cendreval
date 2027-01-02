@@ -1,3 +1,12 @@
+# Claude — Brawls M1, continuité des dégâts des Totems (2 janvier 2027)
+
+Base : 6105a0b3 (main, #644). Branche : `claude/project-thread-b10cgt`. Aucun push sur main.
+Périmètre : `public/outbinched/brawls/m1/{totems.js,sentier.js,LISEZ-MOI.md}` et les tests des Totems dans `menus/outils/contrat.test.mjs`.
+Non modifiés : Totems entiers, places finales des morceaux, `moteur3d.js`, figurines, portraits, `play.html`, jauges, caméra, délai du bilan, moteur, chiffres, économie, sauvegarde, sons, menus, combat 2D, M2 à M4, cockpit.
+Statut : PR brouillon, vérification et publication par l'intégrateur.
+
+---
+
 # Claude — Brawls M1, destruction sculptée des Totems (2 janvier 2027)
 
 Base : 9fbc6219 (main, #641). Branche : `claude/project-thread-en7qgr`. Aucun push sur main.
