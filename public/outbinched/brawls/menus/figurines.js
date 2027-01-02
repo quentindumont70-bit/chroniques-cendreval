@@ -179,4 +179,13 @@ export function silhouette(race){
  const d=[...t.d];for(let y=0;y<H;y++)for(let x=0;x<L;x++)if(d[y*L+x]>=0&&(!(d[y*L+x-1]>=0)||!(d[(y-1)*L+x]>=0)))t.px(x,y,'#8fa9dd');
  caches.set(cle,t.canvas().toDataURL());return caches.get(cle)
 }
-export function figurine(id,classe=''){return `<img class="fig ${classe}" src="${image(id)}" alt="" draggable="false" width="${L}" height="${H}">`}
+// Figurines sculptées : la vraie miniature du Sentier, pré-rendue par son moteur (portraits/, outils/portraits.mjs). Les autres gardent la silhouette dessinée ici.
+// La liste est un script classique, chargé à part (index.html) : si elle manque, les menus s’ouvrent avec les silhouettes. Ne pas l’importer ici.
+const SCULPTES=globalThis.BRAWLS_PORTRAITS||{};
+export const sculptee=id=>Object.hasOwn(SCULPTES,id);
+export function figurine(id,classe='',buste=false){
+ const s=sculptee(id);
+ return `<img class="fig ${s?'sculptee ':''}${classe}" ${s?`data-figure="${id}" `:''}src="${s?`./menus/portraits/${id}${buste?'-buste':''}.webp?v=${SCULPTES[id]}`:image(id)}" alt="" draggable="false" width="${L}" height="${H}">`
+}
+// Image absente ou illisible : la silhouette dessinée prend sa place, sans case vide.
+document.addEventListener('error',e=>{const i=e.target,id=i?.dataset?.figure;if(!id)return;delete i.dataset.figure;i.classList.remove('sculptee');i.src=image(id)},true)

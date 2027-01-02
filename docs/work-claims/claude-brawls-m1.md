@@ -1,3 +1,12 @@
+# Claude — Brawls, les figurines sculptées dans les menus (2 janvier 2027)
+
+Base : 3d85543e (main, #638). Branche : `claude/project-thread-en7qgr`. Aucun push sur main.
+Périmètre : `public/outbinched/brawls/menus/{portraits/ (nouveau),app.js,figurines.js,style.css,README.md}`, `menus/outils/{portraits.mjs,modeles.mjs (nouveaux),contrat.test.mjs,navigateur.mjs}` et, dans `play.html`, les images et étiquettes de la compagnie, de la forge et du titre.
+Non modifiés : `m1/`, moteur, chiffres, économie, progression, sauvegarde, sons, `sprite()` et `pic()` du combat 2D, M1 à M4, cockpit. Sans rapport avec la PR #620, qui touche aussi `menus/app.js`.
+Statut : PR brouillon ouverte, vérification et publication par l'intégrateur.
+
+---
+
 # Claude — Brawls M1, MC Ossuar et Fenwick sculptés (1er janvier 2027)
 
 Base : 38aed860 (main, #637). Branche : `claude/project-thread-en7qgr`. Aucun push sur main.

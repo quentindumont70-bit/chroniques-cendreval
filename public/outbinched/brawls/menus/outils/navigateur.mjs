@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';import http from 'node:http';import {readFileSync,mkdirSync} from 'node:fs';import {createRequire} from 'node:module';import path from 'node:path';
 import {profilFictif} from './profil-fictif.mjs';import {jourLocal,contrats} from '../profil.js';import {chargerCombat} from './moteur.mjs';
 const {chromium}=createRequire(import.meta.url)('playwright'),racine=new URL('../../',import.meta.url).pathname,sortie=process.argv[2];if(sortie)mkdirSync(sortie,{recursive:true});
-const type={'.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2'};
+const type={'.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.webp':'image/webp'};
 const srv=http.createServer((q,r)=>{const f=path.join(racine,q.url.split('?')[0]==='/'?'index.html':q.url.split('?')[0]);try{const d=readFileSync(f);r.setHeader('content-type',type[path.extname(f)]||'text/plain');r.end(d)}catch{r.statusCode=404;r.end()}}).listen(0);
 const base='http://localhost:'+srv.address().port+'/',K='outbinched.sentier.v1',plein=JSON.stringify(profilFictif(jourLocal())),nav=await chromium.launch(),faute=[];
 async function ouvrir(v,sauvegarde){const c=await nav.newContext(v),p=await c.newPage();p.on('pageerror',e=>faute.push(String(e)));p.on('console',m=>m.type()==='error'&&faute.push(m.text()));p.on('response',r=>r.status()>=400&&!r.url().includes('favicon')&&faute.push(r.status()+' '+r.url()));
