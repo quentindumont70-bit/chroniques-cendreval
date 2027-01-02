@@ -375,10 +375,6 @@ button,select,.coin,.bar{background:#0a1638ec;border:2px solid var(--bord);color
 #fileMana button{min-height:44px;min-width:82px;flex:none;padding:4px 8px;font:800 15px/1.1 'Alegreya Sans',sans-serif;background:#7c3135;color:#fff1ce;border:2px solid #e6b667}
 #fileMana button:focus-visible{outline:3px solid #8df7ff;outline-offset:2px}
 #fight:not(.trois) .deck .unit.attend{border-color:#ffa644;box-shadow:0 0 0 2px #ffa644}
-@media(min-width:760px) and (max-height:500px){
- #fight:not(.trois) #fileMana{left:auto;right:6px;transform:none;width:200px;flex-direction:column;padding:5px;text-align:center}
- #fight:not(.trois) #fileMana button{width:100%}
-}
 @media(max-height:500px){
  #fight.trois #fileMana{left:auto;right:5px;transform:none;width:min(308px,100% - 10px)}
 }
@@ -440,12 +436,41 @@ button,select,.coin,.bar{background:#0a1638ec;border:2px solid var(--bord);color
  #fight.plat #manaLine{min-height:18px}#fight.plat #msg{min-height:19px;margin-bottom:2px;line-height:1.1}
  #fight.plat .deck .unit img{width:100%;height:min(6.4svh,44px);object-fit:cover;object-position:50% 24%}
 }
-/* Dès que la largeur le permet, les voies se rangent à côté des cartes : le terrain garde toute sa hauteur. */
+/* En commandement 2D, la file partage le bandeau avec la jauge.
+   Les mêmes pistes restent réservées avant, pendant et après l’ordre. */
+#fight.plat #tray:not(:has(#lignesM1[hidden])){
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 48px auto auto
+}
+#fight.plat #lignesM1:not([hidden]){grid-area:1/1;width:100%}
+#fight.plat #tray:not(:has(#lignesM1[hidden]))>#manaLine{grid-area:2/1;width:100%;align-self:center}
+#fight.plat #tray:not(:has(#lignesM1[hidden]))>#msg{grid-area:3/1;width:100%}
+#fight.plat #tray:not(:has(#lignesM1[hidden]))>.deck{grid-area:4/1;width:100%}
+#fight.plat #fileMana:not([hidden]){
+ position:static;transform:none;grid-area:2/1;width:100%;margin:0 auto;max-width:630px;
+ padding:0 0 0 5px;font-size:14px;line-height:15px;box-shadow:none
+}
+#fight.plat #fileMana>div{align-self:end}
+#fight.plat #fileMana small{display:block}
+#fight.plat #fileMana button{width:104px;padding:2px}
+@media(max-width:619px){
+ #fight.plat #tray:has(#fileMana:not([hidden]))>#manaLine{
+  z-index:1;pointer-events:none;align-self:start;padding:0 111px 0 6px;min-height:15px;line-height:15px;font-size:13px;gap:4px
+ }
+ #fight.plat #tray:not(:has(#lignesM1[hidden]))>#msg{min-height:17px;line-height:1.1;margin-bottom:2px}
+}
+/* En largeur, la jauge et le message partagent la hauteur du bouton. */
+@media(min-width:620px){
+ #fight.plat #tray:not(:has(#lignesM1[hidden])){grid-template-rows:auto 24px 24px auto}
+ #fight.plat #fileMana:not([hidden]){grid-area:2/1/4/-1;max-width:300px;margin-right:0}
+ #fight.plat #fileMana>div{align-self:center}
+ #fight.plat #tray:has(#fileMana:not([hidden]))>:is(#manaLine,#msg){width:calc(100% - 310px);margin-left:0}
+}
+/* Dès que la largeur le permet, les voies se rangent à côté des cartes. */
 @media(min-width:700px),(min-width:520px) and (max-height:500px){
  #fight.plat #tray:has(#lignesM1:not([hidden])){display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);column-gap:12px;padding-inline:max(8px,env(safe-area-inset-left),50% - 500px) max(8px,env(safe-area-inset-right),50% - 500px)}
- #fight.plat #tray:has(#lignesM1:not([hidden]))>:is(#manaLine,#msg){grid-column:1/-1;width:100%}
- #fight.plat #tray:has(#lignesM1:not([hidden]))>.deck{grid-area:3/1;width:100%;max-width:none;margin:0}
- #fight.plat #tray>#lignesM1:not([hidden]){grid-area:3/2;margin:0;max-width:none}
+ #fight.plat #tray:has(#lignesM1:not([hidden]))>:is(#manaLine,#msg,#fileMana){grid-column:1/-1}
+ #fight.plat #tray:has(#lignesM1:not([hidden]))>.deck{grid-area:4/1;width:100%;max-width:none;margin:0}
+ #fight.plat #tray>#lignesM1:not([hidden]){grid-area:4/2;margin:0;max-width:none}
  #fight.plat #lignesM1>*{display:flex;flex-direction:column;justify-content:center;gap:3px;padding:20px 6px 8px;text-align:center;font-size:17px}
  #fight.plat #lignesM1 b{padding:0}#fight.plat #lignesM1 small{font-size:15px}#fight.plat #lignesM1 i{left:0;right:0;font-size:15px}
 }
@@ -2093,7 +2118,8 @@ function afficherFile(board){
  if(zone.hidden||zone.ordre!==ordre){
   zone.hidden=false;zone.ordre=ordre;
   zone.innerHTML='<div><b></b><small id="coutFile"></small></div><button type="button" aria-describedby="coutFile"></button>';
-  zone.querySelector('b').textContent=(enFile?'File auto · ':'')+cible;
+  // En 2D, le bouton et le message signalent déjà la file. Garder la ligne pour le nom et la voie.
+  zone.querySelector('b').textContent=(enFile&&view.trois?'File auto · ':'')+cible;
   const bouton=zone.querySelector('button');
   bouton.textContent=enFile?'Annuler':'Mettre en file';
   bouton.setAttribute('aria-label',bouton.textContent+' · '+cible);

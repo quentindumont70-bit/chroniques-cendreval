@@ -243,4 +243,42 @@ for(const v of [{...formats.telephone,viewport:{width:320,height:568}},formats.t
   await actif(fer);assert.equal(await deborde(p),0);
   assert.equal(await p.evaluate(()=>ecrits),0);assert.equal(await p.evaluate(k=>localStorage.getItem(k),K),plein);
  });
+for(const [width,height] of [[320,568],[393,660],[393,852],[667,375],[852,393],[1366,768]]){
+ await ok('M1 sans WebGL · file hors terrain et main stable à '+width+'×'+height,async()=>{
+  const p=await ouvrir({viewport:{width,height},hasTouch:true,isMobile:width<1000});
+  try{
+   await p.addInitScript(()=>{
+    const contexte=HTMLCanvasElement.prototype.getContext,raf=requestAnimationFrame;
+    HTMLCanvasElement.prototype.getContext=function(type,...args){return type.startsWith('webgl')?null:contexte.call(this,type,...args)};
+    // Figer uniquement la boucle de combat pour ne pas dépendre de la vitesse du navigateur.
+    window.requestAnimationFrame=f=>f.name==='loop'?0:raf(f);
+   });
+   await p.goto(base+'play.html#m1');
+   await p.waitForSelector('#fight.plat #lignesM1');
+   await p.evaluate(()=>document.fonts.ready);
+   const carte=nom=>p.locator('.deck button').filter({hasText:nom}).tap();
+   const voie=i=>p.locator('button[data-front]').nth(i).tap();
+   const cadre=()=>p.evaluate(()=>['#battle','#lignesM1','.deck'].map(q=>{
+    const {x,y,width,height}=document.querySelector(q).getBoundingClientRect();
+    return [x,y,width,height].map(Math.round);
+   }));
+   await carte('Gorlok');await voie(0);await carte('Bramm');await voie(2);await carte('Maribel');
+   const avant=await cadre();
+   await voie(1);
+   for(const action of ['Mettre en file','Annuler']){
+    assert.deepEqual(await cadre(),avant);
+    const bouton=p.locator('#fileMana button');
+    assert.equal(await bouton.innerText(),action);
+    assert.ok(await bouton.evaluate(b=>{
+     const r=b.getBoundingClientRect(),zone=b.parentElement.getBoundingClientRect();
+     return zone.top>=document.querySelector('#battle').getBoundingClientRect().bottom&&
+      r.height>=44&&r.left>=0&&r.right<=innerWidth&&[1,22,43].every(y=>document.elementFromPoint(r.left+20,r.top+y)===b);
+    }));
+    await bouton.tap();
+   }
+   assert.deepEqual(await cadre(),avant);
+   assert.ok(await p.locator('#fileMana').isHidden());
+  }finally{await p.context().close()}
+ });
+}
 await nav.close();srv.close();await ok('aucune erreur de page',()=>assert.deepEqual(faute,[]));console.log(etapes.join('\n'))
