@@ -1,3 +1,12 @@
+# Claude — Brawls M1, soutiens lisibles en combat (2 janvier 2027)
+
+Base : 72d003b9 (main, #650). Branche : `claude/project-thread-qxdjxp`. Aucun push sur main.
+Périmètre : `m1/sentier.js`, `m1/LISEZ-MOI.md`, `menus/outils/contrat.test.mjs` et, dans `play.html`, le montant transmis par l'événement `heal` du M1 et le dessin 2D du soin et de la provocation.
+Non modifiés : état, règles, chiffres, cadence, économie, sauvegarde, récit, caméra, son, M2 à M4, cockpit.
+Statut : PR brouillon ouverte, vérification et publication par l'intégrateur.
+
+---
+
 # Claude — Brawls M1, silhouette de Ranulf à l'entrée en possession (2 janvier 2027)
 
 Base : 2cfb83e8 (main, #648). Branche : `claude/project-thread-dypx5i`. Aucun push sur main.

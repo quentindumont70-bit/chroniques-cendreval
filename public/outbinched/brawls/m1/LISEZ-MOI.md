@@ -32,12 +32,13 @@
 | Signe | Fait du moteur |
 |---|---|
 | étoile, étoile à rayons | `hit`, `base` ; rayons dès 28 dégâts, ou sur tout coup critique (`CRIT`), en relief comme en 2D |
-| croix verte | `heal` |
+| croix verte et « +n » contre la jauge de l'allié, trait vert depuis qui soigne | `heal` ; n = PV vraiment rendus |
 | écu bleu, écu brisé | `GARDE`, ou `guardHP` qui baisse ; brisé quand il tombe à zéro |
 | écu doré | `PARADE`, puis tant que `riposte` est prête |
-| pastille « ! » orange | `DÉFI` tant que `taunt` court ; sur un coup annoncé, seulement si la cible provocatrice n'est pas celle que le classement du moteur aurait prise sans provocation (`M1_UI.detourne`) |
+| pastille « ! » orange, à gauche de la jauge de qui provoque | `DÉFI` tant que `taunt` court ; sur un coup annoncé, seulement si la cible provocatrice n'est pas celle que le classement du moteur aurait prise sans provocation (`M1_UI.detourne`) |
 | losange violet | `seal`, et gardiens vivants tant que le Totem est scellé |
 
+- **Soutiens** : en M1, `tick` transmet à `heal` les PV rendus, pas le soin maximal (M2 à M4 gardent l'ancien montant). Croix et chiffre se posent sur la première place libre autour de la jauge du bénéficiaire, après toutes les jauges : ils ne désignent jamais un voisin. Deux soins du même instant s'additionnent, un plus récent remplace l'ancien. Le trait part du bâton et rejoint l'allié (0,5 s), entier et fixe en effets légers. En 2D, tout suit la figurine dessinée (`places`), même écartée d'une mêlée. Ranulf possédé garde la croix et le chiffre sur lui, faute de jauge flottante. L'aura de Fenwick n'a pas d'événement dans le moteur : rien ne l'annonce.
 - **Effets légers** : `M1_UI.leger` lit le confort du cockpit (`outbinched-cockpit-confort-v1`, jamais écrit) ou les mouvements réduits du système. L'image ne tremble plus, trois fois moins d'étincelles, éclats et pulsations adoucis. Plus d'embruns animés au pied des chutes.
 - **Effets légers, repli 2D du M1** (relu chaque seconde) : 3 particules au lieu de 9 pour `hit`, `base` et `death`, 3 traits au lieu de 8 pour `deploy` et `spawn`, ni flash blanc ni sursaut de figurine, ni éclair sur un Totem touché, ni secousse. Restent entiers : chiffres, barres, socles, traits d'attaque, cercles de garde et d'esquive, et tous les signes (garde, parade, soin, sceau, provocation, étoiles).
 
