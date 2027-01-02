@@ -233,3 +233,48 @@ test('M1 : devant Ranulf possédé, le Totem se retire d’une coupe nette, jama
  const [,haut]=regle.match(/r>0\.&&vW\.y>mix\(([\d.]+),uEfface\.z,r\)/);
  assert.ok(+haut>=7.5,'la coupe doit partir au-dessus du cristal')
 });
+
+test('M1 • la défaite conserve les déploiements, la retraite les annule',()=>{
+ const p=C.launch(C.create(),'m1','2027-01-01'),s=C.begin(p.run);
+ assert.ok(C.deploy(s,p.run,4,0));assert.ok(C.deploy(s,p.run,0,0));
+ const retraite=C.closeRun(p,s,true);
+ assert.deepEqual(net(retraite.training),net(p.training));
+ assert.deepEqual([retraite.latest.xp,retraite.latest.shards,net(retraite.latest.training)],[0,0,{}]);
+ const poses=[{t:0,id:CHEF.id,voie:0},{t:0,id:'kevin',voie:0}];
+ const a=bataille(poses),b=bataille(poses,a.p);
+ for(const {p,s} of [a,b]){
+  assert.equal(s.end,'lost');
+  assert.deepEqual([p.latest.xp,p.latest.shards,net(p.latest.training)],[0,0,{kevin:1,[CHEF.id]:1}]);
+ }
+ for(const id of [CHEF.id,'kevin']){
+  assert.equal(M.level(a.p.training[id]),1);
+  assert.equal(b.p.training[id],2);assert.equal(M.level(b.p.training[id]),2)
+ }
+ const double=bataille(['kevin','bramm','gorlok','fizzwick','maribel','kevin'].map((id,i)=>({id,t:i*3,voie:0})));
+ assert.equal(double.poses,6);assert.equal(double.p.latest.training.kevin,2);
+ assert.equal(double.p.latest.training[CHEF.id],undefined)
+});
+
+test('M1 • les étoiles du combat ne réattribuent jamais les primes déjà obtenues',()=>{
+ const w={};vm.runInNewContext(readFileSync(new URL('../../m1/interface.js',import.meta.url),'utf8'),{window:w});
+ const jouer=vm.runInNewContext(M.html.slice(M.html.indexOf('function rejouerSentier('),M.html.indexOf('function finish(abandon'))+';rejouerSentier',{button:(_,t)=>t});
+ const lent=[{id:CHEF.id,t:0,voie:0},{id:'fizzwick',t:23,voie:2},{id:'gorlok',t:23,voie:0},{id:'bramm',t:29,voie:1}];
+ const rapide=adapter(PLANS[0],P.compagnieNeuve().army.ids);
+ let p=C.create();
+ for(const [plan,xp,eclats,attendu] of [
+  [lent.slice(0,1),0,0,['30','25','25']],
+  [lent,25,30,['+30','25','25']],
+  [rapide,8,50,['acquis','+25','+25']],
+  [rapide,8,0,['acquis','acquis','acquis']],
+  [lent.slice(0,1),0,0,['acquis','acquis','acquis']]
+ ]){
+  p=bataille(plan,p).p;
+  const a=p.latest,avant=JSON.stringify(p);
+  assert.deepEqual([a.xp,a.shards],[xp,eclats]);
+  const html=w.M1_UI.bilan(a.won,a.seconds,a.health/260,M.missions.m1,a,{victoire:!!p.wins.m1,faits:p.feats,mult:1});
+  const primes=[...html.matchAll(/<em[^>]*>(.*?)<\/em>/g)].map(m=>m[1].replaceAll(' ',' '));
+  assert.deepEqual(primes,attendu.map(x=>x==='acquis'?'déjà acquis':x.startsWith('+')?x+' ◆':x+' ◆ à gagner'));
+  assert.ok(jouer(p).includes('Victoire · +'+(p.wins.m1?8:25)+' XP de campagne'));
+  assert.equal(JSON.stringify(p),avant)
+ }
+});
