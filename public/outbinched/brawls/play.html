@@ -421,6 +421,18 @@ button,select,.coin,.bar{background:#0a1638ec;border:2px solid var(--bord);color
 .tactique button{min-height:44px}
 .tactique .but{font-weight:700;color:#ffe08a}
 /* Accueil interne M1, y compris dans la hauteur réduite de la cabine. */
+.formationM1 .roster{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.formationM1 .chefM1{display:flex;align-items:center;justify-content:center;gap:12px}
+.formationM1 .chefM1 .unit{flex:0 0 78px}
+.formationM1 .chefM1 img{width:46px}
+.formationM1 .chefM1 .unit span{padding-top:1px}
+.formationM1 .ligneM1{margin:9px 0 5px;border-bottom:1px solid #806341;padding-bottom:4px;font:700 16px/1.1 'Alegreya Sans',sans-serif;color:var(--laiton)}
+.choixM1{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;font:700 16px/1.15 'Alegreya Sans',sans-serif}
+.choixM1 select,.choixM1 button{font:inherit;min-height:44px;padding:4px;margin:0}
+.choixM1 select{width:100%}
+.choixM1 .actuel,.choixM1 output{grid-column:1/-1}
+.choixM1 .actuel{color:var(--laiton)}
+.choixM1 output{color:#b7e9ff;min-height:2.3em}
 .accueilM1 .aideCourte{display:none}
 @media (orientation:landscape) and (min-width:560px) and (max-height:500px){
  .home.accueilM1{padding:6px max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
@@ -2029,18 +2041,31 @@ function progress(){
  ${Object.entries(seals).map(([k,e])=>`<div class="receipt"><span>${e.name}<br><small>${e.desc}</small></span><button data-id="${k}" data-unit="${id}" data-a="${p.forge.includes(k)?'equip':'forge'}" ${!p.forge.includes(k)&&p.gold<e.cost?'disabled':''}>${equipped===k?'Retirer':p.forge.includes(k)?'Équiper':e.cost+' Or'}</button></div>`).join('')}
  </section></div></div></section>`
 }
+const placeM1=i=>(i<4?'Main ':'Réserve ')+(i%4+1);
+function effetPlaceM1(){
+ const ici=p.army.ids.indexOf(detail),autre=short(p.army.ids[targetSlot]);
+ if(ici===targetSlot)return 'Déjà à cette place.';
+ return ici<0?short(detail)+' remplacera '+autre+'.':autre+' passera en '+placeM1(ici)+'.';
+}
 function team(){
  mode='team';const u=units[detail]||heroes[detail],own=owns(p,detail),h=!!heroes[detail],ready=p.army.ids.includes(detail),stats=h?null:profile(p,detail);
  function unit(id){return `<button class="unit r-${units[id]?.rarity||'chef'} ${owns(p,id)?'':'dim'}" data-info="${id}" aria-pressed="${id===detail}"><b>${units[id]?.cost??'♛'}</b>${vrai(id,1)}<span>${short(id)}</span><small>${owns(p,id)?'Niv. '+level(p.training[id]):price(id)+' ◆'}</small></button>`}
- const slots=p.army.ids.map((id,i)=>`<option value="${i}" ${targetSlot===i?'selected':''}>${i+1} · ${short(id)}</option>`).join('');
+ const slots=p.army.ids.map((id,i)=>`<option value="${i}" ${targetSlot===i?'selected':''}>${mission==='m1'?placeM1(i):i+1} · ${short(id)}</option>`).join('');
  app.innerHTML=`<section class="vault"><div><div class="between">${button('home','‹ Accueil')}<h2>La compagnie</h2><div class="coin">◆ ${p.shards} · ${p.xp} XP</div></div><div class="register">${button('progress','Forge & rangs · '+p.gold+' Or'+(passes(p).some(t=>t.open&&!p.claimed.includes(t.id))?'　◆ Prime disponible':''),'mini')}<small>${ranks.rankNames[rank(p)-1]} · ${p.wins.m1||0} victoire(s) M1 · ${p.wins.m2||0} victoire(s) M2 · ${p.wins.m3||0} victoire(s) M3 · ${p.wins.m4||0} victoire(s) M4</small></div><div class="split"><div>
- <div class="panel"><div class="eyebrow">1 chef + 8 unités · les 4 premières en main</div><div class="roster">${[p.army.leader,...p.army.ids].map(unit).join('')}</div>
+ <div class="panel">${mission==='m1'?`<div class="formationM1">
+ <div class="roster chefM1"><div class="eyebrow">Chef</div>${unit(p.army.leader)}</div>
+ ${['Main de départ','Réserve'].map((nom,i)=>`<div class="ligneM1">${nom} · 1 à 4</div><div class="roster" role="group" aria-label="${nom}">${p.army.ids.slice(i*4,i*4+4).map(unit).join('')}</div>`).join('')}</div>`
+ :`<div class="eyebrow">1 chef + 8 unités · les 4 premières en main</div><div class="roster">${[p.army.leader,...p.army.ids].map(unit).join('')}</div>`}
  <div class="row"><select aria-label="Formation" id="preset">${p.presets.map((a,i)=>`<option value="${i}" ${i===preset?'selected':''}>Équipe ${i+1} · ${a?'prête':'libre'}</option>`).join('')}</select>${button('saveTeam',p.presets[preset]?'Remplacer':'Mémoriser')}${p.presets[preset]?button('loadTeam','Charger'):''}</div></div>
  <h3>Unités　<small>${Object.keys(p.training).length-1} / 27</small></h3><div class="roster">${Object.keys(units).map(unit).join('')}</div></div>
  <div class="sheet panel">${vrai(detail)}<div class="eyebrow">${u.race} · ${h?'Chef de mission':data.roster.roles[u.role].name+' · <i class="r-'+u.rarity+'">'+raretes[u.rarity]+'</i>'}</div><h2>${u.name}</h2><strong>${own?'Niveau '+level(p.training[detail])+' · '+p.training[detail]+' XP':'Recrue · '+price(detail)+' ◆'}</strong>
  ${own?amountLine(p.training[detail]-threshold(level(p.training[detail])),threshold(level(p.training[detail])+1)-threshold(level(p.training[detail])))+'<small>Prochain niveau dans '+(threshold(level(p.training[detail])+1)-p.training[detail])+' XP</small>':''}
  ${p.equipped[detail]?'<p class="gold">'+seals[p.equipped[detail]].name+' · '+seals[p.equipped[detail]].desc+'</p>':''}
- <p>${h?u.passiveLabel:data.kits[detail].signature}</p>${h?'<p>'+Math.round(chief(p).hp)+' PV · '+chief(p).atk.toFixed(1)+' dégâts<br>Corde d’assurage · Prise ferme · Corde tendue</p>':`<p class="soft">${Math.round(stats.hp)} PV · ${Math.round(stats.atk)} dégâts · ${u.cost} mana<br>${stats.atkSpd} coups/s · portée ${u.range}</p>${own?`<select id="slot" aria-label="Emplacement">${slots}</select> ${button('place',ready?'Permuter':'Intégrer')}`:p.shards>=price(detail)?button('buy','Recruter · '+price(detail)+' ◆','primary'):'Encore '+(price(detail)-p.shards)+' ◆'}`}
+ <p>${h?u.passiveLabel:data.kits[detail].signature}</p>${h?'<p>'+Math.round(chief(p).hp)+' PV · '+chief(p).atk.toFixed(1)+' dégâts<br>Corde d’assurage · Prise ferme · Corde tendue</p>':`<p class="soft">${Math.round(stats.hp)} PV · ${Math.round(stats.atk)} dégâts · ${u.cost} mana<br>${stats.atkSpd} coups/s · portée ${u.range}</p>${own?mission==='m1'?`<div class="choixM1">
+ <span class="actuel" id="actuel">${short(detail)} · ${ready?placeM1(p.army.ids.indexOf(detail)):'Hors formation'}</span>
+ <select id="slot" aria-label="Emplacement" aria-describedby="actuel effetPlace">${slots}</select>
+ <button data-a="place" aria-describedby="effetPlace">${ready?'Permuter':'Intégrer'}</button>
+ <output id="effetPlace" for="slot">${effetPlaceM1()}</output></div>`:`<select id="slot" aria-label="Emplacement">${slots}</select> ${button('place',ready?'Permuter':'Intégrer')}`:p.shards>=price(detail)?button('buy','Recruter · '+price(detail)+' ◆','primary'):'Encore '+(price(detail)-p.shards)+' ◆'}`}
  <p>${button('play','Jouer '+chapterTitles[mission],'primary')}</p></div></div></div></section>`;
 }
 function start(){
@@ -2453,7 +2478,7 @@ app.addEventListener('click',e=>{
  if(record({type:({buy:'recruit',place:'place',saveTeam:'save',loadTeam:'load'})[a],id:detail,slot:a==='place'?targetSlot:preset}))team();break
  }
 });
-app.addEventListener('change',e=>{if(e.target.id==='forgeUnit'){detail=e.target.value;progress()}if(e.target.id==='slot')targetSlot=+e.target.value;if(e.target.id==='preset'){preset=+e.target.value;team()}});
+app.addEventListener('change',e=>{if(e.target.id==='forgeUnit'){detail=e.target.value;progress()}if(e.target.id==='slot'){targetSlot=+e.target.value;if($('#effetPlace'))$('#effetPlace').textContent=effetPlaceM1()}if(e.target.id==='preset'){preset=+e.target.value;team()}});
 const along=e=>view.trois&&view.paysage()?e.clientX:e.clientY;
 function near(e){const b=$('#battle').getBoundingClientRect();return e.clientY>=b.bottom||e.clientY<b.top?-1:view.nearest(e.clientX-b.left,e.clientY-b.top)}
 app.addEventListener('contextmenu',e=>{if(mode==='fight')e.preventDefault()});
