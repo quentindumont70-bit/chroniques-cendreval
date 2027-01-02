@@ -1,0 +1,20 @@
+{
+  "name": "outbinched-venus",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/moteur.test.mjs",
+    "parcours": "node outils/parcours.cjs"
+  },
+  "dependencies": {
+    "@fontsource/alegreya": "^5.2.0",
+    "@fontsource/jacquard-24": "^5.2.0",
+    "@fontsource/jersey-20": "^5.2.0",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}
